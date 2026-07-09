@@ -31,6 +31,8 @@ Sicurezza (variabili d'ambiente)
 |                             | Rome     |                                               |
 | SUPERNOVA_HOURLY_FINANCIAL  | (off)    | ``1`` → Lun–Ven 15:30–22:00 quote + Financial |
 | SUPERNOVA_MORNING_REFRESH   | (off)    | ``1`` → Lun–Ven 07:00 CD + IPO                |
+| SUPERNOVA_API_PERF          | (off)    | ``1`` → log ``[API-PERF]`` per ogni request   |
+|                             |          | HTTP + header ``X-Response-Time-Ms``          |
 +-----------------------------+----------+-----------------------------------------------+
 
 CORS di default: ``http://127.0.0.1:*``, ``http://localhost:*`` (regex) e ``Origin: null``
@@ -45,7 +47,9 @@ import json
 import logging
 import os
 import subprocess
+import sys
 import threading
+import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -338,6 +342,57 @@ class _MobileSlashRedirectMiddleware:
         await self.app(scope, receive, send)
 
 
+def _api_perf_enabled() -> bool:
+    return os.environ.get("SUPERNOVA_API_PERF", "").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+
+class _ApiPerfMiddleware:
+    """Log request duration when ``SUPERNOVA_API_PERF=1`` (Phase 0 profiling)."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not _api_perf_enabled():
+            await self.app(scope, receive, send)
+            return
+
+        method = scope.get("method", "GET")
+        path = scope.get("path", "")
+        query = scope.get("query_string", b"").decode("latin-1")
+        route = f"{path}?{query}" if query else path
+        t0 = time.perf_counter()
+        status_code = 500
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+                headers: list[tuple[bytes, bytes]] = list(message.get("headers", ()))
+                elapsed_ms = (time.perf_counter() - t0) * 1000.0
+                headers.append(
+                    (b"x-response-time-ms", f"{elapsed_ms:.1f}".encode("ascii"))
+                )
+                message = {**message, "headers": headers}
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        finally:
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
+            logger.info(
+                "[API-PERF] %s %s %.1fms status=%s",
+                method,
+                route,
+                elapsed_ms,
+                status_code,
+            )
+
+
 def _configure_cors(app: FastAPI, cfg: SupernovaConfig) -> None:
     if cfg.cors_permissive:
         app.add_middleware(
@@ -538,6 +593,7 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     _configure_cors(application, c)
     application.add_middleware(_LocalTokenMiddleware)
     application.add_middleware(_MobileSlashRedirectMiddleware)
+    application.add_middleware(_ApiPerfMiddleware)
 
     @application.get("/api/health")
     def health() -> dict[str, str]:

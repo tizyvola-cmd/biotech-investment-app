@@ -1,6 +1,7 @@
 import { loadLocalSheet } from "../data/localSheets";
 import { fetchProjectJson } from "../data/projectData";
 import type { CurveImpactCumulative } from "../data/signalCalibrationData";
+import { isPhase0PerfEnabled, logPhase0Perf } from "../shared/phase0Perf";
 import { isRemoteDataMode, resolveApiBase } from "../shared/remoteHost";
 
 const TOKEN_KEY = "supernova_api_token";
@@ -86,11 +87,15 @@ export async function api<T>(
     signal = ac.signal;
     timeoutId = setTimeout(() => ac.abort(), timeoutMs);
   }
+  const t0 = isPhase0PerfEnabled() ? performance.now() : 0;
   const res = await fetch(apiUrl(path), { ...init, headers, signal }).finally(() => {
     if (timeoutId) clearTimeout(timeoutId);
   });
   if (!res.ok) {
     const text = await res.text();
+    if (isPhase0PerfEnabled()) {
+      logPhase0Perf("api", `${method} ${path}`, performance.now() - t0, text.length, `status=${res.status}`);
+    }
     let msg = `${res.status}: ${text.slice(0, 240)}`;
     try {
       const body = JSON.parse(text) as { detail?: unknown };
@@ -119,7 +124,11 @@ export async function api<T>(
     }
     throw new Error(msg);
   }
-  return res.json() as Promise<T>;
+  const text = await res.text();
+  if (isPhase0PerfEnabled()) {
+    logPhase0Perf("api", `${method} ${path}`, performance.now() - t0, text.length);
+  }
+  return JSON.parse(text) as T;
 }
 
 export function fetchHealth() {
@@ -966,12 +975,22 @@ async function loadSheetWithFallback(kind: SheetKind) {
     /* snapshot assente */
   }
 
+  /** Snapshot-first: JSON in ``data/`` è già caricato; Excel API può bloccare 20s+. */
+  if (
+    local != null &&
+    Array.isArray(local.rows) &&
+    local.rows.length > 0 &&
+    !local.error
+  ) {
+    return local;
+  }
+
   if (!(await probeApiReachable())) {
     if (local) return local;
     return loadLocalSheet(kind);
   }
 
-  /** Excel via API è più aggiornato del JSON se il refresh ha appena scritto il workbook. */
+  /** Excel via API — solo se snapshot assente o vuoto. */
   try {
     const t = await api<import("../types").SheetTable>(SHEET_API[kind], undefined, {
       timeoutMs: SHEET_API_TIMEOUT_MS,
@@ -985,7 +1004,7 @@ async function loadSheetWithFallback(kind: SheetKind) {
   return loadLocalSheet(kind);
 }
 
-/** Fogli: prima snapshot JSON in ``data/``, poi API Excel se mancanti. */
+/** Fogli: snapshot JSON in ``data/`` se presente; API Excel solo se snapshot assente/vuoto. */
 export function fetchSimulationSheet() {
   return loadSheetWithFallback("simulation");
 }

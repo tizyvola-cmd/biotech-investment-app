@@ -9,6 +9,7 @@ import {
   resolveApiBase,
   resolveProjectDataBase,
 } from "../shared/remoteHost";
+import { isPhase0PerfEnabled, logPhase0Perf } from "../shared/phase0Perf";
 
 export function isDesktopShell(): boolean {
   return isLocalDesktopShell();
@@ -46,6 +47,10 @@ export async function fetchProjectJson<T>(
 
   const cached = jsonMemoryCache.get(rel);
   if (cached && Date.now() - cached.ts < JSON_CACHE_TTL_MS) {
+    if (isPhase0PerfEnabled()) {
+      const memBytes = JSON.stringify(cached.payload).length;
+      logPhase0Perf("project-data", rel, 0, memBytes, "cache-hit");
+    }
     return { data: cached.payload as T };
   }
 
@@ -67,11 +72,17 @@ export async function fetchProjectJson<T>(
         ac != null
           ? setTimeout(() => ac.abort(), rel.endsWith(".json") ? 90_000 : 30_000)
           : undefined;
+      const t0 = isPhase0PerfEnabled() ? performance.now() : 0;
       const res = await fetch(bustUrl, { cache: "no-store", signal: ac?.signal }).finally(() => {
         if (timeoutId) clearTimeout(timeoutId);
       });
       if (res.ok) {
-        const data = (await res.json()) as unknown;
+        const raw = await res.text();
+        const data = JSON.parse(raw) as unknown;
+        if (isPhase0PerfEnabled()) {
+          const wireBytes = Number(res.headers.get("content-length")) || raw.length;
+          logPhase0Perf("project-data", rel, performance.now() - t0, wireBytes);
+        }
         jsonMemoryCache.set(rel, { payload: data, ts: Date.now() });
         return { data };
       }
@@ -88,8 +99,17 @@ export async function fetchProjectJson<T>(
       window.supernova?.readProjectDataFile
     ) {
       try {
+        const ipcT0 = isPhase0PerfEnabled() ? performance.now() : 0;
         const ipc = await window.supernova.readProjectDataFile(rel);
         if (ipc.ok && ipc.data !== undefined) {
+          if (isPhase0PerfEnabled()) {
+            logPhase0Perf(
+              "ipc",
+              rel,
+              performance.now() - ipcT0,
+              JSON.stringify(ipc.data).length,
+            );
+          }
           jsonMemoryCache.set(rel, { payload: ipc.data, ts: Date.now() });
           return { data: ipc.data };
         }

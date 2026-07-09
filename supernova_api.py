@@ -1699,24 +1699,11 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         return _json_safe(build_eis_magnitude_analysis())
 
     @application.get("/api/models/eis-cohort-comparison")
-    def eis_cohort_comparison_get() -> dict[str, Any]:
-        """Live EIS cohort split (EIS ≠ 0 vs EIS = 0/null) for Performance tab chart."""
-        from prediction.eis_cohort_weekly_history import load_weekly_history
-        from prediction.pre_cd_curve_impact import build_curve_impact_cumulative
+    def eis_cohort_comparison_get(force: bool = Query(False)) -> dict[str, Any]:
+        """EIS cohort split for Performance tab — cached from signal_calibration when fresh."""
+        from prediction.pre_cd_curve_impact import load_eis_cohort_api_payload
 
-        doc = build_curve_impact_cumulative(persist_state=False, auto_enrich=True)
-        comparison = doc.get("eis_cohort_comparison") or {}
-        magnitude = doc.get("eis_magnitude_analysis") or {}
-        return _json_safe(
-            {
-                "eis_cohort_comparison": comparison,
-                "eis_magnitude_analysis": magnitude,
-                "n_simulation_events": doc.get("n_simulation_events"),
-                "n_with_eis_data": doc.get("n_with_eis_data"),
-                "built_at": doc.get("built_at"),
-                "weekly_history": load_weekly_history(),
-            }
-        )
+        return _json_safe(load_eis_cohort_api_payload(force_refresh=force))
 
     @application.get("/api/models/eis-cohort-weekly-history")
     def eis_cohort_weekly_history_get() -> dict[str, Any]:

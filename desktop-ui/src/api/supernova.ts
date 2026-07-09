@@ -538,18 +538,14 @@ export async function fetchClinicalPreCdSnapshot(): Promise<ClinicalPreCdSnapsho
   const { data: local } = await fetchProjectJson<ClinicalPreCdSnapshot>(
     CLINICAL_PRE_CD_SNAPSHOT_FILE,
   );
-  if (local?.records?.length) {
-    if (await probeApiReachable()) {
-      try {
-        return await api<ClinicalPreCdSnapshot>("/api/clinical-pre-cd/snapshot", undefined, {
-          timeoutMs: 8_000,
-        });
-      } catch {
-        return local;
-      }
-    }
-    return local;
-  }
+
+  const localOk =
+    local != null &&
+    Array.isArray(local.records) &&
+    local.records.length > 0;
+
+  /** Snapshot-first: evita 6+ MB via API quando JSON locale è già in data/. */
+  if (localOk) return local;
 
   if (!(await probeApiReachable())) {
     if (local) return local;

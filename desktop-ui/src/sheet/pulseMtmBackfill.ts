@@ -89,31 +89,49 @@ export function backfillActualAnchorsFromChart(
   const capital = row.capital;
   if (!investedAtIso || capital <= 0 || !row.simRow || !row.chartPoints?.length) return;
 
-  const buy = resolveEntryBuyUsd(row);
-  if (buy == null) return;
+  /*
+   * We still require the ticker to have a resolvable entry price
+   * somewhere (user's fill OR chart at hold-day 0), otherwise the whole
+   * chart-derived backfill is speculation. ``resolveEntryBuyUsd`` already
+   * folds those two fallbacks, so we reuse it as a gate but do NOT rely
+   * on the returned value for pnl math — see below.
+   */
+  if (resolveEntryBuyUsd(row) == null) return;
+
+  /*
+   * Anchor chart-derived P&L to the chart's OWN price at hold-day 0, not
+   * to the user's fill (``buyPriceUsd``). Rationale:
+   *
+   * When the chart's interpolation at the entry offset legitimately
+   * diverges from the user's fill (e.g. sparse historical data clamps to
+   * a distant point, or the ticker gapped intraday), the naive formula
+   *   pnl[d] = (capital / userBuy) * chartPrice[d] − capital
+   * produces a chart-relative return that is offset by the divergence
+   * ``chartPrice[0] − userBuy`` — amplified by ``capital / userBuy`` this
+   * becomes a several-thousand-euro artifact starting at d=1 (a
+   * near-vertical phantom spike right after entry on the Gain-vs-Plan
+   * chart, see CHRS Jul-2026 regression). The user's actual fill matters
+   * only for the live-terminal anchor at ``todayDay`` (added later by
+   * ``buildMtmBackfillActualAnchors`` from ``livePnl``); intermediate
+   * anchors should reflect the chart's OWN price trajectory, and are
+   * therefore normalized to the chart's entry price.
+   *
+   * If the chart doesn't reach hold-day 0 (chartEntry is null) we skip
+   * the whole backfill — using a distant historical clamp as a fake entry
+   * price would reintroduce the artifact.
+   *
+   * The caller ``buildMtmBackfillActualAnchors`` already seeds
+   * ``anchors[0] = 0`` for real positions, so we start at d=1 by design.
+   */
+  const chartEntry = chartPriceAtHoldDay(
+    row.chartPoints,
+    row.simRow["Completion Date"],
+    investedAtIso,
+    0,
+  );
+  if (chartEntry == null || chartEntry <= 0) return;
 
   const maxInt = Math.max(0, Math.min(Math.ceil(todayDay), Math.floor(todayDay) + 1));
-  /*
-   * Start at d=1 — NOT d=0. Rationale:
-   *
-   * By definition the P&L at the moment of entry is €0 (capital paid ==
-   * position value the instant we buy). The caller
-   * ``buildMtmBackfillActualAnchors`` already seeds ``anchors[0] = 0`` for
-   * real positions.
-   *
-   * If we started this loop at d=0 we would compute
-   *   pnl[0] = (capital / buyPriceUsd) * chartPriceAtHoldDay(0) − capital
-   * where ``buyPriceUsd`` is the user's ACTUAL fill and
-   * ``chartPriceAtHoldDay(0)`` is the chart's INTERPOLATED price at the
-   * entry offset. When the chart series has sparse/clamped historical data
-   * (typical for high-momentum biotech tickers where price ran up ≥50%
-   * over 6M), those two prices legitimately diverge — and the "day-0 P&L"
-   * turns into a several-thousand-euro artifact that appears as a phantom
-   * spike at the leftmost point of the Gain-vs-Plan chart.
-   *
-   * Skipping d=0 preserves the invariant while keeping every subsequent
-   * anchor (d ≥ 1) exactly as before.
-   */
   for (let d = 1; d <= maxInt; d += 1) {
     if (d > todayDay + 0.001) break;
     const price = chartPriceAtHoldDay(
@@ -123,7 +141,16 @@ export function backfillActualAnchorsFromChart(
       d,
     );
     if (price == null) continue;
-    out.set(roundDayKey(d), pnlFromMarkToMarket(capital, buy, price));
+    /*
+     * Chart-relative pnl: (chartPrice[d] / chartEntry − 1) × capital.
+     * By construction pnl == 0 when chartPrice[d] == chartEntry, so
+     * d = 0 → 0 automatically and no phantom spike leaks into d = 1.
+     * ``userBuy`` is intentionally NOT used here — the chart's own
+     * entry price is the reference for chart-derived intermediate
+     * anchors.
+     */
+    const relReturn = price / chartEntry - 1;
+    out.set(roundDayKey(d), roundEur(relReturn * capital));
   }
 }
 

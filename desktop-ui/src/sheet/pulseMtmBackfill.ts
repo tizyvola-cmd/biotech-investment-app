@@ -74,11 +74,6 @@ function resolveEntryBuyUsd(row: PortfolioGainChartRow): number | null {
   return px != null && px > 0 ? px : null;
 }
 
-function pnlFromMarkToMarket(capital: number, buyUsd: number, priceUsd: number): number {
-  if (capital <= 0 || buyUsd <= 0 || priceUsd <= 0) return 0;
-  return roundEur((capital / buyUsd) * priceUsd - capital);
-}
-
 /** Merge chart-derived cumulative P&L anchors at integer hold days. */
 export function backfillActualAnchorsFromChart(
   row: PortfolioGainChartRow,

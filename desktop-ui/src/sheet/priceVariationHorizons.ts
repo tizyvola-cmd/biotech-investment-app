@@ -161,3 +161,18 @@ export function fmtStockUsdShort(v: number | null | undefined): string {
   if (v >= 10) return `$${v.toFixed(1)}`;
   return `$${v.toFixed(2)}`;
 }
+
+/**
+ * Format a $ delta with sign and adaptive precision. Examples:
+ *   +$0.51 · -$0.05 · +$1.23 · -$14 · —
+ * Kept in sync with `formatPriceVariationPct` (same "—" placeholder).
+ */
+export function formatSignedPriceVariationUsd(
+  v: number | null | undefined,
+): string {
+  if (v == null || !Number.isFinite(v)) return "—";
+  const sign = v > 0 ? "+" : v < 0 ? "-" : "";
+  const abs = Math.abs(v);
+  const magnitude = abs >= 100 ? abs.toFixed(0) : abs >= 10 ? abs.toFixed(1) : abs.toFixed(2);
+  return `${sign}$${magnitude}`;
+}

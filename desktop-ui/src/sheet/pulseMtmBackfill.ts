@@ -93,7 +93,28 @@ export function backfillActualAnchorsFromChart(
   if (buy == null) return;
 
   const maxInt = Math.max(0, Math.min(Math.ceil(todayDay), Math.floor(todayDay) + 1));
-  for (let d = 0; d <= maxInt; d += 1) {
+  /*
+   * Start at d=1 — NOT d=0. Rationale:
+   *
+   * By definition the P&L at the moment of entry is €0 (capital paid ==
+   * position value the instant we buy). The caller
+   * ``buildMtmBackfillActualAnchors`` already seeds ``anchors[0] = 0`` for
+   * real positions.
+   *
+   * If we started this loop at d=0 we would compute
+   *   pnl[0] = (capital / buyPriceUsd) * chartPriceAtHoldDay(0) − capital
+   * where ``buyPriceUsd`` is the user's ACTUAL fill and
+   * ``chartPriceAtHoldDay(0)`` is the chart's INTERPOLATED price at the
+   * entry offset. When the chart series has sparse/clamped historical data
+   * (typical for high-momentum biotech tickers where price ran up ≥50%
+   * over 6M), those two prices legitimately diverge — and the "day-0 P&L"
+   * turns into a several-thousand-euro artifact that appears as a phantom
+   * spike at the leftmost point of the Gain-vs-Plan chart.
+   *
+   * Skipping d=0 preserves the invariant while keeping every subsequent
+   * anchor (d ≥ 1) exactly as before.
+   */
+  for (let d = 1; d <= maxInt; d += 1) {
     if (d > todayDay + 0.001) break;
     const price = chartPriceAtHoldDay(
       row.chartPoints,
@@ -206,6 +227,18 @@ export function buildMtmBackfillActualAnchors(
 
   if (livePnl != null) {
     anchors.set(roundDayKey(todayDay), livePnl);
+  }
+
+  /*
+   * Defensive final guard: for a real position (has investedAtIso) the
+   * P&L at hold-day 0 is mathematically €0. If any upstream step (history
+   * loop, daily-close loop, ramp) accidentally seeded a non-zero anchor at
+   * d=0 — typically because a history snapshot exists at ts ~= investedAt
+   * with a stale value/pnl — we normalize it here. This keeps the chart's
+   * leftmost point pinned to €0 and prevents phantom entry spikes.
+   */
+  if (investedAtIso) {
+    anchors.set(0, 0);
   }
 
   return anchors;

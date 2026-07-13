@@ -139,4 +139,53 @@ describe("pulseMtmBackfill", () => {
       expect(mid).toBeLessThan(1450);
     }
   });
+
+  /*
+   * Regression: for a real position with historical chartPoints where the
+   * interpolated day-0 price differs from the user's actual buy price
+   * (typical for high-momentum biotechs — e.g. VIR up +65% in 6M), the
+   * previous implementation overwrote anchor[0] with a phantom pnl derived
+   * from (capital / buyUsd) * chartPriceAtDay0 − capital. On the
+   * Gain-vs-Plan chart this produced a spurious multi-thousand-euro spike
+   * at the entry. Anchor at hold-day 0 must always be exactly €0 for real
+   * positions.
+   */
+  it("keeps anchor[0] = €0 even when chart entry price ≠ user's buy price", () => {
+    const investedAt = new Date(Date.now() - 5 * 86_400_000).toISOString();
+    const completionDate = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    /*
+     * VIR-like scenario: user bought at $12 recently, but the ticker's
+     * chartPoints series carries older historical closes with prices in
+     * the $7–$8 range at the entry offset — the interpolation there is
+     * legitimately far from the actual fill. Without the fix,
+     * pnl[0] = (10_000 / 12) * 7 − 10_000 ≈ −€4_167 (huge phantom
+     * negative). With the fix, anchor[0] = 0 as expected.
+     */
+    const chartPoints = [
+      { offset: -100, price_storico_usd: 7, price_usd: 7 },
+      { offset: -80, price_storico_usd: 8, price_usd: 8 },
+      { offset: -95, price_storico_usd: 7.5, price_usd: 7.5 },
+      { offset: 0, price_usd: 13 },
+      { offset: 10, price_usd: 15 },
+    ] as unknown as PortfolioGainChartRow["chartPoints"];
+
+    const row = chartRow({
+      key: "VIR|test",
+      capital: 10_000,
+      buyPriceUsd: 12,
+      currentPriceUsd: 12.5,
+      investedAt,
+      pnlEur: 400,
+      simRow: { "Completion Date": completionDate },
+      chartPoints,
+      holdDaysElapsed: 5,
+    });
+
+    const anchors = buildMtmBackfillActualAnchors(row, [], 5, 400);
+    expect(anchors.get(0)).toBe(0);
+    const positiveKeys = [...anchors.keys()].filter((k) => k > 0);
+    expect(positiveKeys.length).toBeGreaterThan(0);
+  });
 });

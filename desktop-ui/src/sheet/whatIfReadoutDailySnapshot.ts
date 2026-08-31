@@ -16,6 +16,14 @@ import { calendarDayKeyInTimeZone, lastUsEquityTradingDayKey } from "./marketSes
 
 export const WHATIF_READOUT_DAILY_STORAGE_KEY = "supernova.whatIf.readoutDaily.v1";
 export const WHATIF_READOUT_DAILY_DISK_REL = "whatif_readout_daily_snapshot.json";
+export const WHATIF_READOUT_DAILY_CHANGED_EVENT = "supernova:whatIfReadoutDailyChanged";
+
+/** ~2 weeks NYSE sessions before chart-forward bucket analysis. */
+export const WHATIF_FORWARD_ANALYSIS_MIN_SESSION_DAYS = 10;
+/** Accumulated ticker×day rows (universe × days). */
+export const WHATIF_FORWARD_ANALYSIS_MIN_TICKER_DAYS = 200;
+/** Ticker×day rows with SDS + EIS + P(plan) all present. */
+export const WHATIF_FORWARD_ANALYSIS_MIN_COMPLETE_TICKER_DAYS = 150;
 
 const SCHEMA_VERSION = 1 as const;
 
@@ -146,9 +154,107 @@ function saveWhatIfReadoutDailySnapshotLocal(store: WhatIfReadoutDailySnapshotSt
   if (!storage) return;
   try {
     storage.setItem(WHATIF_READOUT_DAILY_STORAGE_KEY, JSON.stringify(store));
+    if (typeof window !== "undefined" && typeof CustomEvent === "function") {
+      window.dispatchEvent(new CustomEvent(WHATIF_READOUT_DAILY_CHANGED_EVENT));
+    }
   } catch {
     /* ignore quota */
   }
+}
+
+export type WhatIfReadoutDailySummary = {
+  sessionDays: number;
+  totalTickerSnapshots: number;
+  completeReadouts: number;
+  medianTickersPerDay: number;
+  latestSessionDate: string | null;
+  firstSessionDate: string | null;
+};
+
+export type WhatIfForwardAnalysisGate = {
+  ready: boolean;
+  progress: number;
+  sessionDaysProgress: number;
+  tickerDaysProgress: number;
+  completeProgress: number;
+  minSessionDays: number;
+  minTickerDays: number;
+  minCompleteTickerDays: number;
+  summary: WhatIfReadoutDailySummary;
+};
+
+export function dailyEntryHasCompleteCoreReadout(entry: WhatIfReadoutDailyEntry): boolean {
+  return entry.sds != null && entry.eis != null && entry.pPlan != null;
+}
+
+function medianInt(vals: number[]): number {
+  if (!vals.length) return 0;
+  const s = [...vals].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? s[mid]! : Math.round((s[mid - 1]! + s[mid]!) / 2);
+}
+
+export function summarizeWhatIfReadoutDailySnapshot(
+  store: WhatIfReadoutDailySnapshotStore,
+): WhatIfReadoutDailySummary {
+  const dayKeys = Object.keys(store.days ?? {}).filter((d) => {
+    const bucket = store.days[d];
+    return bucket && Object.keys(bucket).length > 0;
+  });
+  dayKeys.sort();
+  let totalTickerSnapshots = 0;
+  let completeReadouts = 0;
+  const perDayCounts: number[] = [];
+  for (const day of dayKeys) {
+    const bucket = store.days[day]!;
+    const entries = Object.values(bucket);
+    perDayCounts.push(entries.length);
+    totalTickerSnapshots += entries.length;
+    for (const e of entries) {
+      if (dailyEntryHasCompleteCoreReadout(e)) completeReadouts += 1;
+    }
+  }
+  return {
+    sessionDays: dayKeys.length,
+    totalTickerSnapshots,
+    completeReadouts,
+    medianTickersPerDay: medianInt(perDayCounts),
+    firstSessionDate: dayKeys[0] ?? null,
+    latestSessionDate: dayKeys[dayKeys.length - 1] ?? null,
+  };
+}
+
+export function evaluateWhatIfForwardAnalysisGate(
+  store: WhatIfReadoutDailySnapshotStore = loadWhatIfReadoutDailySnapshotLocal(),
+): WhatIfForwardAnalysisGate {
+  const summary = summarizeWhatIfReadoutDailySnapshot(store);
+  const sessionDaysProgress = Math.min(
+    1,
+    summary.sessionDays / WHATIF_FORWARD_ANALYSIS_MIN_SESSION_DAYS,
+  );
+  const tickerDaysProgress = Math.min(
+    1,
+    summary.totalTickerSnapshots / WHATIF_FORWARD_ANALYSIS_MIN_TICKER_DAYS,
+  );
+  const completeProgress = Math.min(
+    1,
+    summary.completeReadouts / WHATIF_FORWARD_ANALYSIS_MIN_COMPLETE_TICKER_DAYS,
+  );
+  const ready =
+    summary.sessionDays >= WHATIF_FORWARD_ANALYSIS_MIN_SESSION_DAYS &&
+    summary.totalTickerSnapshots >= WHATIF_FORWARD_ANALYSIS_MIN_TICKER_DAYS &&
+    summary.completeReadouts >= WHATIF_FORWARD_ANALYSIS_MIN_COMPLETE_TICKER_DAYS;
+  return {
+    ready,
+    progress: Math.min(sessionDaysProgress, tickerDaysProgress, completeProgress),
+    sessionDaysProgress,
+    tickerDaysProgress,
+    completeProgress,
+    minSessionDays: WHATIF_FORWARD_ANALYSIS_MIN_SESSION_DAYS,
+    minTickerDays: WHATIF_FORWARD_ANALYSIS_MIN_TICKER_DAYS,
+    minCompleteTickerDays: WHATIF_FORWARD_ANALYSIS_MIN_COMPLETE_TICKER_DAYS,
+    summary,
+  };
 }
 
 let hydratePromise: Promise<WhatIfReadoutDailySnapshotStore> | null = null;

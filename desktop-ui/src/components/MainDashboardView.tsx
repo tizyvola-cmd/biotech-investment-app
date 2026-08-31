@@ -38,6 +38,8 @@ import {
   hydrateWhatIfReadoutDailySnapshot,
   maybeSnapshotUniverseReadouts,
 } from "../sheet/whatIfReadoutDailySnapshot";
+import { useWhatIfReadoutDailySnapshot } from "../hooks/useWhatIfReadoutDailySnapshot";
+import { WhatIfForwardAnalysisCollectPanel } from "./WhatIfForwardAnalysisCollectPanel";
 import { loadSdsReferenceCurves, type SdsRoiProfileId } from "../sheet/sdsRoiBlend";
 import { useCdPatternPolygonOverview } from "../sheet/useCdPatternPolygonOverview";
 import type { LossAnalysisProbOptions } from "../sheet/portfolioLossAnalysis";
@@ -875,6 +877,7 @@ export function MainDashboardView({
   >({});
   const [sdsGateTick, setSdsGateTick] = useState(0);
   const [sdsRowsForMig, setSdsRowsForMig] = useState<SdsRow[] | null>(null);
+  const readoutDailyStore = useWhatIfReadoutDailySnapshot();
 
   useEffect(() => {
     if (sharedChartBundle) setChartBundle(sharedChartBundle);
@@ -1706,7 +1709,12 @@ export function MainDashboardView({
       </div>
 
       {/* Hero KPI strip */}
-      <div className="flex gap-2 shrink-0">
+      <div className="flex gap-2 shrink-0 flex-wrap">
+        <WhatIfForwardAnalysisCollectPanel
+          store={readoutDailyStore}
+          it={lang === "it"}
+          variant="compact"
+        />
         <HeroKpi
           label={lang === "it" ? "Portafoglio / Opp." : "Portfolio / Opp."}
           value={`${portfolioRows.length} / ${opportunityRows.length}`}

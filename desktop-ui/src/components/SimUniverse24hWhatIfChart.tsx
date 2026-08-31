@@ -72,6 +72,8 @@ import {
 import { buildLiveNonCrownControlEvents } from "../sheet/whatIfNonCrownControlStore";
 import { downloadWhatIfGrade3Excel } from "../sheet/whatIfGrade3Export";
 import { WhatIfGrade3AnalysisPanel } from "./WhatIfGrade3AnalysisPanel";
+import { WhatIfForwardAnalysisCollectPanel } from "./WhatIfForwardAnalysisCollectPanel";
+import { useWhatIfReadoutDailySnapshot } from "../hooks/useWhatIfReadoutDailySnapshot";
 
 const POLL_MS = 3 * 60 * 1000;
 const SPARK_W = 80;
@@ -441,6 +443,7 @@ export function SimUniverse24hWhatIfChart({
   const [mcsReadout, setMcsReadout] = useState<WhatIfMarketContextReadout | null>(() =>
     readWhatIfMarketContext(getCachedMarketContextSnapshot()),
   );
+  const readoutDailyStore = useWhatIfReadoutDailySnapshot();
 
   const handleRefreshPanel = useCallback(async () => {
     if (panelRefreshing) return;
@@ -1382,6 +1385,7 @@ export function SimUniverse24hWhatIfChart({
           onDownloadExcel={downloadGrade3Excel}
         />
       ) : null}
+      <WhatIfForwardAnalysisCollectPanel store={readoutDailyStore} it={it} variant="full" />
       <p className="text-[9px] text-ink-muted leading-snug">
         {it
           ? "Baseline = chiusura precedente (come Var. Giorn. %) · Strong = crescita continua e Δ giorno ≥ 0 · fade = path Strong ma giorno rosso · corona = PF + Strong · sottolineatura verde = vento forte o picco nascente (Δ≥8% se 10d<5%) · click ticker → Evaluation · Top KPI · refresh ogni 3 min."

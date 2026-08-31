@@ -3,6 +3,7 @@ import {
   appendUniverseReadoutDailySnapshots,
   crownReadoutFromDailyEntry,
   emptyWhatIfReadoutDailySnapshotStore,
+  evaluateWhatIfForwardAnalysisGate,
   lookupDailyReadoutAsCrown,
   mergeReadoutDailyStoresAppendOnly,
   readoutDailyEntryFromCrownReadout,
@@ -93,5 +94,35 @@ describe("whatIfReadoutDailySnapshot", () => {
       nowIso: "2026-08-31T16:00:00.000Z",
     });
     expect(second.appended).toBe(0);
+  });
+
+  it("evaluateWhatIfForwardAnalysisGate tracks session days and completeness", () => {
+    const store = emptyWhatIfReadoutDailySnapshotStore();
+    for (let d = 1; d <= 5; d += 1) {
+      const day = `2026-08-0${d}`;
+      store.days[day] = {};
+      for (let t = 0; t < 15; t += 1) {
+        store.days[day]![`T${t}`] = readoutDailyEntryFromCrownReadout(
+          sampleReadout({ frozenAt: `${day}T14:00:00.000Z` }),
+          null,
+        );
+      }
+    }
+    const early = evaluateWhatIfForwardAnalysisGate(store);
+    expect(early.ready).toBe(false);
+    expect(early.summary.sessionDays).toBe(5);
+    expect(early.summary.totalTickerSnapshots).toBe(75);
+
+    for (let d = 6; d <= 10; d += 1) {
+      const day = `2026-08-${d}`;
+      store.days[day] = {};
+      for (let t = 0; t < 25; t += 1) {
+        store.days[day]![`T${t}`] = readoutDailyEntryFromCrownReadout(sampleReadout(), null);
+      }
+    }
+    const ready = evaluateWhatIfForwardAnalysisGate(store);
+    expect(ready.ready).toBe(true);
+    expect(ready.summary.sessionDays).toBe(10);
+    expect(ready.summary.totalTickerSnapshots).toBeGreaterThanOrEqual(200);
   });
 });

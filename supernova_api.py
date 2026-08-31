@@ -33,6 +33,9 @@ Sicurezza (variabili d'ambiente)
 | SUPERNOVA_MORNING_REFRESH   | (off)    | ``1`` → Lun–Ven 07:00 CD + IPO                |
 | SUPERNOVA_API_PERF          | (off)    | ``1`` → log ``[API-PERF]`` per ogni request   |
 |                             |          | HTTP + header ``X-Response-Time-Ms``          |
+| SUPERNOVA_VAPID_PUBLIC      | (unset)  | Web Push public key (mobile Soft BUY/SELL)    |
+| SUPERNOVA_VAPID_PRIVATE     | (unset)  | Web Push private key                          |
+| SUPERNOVA_VAPID_SUBJECT     | mailto:… | VAPID ``sub`` claim (mailto: or https:)       |
 +-----------------------------+----------+-----------------------------------------------+
 
 CORS di default: ``http://127.0.0.1:*``, ``http://localhost:*`` (regex) e ``Origin: null``
@@ -94,6 +97,8 @@ _TOKEN_EXEMPT_PATHS = frozenset({
     "/api/tester-feedback/testers/register",
     "/api/tester-feedback/events",
     "/api/investment/sim-inputs",
+    # Mobile companion — rebuild Soft BUY/SELL + book from data/ without desktop open.
+    "/api/mobile/dashboard-snapshot/refresh",
 })
 
 
@@ -121,14 +126,121 @@ LAST_SIMULATION_CD_SCAN_LOG = Path(DATA_DIR) / "last_simulation_cd_scan.log"
 INVEST_SIM_INPUTS_PATH = Path(DATA_DIR) / "invest_sim_inputs.json"
 INVEST_SIM_HISTORY_PATH = Path(DATA_DIR) / "invest_sim_history.json"
 MOBILE_DASHBOARD_SNAPSHOT_PATH = Path(DATA_DIR) / "mobile_dashboard_snapshot.json"
+WHATIF_READOUT_DAILY_SNAPSHOT_PATH = Path(DATA_DIR) / "whatif_readout_daily_snapshot.json"
+
+
+def _subprocess_alive(proc: subprocess.Popen | None) -> bool:
+    """True while the child PID is still running (handles Windows zombie handles)."""
+    if proc is None:
+        return False
+    code = proc.poll()
+    if code is not None:
+        return False
+    pid = proc.pid
+    if pid is None or pid <= 0:
+        return False
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+            STILL_ACTIVE = 259
+            kernel32 = ctypes.windll.kernel32
+            handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+            if not handle:
+                return False
+            try:
+                exit_code = ctypes.c_ulong()
+                if kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                    return exit_code.value == STILL_ACTIVE
+                return False
+            finally:
+                kernel32.CloseHandle(handle)
+        except Exception:
+            return proc.poll() is None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return proc.poll() is None
+    return True
+
+
+def _reconcile_refresh_subprocess() -> bool:
+    """Drop stale refresh handles; return True iff refresh child is still alive."""
+    global _refresh_proc, _refresh_exit_code
+    with _run_lock:
+        if _refresh_proc is None:
+            return False
+        if _subprocess_alive(_refresh_proc):
+            return True
+        code = _refresh_proc.poll()
+        _refresh_exit_code = code if code is not None else (_refresh_exit_code if _refresh_exit_code is not None else 0)
+        _refresh_proc = None
+        return False
 
 
 def _background_job_running() -> bool:
     return bool(
-        (_proc is not None and _proc.poll() is None)
-        or (_refresh_proc is not None and _refresh_proc.poll() is None)
-        or (_cd_scan_proc is not None and _cd_scan_proc.poll() is None)
+        (_proc is not None and _subprocess_alive(_proc))
+        or _reconcile_refresh_subprocess()
+        or (_cd_scan_proc is not None and _subprocess_alive(_cd_scan_proc))
     )
+
+
+def _weekly_full_pipeline_running() -> bool:
+    """True se cron/scheduler sta eseguendo WeeklyFull (lock o processo orchestrator)."""
+    # Prefer last_run: if WeeklyFull already completed, never report running
+    # just because a lock file or a stray pgrep match is left behind.
+    last = _load_weekly_full_last_run()
+    finished_at = str(last.get("finished_at") or "").strip() if last else ""
+    if last.get("ok") is True and finished_at:
+        try:
+            fin = datetime.fromisoformat(finished_at.replace("Z", "+00:00"))
+            fin_ts = fin.timestamp() if fin.tzinfo is not None else time.mktime(fin.timetuple())
+            age_min = (time.time() - fin_ts) / 60.0
+            # Completed more than 10 minutes ago → idle (stale lock / orphan pgrep).
+            if age_min >= 10:
+                return False
+        except (ValueError, OverflowError, OSError):
+            pass
+
+    lock = Path(DATA_DIR) / ".refresh_running.lock"
+    if lock.is_file():
+        try:
+            age_min = (time.time() - lock.stat().st_mtime) / 60.0
+            if age_min < 150:
+                return True
+        except OSError:
+            pass
+    if sys.platform != "win32":
+        for pattern in ("data_orchestrator.py", "saturday_weekly_full_refresh.py"):
+            try:
+                r = subprocess.run(
+                    ["pgrep", "-f", pattern],
+                    capture_output=True,
+                    timeout=5,
+                    check=False,
+                )
+                if r.returncode == 0:
+                    return True
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    return False
+
+
+def _load_weekly_full_last_run() -> dict[str, Any]:
+    p = Path(DATA_DIR) / "saturday_weekly_full_last_run.json"
+    if not p.is_file():
+        return {}
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        return doc if isinstance(doc, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
 
 
 def _refresh_proc_watcher(proc: subprocess.Popen, profile: str) -> None:
@@ -350,14 +462,34 @@ def _api_perf_enabled() -> bool:
     )
 
 
+#: Endpoints that always get a log line in addition to the response-time
+#: header, regardless of ``SUPERNOVA_API_PERF``. Used for the perf remeasure
+#: after the learning-lab snapshot landed — comparing this ``handler_ms`` to
+#: the client-observed latency shows whether the gap is queueing or compute.
+_ALWAYS_LOG_PERF_PATHS = frozenset(
+    {
+        "/api/health",
+        "/api/investment/sim-outcomes",
+        "/api/models/learning-lab/overview",
+    }
+)
+
+
 class _ApiPerfMiddleware:
-    """Log request duration when ``SUPERNOVA_API_PERF=1`` (Phase 0 profiling)."""
+    """Measure request duration.
+
+    - Always attaches ``X-Response-Time-ms`` to every response so the
+      renderer's Network panel can compare handler duration against
+      client-observed latency (the gap is transport-layer queueing).
+    - Emits a log line for the three watched endpoints unconditionally, and
+      for every other endpoint only when ``SUPERNOVA_API_PERF=1``.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not _api_perf_enabled():
+        if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
 
@@ -384,13 +516,19 @@ class _ApiPerfMiddleware:
             await self.app(scope, receive, send_wrapper)
         finally:
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            logger.info(
-                "[API-PERF] %s %s %.1fms status=%s",
-                method,
-                route,
-                elapsed_ms,
-                status_code,
-            )
+            if _api_perf_enabled() or path in _ALWAYS_LOG_PERF_PATHS:
+                logger.info(
+                    "[API-PERF] %s %s handler_ms=%.1f status=%s",
+                    method,
+                    route,
+                    elapsed_ms,
+                    status_code,
+                )
+#: Custom response headers the browser is allowed to read via
+#: ``response.headers.get(...)``. Without this the renderer's Network panel
+#: can still show ``X-Response-Time-ms`` (it always sees raw response
+#: headers), but any programmatic reader would be blocked by CORS.
+_CORS_EXPOSED_HEADERS = ["X-Response-Time-ms"]
 
 
 def _configure_cors(app: FastAPI, cfg: SupernovaConfig) -> None:
@@ -400,6 +538,7 @@ def _configure_cors(app: FastAPI, cfg: SupernovaConfig) -> None:
             allow_origins=["*"],
             allow_methods=["*"],
             allow_headers=["*"],
+            expose_headers=_CORS_EXPOSED_HEADERS,
         )
     elif cfg.cors_origins:
         app.add_middleware(
@@ -407,6 +546,7 @@ def _configure_cors(app: FastAPI, cfg: SupernovaConfig) -> None:
             allow_origins=list(cfg.cors_origins),
             allow_methods=["*"],
             allow_headers=["*"],
+            expose_headers=_CORS_EXPOSED_HEADERS,
         )
     else:
         # "null" = renderer Electron (file://) verso API su 127.0.0.1
@@ -416,6 +556,7 @@ def _configure_cors(app: FastAPI, cfg: SupernovaConfig) -> None:
             allow_origin_regex=LOCALHOST_ORIGIN_REGEX,
             allow_methods=["*"],
             allow_headers=["*"],
+            expose_headers=_CORS_EXPOSED_HEADERS,
         )
 
 
@@ -502,8 +643,10 @@ class _DesktopWebStaticFiles:
                     return response
                 rel = (path or "index.html").lstrip("/")
                 if rel in ("", "index.html"):
-                    response.headers["Cache-Control"] = "no-cache, must-revalidate"
+                    # SPA shell must never stick on an old hashed bundle (mobile tab bar, etc.).
+                    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
                     response.headers["Pragma"] = "no-cache"
+                    response.headers["Expires"] = "0"
                 elif rel.startswith("assets/"):
                     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
                 return response
@@ -549,6 +692,14 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     @asynccontextmanager
     async def _lifespan(_app: FastAPI):
         _log_startup_security(c)
+        try:
+            import tester_feedback_io as _tf
+
+            purged = _tf.purge_non_owner_testers()
+            if purged.get("count"):
+                logger.info("Purged non-owner tester accounts: %s", purged.get("removed"))
+        except Exception as exc:
+            logger.warning("tester purge skipped: %s", exc)
         sched_stop: threading.Event | None = None
         try:
             import ai_secrets_store as _ai_sec
@@ -573,11 +724,26 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
                 logger.warning("web scheduler skipped: %s", exc)
 
         def _warm_learning_lab_cache() -> None:
+            # If the on-disk snapshot exists (normal case after the first
+            # orchestrator run or after this warm-up has ever completed)
+            # this is a ~20 ms JSON parse that primes the mtime cache. If it
+            # is missing (first boot after this change lands) we build AND
+            # persist it, so every subsequent boot goes on the fast path
+            # without needing a one-off migration.
             try:
-                from prediction.learning_lab import build_overview_payload
+                from prediction.learning_lab import (
+                    read_learning_lab_overview_snapshot,
+                    write_learning_lab_overview_snapshot,
+                )
 
-                build_overview_payload(use_mock=False)
-                logger.info("learning-lab overview cache warmed")
+                if read_learning_lab_overview_snapshot() is not None:
+                    logger.info("learning-lab overview snapshot found — mtime cache primed")
+                    return
+                write_learning_lab_overview_snapshot()
+                logger.info(
+                    "learning-lab overview snapshot missing — built and persisted "
+                    "at boot (subsequent boots will be ~20 ms)"
+                )
             except Exception as exc:
                 logger.warning("learning-lab cache warm skipped: %s", exc)
 
@@ -603,6 +769,7 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     def status() -> dict[str, Any]:
         xlsx = Path(FINAL_XLSX)
         token = c.api_token
+        weekly_running = _weekly_full_pipeline_running()
         return {
             "workbook": xlsx.name if xlsx.is_file() else None,
             "workbook_path": str(xlsx) if xlsx.is_file() else None,
@@ -611,11 +778,13 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
                 if xlsx.is_file()
                 else None
             ),
-            "orchestrator_running": _proc is not None and _proc.poll() is None,
-            "refresh_running": _refresh_proc is not None and _refresh_proc.poll() is None,
+            "orchestrator_running": _proc is not None and _subprocess_alive(_proc),
+            "refresh_running": _reconcile_refresh_subprocess(),
             "refresh_status": _read_refresh_fast_status_file(),
             "api_token_required": bool(token),
             "api_token_is_placeholder": token == "CAMBIA_QUESTA_CHIAVE",
+            "saturday_weekly_full_enabled": c.saturday_weekly_full_enabled,
+            "weekly_full_running": weekly_running,
         }
 
     @application.post("/api/auth/verify-token")
@@ -725,6 +894,35 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(_ce.load_snapshot())
 
+    @application.get("/api/regulatory-risk/snapshot")
+    def regulatory_risk_snapshot_get() -> dict[str, Any]:
+        """Serve the latest regulatory risk snapshot (auto-built by morning scheduler).
+        If the file doesn't exist yet, build it on first request (lazy init)."""
+        from orchestrator_io_paths import REGULATORY_RISK_SNAPSHOT_JSON
+
+        p = Path(REGULATORY_RISK_SNAPSHOT_JSON)
+        if not p.is_file():
+            try:
+                from scripts.regulatory_risk_refresh import build_regulatory_risk_snapshot, save_snapshot
+                snap = build_regulatory_risk_snapshot()
+                save_snapshot(snap)
+                return _json_safe(snap)
+            except Exception as exc:
+                return {"updated_at": None, "tickers": {}, "error": str(exc)}
+        try:
+            return _json_safe(json.loads(p.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, OSError):
+            return {"updated_at": None, "tickers": {}, "error": "failed to read snapshot"}
+
+    @application.post("/api/regulatory-risk/refresh")
+    def regulatory_risk_refresh() -> dict[str, Any]:
+        """Rebuild the regulatory risk snapshot on demand."""
+        from scripts.regulatory_risk_refresh import build_regulatory_risk_snapshot, save_snapshot
+
+        snap = build_regulatory_risk_snapshot()
+        save_snapshot(snap)
+        return _json_safe(snap)
+
     @application.get("/api/ai/provider")
     def ai_provider_status() -> dict[str, Any]:
         import ai_provider as _ap
@@ -792,7 +990,10 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
     @application.post("/api/clinical-pre-cd/refresh")
     def clinical_pre_cd_refresh(
-        portfolio_only: bool = Query(True),
+        portfolio_only: bool = Query(
+            True,
+            description="When true, scope = Simulation sheet ∪ portfolio positions. False = entire work list.",
+        ),
         force: bool = Query(False, description="Ignore TTL cache — reprocess all rows"),
         deep: bool = Query(
             False,
@@ -1016,7 +1217,7 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     @application.get("/api/refresh/status")
     def refresh_status() -> dict[str, Any]:
         st = _read_refresh_fast_status_file()
-        running = _refresh_proc is not None and _refresh_proc.poll() is None
+        running = _reconcile_refresh_subprocess()
         out: dict[str, Any] = {
             "running": running,
             "profile": _refresh_profile,
@@ -1072,6 +1273,25 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
             doc = load_last_summary()
             return doc if doc else {}
+        except Exception as exc:  # noqa: BLE001
+            return {"error": str(exc)}
+
+    @application.get("/api/refresh/weekly-full-status")
+    def weekly_full_status() -> dict[str, Any]:
+        """Stato WeeklyFull server-side (cron sabato) per popup desktop."""
+        try:
+            from orchestrator_run_summary import format_summary_message, load_last_summary
+
+            summary = load_last_summary() or {}
+            if summary and not summary.get("message"):
+                summary = dict(summary)
+                summary["message"] = format_summary_message(summary, lang="it")
+            return {
+                "enabled": c.saturday_weekly_full_enabled,
+                "running": _weekly_full_pipeline_running(),
+                "last_run": _load_weekly_full_last_run(),
+                "summary": summary if summary else None,
+            }
         except Exception as exc:  # noqa: BLE001
             return {"error": str(exc)}
 
@@ -1246,11 +1466,20 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     _live_signals_proc: list = []   # [subprocess.Popen] — lista mutabile per closure
 
     @application.post("/api/refresh/live-signals")
-    def refresh_live_signals(cd_horizon: int = Query(90, ge=7, le=180)) -> dict[str, Any]:
+    def refresh_live_signals(
+        cd_horizon: int = Query(90, ge=7, le=180),
+        force_prices: bool = Query(
+            False,
+            description="Overwrite Prezzo Corrente / Var. Giorn. % even outside NYSE RTH",
+        ),
+    ) -> dict[str, Any]:
         """
         Aggiorna slope/affid/pred5 nel simulation_sheet_snapshot.json
         scaricando solo 3 mesi di prezzi per le società con CD imminente.
         Tipicamente < 30 secondi. Non tocca Excel né data_orchestrator.
+
+        Fuori RTH scrive la chiusura ufficiale (settled); ``force_prices``
+        forza quote live anche pre/post market.
         """
         if not PYTHON.is_file():
             return {"error": f"Python non trovato: {PYTHON}"}
@@ -1263,8 +1492,11 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         import subprocess as _sp
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
+        cmd = [str(PYTHON), "-u", str(script), "--cd-horizon", str(cd_horizon)]
+        if force_prices:
+            cmd.append("--force-prices")
         proc = _sp.Popen(
-            [str(PYTHON), "-u", str(script), "--cd-horizon", str(cd_horizon)],
+            cmd,
             cwd=str(ROOT), env=env,
             stdout=_sp.PIPE, stderr=_sp.STDOUT,
         )
@@ -1272,8 +1504,12 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             _live_signals_proc[0] = proc
         else:
             _live_signals_proc.append(proc)
-        return {"started": True, "cd_horizon": cd_horizon,
-                "message": "Live signals refresh avviato (~20s)."}
+        return {
+            "started": True,
+            "cd_horizon": cd_horizon,
+            "force_prices": force_prices,
+            "message": "Live signals refresh avviato (~20s).",
+        }
 
     @application.get("/api/refresh/live-signals/status")
     def live_signals_status() -> dict[str, Any]:
@@ -1371,6 +1607,15 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
                     )
                     return
         _write_post_pipeline_status("ok", f"Pipeline completata ({len(steps)} step).")
+        try:
+            from orch_refresh_gates import mark_post_pipeline_ok
+
+            mark_post_pipeline_ok(
+                f"API post-pipeline OK ({len(steps)} step)",
+                kind="full",
+            )
+        except Exception:
+            pass
 
     @application.post("/api/investment/post-refresh-pipeline")
     def run_post_refresh_pipeline() -> dict[str, Any]:
@@ -1386,6 +1631,28 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             return {"error": f"Python non trovato: {PYTHON}"}
         if _post_pipeline_proc and _post_pipeline_proc[0].is_alive():
             return {"running": True, "message": "Post-pipeline già in corso."}
+
+        try:
+            from orch_refresh_gates import post_pipeline_ok_within
+
+            skip_min = float(os.environ.get("POST_PIPELINE_SKIP_IF_WITHIN_MIN", "45"))
+            if post_pipeline_ok_within(skip_min):
+                st: dict[str, Any] = {}
+                if POST_PIPELINE_STATUS.is_file():
+                    try:
+                        st = json.loads(POST_PIPELINE_STATUS.read_text(encoding="utf-8"))
+                    except (OSError, json.JSONDecodeError):
+                        st = {}
+                return {
+                    "skipped": True,
+                    "message": (
+                        f"Post-pipeline già completata negli ultimi {skip_min:.0f} min "
+                        "(scheduler o run precedente)."
+                    ),
+                    **st,
+                }
+        except Exception:
+            pass
 
         scripts: list[tuple[str, list[str]]] = []
         dir_calib = ROOT / "scripts" / "_build_directional_calibration.py"
@@ -1459,6 +1726,26 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         if tail and len(text) > tail:
             text = text[-tail:]
         return {"log": text}
+
+    @application.get("/api/market/intraday-1h")
+    def market_intraday_1h(
+        tickers: str = Query("", description="Comma-separated tickers (max ~80)"),
+        force: bool = Query(False, description="Bypass short cache — refresh live session"),
+    ) -> dict[str, Any]:
+        """Today's prices bucketed to 1 point/hour — Home what-if multi-curve chart."""
+        from market_intraday_1h import fetch_intraday_1h
+
+        return _json_safe(fetch_intraday_1h(tickers, force=force))
+
+    @application.get("/api/market/volume-history")
+    def market_volume_history(
+        ticker: str = Query("", description="Single ticker symbol"),
+        days: int = Query(35, ge=1, le=200, description="Calendar days of history"),
+    ) -> dict[str, Any]:
+        """Daily share volume bars — loss-analysis EIS overlay chart."""
+        from market_volume_history import fetch_volume_history
+
+        return _json_safe(fetch_volume_history(ticker, days=days))
 
     @application.get("/api/charts/simulation")
     def charts_simulation() -> dict[str, Any]:
@@ -1610,6 +1897,21 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _sheet_json_safe(read_simulation_table_cached)
 
+    @application.post("/api/market/continuation/refresh")
+    def market_continuation_refresh(
+        dry_run: bool = Query(False, description="Compute without writing snapshot"),
+    ) -> dict[str, Any]:
+        """
+        Recompute P(continuation) on simulation_sheet_snapshot rows
+        (g5/g10/g20 + z_own + pct_pop vs HistLib universe). No EIS inputs.
+        """
+        try:
+            from prediction.continuation_score import enrich_simulation_snapshot_file
+
+            return _json_safe(enrich_simulation_snapshot_file(dry_run=dry_run))
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     @application.get("/api/sheets/accuracy")
     def sheet_accuracy() -> dict[str, Any]:
         from excel_sheet_reader import read_accuracy_table_cached
@@ -1712,6 +2014,25 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(load_weekly_history())
 
+    @application.get("/api/market/context/mcs")
+    def market_context_mcs_get() -> dict[str, Any]:
+        from prediction.market_context_score import load_market_context_snapshot
+
+        return _json_safe(load_market_context_snapshot())
+
+    @application.post("/api/market/context/mcs/refresh")
+    def market_context_mcs_refresh() -> dict[str, Any]:
+        from prediction.market_context_score import (
+            build_market_context_snapshot,
+            load_previous_snapshot,
+            save_market_context_snapshot,
+        )
+
+        prev = load_previous_snapshot()
+        doc = build_market_context_snapshot(previous=prev)
+        save_market_context_snapshot(doc)
+        return _json_safe(doc)
+
     @application.get("/api/market/context")
     def market_context_get() -> dict[str, Any]:
         from prediction.market_context_gate import load_market_context
@@ -1779,9 +2100,42 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
     @application.get("/api/models/learning-lab/overview")
     def learning_lab_overview(force: bool = Query(False)) -> dict[str, Any]:
-        from prediction.learning_lab import build_overview_payload
+        # Snapshot-first: the orchestrator (or the desktop-snapshots pipeline)
+        # writes ``learning_lab_overview_snapshot.json`` on every terminal
+        # rewrite of the clinical enrichment snapshot. The handler just
+        # parses it (~20 ms). See ``prediction.learning_lab.get_overview_for_api``
+        # for the mtime-based cache and the missing-snapshot fallback.
+        from prediction.learning_lab import get_overview_for_api
 
-        return _json_safe(build_overview_payload(use_mock=False, force_refresh=force))
+        return _json_safe(get_overview_for_api(force_refresh=force))
+
+    @application.get("/api/tickers/resilience-snapshot")
+    def resilience_scores_snapshot() -> dict[str, Any]:
+        """Pre-computed Resilience Score for every ticker in the sim table.
+
+        Served from ``data/resilience_scores_snapshot.json`` (built by the
+        desktop-snapshots pipeline in ``excel_sheet_reader.py``). Handler
+        is O(mtime stat), the full compute never runs on the request path.
+
+        Rescue / SDS / Regulatory scores are computed independently: the
+        resilience score is derived only from the ticker's own 5y price
+        history and XBI closes. See prediction/resilience_score.py.
+        """
+        from prediction.resilience_score import (
+            read_resilience_scores_snapshot,
+        )
+
+        payload = read_resilience_scores_snapshot()
+        if payload is None:
+            return _json_safe({
+                "generated_at": None,
+                "ticker_count": 0,
+                "skipped_count": 0,
+                "skipped": [],
+                "entries": {},
+                "status": "snapshot_missing",
+            })
+        return _json_safe(payload)
 
     @application.get("/api/models/learning-lab/preview")
     @application.post("/api/models/learning-lab/preview")
@@ -1951,7 +2305,59 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(read_investment_decision_cohort())
 
-    @application.get("/api/investment/sim-outcomes")
+    @application.get("/api/catalyst-patterns")
+    def catalyst_pattern_library_get() -> dict[str, Any]:
+        from orchestrator_io_paths import CATALYST_PATTERN_LIBRARY_JSON
+
+        p = Path(CATALYST_PATTERN_LIBRARY_JSON)
+        if not p.is_file():
+            return {"version": 1, "patterns": [], "cohort_summary": None, "updated_at": None}
+        try:
+            with p.open(encoding="utf-8") as fh:
+                return _json_safe(json.load(fh))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/catalyst-patterns/refresh")
+    def catalyst_pattern_library_refresh() -> dict[str, Any]:
+        import subprocess
+        import sys
+
+        script = Path(__file__).resolve().parent / "scripts" / "refresh_catalyst_pattern_library.py"
+        if not script.is_file():
+            raise HTTPException(status_code=404, detail="refresh script missing")
+        cp = subprocess.run(
+            [sys.executable, "-u", str(script), "-q"],
+            cwd=str(Path(__file__).resolve().parent),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=180,
+        )
+        if cp.returncode != 0:
+            raise HTTPException(
+                status_code=500,
+                detail=cp.stderr[-2000:] if cp.stderr else f"exit {cp.returncode}",
+            )
+        from orchestrator_io_paths import CATALYST_PATTERN_LIBRARY_JSON
+
+        p = Path(CATALYST_PATTERN_LIBRARY_JSON)
+        with p.open(encoding="utf-8") as fh:
+            return _json_safe(json.load(fh))
+
+    @application.get("/api/catalyst-patterns/alerts")
+    def catalyst_pattern_alerts_get(tickers: str = "") -> dict[str, Any]:
+        import sys
+
+        eis_root = Path(__file__).resolve().parent / "eis_pattern_research"
+        if str(eis_root) not in sys.path:
+            sys.path.insert(0, str(eis_root))
+        from src.catalyst_alerts import build_alerts_from_sim_snapshot
+
+        tk_list = [t.strip().upper() for t in tickers.split(",") if t.strip()] or None
+        return _json_safe(build_alerts_from_sim_snapshot(tickers=tk_list))
+
     def investment_sim_outcomes() -> dict[str, Any]:
         from prediction.investment_sim_outcomes import read_investment_sim_outcomes
 
@@ -1991,13 +2397,31 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         raw = body.get("inputs")
         if raw is not None and not isinstance(raw, dict):
             raise HTTPException(status_code=400, detail="inputs deve essere un oggetto")
-        inputs = raw if isinstance(raw, dict) else {}
+        incoming = raw if isinstance(raw, dict) else {}
+        # Merge with on-disk book so a stale desktop republish cannot wipe a
+        # mobile buy (or vice versa). Opt out with ``{"replace": true}``.
+        force_replace = bool(body.get("replace"))
+        existing: dict[str, Any] = {}
+        p = INVEST_SIM_INPUTS_PATH
+        if p.is_file() and not force_replace:
+            try:
+                with p.open(encoding="utf-8") as fh:
+                    prev = json.load(fh)
+                if isinstance(prev, dict) and isinstance(prev.get("inputs"), dict):
+                    existing = prev["inputs"]
+            except (OSError, json.JSONDecodeError):
+                existing = {}
+        if force_replace:
+            inputs = incoming
+        else:
+            from invest_sim_inputs_merge import merge_invest_sim_inputs
+
+            inputs = merge_invest_sim_inputs(existing, incoming)
         payload = {
             "version": 1,
             "updated_at": datetime.now().astimezone().isoformat(),
             "inputs": inputs,
         }
-        p = INVEST_SIM_INPUTS_PATH
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".json.tmp")
         try:
@@ -2100,7 +2524,7 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             "defaults": {
                 "predictions": "shared_snapshot",
                 "tracking": "per_tester",
-                "auth": "email_pending_approval",
+                "auth": "email_auto_approved",
             },
         })
 
@@ -2241,6 +2665,12 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         return _json_safe({"ok": True, "event": event})
 
+    @application.get("/api/tester-feedback/sim-monitor")
+    def tester_feedback_sim_monitor() -> dict[str, Any]:
+        import tester_sim_monitor as tsm
+
+        return _json_safe(tsm.build_sim_monitor())
+
     @application.get("/api/tester-feedback/export")
     def tester_feedback_export() -> dict[str, Any]:
         import tester_feedback_io as tf
@@ -2287,7 +2717,146 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             tmp.replace(p)
         except OSError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
-        return _json_safe({"ok": True, "path": str(p), "updated_at": payload["updated_at"]})
+        push_info: dict[str, Any] = {}
+        try:
+            import mobile_push as mp
+
+            push_info = mp.maybe_notify_soft_rec_change(payload)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("mobile push after snapshot PUT failed: %s", exc)
+            push_info = {"ok": False, "error": str(exc)}
+        return _json_safe(
+            {
+                "ok": True,
+                "path": str(p),
+                "updated_at": payload["updated_at"],
+                "push": push_info,
+            }
+        )
+
+    def _load_whatif_readout_daily_snapshot() -> dict[str, Any]:
+        p = WHATIF_READOUT_DAILY_SNAPSHOT_PATH
+        if not p.is_file():
+            return {"schemaVersion": 1, "updatedAt": None, "days": {}}
+        try:
+            with p.open(encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, json.JSONDecodeError):
+            return {"schemaVersion": 1, "updatedAt": None, "days": {}}
+        return data if isinstance(data, dict) else {"schemaVersion": 1, "updatedAt": None, "days": {}}
+
+    def _merge_whatif_readout_daily_snapshot(existing: dict[str, Any], incoming: dict[str, Any]) -> dict[str, Any]:
+        out_days: dict[str, Any] = dict(existing.get("days") or {})
+        in_days = incoming.get("days") if isinstance(incoming.get("days"), dict) else {}
+        for session_date, bucket in in_days.items():
+            day_key = str(session_date).strip()
+            if not day_key or not isinstance(bucket, dict):
+                continue
+            day_out = dict(out_days.get(day_key) or {})
+            for ticker, entry in bucket.items():
+                tk = str(ticker).strip().upper()
+                if not tk or not isinstance(entry, dict):
+                    continue
+                if tk in day_out:
+                    prev = day_out[tk] if isinstance(day_out[tk], dict) else {}
+                    prev_at = prev.get("capturedAt")
+                    next_at = entry.get("capturedAt")
+                    if prev_at and next_at:
+                        try:
+                            if datetime.fromisoformat(str(next_at)) >= datetime.fromisoformat(str(prev_at)):
+                                continue
+                        except ValueError:
+                            continue
+                    else:
+                        continue
+                day_out[tk] = entry
+            out_days[day_key] = day_out
+        return {
+            "schemaVersion": 1,
+            "updatedAt": datetime.now().astimezone().isoformat(),
+            "days": out_days,
+        }
+
+    @application.get("/api/whatif/readout-daily-snapshot")
+    def whatif_readout_daily_snapshot_get() -> dict[str, Any]:
+        return _json_safe(_load_whatif_readout_daily_snapshot())
+
+    @application.put("/api/whatif/readout-daily-snapshot")
+    async def whatif_readout_daily_snapshot_put(body: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="body deve essere un oggetto JSON")
+        existing = _load_whatif_readout_daily_snapshot()
+        merged = _merge_whatif_readout_daily_snapshot(existing, body)
+        p = WHATIF_READOUT_DAILY_SNAPSHOT_PATH
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".json.tmp")
+        try:
+            tmp.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(p)
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return _json_safe({"ok": True, "path": str(p), "updatedAt": merged.get("updatedAt")})
+
+    @application.post("/api/mobile/dashboard-snapshot/refresh")
+    def mobile_dashboard_snapshot_refresh_endpoint() -> dict[str, Any]:
+        """Rebuild mobile dashboard snapshot from data/ JSON (same logic as desktop Home)."""
+        from scripts.mobile_dashboard_snapshot_refresh import refresh_mobile_dashboard_snapshot
+
+        summary = refresh_mobile_dashboard_snapshot()
+        push_info: dict[str, Any] = {}
+        try:
+            import mobile_push as mp
+
+            if MOBILE_DASHBOARD_SNAPSHOT_PATH.is_file():
+                with MOBILE_DASHBOARD_SNAPSHOT_PATH.open(encoding="utf-8") as fh:
+                    snap = json.load(fh)
+                if isinstance(snap, dict):
+                    push_info = mp.maybe_notify_soft_rec_change(snap)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("mobile push after snapshot refresh failed: %s", exc)
+            push_info = {"ok": False, "error": str(exc)}
+        if isinstance(summary, dict):
+            summary = {**summary, "push": push_info}
+        return _json_safe(summary)
+
+    @application.get("/api/mobile/push/vapid-public-key")
+    def mobile_push_vapid_public_key() -> dict[str, Any]:
+        import mobile_push as mp
+
+        key = mp.vapid_public_key()
+        if not key:
+            raise HTTPException(
+                status_code=503,
+                detail="Web Push not configured (set SUPERNOVA_VAPID_PUBLIC/PRIVATE)",
+            )
+        return {"publicKey": key, "configured": True}
+
+    @application.post("/api/mobile/push/subscribe")
+    async def mobile_push_subscribe(body: dict[str, Any]) -> dict[str, Any]:
+        import mobile_push as mp
+
+        if not mp.vapid_configured():
+            raise HTTPException(
+                status_code=503,
+                detail="Web Push not configured (set SUPERNOVA_VAPID_PUBLIC/PRIVATE)",
+            )
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="body must be a JSON object")
+        try:
+            return _json_safe(mp.upsert_subscription(body))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @application.post("/api/mobile/push/unsubscribe")
+    async def mobile_push_unsubscribe(body: dict[str, Any]) -> dict[str, Any]:
+        import mobile_push as mp
+
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="body must be a JSON object")
+        endpoint = body.get("endpoint")
+        if not isinstance(endpoint, str) or not endpoint.strip():
+            raise HTTPException(status_code=400, detail="endpoint required")
+        return _json_safe(mp.remove_subscription(endpoint))
 
     @application.get("/api/mobile-host/config")
     def mobile_host_config() -> dict[str, Any]:

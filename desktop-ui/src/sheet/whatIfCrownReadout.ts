@@ -24,7 +24,7 @@ import {
 } from "./simulationPosition";
 import type { WhatIfCrownHitEvent } from "./whatIfCrownHitStore";
 
-export type WhatIfCrownReadoutSource = "capture" | "backfill";
+export type WhatIfCrownReadoutSource = "capture" | "snapshot" | "backfill";
 
 /** Snapshot of decision readouts at crown-hit time (frozen on first insert only). */
 export type WhatIfCrownReadout = {
@@ -140,13 +140,26 @@ export function whatIfCrownReadoutNeedsEnrichment(r: WhatIfCrownReadout | null |
   return r.sds == null || r.eis == null || r.pPlan == null;
 }
 
-/** Live capture is sticky — enrichment must never downgrade to backfill. */
+const READOUT_SOURCE_RANK: Record<WhatIfCrownReadoutSource, number> = {
+  capture: 3,
+  snapshot: 2,
+  backfill: 1,
+};
+
+function readoutSourceRank(source: WhatIfCrownReadoutSource | undefined): number {
+  if (!source) return 0;
+  return READOUT_SOURCE_RANK[source] ?? 0;
+}
+
+/** Live capture > daily snapshot > backfill — never downgrade. */
 export function stickyWhatIfCrownReadoutSource(
   prev: WhatIfCrownReadout | null | undefined,
   fresh: WhatIfCrownReadout | null | undefined,
 ): WhatIfCrownReadoutSource {
-  if (prev?.source === "capture" || fresh?.source === "capture") return "capture";
-  return "backfill";
+  const prevRank = readoutSourceRank(prev?.source);
+  const freshRank = readoutSourceRank(fresh?.source);
+  if (prevRank >= freshRank) return prev?.source ?? fresh?.source ?? "backfill";
+  return fresh?.source ?? "backfill";
 }
 
 /** Merge readouts filling null fields only; never overwrite non-null scores or downgrade source. */
@@ -252,6 +265,7 @@ export type WhatIfGrade3Analysis = {
   totalHits: number;
   withReadout: number;
   backfillCount: number;
+  snapshotCount: number;
   /** Hits with readout but missing SDS/EIS/P(plan). */
   partialReadout: number;
   medians: {
@@ -277,12 +291,14 @@ export function summarizeWhatIfGrade3Analysis(
   const pathMax: number[] = [];
   const precatBreakdown: Record<string, number> = {};
   let backfillCount = 0;
+  let snapshotCount = 0;
   let partialReadout = 0;
 
   for (const e of withReadout) {
     const r = e.readout!;
     if (whatIfCrownReadoutNeedsEnrichment(r)) partialReadout += 1;
     if (r.source === "backfill") backfillCount += 1;
+    if (r.source === "snapshot") snapshotCount += 1;
     if (r.sds != null) sds.push(r.sds);
     if (r.eis != null) eis.push(r.eis);
     if (r.pPlan != null) pPlan.push(r.pPlan);
@@ -298,6 +314,7 @@ export function summarizeWhatIfGrade3Analysis(
     totalHits: events.length,
     withReadout: withReadout.length,
     backfillCount,
+    snapshotCount,
     partialReadout,
     medians: {
       sds: median(sds),

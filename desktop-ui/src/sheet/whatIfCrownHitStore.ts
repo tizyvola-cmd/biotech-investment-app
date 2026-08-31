@@ -11,9 +11,15 @@ import type { WhatIfCrownReadout } from "./whatIfCrownReadout";
 import {
   buildWhatIfCrownReadoutFromSimRow,
   mergeWhatIfCrownReadouts,
+  stickyWhatIfCrownReadoutSource,
   whatIfCrownReadoutNeedsEnrichment,
   type WhatIfCrownReadoutContext,
 } from "./whatIfCrownReadout";
+import {
+  loadWhatIfReadoutDailySnapshotLocal,
+  lookupDailyReadoutAsCrown,
+  type WhatIfReadoutDailySnapshotStore,
+} from "./whatIfReadoutDailySnapshot";
 
 export const WHATIF_CROWN_HIT_STORAGE_KEY = "supernova.whatIf.crownHits.v1";
 export const WHATIF_CROWN_HIT_CHANGED_EVENT = "supernova:whatIfCrownHitsChanged";
@@ -396,22 +402,47 @@ export function backfillWhatIfCrownReadouts(
   store: WhatIfCrownHitStore = loadWhatIfCrownHitStore(),
   nowIso: string = new Date().toISOString(),
   ctx?: WhatIfCrownReadoutContext,
+  dailySnapshot: WhatIfReadoutDailySnapshotStore = loadWhatIfReadoutDailySnapshotLocal(),
 ): { store: WhatIfCrownHitStore; filled: number } {
   let filled = 0;
   const events = store.events.map((ev) => {
     const needsWork = !ev.readout || whatIfCrownReadoutNeedsEnrichment(ev.readout);
     if (!needsWork) return ev;
+
+    const snap = lookupDailyReadoutAsCrown(dailySnapshot, ev.sessionDate, ev.ticker);
+    let merged = mergeWhatIfCrownReadouts(ev.readout, snap);
+
+    if (merged && !whatIfCrownReadoutNeedsEnrichment(merged)) {
+      const changed =
+        !ev.readout ||
+        ev.readout.sds !== merged.sds ||
+        ev.readout.eis !== merged.eis ||
+        ev.readout.pPlan !== merged.pPlan ||
+        ev.readout.miiAngleDeg !== merged.miiAngleDeg ||
+        ev.readout.source !== merged.source;
+      if (!changed) return ev;
+      filled += 1;
+      return { ...ev, readout: merged };
+    }
+
     const row = resolveRow(ev);
-    if (!row) return ev;
-    const fresh = buildWhatIfCrownReadoutFromSimRow(row, {
-      source: ev.readout?.source === "capture" ? "capture" : "backfill",
-      frozenAt: ev.readout?.frozenAt ?? nowIso,
-      hasPosition: true,
-      ticker: ev.ticker,
-      simKey: ev.simKey,
-      ctx,
-    });
-    const merged = mergeWhatIfCrownReadouts(ev.readout, fresh);
+    if (!row && !merged) return ev;
+
+    const fresh = row
+      ? buildWhatIfCrownReadoutFromSimRow(row, {
+          source: stickyWhatIfCrownReadoutSource(ev.readout, snap) === "capture"
+            ? "capture"
+            : stickyWhatIfCrownReadoutSource(ev.readout, snap) === "snapshot"
+              ? "snapshot"
+              : "backfill",
+          frozenAt: ev.readout?.frozenAt ?? snap?.frozenAt ?? nowIso,
+          hasPosition: true,
+          ticker: ev.ticker,
+          simKey: ev.simKey,
+          ctx,
+        })
+      : null;
+    merged = mergeWhatIfCrownReadouts(merged ?? ev.readout, fresh);
     if (!merged) return ev;
     const changed =
       !ev.readout ||

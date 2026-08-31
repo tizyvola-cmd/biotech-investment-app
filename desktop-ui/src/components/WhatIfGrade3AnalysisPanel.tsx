@@ -453,7 +453,15 @@ export function WhatIfGrade3AnalysisPanel({
                       {Math.abs(Math.round(row.endPnl)).toLocaleString("en-US")}
                     </td>
                     <td className="px-2 py-1 text-center text-[9px] text-ink-muted">
-                      {r?.source === "backfill" ? "↻" : r ? "●" : "—"}
+                      {r?.source === "backfill"
+                        ? "↻"
+                        : r?.source === "snapshot"
+                          ? "◆"
+                          : r?.source === "capture"
+                            ? "●"
+                            : r
+                              ? "?"
+                              : "—"}
                     </td>
                   </tr>
                 );

@@ -3,7 +3,7 @@
  * Same Strong/Crown/book/session logic as before; only the presentation changed
  * (replacing the overlapping multi-line chart).
  */
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { SheetTable } from "../types";
 import {
   investSimInputsUpdatedAtIso,
@@ -439,6 +439,7 @@ export function SimUniverse24hWhatIfChart({
   const [crownSummary, setCrownSummary] = useState<WhatIfCrownSessionSummary | null>(null);
   const [grade3DismissTick, setGrade3DismissTick] = useState(0);
   const [grade3PanelOpen, setGrade3PanelOpen] = useState(false);
+  const grade3PanelRef = useRef<HTMLDivElement>(null);
   const [crownStoreTick, setCrownStoreTick] = useState(0);
   const [mcsReadout, setMcsReadout] = useState<WhatIfMarketContextReadout | null>(() =>
     readWhatIfMarketContext(getCachedMarketContextSnapshot()),
@@ -874,6 +875,11 @@ export function SimUniverse24hWhatIfChart({
 
   const openGrade3Analysis = useCallback(() => {
     setGrade3PanelOpen(true);
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        grade3PanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+    });
   }, []);
 
   const closeGrade3Analysis = useCallback(() => {
@@ -1385,6 +1391,21 @@ export function SimUniverse24hWhatIfChart({
           onDownloadExcel={downloadGrade3Excel}
         />
       ) : null}
+      {grade3PanelOpen ? (
+        <WhatIfGrade3AnalysisPanel
+          summary={crownSummaryEffective}
+          simTable={simTable}
+          readoutCtx={readoutCtx}
+          liveNonCrownEvents={liveNonCrownEvents}
+          it={it}
+          open={grade3PanelOpen}
+          onClose={closeGrade3Analysis}
+          storeTick={crownStoreTick}
+          onStoreChange={handleCrownStoreChange}
+          variant="inline"
+          panelRef={grade3PanelRef}
+        />
+      ) : null}
       <WhatIfForwardAnalysisCollectPanel store={readoutDailyStore} it={it} variant="full" />
       <p className="text-[9px] text-ink-muted leading-snug">
         {it
@@ -1392,18 +1413,6 @@ export function SimUniverse24hWhatIfChart({
           : "Baseline = previous close (same as daily Var. %) · Strong = continuous rise and day Δ ≥ 0 · fade = path Strong but red day · crown = PF + Strong · green underline = strong wind or early peak (Δ≥8% when 10d<5%) · click ticker → Evaluation · Top KPI · refresh every 3 min."}
       </p>
     </section>
-    <WhatIfGrade3AnalysisPanel
-      summary={crownSummaryEffective}
-      simTable={simTable}
-      readoutCtx={readoutCtx}
-      liveNonCrownEvents={liveNonCrownEvents}
-      it={it}
-      open={grade3PanelOpen}
-      onClose={closeGrade3Analysis}
-      storeTick={crownStoreTick}
-      onStoreChange={handleCrownStoreChange}
-      variant="modal"
-    />
     </>
   );
 }

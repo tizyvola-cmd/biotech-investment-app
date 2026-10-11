@@ -87,7 +87,7 @@ def test_capital_goes_to_zero_triggers_exit(tmp_path: Path):
     entry = log["entries"]["AAA|2026-06-01"]
     assert entry["current_open"] is False
     assert entry["cycles"][0]["exit"] is not None
-    assert entry["cycles"][0]["exit"]["exit_reason"] == "capital_removed"
+    assert entry["cycles"][0]["exit"]["exit_reason"] == "CAPITAL_REALLOCATION"
     assert entry["cycles"][0]["exit"]["pnl_pct_at_event"] == 0.0
     assert entry["cycles"][0]["exit"]["pnl_eur_at_event"] == 0.0
 

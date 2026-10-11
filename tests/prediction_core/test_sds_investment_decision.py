@@ -32,14 +32,24 @@ def test_no_trigger_returns_none():
     assert sell_decision(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) is None
 
 
-def test_classify_exit_reason_defaults_to_capital_removed():
-    assert classify_exit_reason(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) == "capital_removed"
-    assert classify_exit_reason(pnl_pct=-18.0, sds_live=70.0, days_to_cd=30) == "stop_loss"
+def test_classify_exit_reason_defaults_to_capital_reallocation():
+    # Brief 1: unclassified close → CAPITAL_REALLOCATION (not legacy capital_removed).
+    assert classify_exit_reason(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) == "CAPITAL_REALLOCATION"
+    assert classify_exit_reason(pnl_pct=-18.0, sds_live=70.0, days_to_cd=30) == "OTHER"
+
+
+def test_classify_exit_reason_prefers_ts_reason():
+    assert (
+        classify_exit_reason(
+            pnl_pct=3.0, sds_live=70.0, days_to_cd=30, ts_reason="G2_URGENT"
+        )
+        == "G2_URGENT"
+    )
 
 
 def test_priority_order_stop_loss_over_sds():
-    # both stop-loss and SDS deterioration hold -> stop_loss wins (checked first)
-    assert classify_exit_reason(pnl_pct=-30.0, sds_live=10.0, days_to_cd=2) == "stop_loss"
+    # both stop-loss and SDS deterioration hold -> OTHER (legacy stop_loss remapped)
+    assert classify_exit_reason(pnl_pct=-30.0, sds_live=10.0, days_to_cd=2) == "OTHER"
 
 
 def test_pred_reliability_weight_linear_with_50pct_cutoff():

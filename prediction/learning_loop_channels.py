@@ -34,12 +34,21 @@ from typing import Any, Callable
 
 from orchestrator_io_paths import DATA_DIR, MODEL_SIGN_CURVE_DAILY_JSON
 from prediction.sign_curve_daily import (
+    RELIABILITY_BANDS,
     reliability_bands,
     reliability_stars,
     reliability_window,
 )
 
 LEARNING_LOOP_WEEKLY_IMPACT_JSON = Path(DATA_DIR) / "learning_loop_weekly_impact.json"
+
+# Canonical evaluation window for system-efficiency KPIs (Behavior / Opportunity /
+# Gain). Matches RELIABILITY_BANDS key ``cd_m2_d10``: CD−60d → CD−11d inclusive
+# (days_to_cd at entry ∈ [11, 60]). Near-CD (−10→0) and post-CD are diagnostic only.
+EVAL_WINDOW_KEY = "cd_m2_d10"
+_EVAL_BAND = next(b for b in RELIABILITY_BANDS if b["key"] == EVAL_WINDOW_KEY)
+EVAL_WINDOW_LO_DAYS_TO_CD = abs(int(_EVAL_BAND["hi"]))  # 11
+EVAL_WINDOW_HI_DAYS_TO_CD = abs(int(_EVAL_BAND["lo"]))  # 60
 
 # Noise bands (pp): a calibration MAE move smaller than this is treated as noise.
 _MAE_NOISE_PP = 0.5
@@ -56,6 +65,8 @@ _REC_FLAT_PCT = 1.0
 # Rule-driven SELL reasons (see sds_investment_decision). Exits that did not fire
 # a rule are bucketed under _GENERIC_EXIT_REASON: they are still sales (the
 # position was closed), so they count toward SELL -> P(down).
+# Historical outcomes still use legacy labels; Brief 1 CAPITAL_REALLOCATION
+# buckets with capital_removed for channel impact continuity.
 _SELL_REASONS = ("stop_loss", "sds_below_40", "pre_cd_exit")
 _GENERIC_EXIT_REASON = "capital_removed"
 _SELL_REASON_ORDER = (*_SELL_REASONS, _GENERIC_EXIT_REASON)
@@ -106,6 +117,95 @@ def _first_date(r: dict[str, Any], keys: tuple[str, ...]) -> str | None:
         if v:
             return str(v)[:10]
     return None
+
+
+def _parse_iso_date(v: Any) -> _dt.date | None:
+    if not v:
+        return None
+    try:
+        return _dt.date.fromisoformat(str(v).strip()[:10])
+    except ValueError:
+        return None
+
+
+def _days_to_cd_at_entry(r: dict[str, Any]) -> int | None:
+    """Calendar days from entry to completion date (positive = still pre-CD)."""
+    entry = _parse_iso_date(_first_date(r, ("entry_ts", "entry_date")))
+    cd = _parse_iso_date(r.get("completion_date"))
+    if entry is None or cd is None:
+        return None
+    return (cd - entry).days
+
+
+def _in_eval_window(days_to_cd: int | None) -> bool:
+    if days_to_cd is None:
+        return False
+    return EVAL_WINDOW_LO_DAYS_TO_CD <= days_to_cd <= EVAL_WINDOW_HI_DAYS_TO_CD
+
+
+def _filter_eval_window(
+    rows: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Keep only positions entered inside the canonical CD−2m→−10d window."""
+    in_rows: list[dict[str, Any]] = []
+    n_out = 0
+    n_unknown = 0
+    for r in rows:
+        d = _days_to_cd_at_entry(r)
+        if d is None:
+            n_unknown += 1
+            continue
+        if _in_eval_window(d):
+            in_rows.append(r)
+        else:
+            n_out += 1
+    return in_rows, {
+        "n_total": len(rows),
+        "n_in_window": len(in_rows),
+        "n_out_of_window": n_out,
+        "n_unknown_timing": n_unknown,
+    }
+
+
+def _evaluation_frame(coverage: dict[str, Any] | None = None) -> dict[str, Any]:
+    frame: dict[str, Any] = {
+        "window_key": EVAL_WINDOW_KEY,
+        "lo_days_to_cd": EVAL_WINDOW_LO_DAYS_TO_CD,
+        "hi_days_to_cd": EVAL_WINDOW_HI_DAYS_TO_CD,
+        "label_it": str(_EVAL_BAND["label_it"]),
+        "label_en": str(_EVAL_BAND["label_en"]),
+        "layers": {
+            "A": {
+                "key": "behavior",
+                "channel": "prediction",
+                "label_it": "Comportamento / mercato",
+                "label_en": "Behavior / market",
+            },
+            "B": {
+                "key": "opportunity",
+                "channel": "recommendation",
+                "label_it": "Opportunità",
+                "label_en": "Opportunity",
+            },
+            "C": {
+                "key": "gain",
+                "channel": "trading",
+                "label_it": "Gain / decisione",
+                "label_en": "Gain / decision",
+            },
+        },
+        "note_it": (
+            "KPI di efficienza del sistema sulla finestra CD−2m→−10g. "
+            "Vicino-CD (−10→0) e post-CD sono solo diagnostici."
+        ),
+        "note_en": (
+            "System-efficiency KPIs on the CD−2m→−10d window. "
+            "Near-CD (−10→0) and post-CD are diagnostic only."
+        ),
+    }
+    if coverage:
+        frame.update(coverage)
+    return frame
 
 
 # ────────────────────────── prediction metrics ──────────────────────────
@@ -253,6 +353,13 @@ def _is_sell(r: dict[str, Any]) -> bool:
 
 def _sell_reason_bucket(r: dict[str, Any]) -> str:
     reason = r.get("exit_reason")
+    if reason in ("capital_removed", "CAPITAL_REALLOCATION"):
+        return _GENERIC_EXIT_REASON
+    # Brief 1 remaps that may appear on new logs → legacy channel buckets.
+    if reason == "PRECOVERY_SELL":
+        return "sds_below_40"
+    if reason == "OTHER":
+        return "stop_loss"
     return reason if reason in _SELL_REASONS else _GENERIC_EXIT_REASON
 
 
@@ -501,19 +608,31 @@ def _prediction_channel(outcomes: list[dict[str, Any]], sign_curve: dict[str, An
         )
         node["reliable"] = in_win
         node["stars"] = reliability_stars(r, peak_pct) if in_win else None
+    bands_raw = reliability_bands(cohort="simulation", snapshot=sign_curve) or []
+    bands: list[dict[str, Any]] = []
+    eval_band: dict[str, Any] | None = None
+    for b in bands_raw:
+        role = "canonical" if b.get("key") == EVAL_WINDOW_KEY else "diagnostic"
+        row = {**b, "role": role}
+        bands.append(row)
+        if role == "canonical":
+            eval_band = row
     return {
         "available": available,
         "n_events": sim.get("n_events"),
         "n_sessions": sim.get("n_sessions_pre_cd"),
         "pre_cd_sign_hit_pct": sign_hit,
         "pre_cd_price_accuracy_pct": _num(sim.get("overall_price_accuracy_pre_cd_pct")),
+        # Headline efficiency metric: n-weighted sign-hit on CD−2m→−10d only.
+        "eval_window_sign_hit_pct": (eval_band or {}).get("mean_pct"),
+        "eval_window_n": (eval_band or {}).get("n"),
         "benchmark_sign_hit_pct": _num(retro.get("overall_sign_hit_pre_cd_pct")),
         "benchmark_price_accuracy_pct": _num(retro.get("overall_price_accuracy_pre_cd_pct")),
         "best_node": best,
         "worst_node": worst,
         "reliability_by_cd": reliability,
         "reliability_window": window,
-        "reliability_bands": reliability_bands(cohort="simulation", snapshot=sign_curve),
+        "reliability_bands": bands,
         "weekly_delta_pp": delta,
         "weekly_significant": significant,
         "weekly": weekly,
@@ -606,15 +725,22 @@ def _trading_channel(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 # ────────────────────────── public API ──────────────────────────
 def compute_channel_impact() -> dict[str, Any]:
-    """Live, read-only computation of the 3-channel learning-loop impact."""
+    """Live, read-only computation of the 3-channel learning-loop impact.
+
+    Recommendation and trading KPIs are restricted to positions entered inside
+    the canonical CD−2m→−10d window. Prediction headlines that window via the
+    ``cd_m2_d10`` reliability band.
+    """
     outcomes = _load_outcomes()
     positions = _load_positions()
+    scoped, coverage = _filter_eval_window(positions)
     sign_curve = _load_sign_curve()
     return {
         "generated_at": _now_iso(),
+        "evaluation": _evaluation_frame(coverage),
         "prediction": _prediction_channel(outcomes, sign_curve),
-        "recommendation": _recommendation_channel(positions),
-        "trading": _trading_channel(positions),
+        "recommendation": _recommendation_channel(scoped),
+        "trading": _trading_channel(scoped),
     }
 
 
@@ -651,11 +777,18 @@ def persist_weekly_channel_snapshot(impact: dict[str, Any] | None = None) -> dic
     trd = impact.get("trading") or {}
     doc = _load_weekly_doc()
     weeks: dict[str, Any] = doc["weeks"]
+    ev = impact.get("evaluation") or {}
     weeks[_current_iso_week()] = {
         "updated_at": _now_iso(),
+        "evaluation": {
+            "window_key": ev.get("window_key"),
+            "n_in_window": ev.get("n_in_window"),
+            "n_out_of_window": ev.get("n_out_of_window"),
+        },
         "prediction": {
             "n_sessions": pred.get("n_sessions"),
             "pre_cd_sign_hit_pct": pred.get("pre_cd_sign_hit_pct"),
+            "eval_window_sign_hit_pct": pred.get("eval_window_sign_hit_pct"),
             "pre_cd_price_accuracy_pct": pred.get("pre_cd_price_accuracy_pct"),
             "benchmark_sign_hit_pct": pred.get("benchmark_sign_hit_pct"),
         },

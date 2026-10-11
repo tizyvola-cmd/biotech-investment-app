@@ -38,16 +38,60 @@ def sell_decision(
     return None
 
 
+# Brief 1 ExitReason codes (logging only — does not change sell_decision outputs).
+EXIT_REASON_CODES = frozenset(
+    {
+        "G2_URGENT",
+        "GIVEBACK_25",
+        "SOFT_SELL_DEEP",
+        "SOFT_SELL_G1",
+        "SOFT_SELL_NEWS",
+        "PRECOVERY_SELL",
+        "PRECOVERY_TRIM",
+        "PCONT_EDGE",
+        "COOLDOWN_RELATED",
+        "CAPITAL_REALLOCATION",
+        "MANUAL",
+        "OTHER",
+    }
+)
+
+# Legacy Python rule labels → Brief 1 ExitReason (additive remap).
+_LEGACY_EXIT_TO_BRIEF1 = {
+    "stop_loss": "OTHER",
+    "sds_below_40": "PRECOVERY_SELL",
+    "pre_cd_exit": "OTHER",
+    "capital_removed": "CAPITAL_REALLOCATION",
+}
+
+
 def classify_exit_reason(
     *,
     pnl_pct: float | None,
     sds_live: float | None,
     days_to_cd: int | None,
+    ts_reason: str | None = None,
 ) -> str:
-    """Label a realized exit by the SELL trigger that justified it, falling back
-    to ``capital_removed`` when no rule-based trigger held at exit."""
+    """Label a realized exit with a Brief 1 ``ExitReason`` code.
+
+    Logging only — does not change ``sell_decision`` action outputs.
+
+    Prefer an explicit TypeScript ``ExitReason`` when provided (so Python-side
+    logs never fall back to the legacy ``capital_removed`` string when the TS
+    stack already classified the sell). Otherwise map the legacy SDS/stop/pre-CD
+    rules onto Brief 1 codes; unclassified capital=0 closes → ``CAPITAL_REALLOCATION``.
+    """
+    ts = (ts_reason or "").strip()
+    if ts in EXIT_REASON_CODES:
+        return ts
+    # Accept already-remapped / legacy aliases that slip through.
+    if ts in _LEGACY_EXIT_TO_BRIEF1:
+        return _LEGACY_EXIT_TO_BRIEF1[ts]
     decision = sell_decision(pnl_pct=pnl_pct, sds_live=sds_live, days_to_cd=days_to_cd)
-    return decision["exit_reason"] if decision else "capital_removed"
+    if decision:
+        legacy = str(decision["exit_reason"])
+        return _LEGACY_EXIT_TO_BRIEF1.get(legacy, legacy)
+    return "CAPITAL_REALLOCATION"
 
 
 # Coin-flip floor: a reliability at/below this carries no directional information.

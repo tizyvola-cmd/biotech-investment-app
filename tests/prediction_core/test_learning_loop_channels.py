@@ -45,6 +45,7 @@ def _pos(
     *,
     regime: str = "RISK_ON",
     date: str = "2026-06-10",
+    completion_date: str = "2026-07-10",  # +30d → inside CD−2m→−10d
     exit_reason: str | None = None,
     sell_signal_result: str | None = None,
 ) -> dict:
@@ -55,6 +56,7 @@ def _pos(
         "pnl_eur": pnl_pct * 100.0,
         "is_win": pnl_pct > 0,
         "entry_date": date,
+        "completion_date": completion_date,
         "exit_reason": exit_reason,
         "sell_signal_result": sell_signal_result,
     }
@@ -102,7 +104,8 @@ def test_prediction_channel_reports_reliability_bands(monkeypatch):
     monkeypatch.setattr(llc, "_load_outcomes", lambda: [_outcome(5.0, 4.0, "2026-06-01")])
     monkeypatch.setattr(llc, "_load_positions", lambda: [])
     monkeypatch.setattr(llc, "_load_sign_curve", _sign_curve)
-    pred = llc.compute_channel_impact()["prediction"]
+    impact = llc.compute_channel_impact()
+    pred = impact["prediction"]
     bands = {b["key"]: b for b in pred["reliability_bands"]}
     # CD-4m -> -2m has no node (curve starts at CD-60d) -> no estimate
     assert bands["cd_m4_m2"]["mean_pct"] is None and bands["cd_m4_m2"]["n"] == 0
@@ -110,6 +113,34 @@ def test_prediction_channel_reports_reliability_bands(monkeypatch):
     assert bands["cd_m2_d10"]["mean_pct"] == 44.0 and bands["cd_m2_d10"]["n"] == 50
     assert bands["cd_d10_d0"]["mean_pct"] == 78.0 and bands["cd_d10_d0"]["n"] == 60
     assert bands["cd_d0_p7"]["mean_pct"] == 90.0 and bands["cd_d0_p7"]["n"] == 20
+    # canonical efficiency headline = CD−2m→−10d band; near/post-CD are diagnostic
+    assert bands["cd_m2_d10"]["role"] == "canonical"
+    assert bands["cd_d10_d0"]["role"] == "diagnostic"
+    assert pred["eval_window_sign_hit_pct"] == 44.0
+    assert impact["evaluation"]["window_key"] == "cd_m2_d10"
+
+
+def test_recommendation_trading_filter_to_eval_window(monkeypatch):
+    # +30d in window, +5d near-CD (out), post-CD entry (out), missing CD (unknown/out)
+    positions = [
+        _pos(80.0, 6.0, completion_date="2026-07-10"),  # +30d in
+        _pos(80.0, -4.0, completion_date="2026-06-15"),  # +5d out
+        _pos(70.0, 2.0, date="2026-07-01", completion_date="2026-06-01"),  # post-CD out
+        {**_pos(60.0, 3.0), "completion_date": ""},  # unknown timing → excluded
+    ]
+    monkeypatch.setattr(llc, "_load_outcomes", lambda: [])
+    monkeypatch.setattr(llc, "_load_sign_curve", lambda: {})
+    monkeypatch.setattr(llc, "_load_positions", lambda: positions)
+    impact = llc.compute_channel_impact()
+    ev = impact["evaluation"]
+    assert ev["n_total"] == 4
+    assert ev["n_in_window"] == 1
+    assert ev["n_out_of_window"] == 2
+    assert ev["n_unknown_timing"] == 1
+    assert impact["recommendation"]["buy"]["n"] == 1
+    assert impact["recommendation"]["buy"]["up_hit_pct"] == 100.0
+    assert impact["trading"]["n"] == 1
+    assert impact["trading"]["win_pct"] == 100.0
 
 
 def test_prediction_channel_unavailable_without_sign_curve(monkeypatch):

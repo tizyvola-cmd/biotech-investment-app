@@ -1,6 +1,6 @@
 /**
- * Phase 1 proof: Soft BUY/SELL decision outputs unchanged by additive logging.
- * deriveSuggestedAction return value must not depend on exit-reason side effects.
+ * fa1ca8e REC regime: Soft BUY/SELL enhanceCtx must not change deriveSuggestedAction.
+ * Soft grades remain for ExitReason logging / UI only (gen-wip-softgates holds Soft REC).
  */
 import { describe, expect, it, vi } from "vitest";
 import { deriveSuggestedAction } from "./investDecisionSimLoop";
@@ -18,13 +18,13 @@ function item(over: Partial<PortfolioLossAnalysisItem> = {}): PortfolioLossAnaly
     capital: 1000,
     pnlPct: -1,
     pnlEur: -10,
-    pnlPct24h: 1,
+    pnlPct24h: 0,
     investedAt: "2026-08-01T12:00:00.000Z",
     exitDecision: "hold",
-    investVerdict: "yes",
-    recoveryProbabilityPct: 60,
-    recoveryCoversLoss: true,
-    planReturnPct: 5,
+    investVerdict: "no",
+    recoveryProbabilityPct: 40,
+    recoveryCoversLoss: false,
+    planReturnPct: null,
     curveRisingHold: false,
     curvePeakReturnPct: null,
     daysToCurvePeak: null,
@@ -35,40 +35,45 @@ function item(over: Partial<PortfolioLossAnalysisItem> = {}): PortfolioLossAnaly
   } as PortfolioLossAnalysisItem;
 }
 
-describe("Phase 1 REC invariance", () => {
-  it("hold stays hold when green session + mild loss", () => {
-    const a = deriveSuggestedAction(item(), false, null, null, {
-      urgentSellG2Keys: new Set(),
-      peakPnlEur: 5,
-    });
-    expect(a).toBe("hold");
+describe("Phase 1 REC invariance (fa1ca8e regime)", () => {
+  it("position + exitDecision=hold stays hold (no Soft enhance)", () => {
+    expect(deriveSuggestedAction(item(), false, null, null)).toBe("hold");
   });
 
-  it("giveback still sells (threshold unchanged)", () => {
-    const a = deriveSuggestedAction(
-      item({ pnlPct: -5, pnlEur: -200, pnlPct24h: -1 }),
-      false,
-      null,
-      null,
-      {
-        urgentSellG2Keys: new Set(),
-        peakPnlEur: 500,
-      },
-    );
-    expect(a).toBe("sell");
+  it("giveback Soft inputs do not force sell (Soft REC parked)", () => {
+    // Gen Soft giveback would sell; fa1ca8e ignores Soft enhance and stays on exitDecision.
+    expect(
+      deriveSuggestedAction(
+        item({ pnlPct: -5, pnlEur: -200, pnlPct24h: -1 }),
+        false,
+        null,
+        null,
+      ),
+    ).toBe("hold");
   });
 
-  it("G2 still sells", () => {
-    const a = deriveSuggestedAction(
-      item({ pnlPct: -4, pnlEur: -40, pnlPct24h: -2 }),
-      false,
-      null,
-      null,
-      {
-        urgentSellG2Keys: new Set(["ZZZ|2026-10-01"]),
-        peakPnlEur: 0,
-      },
-    );
-    expect(a).toBe("sell");
+  it("G2 keys do not force sell via deriveSuggestedAction (G2 closes via executePortfolioSell)", () => {
+    expect(
+      deriveSuggestedAction(item({ pnlPct: -4, pnlEur: -40, pnlPct24h: -2 }), false, null, null),
+    ).toBe("hold");
+  });
+
+  it("exitDecision=exit still sells (fa1ca8e precovery path)", () => {
+    expect(
+      deriveSuggestedAction(
+        item({
+          exitDecision: "exit",
+          recoveryProbabilityPct: 10,
+          recoveryCoversLoss: false,
+          investVerdict: "no",
+          planReturnPct: -5,
+          curveRisingHold: false,
+          curvePeakReturnPct: null,
+          pnlPct24h: -3,
+          stabilityVerdict: "exit",
+        }),
+        false,
+      ),
+    ).toBe("sell");
   });
 });

@@ -10,7 +10,9 @@
     "build:electron": "tsc -b && vite build --mode electron",
     "build:web": "tsc -b && vite build",
     "preview": "vite preview",
-    "test:coherence": "vitest run src/sheet/crossTabCoherence.test.ts src/sheet/crossTabCoherenceHealth.test.ts src/sheet/sdsTopOppGate.test.ts"
+    "test:coherence": "vitest run src/sheet/crossTabCoherence.test.ts src/sheet/crossTabCoherenceHealth.test.ts src/sheet/sdsTopOppGate.test.ts",
+    "test:rec-parity": "vitest run src/sheet/recParityFa1ca8e.test.ts src/sheet/phase1RecInvariance.test.ts",
+    "test:followup": "vitest run src/sheet/phase1RecInvariance.test.ts src/sheet/investSimKeys.test.ts src/sheet/softSellFireSnapshotStore.test.ts src/sheet/exitReason.test.ts src/sheet/recParityFa1ca8e.test.ts"
   },
   "dependencies": {
     "@xyflow/react": "^12.3.6",
@@ -27,6 +29,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.15",
+    "tsx": "^4.23.15",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vitest": "^3.2.4"

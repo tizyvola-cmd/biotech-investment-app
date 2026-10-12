@@ -87,6 +87,7 @@ describe("softBuyPostSellCooldown", () => {
       simRow: { "Var. Giorn. %": 1.2 },
     };
     expect(enhance.recentlySoldBlocked).toBe(true);
-    expect(deriveSuggestedAction(item, false, null, null, enhance)).not.toBe("buy");
+    // Soft enhanceCtx no longer reaches deriveSuggestedAction (fa1ca8e REC).
+    expect(deriveSuggestedAction(item, false, null, null)).not.toBe("buy");
   });
 });

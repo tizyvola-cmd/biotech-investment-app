@@ -65,7 +65,9 @@ import {
 } from "../sheet/tickerOperationalRecEpisodes";
 import {
   latestBuyStreakStartIso,
+  latestBuyStreakStartIsoForTicker,
   recEpisodesFromHistory,
+  recEpisodesFromTickerHistory,
 } from "../sheet/decisionChartRecHistory";
 import { EisEventDetailModal } from "./EisEventDetailModal";
 import { rangeHorizonBtnClass, rangeHorizonTip } from "./PriceVariationChart";
@@ -635,8 +637,9 @@ export function TickerVolumeEisChart({
     if (operationalRec != null && rawAsOf) {
       const asOf = clampRecIsoToSeries(rawAsOf, plotRows);
       const preferRaw =
-        operationalRec === "buy" && recHistoryKey
-          ? latestBuyStreakStartIso(recHistoryKey)
+        operationalRec === "buy"
+          ? latestBuyStreakStartIsoForTicker(resolvedTicker) ??
+            (recHistoryKey ? latestBuyStreakStartIso(recHistoryKey) : null)
           : null;
       const preferStart = preferRaw ? clampRecIsoToSeries(preferRaw, plotRows) : null;
       stored = syncTickerOperationalRec(resolvedTicker, operationalRec, asOf, {
@@ -645,10 +648,11 @@ export function TickerVolumeEisChart({
     } else {
       stored = loadTickerOperationalRecEpisodes(resolvedTicker);
     }
-    let next = mergeRecEpisodes(
-      stored,
-      recHistoryKey ? recEpisodesFromHistory(recHistoryKey) : [],
-    );
+    const fromHistory = [
+      ...(recHistoryKey ? recEpisodesFromHistory(recHistoryKey) : []),
+      ...recEpisodesFromTickerHistory(resolvedTicker),
+    ];
+    let next = mergeRecEpisodes(stored, fromHistory);
     next = ensureOpenRecHasDrawableSpan(plotRows, next);
     next = ensureClosedRecEpisodesDrawable(plotRows, next);
     setRecEpisodes((prev) => (sameRecEpisodes(prev, next) ? prev : next));

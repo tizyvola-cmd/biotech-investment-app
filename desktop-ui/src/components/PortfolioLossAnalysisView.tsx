@@ -4545,12 +4545,31 @@ export function PortfolioLossAnalysisView({
     [clinicalRecords, lang],
   );
 
-  /** Always Soft-evaluate the open Deep Dive row (may be outside Top KPI list). */
+  /**
+   * Soft-evaluate every CD key for the open Deep Dive ticker.
+   * Top KPI keeps one row per ticker; Catalyst Rec collapses Soft BUY across
+   * sibling CDs — without those siblings here, under-curve stays empty while
+   * Rec shows BUY (BIIB Sep vs Oct lesson).
+   */
   const decisionChartItems = useMemo(() => {
-    if (!deepDiveItem) return visibleItems;
-    if (visibleItems.some((i) => i.key === deepDiveItem.key)) return visibleItems;
-    return [...visibleItems, deepDiveItem];
-  }, [visibleItems, deepDiveItem]);
+    const byKey = new Map<string, PortfolioLossAnalysisItem>();
+    for (const it of visibleItems) byKey.set(it.key, it);
+    if (!deepDiveItem) return [...byKey.values()];
+    const tk = deepDiveItem.ticker.trim().toUpperCase();
+    byKey.set(deepDiveItem.key, deepDiveItem);
+    for (const pool of [portfolioItems, opportunityItemsAllScopes, catalystItems]) {
+      for (const it of pool) {
+        if (it.ticker.trim().toUpperCase() === tk) byKey.set(it.key, it);
+      }
+    }
+    return [...byKey.values()];
+  }, [
+    visibleItems,
+    deepDiveItem,
+    portfolioItems,
+    opportunityItemsAllScopes,
+    catalystItems,
+  ]);
 
   const decisionChartRows = useMemo(() => {
     refreshGainStarLedger();

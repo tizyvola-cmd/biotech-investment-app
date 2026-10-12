@@ -123,6 +123,16 @@ describe("mergeRecEpisodes", () => {
     expect(merged).toHaveLength(1);
     expect(merged[0]?.startIso).toBe("2026-08-10");
   });
+
+  it("open Soft BUY from history replaces a closed local sync (sibling CD review)", () => {
+    const merged = mergeRecEpisodes(
+      [{ rec: "buy", startIso: "2026-08-10", endIso: "2026-09-12" }],
+      [{ rec: "buy", startIso: "2026-08-10", endIso: null }],
+    );
+    expect(merged).toHaveLength(1);
+    expect(merged[0]?.endIso).toBeNull();
+    expect(merged[0]?.startIso).toBe("2026-08-10");
+  });
 });
 
 describe("ensureClosedRecEpisodesDrawable", () => {

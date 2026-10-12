@@ -149,8 +149,10 @@ function episodesOverlap(a: OperationalRecEpisode, b: OperationalRecEpisode): bo
 
 /**
  * Union of persisted episodes with windows rebuilt from Decision Chart rec
- * history. Persisted episodes win on overlap (they carry the clamped /
- * backdated start), derived ones fill the gaps the app never saw live.
+ * history. Persisted episodes win on overlap when both are open or both closed
+ * (they carry the clamped / backdated start). An *open* Soft BUY/SELL from
+ * Catalyst/ticker history replaces a closed local sync — Deep Dive often ends
+ * a ticker BUY by syncing a weaker sibling CD as review.
  */
 export function mergeRecEpisodes(
   stored: OperationalRecEpisode[],
@@ -158,8 +160,26 @@ export function mergeRecEpisodes(
 ): OperationalRecEpisode[] {
   const out = [...stored];
   for (const d of derived) {
-    if (out.some((s) => s.rec === d.rec && episodesOverlap(s, d))) continue;
-    out.push(d);
+    const overlappingIdx: number[] = [];
+    for (let i = 0; i < out.length; i++) {
+      const s = out[i]!;
+      if (s.rec === d.rec && episodesOverlap(s, d)) overlappingIdx.push(i);
+    }
+    if (!overlappingIdx.length) {
+      out.push(d);
+      continue;
+    }
+    if (d.endIso == null) {
+      const onlyClosed = overlappingIdx.every((i) => out[i]!.endIso != null);
+      if (onlyClosed) {
+        for (let j = overlappingIdx.length - 1; j >= 0; j--) {
+          out.splice(overlappingIdx[j]!, 1);
+        }
+        out.push(d);
+      }
+      continue;
+    }
+    // Closed derived overlapping anything — skip (stored wins).
   }
   return out.sort((a, b) => a.startIso.localeCompare(b.startIso));
 }

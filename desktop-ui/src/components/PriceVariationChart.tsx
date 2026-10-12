@@ -94,7 +94,9 @@ import {
 } from "../sheet/tickerOperationalRecEpisodes";
 import {
   latestBuyStreakStartIso,
+  latestBuyStreakStartIsoForTicker,
   recEpisodesFromHistory,
+  recEpisodesFromTickerHistory,
 } from "../sheet/decisionChartRecHistory";
 
 const TICKER_LINE = "#7C6CF3";
@@ -968,8 +970,9 @@ export function PriceVariationChart({
     if (operationalRec != null && rawAsOf) {
       const asOf = clampRecIsoToSeries(rawAsOf, chartRows);
       const preferRaw =
-        operationalRec === "buy" && recHistoryKey
-          ? latestBuyStreakStartIso(recHistoryKey)
+        operationalRec === "buy"
+          ? latestBuyStreakStartIsoForTicker(ticker) ??
+            (recHistoryKey ? latestBuyStreakStartIso(recHistoryKey) : null)
           : null;
       const preferStart = preferRaw ? clampRecIsoToSeries(preferRaw, chartRows) : null;
       stored = syncTickerOperationalRec(ticker, operationalRec, asOf, {
@@ -978,10 +981,11 @@ export function PriceVariationChart({
     } else {
       stored = loadTickerOperationalRecEpisodes(ticker);
     }
-    let next = mergeRecEpisodes(
-      stored,
-      recHistoryKey ? recEpisodesFromHistory(recHistoryKey) : [],
-    );
+    const fromHistory = [
+      ...(recHistoryKey ? recEpisodesFromHistory(recHistoryKey) : []),
+      ...recEpisodesFromTickerHistory(ticker),
+    ];
+    let next = mergeRecEpisodes(stored, fromHistory);
     next = ensureOpenRecHasDrawableSpan(chartRows, next);
     next = ensureClosedRecEpisodesDrawable(chartRows, next);
     // Parent re-renders rebuild chartRows: keep the old array when nothing moved

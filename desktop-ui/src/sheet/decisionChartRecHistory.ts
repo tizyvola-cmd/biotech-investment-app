@@ -297,6 +297,44 @@ export function latestBuyStreakStartIso(key: string): string | null {
   return hist[i]!.at;
 }
 
+/**
+ * Soft BUY/SELL windows across every CD key for a ticker — Catalyst Rec is
+ * ticker-collapsed; Deep Dive charts must not miss a sibling Soft BUY streak.
+ */
+export function recEpisodesFromTickerHistory(ticker: string): RecEpisodeFromHistory[] {
+  hydrateDecisionRecHistoryFromServer();
+  const tk = ticker.trim().toUpperCase();
+  if (!tk) return [];
+  const prefix = `${tk}|`;
+  const store = loadStore();
+  const out: RecEpisodeFromHistory[] = [];
+  for (const key of Object.keys(store)) {
+    if (key.trim().toUpperCase() !== tk && !key.trim().toUpperCase().startsWith(prefix)) {
+      continue;
+    }
+    out.push(...recEpisodesFromHistory(key));
+  }
+  return out.sort((a, b) => a.startIso.localeCompare(b.startIso));
+}
+
+/** Earliest start of any open Soft BUY streak among CD keys for this ticker. */
+export function latestBuyStreakStartIsoForTicker(ticker: string): string | null {
+  hydrateDecisionRecHistoryFromServer();
+  const tk = ticker.trim().toUpperCase();
+  if (!tk) return null;
+  const prefix = `${tk}|`;
+  const store = loadStore();
+  let best: string | null = null;
+  for (const key of Object.keys(store)) {
+    const ku = key.trim().toUpperCase();
+    if (ku !== tk && !ku.startsWith(prefix)) continue;
+    const start = latestBuyStreakStartIso(key);
+    if (!start) continue;
+    if (!best || start < best) best = start;
+  }
+  return best;
+}
+
 /** Test helper */
 export function __clearDecisionRecHistoryForTests(): void {
   parsedRaw = null;

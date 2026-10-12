@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   __clearDecisionRecHistoryForTests,
   getDecisionRecTransitions,
+  latestBuyStreakStartIsoForTicker,
   recEpisodesFromHistory,
+  recEpisodesFromTickerHistory,
 } from "./decisionChartRecHistory";
 
 describe("decisionChartRecHistory", () => {
@@ -64,5 +66,19 @@ describe("decisionChartRecHistory", () => {
 
   it("returns nothing for an unknown key", () => {
     expect(recEpisodesFromHistory("NOPE|2026-01-01")).toEqual([]);
+  });
+
+  it("ticker history picks Soft BUY on a sibling CD key", () => {
+    localStorage.setItem(
+      "supernova_decision_rec_history.v2",
+      JSON.stringify({
+        "BIIB|2026-09-27": [{ at: "2026-09-01T10:00:00.000Z", rec: "buy" }],
+        "BIIB|2026-10-20": [{ at: "2026-09-01T10:00:00.000Z", rec: "review" }],
+      }),
+    );
+    expect(recEpisodesFromTickerHistory("BIIB")).toEqual([
+      { rec: "buy", startIso: "2026-09-01T10:00:00.000Z", endIso: null },
+    ]);
+    expect(latestBuyStreakStartIsoForTicker("BIIB")).toBe("2026-09-01T10:00:00.000Z");
   });
 });

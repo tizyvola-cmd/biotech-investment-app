@@ -20,7 +20,7 @@ function Assert-DeployCleanTree {
     $main = (git -C $Root rev-parse main 2>$null).Trim()
     if (-not $AllowNonMain) {
         if ($branch -ne "main") {
-            throw "[deploy] Refuse: on branch '$branch' — checkout main first, or pass -AllowNonMain"
+            throw "[deploy] Refuse: on branch '$branch' - checkout main first, or pass -AllowNonMain"
         }
         if ($main -and $head -and $head -ne $main) {
             throw "[deploy] Refuse: HEAD ($head) != main ($main)"
@@ -43,7 +43,7 @@ function Assert-DeployCleanTree {
             Write-Host "[deploy] Dirty / untracked source:" -ForegroundColor Red
             $dirtyTracked | Select-Object -First 30 | ForEach-Object { Write-Host "  $_" }
             $untrackedSrc | Select-Object -First 30 | ForEach-Object { Write-Host "  ?? $_" }
-            throw "[deploy] Refuse: working tree dirty or has untracked source — commit/stash first (deploy uses git archive HEAD only)"
+            throw "[deploy] Refuse: working tree dirty or has untracked source - commit/stash first (deploy uses git archive HEAD only)"
         }
     }
     Write-Host "[deploy] branch=$branch commit=$head (clean; packing git archive HEAD)" -ForegroundColor Cyan

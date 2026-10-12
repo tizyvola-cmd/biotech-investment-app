@@ -20,7 +20,12 @@ import {
   type InvestSimHistoryPoint,
   type InvestSimInputs,
 } from "./investSimStorage";
-import { manualExitReason } from "./exitReason";
+import {
+  ExitReason,
+  manualExitReason,
+  type ExitReasonCode,
+  type ExitReasonRecord,
+} from "./exitReason";
 import {
   buildPositions,
   computeSimulationPosition,
@@ -204,29 +209,31 @@ function recordSoldPositionExit(
   persistInvestSimHistoryNow(next);
 }
 
-export function executePortfolioSell(opts: {
+export type PortfolioSellOpts = {
   key: string;
   simRow?: Record<string, unknown> | null;
   simTable?: SheetTable | null;
   inputs?: InvestSimInputs;
   confirm?: boolean;
   recordHistory?: boolean;
-  /** Optional one-line journal reason (manual sell). */
+  /** Optional one-line journal reason (manual sell only). */
   journalReason?: string | null;
-}): PortfolioSellResult {
+  /**
+   * Structured ExitReason for auto-sells (e.g. G2_URGENT).
+   * When omitted / MANUAL → human UI sell path.
+   */
+  exitTriggeredBy?: ExitReasonCode | null;
+  exitReasonInputs?: Record<string, unknown> | null;
+};
+
+export function executePortfolioSell(opts: PortfolioSellOpts): PortfolioSellResult {
   return executePortfolioSellSync(opts);
 }
 
 /** Same as executePortfolioSell but awaits disk persist (server / Electron). */
-export async function executePortfolioSellAsync(opts: {
-  key: string;
-  simRow?: Record<string, unknown> | null;
-  simTable?: SheetTable | null;
-  inputs?: InvestSimInputs;
-  confirm?: boolean;
-  recordHistory?: boolean;
-  journalReason?: string | null;
-}): Promise<PortfolioSellResult> {
+export async function executePortfolioSellAsync(
+  opts: PortfolioSellOpts,
+): Promise<PortfolioSellResult> {
   const result = executePortfolioSellSync(opts);
   if (!result.ok) return result;
   const diskPersisted = await persistInvestSimInputsNow(result.inputs);
@@ -236,15 +243,7 @@ export async function executePortfolioSellAsync(opts: {
   return { ...result, diskPersisted };
 }
 
-function executePortfolioSellSync(opts: {
-  key: string;
-  simRow?: Record<string, unknown> | null;
-  simTable?: SheetTable | null;
-  inputs?: InvestSimInputs;
-  confirm?: boolean;
-  recordHistory?: boolean;
-  journalReason?: string | null;
-}): PortfolioSellResult {
+function executePortfolioSellSync(opts: PortfolioSellOpts): PortfolioSellResult {
   const simRows = opts.simTable?.rows ?? [];
   const rowByKey = buildSimRowByKeyMap(simRows);
   const row = opts.simRow ?? rowByKey.get(opts.key) ?? null;
@@ -280,10 +279,23 @@ function executePortfolioSellSync(opts: {
     return { ok: false, reason: "not_in_portfolio" };
   }
 
-  const reason = manualExitReason(
-    pos.currPrice ?? null,
-    opts.journalReason,
-  );
+  const price = pos.currPrice ?? null;
+  const triggered =
+    opts.exitTriggeredBy && opts.exitTriggeredBy !== ExitReason.MANUAL
+      ? opts.exitTriggeredBy
+      : null;
+  const reason: ExitReasonRecord = triggered
+    ? {
+        triggered_by: triggered,
+        decision_ts: new Date().toISOString(),
+        price,
+        inputs: {
+          source: "auto_sell",
+          ...(opts.exitReasonInputs ?? {}),
+        },
+        journal_reason: null,
+      }
+    : manualExitReason(price, opts.journalReason);
   const exit: ClosedSimExitSnapshot & { pnlPct: number } = {
     closedCapital: pos.capital,
     closedValue: pos.pnlUnavailable ? undefined : pos.valueNow,

@@ -41,6 +41,8 @@ export const ExitReason = {
   PRECOVERY_TRIM: "PRECOVERY_TRIM",
   PCONT_EDGE: "PCONT_EDGE",
   COOLDOWN_RELATED: "COOLDOWN_RELATED",
+  /** Exit with no registered Soft Soft / rule firing (was CAPITAL_REALLOCATION / capital_removed). */
+  UNATTRIBUTED: "UNATTRIBUTED",
   MANUAL: "MANUAL",
   OTHER: "OTHER",
 } as const;
@@ -48,6 +50,12 @@ export const ExitReason = {
 export type ExitReasonCode = (typeof ExitReason)[keyof typeof ExitReason];
 
 export const ALL_EXIT_REASONS: readonly ExitReasonCode[] = Object.values(ExitReason);
+
+/** Legacy research / Python labels → current code (old reports only). */
+export const EXIT_REASON_LEGACY_ALIASES: Record<string, ExitReasonCode> = {
+  CAPITAL_REALLOCATION: "UNATTRIBUTED",
+  capital_removed: "UNATTRIBUTED",
+};
 
 export type ExitReasonRecord = {
   triggered_by: ExitReasonCode;

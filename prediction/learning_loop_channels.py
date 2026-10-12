@@ -65,8 +65,8 @@ _REC_FLAT_PCT = 1.0
 # Rule-driven SELL reasons (see sds_investment_decision). Exits that did not fire
 # a rule are bucketed under _GENERIC_EXIT_REASON: they are still sales (the
 # position was closed), so they count toward SELL -> P(down).
-# Historical outcomes still use legacy labels; Brief 1 CAPITAL_REALLOCATION
-# buckets with capital_removed for channel impact continuity.
+# Historical outcomes still use legacy labels; Brief 1 UNATTRIBUTED /
+# CAPITAL_REALLOCATION buckets with capital_removed for channel impact continuity.
 _SELL_REASONS = ("stop_loss", "sds_below_40", "pre_cd_exit")
 _GENERIC_EXIT_REASON = "capital_removed"
 _SELL_REASON_ORDER = (*_SELL_REASONS, _GENERIC_EXIT_REASON)
@@ -353,7 +353,7 @@ def _is_sell(r: dict[str, Any]) -> bool:
 
 def _sell_reason_bucket(r: dict[str, Any]) -> str:
     reason = r.get("exit_reason")
-    if reason in ("capital_removed", "CAPITAL_REALLOCATION"):
+    if reason in ("capital_removed", "CAPITAL_REALLOCATION", "UNATTRIBUTED"):
         return _GENERIC_EXIT_REASON
     # Brief 1 remaps that may appear on new logs → legacy channel buckets.
     if reason == "PRECOVERY_SELL":

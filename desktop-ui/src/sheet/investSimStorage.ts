@@ -494,10 +494,8 @@ export function inferInvestedAtFromHistory(
 }
 
 /**
- * Prefer an explicit entry stamp (Register Buy / purchaseDate). Do **not** rewind
- * to the earliest history hit — that broke Soft Soft giveback after rebuy
- * (stale prior-hold peak → Suggested SELL at €0 MTM on a fresh open).
- * History is only a fallback when the entry has no investedAt / purchaseDate.
+ * Prefer the earliest trustworthy timestamp: portfolio history beats a late
+ * backfill stamp (buy-price backfill used to set investedAt = now).
  */
 function purchaseDateToIso(date: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
@@ -515,9 +513,16 @@ export function resolveInvestedAt(
     const iso = purchaseDateToIso(entry.purchaseDate);
     if (iso) return iso;
   }
+  const fromHistory = inferInvestedAtFromHistory(key, history);
   const stored = entry?.investedAt?.trim();
-  if (stored) return stored;
-  return inferInvestedAtFromHistory(key, history);
+  if (!stored) return fromHistory;
+  if (!fromHistory) return stored;
+  const storedMs = Date.parse(stored);
+  const histMs = Date.parse(fromHistory);
+  if (Number.isFinite(storedMs) && Number.isFinite(histMs) && histMs < storedMs) {
+    return fromHistory;
+  }
+  return stored;
 }
 
 /** @deprecated Use resolveInvestedAt */

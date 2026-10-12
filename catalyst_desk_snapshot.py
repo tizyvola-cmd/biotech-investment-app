@@ -57,14 +57,67 @@ def ny_session_date(ref: datetime | None = None) -> date:
     return ny_now(ref).date()
 
 
+# Fallback: run snapshot even if upstream packs are stale (log which).
+_SNAPSHOT_TIMEOUT_ET = time(18, 0, 0)
+
+
+def _desk_pack_freshness(day: str) -> dict[str, Any]:
+    """Inspect morning/hourly packs the snapshot reads; report readiness + stale keys."""
+    morning = _read_json(Path("data") / "cache" / "catalyst_desk_morning.json") or {}
+    hourly = _read_json(Path("data") / "cache" / "catalyst_desk_hourly.json") or {}
+    morning_day = str(morning.get("asof") or morning.get("session_date") or "")[:10]
+    hourly_day = str(hourly.get("asof") or hourly.get("session_date") or "")[:10]
+    vol = hourly.get("vol") if isinstance(hourly.get("vol"), dict) else {}
+    evi = hourly.get("event_vol") if isinstance(hourly.get("event_vol"), dict) else {}
+    trends = morning.get("trends") if isinstance(morning.get("trends"), dict) else {}
+    n_vol = len(vol)
+    n_vol_avg = sum(
+        1
+        for r in vol.values()
+        if isinstance(r, dict) and r.get("vol_avg_20d") is not None
+    )
+    n_evi = len(evi)
+    n_rr_illiq = sum(
+        1
+        for r in evi.values()
+        if isinstance(r, dict) and r.get("rr_illiquid") is not None
+    )
+    n_trends = len(trends)
+    stale: list[str] = []
+    if not morning or (morning_day and morning_day != day):
+        stale.append("morning_pack")
+    if not trends:
+        stale.append("search_interest/trends")
+    if not hourly or (hourly_day and hourly_day != day):
+        stale.append("hourly_pack")
+    if n_vol == 0:
+        stale.append("volume")
+    elif n_vol_avg == 0:
+        stale.append("vol_avg_20d")
+    if n_evi == 0:
+        stale.append("event_vol")
+    elif n_rr_illiq == 0:
+        stale.append("rr_illiquid")
+    ready = len(stale) == 0
+    return {
+        "ready": ready,
+        "stale": stale,
+        "morning_day": morning_day or None,
+        "hourly_day": hourly_day or None,
+        "n_vol": n_vol,
+        "n_vol_avg_20d": n_vol_avg,
+        "n_event_vol": n_evi,
+        "n_rr_illiquid": n_rr_illiq,
+        "n_trends": n_trends,
+    }
+
+
 def due_for_daily_desk_snapshot(
     now: datetime | None = None,
     *,
     last_date: str | None = None,
 ) -> bool:
-    """True once per NYSE trading day after 16:05 ET."""
-    from zoneinfo import ZoneInfo
-
+    """True once per NYSE day after close once refresh packs are ready (or timeout)."""
     from us_equity_session import is_nyse_trading_day, ny_now
 
     ny = ny_now(now)
@@ -80,7 +133,23 @@ def due_for_daily_desk_snapshot(
     # Already persisted for today → skip (idempotent across restarts).
     if snapshot_day_path(day).is_file():
         return False
-    return True
+
+    fresh = _desk_pack_freshness(day)
+    if fresh["ready"]:
+        return True
+    if wall >= _SNAPSHOT_TIMEOUT_ET:
+        logger.warning(
+            "Catalyst desk snapshot due via timeout (%s ET); stale inputs: %s",
+            _SNAPSHOT_TIMEOUT_ET.strftime("%H:%M"),
+            fresh["stale"] or ["unknown"],
+        )
+        return True
+    logger.info(
+        "Catalyst desk snapshot waiting on refresh packs (stale=%s); retry until %s ET",
+        fresh["stale"],
+        _SNAPSHOT_TIMEOUT_ET.strftime("%H:%M"),
+    )
+    return False
 
 
 def event_key_for(ticker: str, event_date: str, event_type: str = "", product: str = "") -> str:
@@ -112,6 +181,27 @@ def _finite(v: Any) -> float | None:
     if n != n:
         return None
     return n
+
+
+def _accum_cluster_flag(accum: dict[str, Any]) -> bool | None:
+    if "cluster_flag" in accum:
+        return bool(accum.get("cluster_flag"))
+    if "cluster_buy" in accum:
+        return bool(accum.get("cluster_buy"))
+    return None
+
+
+def _accum_13d_flag(accum: dict[str, Any], *, kind: str) -> bool | None:
+    """Map accumulation pack → activist (13D) / institutional 5% (13G) flags."""
+    alias = "activist_13d_flag" if kind == "13D" else "inst_5pct_flag"
+    if alias in accum:
+        return bool(accum.get(alias))
+    if "filing_13d" not in accum and "form_13d" not in accum:
+        return None
+    if not accum.get("filing_13d"):
+        return False
+    form = str(accum.get("form_13d") or "").upper()
+    return kind in form
 
 
 def _field_ts(row: dict[str, Any] | None, *keys: str) -> str | None:
@@ -250,12 +340,21 @@ def _assemble_row(
         "r_xbi_5d": _finite(vs.get("xbi_return") or vs.get("r_xbi_5d")),
         "relative_move": _finite(vs.get("relative_move")),
         "net_buys_30d": _finite(accum.get("insider_net_buy_30d")),
-        "cluster_flag": accum.get("cluster_flag") or accum.get("insider_cluster"),
-        "activist_13d_flag": accum.get("activist_13d_flag") or accum.get("has_13d"),
-        "inst_5pct_flag": accum.get("inst_5pct_flag") or accum.get("has_13g"),
-        "exec_event_type": accum.get("exec_event_type") or accum.get("exec_exit_type"),
-        "exec_role": accum.get("exec_role") or accum.get("exec_exit_role"),
-        "exec_filing_date": accum.get("exec_filing_date") or accum.get("exec_exit_date"),
+        # Morning pack keys from catalyst_accumulation (not desktop aliases).
+        "cluster_flag": _accum_cluster_flag(accum),
+        "activist_13d_flag": _accum_13d_flag(accum, kind="13D"),
+        "inst_5pct_flag": _accum_13d_flag(accum, kind="13G"),
+        "exec_event_type": (
+            accum.get("exec_event_type")
+            or accum.get("gov_label")
+            or ("officer_departure" if accum.get("officer_departure") else None)
+        ),
+        "exec_role": accum.get("exec_role") or accum.get("lead_role"),
+        "exec_filing_date": (
+            accum.get("exec_filing_date")
+            or accum.get("gov_date")
+            or accum.get("lead_date")
+        ),
         "fda_brief_flag": bool(fda) if fda is not None else None,
         "rec_label": event.get("rec_label") or event.get("suggested_action"),
         "source_ts": {
@@ -409,6 +508,15 @@ def run_catalyst_desk_daily_snapshot(
             "row_count": 0,
         }
 
+    fresh = _desk_pack_freshness(day[:10])
+    if fresh["stale"]:
+        logger.warning(
+            "Catalyst desk snapshot inputs stale/missing: %s (morning_day=%s hourly_day=%s)",
+            fresh["stale"],
+            fresh.get("morning_day"),
+            fresh.get("hourly_day"),
+        )
+
     morning = _read_json(Path("data") / "cache" / "catalyst_desk_morning.json") or {}
     hourly = _read_json(Path("data") / "cache" / "catalyst_desk_hourly.json") or {}
     events = [e for e in (morning.get("events") or []) if isinstance(e, dict)]
@@ -443,15 +551,18 @@ def run_catalyst_desk_daily_snapshot(
     doc = upsert_rows(day[:10], rows, allow_overwrite_same_day=True)
     null_stats = _null_pct(doc.get("rows") or {})
     logger.info(
-        "Catalyst desk daily snapshot: date=%s rows=%s",
+        "Catalyst desk daily snapshot: date=%s rows=%s stale=%s",
         day[:10],
         doc.get("row_count"),
+        fresh.get("stale") or [],
     )
     return {
         "ok": True,
         "snapshot_date": day[:10],
         "row_count": doc.get("row_count") or 0,
         "null_pct": null_stats,
+        "stale_inputs": fresh.get("stale") or [],
+        "pack_freshness": fresh,
         "updated_at": doc.get("updated_at"),
         "path": str(snapshot_day_path(day[:10])),
     }

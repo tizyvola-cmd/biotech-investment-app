@@ -32,10 +32,16 @@ def test_no_trigger_returns_none():
     assert sell_decision(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) is None
 
 
-def test_classify_exit_reason_defaults_to_capital_reallocation():
-    # Brief 1: unclassified close → CAPITAL_REALLOCATION (not legacy capital_removed).
-    assert classify_exit_reason(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) == "CAPITAL_REALLOCATION"
+def test_classify_exit_reason_defaults_to_unattributed():
+    # Brief 1 follow-up: unclassified close → UNATTRIBUTED (was CAPITAL_REALLOCATION).
+    assert classify_exit_reason(pnl_pct=3.0, sds_live=70.0, days_to_cd=30) == "UNATTRIBUTED"
     assert classify_exit_reason(pnl_pct=-18.0, sds_live=70.0, days_to_cd=30) == "OTHER"
+    assert (
+        classify_exit_reason(
+            pnl_pct=3.0, sds_live=70.0, days_to_cd=30, ts_reason="CAPITAL_REALLOCATION"
+        )
+        == "UNATTRIBUTED"
+    )
 
 
 def test_classify_exit_reason_prefers_ts_reason():

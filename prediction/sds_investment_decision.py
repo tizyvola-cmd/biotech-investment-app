@@ -50,18 +50,20 @@ EXIT_REASON_CODES = frozenset(
         "PRECOVERY_TRIM",
         "PCONT_EDGE",
         "COOLDOWN_RELATED",
-        "CAPITAL_REALLOCATION",
+        "UNATTRIBUTED",
         "MANUAL",
         "OTHER",
     }
 )
 
-# Legacy Python rule labels → Brief 1 ExitReason (additive remap).
+# Legacy Python / research labels → Brief 1 ExitReason (additive remap).
+# CAPITAL_REALLOCATION was the interim name for unclassified closes.
 _LEGACY_EXIT_TO_BRIEF1 = {
     "stop_loss": "OTHER",
     "sds_below_40": "PRECOVERY_SELL",
     "pre_cd_exit": "OTHER",
-    "capital_removed": "CAPITAL_REALLOCATION",
+    "capital_removed": "UNATTRIBUTED",
+    "CAPITAL_REALLOCATION": "UNATTRIBUTED",
 }
 
 
@@ -79,7 +81,7 @@ def classify_exit_reason(
     Prefer an explicit TypeScript ``ExitReason`` when provided (so Python-side
     logs never fall back to the legacy ``capital_removed`` string when the TS
     stack already classified the sell). Otherwise map the legacy SDS/stop/pre-CD
-    rules onto Brief 1 codes; unclassified capital=0 closes → ``CAPITAL_REALLOCATION``.
+    rules onto Brief 1 codes; unclassified capital=0 closes → ``UNATTRIBUTED``.
     """
     ts = (ts_reason or "").strip()
     if ts in EXIT_REASON_CODES:
@@ -91,7 +93,7 @@ def classify_exit_reason(
     if decision:
         legacy = str(decision["exit_reason"])
         return _LEGACY_EXIT_TO_BRIEF1.get(legacy, legacy)
-    return "CAPITAL_REALLOCATION"
+    return "UNATTRIBUTED"
 
 
 # Coin-flip floor: a reliability at/below this carries no directional information.

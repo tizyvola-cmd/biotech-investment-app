@@ -40,7 +40,7 @@ CACHE_DIR = ROOT / "research" / "_ohlcv_cache"
 BENCHMARK_TICKER = "XBI"
 
 # ---------------------------------------------------------------------------
-# ExitReason enum (+ CAPITAL_REALLOCATION for legacy capital_removed + UNPARSED)
+# ExitReason enum (+ UNATTRIBUTED for legacy capital_removed / CAPITAL_REALLOCATION)
 # ---------------------------------------------------------------------------
 EXIT_REASONS = (
     "G2_URGENT",
@@ -52,7 +52,7 @@ EXIT_REASONS = (
     "PRECOVERY_TRIM",
     "PCONT_EDGE",
     "COOLDOWN_RELATED",
-    "CAPITAL_REALLOCATION",
+    "UNATTRIBUTED",
     "MANUAL",
     "OTHER",
     "UNPARSED",
@@ -94,11 +94,11 @@ EXIT_REASON_REGEX: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
     ("COOLDOWN_RELATED", re.compile(r"COOLDOWN_RELATED|\bcooldown\b", re.I)),
-    # Legacy capital_removed = unclassified close when capital hit 0 without a
-    # rule trigger — NOT a user/manual UI sell (see capital_removed note in MD).
+    # Legacy capital_removed / CAPITAL_REALLOCATION = unclassified close when
+    # capital hit 0 without a registered rule — NOT a user/manual UI sell.
     (
-        "CAPITAL_REALLOCATION",
-        re.compile(r"capital_removed|CAPITAL_REALLOCATION", re.I),
+        "UNATTRIBUTED",
+        re.compile(r"capital_removed|CAPITAL_REALLOCATION|UNATTRIBUTED", re.I),
     ),
     (
         "MANUAL",
@@ -931,7 +931,9 @@ def write_markdown(
     lines.append("")
 
     # --- capital_removed clarification ---
-    lines.append("## Clarification: `capital_removed` → `CAPITAL_REALLOCATION`")
+    lines.append(
+        "## Clarification: `capital_removed` → `CAPITAL_REALLOCATION` → `UNATTRIBUTED`"
+    )
     lines.append("")
     lines.append(
         "**Verdict: (c) other — unclassified close / capital hit zero without a "
@@ -942,29 +944,30 @@ def write_markdown(
     lines.append("Evidence:")
     lines.append("")
     lines.append(
-        "1. `prediction/sds_investment_decision.py:41–50` — `classify_exit_reason()` "
-        "returns `capital_removed` when `sell_decision()` is `None` (no stop-loss, "
+        "1. `prediction/sds_investment_decision.py` — `classify_exit_reason()` "
+        "returns `UNATTRIBUTED` when `sell_decision()` is `None` (no stop-loss, "
         "no SDS&lt;40, no pre-CD T−3…T−1 trigger)."
     )
     lines.append(
-        "2. `prediction/investment_decision_log.py:225–272` — EXIT detection fires when "
+        "2. `prediction/investment_decision_log.py` — EXIT detection fires when "
         "a log entry was `current_open` but the row is no longer in `pos_by_key` "
-        "(comment L233: *«capital=0 (o riga sparita)»*). The exit snapshot then calls "
+        "(*capital=0 / row gone*). The exit snapshot then calls "
         "`classify_exit_reason(...)`; if no rule held on the last open mark → "
-        "`capital_removed`."
+        "`UNATTRIBUTED`."
     )
     lines.append(
-        "3. UI label in `desktop-ui/src/components/ChannelImpactPanels.tsx:116` maps "
+        "3. UI label in `desktop-ui/src/components/ChannelImpactPanels.tsx` maps "
         "`capital_removed` → *«exit (CD/close)»* — generic close, not «manual»."
     )
     lines.append("")
     lines.append(
-        "Mapping renamed: `capital_removed` → **`CAPITAL_REALLOCATION`**. "
+        "Mapping note (old → new): `capital_removed` → interim "
+        "`CAPITAL_REALLOCATION` → **`UNATTRIBUTED`**. "
         "`MANUAL` is reserved for Phase-1 `MANUAL` / journal / portfolio-sell strings."
     )
     lines.append("")
 
-    lines.append("## ExitReason regex mapping (Brief 1 + CAPITAL_REALLOCATION)")
+    lines.append("## ExitReason regex mapping (Brief 1 + UNATTRIBUTED)")
     lines.append("")
     lines.append("First match wins. Unmatched → `UNPARSED`.")
     lines.append("")

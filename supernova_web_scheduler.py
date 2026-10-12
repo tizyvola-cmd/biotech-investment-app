@@ -351,10 +351,25 @@ def run_catalyst_desk_daily_snapshot(*, force: bool = False) -> bool:
         if result.get("ok"):
             _last_desk_daily_snapshot_date = str(result.get("snapshot_date") or "")
             bump_desktop_manifest()
+            # After desk snapshot: Soft SELL fire → +5/+10/+20d outcome join (logging only).
+            run_soft_sell_fire_outcomes()
         logger.info("Scheduler: Catalyst desk daily snapshot %s", result)
         return bool(result.get("ok"))
     except Exception as exc:
         logger.warning("Scheduler: Catalyst desk daily snapshot failed: %s", exc)
+        return False
+
+
+def run_soft_sell_fire_outcomes() -> bool:
+    """Join Soft SELL fires to forward drift / XBI excess / position outcome (research)."""
+    try:
+        from soft_sell_fire_outcomes import join_fire_outcomes
+
+        result = join_fire_outcomes()
+        logger.info("Scheduler: Soft SELL fire outcomes %s", result)
+        return bool(result.get("ok"))
+    except Exception as exc:
+        logger.warning("Scheduler: Soft SELL fire outcomes failed: %s", exc)
         return False
 
 
@@ -1153,6 +1168,7 @@ __all__ = [
     "run_catalyst_desk_morning_cache",
     "run_catalyst_desk_hourly_cache",
     "run_catalyst_desk_daily_snapshot",
+    "run_soft_sell_fire_outcomes",
     "run_daily_news_desk",
     "run_sds_cohort_refresh",
     "run_eis_morning_refresh",

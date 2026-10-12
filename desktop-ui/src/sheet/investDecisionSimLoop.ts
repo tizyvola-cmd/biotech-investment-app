@@ -46,6 +46,7 @@ import {
   getCachedMarketContextSnapshot,
   type MarketContextDecisionCtx,
 } from "./marketContextScore";
+import { xbiBarsFromSnapshot } from "./xbiMarketVariations";
 import { portfolioExitRecoveryGuardsActive } from "./portfolioDeclineSell";
 import { demoteAction, type AdviceFeedback } from "./adviceFeedback";
 import {
@@ -1035,6 +1036,8 @@ export type SuggestedActionEnhanceCtx = {
    * Catalyst desk Clin/Fin/Corp/Access scores (36h) â€” Soft BUY day-1 / Soft SELL boost.
    */
   newsScores?: NewsDimensionScores | null;
+  /** Spot XBI (logging only — Soft SELL fire research). */
+  xbiPx?: number | null;
 };
 
 /** True when desk Vol surge and/or T_double High Vol is active. */
@@ -1147,7 +1150,7 @@ export function evaluateSimBuyGate(
   lang: "it" | "en",
   enhanceCtx?: SuggestedActionEnhanceCtx | null,
 ): SimBuyGateResult {
-  if (deriveSuggestedAction(item, inPaper, null, null, enhanceCtx) === "buy") {
+  if (deriveSuggestedAction(item, inPaper, null, null) === "buy") {
     return { allowed: true, reason: null };
   }
   return { allowed: false, reason: explainBuyBlockReason(item, inPaper, lang) };
@@ -1182,6 +1185,21 @@ function softSellG1ForItem(
   });
 }
 
+/** Last XBI close for Soft SELL fire logging (never affects REC). */
+function resolveXbiPxAtFire(
+  enhanceCtx?: SuggestedActionEnhanceCtx | null,
+): number | null {
+  const fromCtx = enhanceCtx?.xbiPx;
+  if (fromCtx != null && Number.isFinite(fromCtx) && fromCtx > 0) return fromCtx;
+  try {
+    const bars = xbiBarsFromSnapshot(getCachedMarketContextSnapshot());
+    const last = bars[bars.length - 1]?.close;
+    return last != null && Number.isFinite(last) && last > 0 ? last : null;
+  } catch {
+    return null;
+  }
+}
+
 function maybeRecordSoftSellFire(
   item: PortfolioLossAnalysisItem,
   inPaper: boolean,
@@ -1211,6 +1229,9 @@ function maybeRecordSoftSellFire(
       classified.price != null && Number.isFinite(classified.price)
         ? classified.price
         : null;
+    const sellType =
+      classified.triggered_by ||
+      (g1.hit ? (softSellG1IsDeepFloor(g1) ? "SOFT_DEEP_FLOOR" : "SOFT_G1") : null);
     recordSoftSellFireOnce({
       key: item.key,
       ticker: item.ticker,
@@ -1224,11 +1245,15 @@ function maybeRecordSoftSellFire(
       deepFloor: softSellG1IsDeepFloor(g1),
       g1Hit: g1.hit,
       g2: Boolean(enhanceCtx?.urgentSellG2Keys?.has(item.key)),
-      reason: `${classified.triggered_by}${g1.reason ? ` Â· ${g1.reason}` : ""}`,
+      reason: `${classified.triggered_by}${g1.reason ? ` · ${g1.reason}` : ""}`,
       exitTriggeredBy: classified.triggered_by,
       exitDecisionTs: classified.decision_ts,
       exitPrice: price,
       exitReasonInputs: classified.inputs,
+      sellType,
+      book: inPaper ? "paper" : item.hasPosition ? "real" : null,
+      firePrice: price,
+      xbiPxAtFire: resolveXbiPxAtFire(enhanceCtx),
     });
   } catch {
     /* snapshot must never block REC */
@@ -1250,9 +1275,10 @@ export function deriveSuggestedAction(
   inPaper: boolean,
   scoreCtx?: CompositeScoreContext | null,
   adviceFeedback?: AdviceFeedback | null,
-  /** Gen Soft enhance ctx — ignored (fa1ca8e REC regime). */
+  /** Call-site compat only — ignored (fa1ca8e REC; Soft lives on gen-wip-softgates). */
   _enhanceCtx?: SuggestedActionEnhanceCtx | null,
 ): TickerSimEvaluation["suggestedAction"] {
+  void _enhanceCtx;
   const composite = computeCompositeForLossItem(item, scoreCtx);
 
   if (inPaper) {
@@ -1499,7 +1525,7 @@ export function classifyBuyReasonKind(
 ): BuyReasonKind | null {
   if (inPaper) return null;
   if (item.hasPosition && item.exitDecision === "exit") return null;
-  if (deriveSuggestedAction(item, inPaper, null, null, enhanceCtx) !== "buy") return null;
+  if (deriveSuggestedAction(item, inPaper, null, null) !== "buy") return null;
   if (qualifiesStrictOpportunityBuy(item)) return "top2_yes_hold";
   if (
     evaluateSoftBuyHighVol({
@@ -1612,7 +1638,7 @@ export function classifySellReasonKind(
   inPaper: boolean,
   enhanceCtx?: SuggestedActionEnhanceCtx | null,
 ): SellReasonKind | null {
-  if (deriveSuggestedAction(item, inPaper, null, null, enhanceCtx) !== "sell") return null;
+  if (deriveSuggestedAction(item, inPaper, null, null) !== "sell") return null;
   // Need a book to exit: paper sim loop and/or real Simulation position.
   if (!inPaper && !item.hasPosition) return null;
   if (enhanceCtx?.urgentSellG2Keys?.has(item.key)) return "urgent_sell_g2";
@@ -1797,8 +1823,7 @@ function evaluateItem(
         item,
         inPaper,
         scoreCtx,
-        adviceFeedback,
-        enhanceCtx,
+        adviceFeedback
       );
       maybeRecordSoftSellFire(item, inPaper, enhanceCtx, action);
       return action;

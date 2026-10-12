@@ -125,6 +125,9 @@ LAST_REFRESH_LOG = Path(DATA_DIR) / "last_refresh_fast_log.txt"
 LAST_SIMULATION_CD_SCAN_LOG = Path(DATA_DIR) / "last_simulation_cd_scan.log"
 INVEST_SIM_INPUTS_PATH = Path(DATA_DIR) / "invest_sim_inputs.json"
 INVEST_SIM_HISTORY_PATH = Path(DATA_DIR) / "invest_sim_history.json"
+SOFT_SELL_FIRE_LOG_PATH = Path(DATA_DIR) / "soft_sell_fire_snapshots.jsonl"
+SOFT_SELL_FIRE_OUTCOMES_PATH = Path(DATA_DIR) / "soft_sell_fire_outcomes.jsonl"
+DECISION_REC_HISTORY_PATH = Path(DATA_DIR) / "decision_rec_history.jsonl"
 MOBILE_DASHBOARD_SNAPSHOT_PATH = Path(DATA_DIR) / "mobile_dashboard_snapshot.json"
 WHATIF_READOUT_DAILY_SNAPSHOT_PATH = Path(DATA_DIR) / "whatif_readout_daily_snapshot.json"
 
@@ -2480,6 +2483,125 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         except OSError as exc:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
         return _json_safe({"ok": True, "path": str(p), "updated_at": payload["updated_at"]})
+
+    @application.post("/api/research/soft-sell-fire")
+    async def soft_sell_fire_append(body: dict[str, Any]) -> dict[str, Any]:
+        """Append-only Soft SELL fire snapshot (logging only; does not change REC)."""
+        snap = body.get("snapshot") if isinstance(body.get("snapshot"), dict) else body
+        if not isinstance(snap, dict) or not snap.get("key"):
+            raise HTTPException(status_code=400, detail="snapshot.key required")
+        # Enrich XBI spot at fire when client omitted it (logging only).
+        if snap.get("xbiPxAtFire") in (None, "", 0):
+            try:
+                from soft_sell_fire_outcomes import resolve_xbi_px_now
+
+                xbi = resolve_xbi_px_now()
+                if xbi is not None:
+                    snap = {**snap, "xbiPxAtFire": xbi}
+            except Exception:
+                pass
+        row = {
+            **snap,
+            "logged_at": datetime.now().astimezone().isoformat(),
+        }
+        p = SOFT_SELL_FIRE_LOG_PATH
+        p.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with p.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return {"ok": True, "path": str(p)}
+
+    @application.get("/api/research/soft-sell-fire")
+    def soft_sell_fire_list(limit: int = 500) -> dict[str, Any]:
+        """Read Soft SELL fire JSONL for paper-signal research."""
+        p = SOFT_SELL_FIRE_LOG_PATH
+        if not p.is_file():
+            return {"ok": True, "n": 0, "rows": []}
+        lim = max(1, min(int(limit or 500), 5000))
+        rows: list[Any] = []
+        try:
+            with p.open(encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        rows.append(json.loads(line))
+                    except json.JSONDecodeError:
+                        continue
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return _json_safe({"ok": True, "n": len(rows), "rows": rows[-lim:]})
+
+    @application.post("/api/research/decision-rec-history")
+    async def decision_rec_history_append(body: dict[str, Any]) -> dict[str, Any]:
+        """Append-only Decision Chart REC snapshots (storage only; does not change REC)."""
+        events = body.get("events")
+        if not isinstance(events, list) or not events:
+            single = body.get("event") if isinstance(body.get("event"), dict) else body
+            events = [single] if isinstance(single, dict) else []
+        if not events:
+            raise HTTPException(status_code=400, detail="events required")
+        p = DECISION_REC_HISTORY_PATH
+        p.parent.mkdir(parents=True, exist_ok=True)
+        logged_at = datetime.now().astimezone().isoformat()
+        n = 0
+        try:
+            with p.open("a", encoding="utf-8") as fh:
+                for ev in events:
+                    if not isinstance(ev, dict) or not ev.get("key") or not ev.get("rec"):
+                        continue
+                    fh.write(
+                        json.dumps(
+                            {**ev, "logged_at": logged_at},
+                            ensure_ascii=False,
+                            default=str,
+                        )
+                        + "\n"
+                    )
+                    n += 1
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        return {"ok": True, "path": str(p), "n": n}
+
+    @application.get("/api/research/decision-rec-history")
+    def decision_rec_history_get(limit: int = 5000) -> dict[str, Any]:
+        """Rebuild per-key REC history from durable JSONL (fallback after cache bump)."""
+        p = DECISION_REC_HISTORY_PATH
+        if not p.is_file():
+            return {"ok": True, "n": 0, "by_key": {}}
+        lim = max(1, min(int(limit or 5000), 50_000))
+        by_key: dict[str, list[dict[str, Any]]] = {}
+        n = 0
+        try:
+            with p.open(encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if not isinstance(row, dict):
+                        continue
+                    key = str(row.get("key") or "").strip()
+                    rec = row.get("rec")
+                    at = row.get("at") or row.get("logged_at")
+                    if not key or not rec or not at:
+                        continue
+                    by_key.setdefault(key, []).append({"at": str(at), "rec": rec})
+                    n += 1
+        except OSError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+        # Keep last snapshots per key (client also caps).
+        for key, snaps in list(by_key.items()):
+            snaps.sort(key=lambda s: str(s.get("at") or ""))
+            by_key[key] = snaps[-48:]
+        # Trim total rows roughly by dropping oldest keys' extras already capped.
+        return _json_safe({"ok": True, "n": n, "by_key": by_key, "limit": lim})
 
     @application.get("/api/sheets/financial")
     def sheet_financial() -> dict[str, Any]:

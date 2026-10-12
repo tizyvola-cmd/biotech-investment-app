@@ -4,6 +4,8 @@
  * the G1/G2 fire so later SELL-timer work is not circular.
  *
  * Keyed by row key + investedAt. localStorage with in-memory fallback (tests).
+ * Also appends once to durable server JSONL (`/api/research/soft-sell-fire`)
+ * for paper-signal research (drift vs XBI / position outcome).
  */
 
 const STORAGE_KEY = "supernova.softSell.fireSnapshots.v1";
@@ -28,11 +30,18 @@ export type SoftSellFireSnapshot = {
   exitDecisionTs?: string;
   exitPrice?: number | null;
   exitReasonInputs?: Record<string, unknown> | null;
+  /** Research fields (logging only). */
+  sellType?: string | null;
+  book?: "paper" | "real" | null;
+  firePrice?: number | null;
+  xbiPxAtFire?: number | null;
 };
 
 type Store = Record<string, SoftSellFireSnapshot>;
 
 const memory: Record<string, string> = {};
+/** Dedupe durable POSTs within this page session. */
+const durablePosted = new Set<string>();
 
 function fireId(key: string, investedAt: string | null): string {
   return `${key}::${investedAt ?? "nostamp"}`;
@@ -85,6 +94,25 @@ function saveStore(store: Store): void {
   safeSet(JSON.stringify(store));
 }
 
+/** Fire-and-forget durable append (never blocks REC). */
+function postDurableFire(snap: SoftSellFireSnapshot): void {
+  const id = fireId(snap.key, snap.investedAt);
+  if (durablePosted.has(id)) return;
+  durablePosted.add(id);
+  if (typeof window === "undefined") return;
+  void import("../api/supernova")
+    .then(({ api }) =>
+      api("/api/research/soft-sell-fire", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ snapshot: snap }),
+      }, { timeoutMs: 8_000 }),
+    )
+    .catch(() => {
+      /* logging only */
+    });
+}
+
 /** First write wins for this open run. Returns the stored snap. */
 export function recordSoftSellFireOnce(
   snap: SoftSellFireSnapshot,
@@ -92,9 +120,13 @@ export function recordSoftSellFireOnce(
   const id = fireId(snap.key, snap.investedAt);
   const store = loadStore();
   const existing = store[id];
-  if (existing) return existing;
+  if (existing) {
+    postDurableFire(existing);
+    return existing;
+  }
   store[id] = snap;
   saveStore(store);
+  postDurableFire(snap);
   return snap;
 }
 
@@ -119,4 +151,5 @@ export function clearSoftSellFireSnapshotsForTests(): void {
     }
   }
   delete memory[STORAGE_KEY];
+  durablePosted.clear();
 }

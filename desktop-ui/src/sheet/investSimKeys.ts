@@ -144,6 +144,38 @@ function entryWeight(e: InvestSimInputEntry): number {
   return w;
 }
 
+/** Close via merge/hydrate without PortfolioSell / G2 — stamp ExitReason.SYNC_CAPITAL_ZERO. */
+export function stampSyncCapitalZero(
+  entry: InvestSimInputEntry,
+  extras?: Partial<InvestSimInputEntry>,
+): InvestSimInputEntry {
+  const already = (entry.exitTriggeredBy || extras?.exitTriggeredBy || "").trim();
+  // Preserve real sell attributions (MANUAL / G2_URGENT / Soft ExitReason codes).
+  if (
+    already &&
+    already !== "SYNC_CAPITAL_ZERO" &&
+    already !== "UNATTRIBUTED" &&
+    already !== "CAPITAL_REALLOCATION" &&
+    already !== "capital_removed"
+  ) {
+    return sanitizeInvestSimEntry({ ...entry, ...extras, capital: 0, ignoreSheet: true });
+  }
+  return sanitizeInvestSimEntry({
+    ...entry,
+    ...extras,
+    capital: 0,
+    ignoreSheet: true,
+    exitTriggeredBy: "SYNC_CAPITAL_ZERO",
+    exitDecisionTs: extras?.exitDecisionTs || entry.exitDecisionTs || new Date().toISOString(),
+    exitReasonInputs: {
+      ...(typeof entry.exitReasonInputs === "object" && entry.exitReasonInputs
+        ? entry.exitReasonInputs
+        : {}),
+      source: "sync_or_hydrate_merge",
+    },
+  });
+}
+
 function mergeEntry(a: InvestSimInputEntry, b: InvestSimInputEntry): InvestSimInputEntry {
   const explicitlySold = (e: InvestSimInputEntry) =>
     Boolean(e.ignoreSheet && e.soldAt);
@@ -163,6 +195,7 @@ function mergeEntry(a: InvestSimInputEntry, b: InvestSimInputEntry): InvestSimIn
       return sanitizeInvestSimEntry({ ...other, ignoreSheet: false });
     }
     const pickClosed = explicitlySold(a) ? a : b;
+    // Already has soldAt — preserve any ExitReason from executePortfolioSell; do not invent SYNC.
     return sanitizeInvestSimEntry({
       buyPrice: 0,
       capital: 0,
@@ -173,6 +206,10 @@ function mergeEntry(a: InvestSimInputEntry, b: InvestSimInputEntry): InvestSimIn
       closedCapital: pickClosed.closedCapital ?? other.closedCapital,
       closedValue: pickClosed.closedValue ?? other.closedValue,
       closedPnlEur: pickClosed.closedPnlEur ?? other.closedPnlEur,
+      exitTriggeredBy: pickClosed.exitTriggeredBy || other.exitTriggeredBy,
+      exitDecisionTs: pickClosed.exitDecisionTs || other.exitDecisionTs,
+      exitReasonInputs: pickClosed.exitReasonInputs || other.exitReasonInputs,
+      journalReason: pickClosed.journalReason || other.journalReason,
     });
   }
 
@@ -182,16 +219,28 @@ function mergeEntry(a: InvestSimInputEntry, b: InvestSimInputEntry): InvestSimIn
   const ignoreSheet = Boolean(pick.ignoreSheet || other.ignoreSheet);
   if (ignoreSheet) {
     const pickClosed = pick.ignoreSheet ? pick : other;
+    const soldAt = latestIso(pick.soldAt, other.soldAt);
+    const base = {
+      investedAt: earliestInvestedAt(pick.investedAt, other.investedAt),
+      purchaseDate: pick.purchaseDate || other.purchaseDate,
+      soldAt,
+      closedCapital: pickClosed.closedCapital ?? other.closedCapital,
+      closedValue: pickClosed.closedValue ?? other.closedValue,
+      closedPnlEur: pickClosed.closedPnlEur ?? other.closedPnlEur,
+      exitTriggeredBy: pickClosed.exitTriggeredBy || other.exitTriggeredBy,
+      exitDecisionTs: pickClosed.exitDecisionTs || other.exitDecisionTs,
+      exitReasonInputs: pickClosed.exitReasonInputs || other.exitReasonInputs,
+      journalReason: pickClosed.journalReason || other.journalReason,
+    };
+    // ignoreSheet close without soldAt = sync/hydrate wipe (not UI Sell / G2).
+    if (!soldAt) {
+      return stampSyncCapitalZero(pickClosed, base);
+    }
     return sanitizeInvestSimEntry({
       buyPrice: 0,
       capital: 0,
       ignoreSheet: true,
-      investedAt: earliestInvestedAt(pick.investedAt, other.investedAt),
-      purchaseDate: pick.purchaseDate || other.purchaseDate,
-      soldAt: latestIso(pick.soldAt, other.soldAt),
-      closedCapital: pickClosed.closedCapital ?? other.closedCapital,
-      closedValue: pickClosed.closedValue ?? other.closedValue,
-      closedPnlEur: pickClosed.closedPnlEur ?? other.closedPnlEur,
+      ...base,
     });
   }
   const buyPrice =

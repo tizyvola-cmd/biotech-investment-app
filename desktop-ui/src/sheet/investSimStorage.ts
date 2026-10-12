@@ -89,14 +89,35 @@ export function closedSimEntry(
 
 export function sanitizeInvestSimEntry(e: InvestSimInputEntry): InvestSimInputEntry {
   if (!e.ignoreSheet) return e;
+  // ignoreSheet + capital wipe without soldAt and without a real sell attribution
+  // = sync/hydrate path (not executePortfolioSell). Stamp SYNC_CAPITAL_ZERO.
+  let exitTriggeredBy = e.exitTriggeredBy;
+  let exitDecisionTs = e.exitDecisionTs;
+  let exitReasonInputs = e.exitReasonInputs;
+  if (
+    !e.soldAt &&
+    (!exitTriggeredBy ||
+      exitTriggeredBy === "UNATTRIBUTED" ||
+      exitTriggeredBy === "CAPITAL_REALLOCATION" ||
+      exitTriggeredBy === "capital_removed")
+  ) {
+    exitTriggeredBy = "SYNC_CAPITAL_ZERO";
+    exitDecisionTs = exitDecisionTs || new Date().toISOString();
+    exitReasonInputs = {
+      ...(typeof exitReasonInputs === "object" && exitReasonInputs
+        ? exitReasonInputs
+        : {}),
+      source: "sync_or_hydrate_sanitize",
+    };
+  }
   return closedSimEntry(e.investedAt, e.purchaseDate, e.soldAt, {
     closedCapital: e.closedCapital,
     closedValue: e.closedValue,
     closedPnlEur: e.closedPnlEur,
-    exitTriggeredBy: e.exitTriggeredBy,
-    exitDecisionTs: e.exitDecisionTs,
+    exitTriggeredBy,
+    exitDecisionTs,
     exitPrice: e.exitPrice,
-    exitReasonInputs: e.exitReasonInputs,
+    exitReasonInputs,
     journalReason: e.journalReason,
   });
 }

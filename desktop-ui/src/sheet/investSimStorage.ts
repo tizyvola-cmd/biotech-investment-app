@@ -1239,16 +1239,18 @@ function historyCalendarDayKey(iso: string): string {
 }
 
 /**
- * Merge two same-day snapshots. Open-book `byTicker` comes from the newer mark
- * only — do not keep tickers that left the book (sell → rebuy must not inherit
- * the prior hold's peak € inside the same calendar day).
+ * Merge two same-day snapshots. Newer open-book marks win per ticker; tickers
+ * present only on the older snapshot (sold/closed mid-day) are kept so closed
+ * P&L history is not dropped. Fresh re-opens overwrite via the newer key.
  */
 export function mergeInvestSimHistoryPointPair(
   a: InvestSimHistoryPoint,
   b: InvestSimHistoryPoint,
 ): InvestSimHistoryPoint {
-  const newer = Date.parse(a.ts) >= Date.parse(b.ts) ? a : b;
-  const byTicker = { ...(newer.byTicker ?? {}) };
+  const aNewer = Date.parse(a.ts) >= Date.parse(b.ts);
+  const newer = aNewer ? a : b;
+  const older = aNewer ? b : a;
+  const byTicker = { ...(older.byTicker ?? {}), ...(newer.byTicker ?? {}) };
   return { ...newer, byTicker };
 }
 

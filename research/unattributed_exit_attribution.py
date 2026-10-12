@@ -3,7 +3,7 @@
 Part 2: attribute historical UNATTRIBUTED / capital_removed exits to concrete paths.
 
 Does not change decision outputs. Reads investment_decision_log + exit_quality rows.
-Gen 3 Soft BUY/SELL go-live ≈ 2025-08-05; Gen 4 ≈ 2025-08-09 (desk chronology).
+Gen 3 Soft BUY/SELL go-live ≈ 2026-08-05; Gen 4 ≈ 2026-08-09 (desk chronology).
 """
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ sys.path.insert(0, str(ROOT))
 
 from prediction.sds_investment_decision import sell_decision  # noqa: E402
 
-GEN3 = date(2025, 8, 5)
-GEN4 = date(2025, 8, 9)
+GEN3 = date(2026, 8, 5)
+GEN4 = date(2026, 8, 9)
 
 LOG_PATH = ROOT / "data" / "investment_decision_log.json"
 ROWS_CSV = ROOT / "research" / "output" / "exit_quality_rows.csv"
@@ -154,7 +154,7 @@ def main() -> int:
         f"Source: `{LOG_PATH.relative_to(ROOT)}`",
         f"n_unattributed_exits: **{len(rows)}**",
         "",
-        "## Era splits (Gen3=2025-08-05, Gen4=2025-08-09)",
+        "## Era splits (Gen3=2026-08-05, Gen4=2026-08-09)",
         "",
         "| Era | n |",
         "|---|---:|",
@@ -200,7 +200,9 @@ def main() -> int:
         "itself write `invest_sim_inputs`.",
         "",
         "Other capital collapse (sheet sync / hydrate capital=0 without Sell button) still "
-        "lands as UNATTRIBUTED in the Python log when no rule matches the last open mark.",
+        "lands as UNATTRIBUTED in the Python log when no rule matches the last open mark. "
+        "Brief follow-up labels that path **SYNC_CAPITAL_ZERO** when the TS book can "
+        "prove a sync wipe (vs MANUAL / G2_URGENT).",
         "",
     ]
     OUT_MD.parent.mkdir(parents=True, exist_ok=True)

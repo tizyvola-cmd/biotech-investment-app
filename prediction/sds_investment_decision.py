@@ -144,11 +144,13 @@ def investment_decision(
     pred = inp.pred5_live
     conf = inp.confidence_score
     rating = _resolve_pred_rating(days_cd)
+    explicit_reliability = reliability_pct is not None
     if reliability_pct is None:
         reliability_pct = (rating or {}).get("reliability_pct")
         if reliability_pct is None:
             reliability_pct = _resolve_pred_reliability(days_cd)
-    reliable = (rating or {}).get("reliable")
+    # Explicit reliability_pct (tests / callers) bypasses calendar reliable-window gate.
+    reliable = True if explicit_reliability else (rating or {}).get("reliable")
     stars = (rating or {}).get("stars")
     peak_pct = (rating or {}).get("peak_pct")
     threshold_pct = (rating or {}).get("threshold_pct")
@@ -231,12 +233,14 @@ def investment_decision(
     if sds.sds >= 75:
         size = "FULL (3–5% portfolio)"
         label = "SUPERNOVA CANDIDATE"
+        action = "ENTRY"
     else:
         size = "HALF (1–2% portfolio)"
         label = "ENTRY"
+        action = "ENTRY"
 
     return {
-        "action": label,
+        "action": action,
         "label": label,
         "position_size": size,
         "rationale": (

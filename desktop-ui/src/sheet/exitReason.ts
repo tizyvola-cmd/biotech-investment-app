@@ -43,6 +43,11 @@ export const ExitReason = {
   COOLDOWN_RELATED: "COOLDOWN_RELATED",
   /** Exit with no registered Soft Soft / rule firing (was CAPITAL_REALLOCATION / capital_removed). */
   UNATTRIBUTED: "UNATTRIBUTED",
+  /**
+   * Capital collapsed to 0 via sheet/hydrate sync without Sell button / G2 auto-sell.
+   * Distinct from MANUAL (UI) and UNATTRIBUTED (Python log fallback).
+   */
+  SYNC_CAPITAL_ZERO: "SYNC_CAPITAL_ZERO",
   MANUAL: "MANUAL",
   OTHER: "OTHER",
 } as const;

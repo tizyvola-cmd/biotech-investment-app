@@ -5,6 +5,7 @@ import {
   getInvestSimInputsSnapshot,
   loadInvestSimInputs,
   persistInvestSimHistoryNow,
+  persistInvestSimInputsNow,
   resetInvestSimInputsSnapshotCache,
   type InvestSimHistoryPoint,
   type InvestSimInputs,
@@ -12,6 +13,14 @@ import {
 import { applyPortfolioSellPatch, executePortfolioSell, executePortfolioSellAsync } from "./portfolioSell";
 import { buildPortfolioDailyPnlLedger, isRowMarkedSold, rowHasActivePortfolio } from "./simulationPosition";
 import { summarizeClosedPiggyBankFromLedger } from "./closedPiggyBank";
+
+vi.mock("./investSimStorage", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./investSimStorage")>();
+  return {
+    ...actual,
+    persistInvestSimInputsNow: vi.fn(async () => true),
+  };
+});
 
 const TLX_ROW = {
   Ticker: "TLX",
@@ -292,7 +301,7 @@ describe("portfolioSell", () => {
   });
 
   it("executePortfolioSellAsync reports diskPersisted when API save succeeds", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({}) })));
+    vi.mocked(persistInvestSimInputsNow).mockResolvedValue(true);
     const result = await executePortfolioSellAsync({
       key: KEY,
       simRow: TLX_ROW,
@@ -304,6 +313,7 @@ describe("portfolioSell", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.diskPersisted).toBe(true);
+    expect(persistInvestSimInputsNow).toHaveBeenCalled();
   });
 
   it("closed piggy bank includes sold TLX even without history snapshots", () => {
@@ -337,7 +347,8 @@ describe("appendHistoryPoint same-day merge", () => {
         [KEY]: { value: 4600, pnl: -400, pnlPct: -8 },
       },
     };
-    const postRefresh: Omit<InvestSimHistoryPoint, "ts"> = {
+    const postRefresh: Omit<InvestSimHistoryPoint, "ts"> & { ts?: string } = {
+      ts: "2026-06-11T18:00:00.000Z",
       capital: 10000,
       value: 9500,
       pnl: -500,

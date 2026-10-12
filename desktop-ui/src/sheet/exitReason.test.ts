@@ -31,6 +31,7 @@ describe("ExitReason enum coverage", () => {
         ExitReason.PCONT_EDGE,
         ExitReason.COOLDOWN_RELATED,
         ExitReason.UNATTRIBUTED,
+        ExitReason.SYNC_CAPITAL_ZERO,
         ExitReason.MANUAL,
         ExitReason.OTHER,
       ]),

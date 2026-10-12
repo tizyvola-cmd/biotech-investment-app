@@ -12,7 +12,11 @@ export type RecTransitionDisplay = {
   posPct: number;
 };
 
-const STORAGE_KEY = "supernova_decision_rec_history.v1";
+/** v2: invalidate Soft-REC snapshots written in a48f7ac..b356f16 contamination window. */
+const STORAGE_KEY = "supernova_decision_rec_history.v2";
+/** One-shot flag: hydrated from durable server JSONL after v2 bump. */
+const HYDRATED_FLAG = "supernova_decision_rec_history.v2.hydrated";
+
 const MAX_SNAPSHOTS_PER_KEY = 48;
 const TIMELINE_MS = 21 * 86_400_000;
 
@@ -35,6 +39,7 @@ function recToLetter(rec: DecisionRec): RecTransitionDisplay["letter"] {
 // whole snapshot history per chart is pure garbage, so keep the last parse.
 let parsedRaw: string | null = null;
 let parsedStore: RecHistoryStore = {};
+let hydrateStarted = false;
 
 function loadStore(): RecHistoryStore {
   if (typeof localStorage === "undefined") return {};
@@ -63,6 +68,86 @@ function saveStore(store: RecHistoryStore): void {
   }
 }
 
+function mergeSnaps(
+  a: StoredRecSnapshot[] | undefined,
+  b: StoredRecSnapshot[] | undefined,
+): StoredRecSnapshot[] {
+  const byAt = new Map<string, StoredRecSnapshot>();
+  for (const s of [...(a ?? []), ...(b ?? [])]) {
+    if (!s?.at || !s?.rec) continue;
+    byAt.set(`${s.at}::${s.rec}`, s);
+  }
+  return [...byAt.values()]
+    .sort((x, y) => x.at.localeCompare(y.at))
+    .slice(-MAX_SNAPSHOTS_PER_KEY);
+}
+
+/** Fire-and-forget durable append (never blocks UI / REC). */
+function postDurableRecEvents(
+  events: Array<{ key: string; at: string; rec: DecisionRec }>,
+): void {
+  if (typeof window === "undefined" || !events.length) return;
+  void import("../api/supernova")
+    .then(({ api }) =>
+      api(
+        "/api/research/decision-rec-history",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ events }),
+        },
+        { timeoutMs: 8_000 },
+      ),
+    )
+    .catch(() => {
+      /* storage only */
+    });
+}
+
+/**
+ * After a cache-key bump, pull server JSONL into localStorage once so chart
+ * history is not lost. Logging/storage only — does not change REC.
+ */
+export function hydrateDecisionRecHistoryFromServer(): void {
+  if (typeof window === "undefined" || hydrateStarted) return;
+  hydrateStarted = true;
+  try {
+    if (localStorage.getItem(HYDRATED_FLAG) === "1") {
+      const local = loadStore();
+      if (Object.keys(local).length > 0) return;
+    }
+  } catch {
+    /* continue */
+  }
+  void import("../api/supernova")
+    .then(({ api }) =>
+      api<{ ok?: boolean; by_key?: RecHistoryStore }>(
+        "/api/research/decision-rec-history?limit=20000",
+        undefined,
+        { timeoutMs: 12_000 },
+      ),
+    )
+    .then((res) => {
+      const remote = res?.by_key;
+      if (!remote || typeof remote !== "object") return;
+      const local = loadStore();
+      const merged: RecHistoryStore = { ...local };
+      for (const [key, snaps] of Object.entries(remote)) {
+        if (!Array.isArray(snaps)) continue;
+        merged[key] = mergeSnaps(local[key], snaps as StoredRecSnapshot[]);
+      }
+      saveStore(merged);
+      try {
+        localStorage.setItem(HYDRATED_FLAG, "1");
+      } catch {
+        /* ignore */
+      }
+    })
+    .catch(() => {
+      /* offline / first boot */
+    });
+}
+
 function fmtDayLabel(iso: string, it: boolean): string {
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return iso.slice(0, 10);
@@ -72,9 +157,11 @@ function fmtDayLabel(iso: string, it: boolean): string {
 /** Append snapshots when recommendation changes (Evaluation Lab refresh). */
 export function recordDecisionRecSnapshots(rows: DecisionChartTickerRow[]): void {
   if (typeof localStorage === "undefined" || !rows.length) return;
+  hydrateDecisionRecHistoryFromServer();
   const store = loadStore();
   const now = new Date().toISOString();
   let changed = false;
+  const durable: Array<{ key: string; at: string; rec: DecisionRec }> = [];
 
   for (const row of rows) {
     const hist = store[row.key] ?? [];
@@ -82,10 +169,14 @@ export function recordDecisionRecSnapshots(rows: DecisionChartTickerRow[]): void
     if (last?.rec === row.rec && last.at.slice(0, 10) === now.slice(0, 10)) continue;
     const next = [...hist, { at: now, rec: row.rec }];
     store[row.key] = next.slice(-MAX_SNAPSHOTS_PER_KEY);
+    durable.push({ key: row.key, at: now, rec: row.rec });
     changed = true;
   }
 
-  if (changed) saveStore(store);
+  if (changed) {
+    saveStore(store);
+    postDurableRecEvents(durable);
+  }
 }
 
 /** Zone crossings to Buy/Sell (and from Review) for the detail timeline. */
@@ -94,6 +185,7 @@ export function getDecisionRecTransitions(
   it: boolean,
   nowMs: number = Date.now(),
 ): RecTransitionDisplay[] {
+  hydrateDecisionRecHistoryFromServer();
   const hist = (loadStore()[key] ?? []).filter((s) => Number.isFinite(Date.parse(s.at)));
   if (hist.length < 2) return [];
 
@@ -143,6 +235,7 @@ export type RecEpisodeFromHistory = {
  * the live one.
  */
 export function recEpisodesFromHistory(key: string): RecEpisodeFromHistory[] {
+  hydrateDecisionRecHistoryFromServer();
   const k = key.trim();
   if (!k) return [];
   const hist = (loadStore()[k] ?? [])
@@ -184,6 +277,8 @@ export function latestBuyStreakStartIso(key: string): string | null {
 export function __clearDecisionRecHistoryForTests(): void {
   parsedRaw = null;
   parsedStore = {};
+  hydrateStarted = false;
   if (typeof localStorage === "undefined") return;
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(HYDRATED_FLAG);
 }

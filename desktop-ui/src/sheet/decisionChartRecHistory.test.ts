@@ -23,7 +23,7 @@ describe("decisionChartRecHistory", () => {
   it("records transitions from review to sell with S marker", () => {
     const key = "LTRN|2026-07-28";
     localStorage.setItem(
-      "supernova_decision_rec_history.v1",
+      "supernova_decision_rec_history.v2",
       JSON.stringify({
         [key]: [
           { at: "2026-07-01T10:00:00.000Z", rec: "review" },
@@ -42,7 +42,7 @@ describe("decisionChartRecHistory", () => {
   it("rebuilds every closed BUY/SELL window plus the open one", () => {
     const key = "INBX|2026-10-01";
     localStorage.setItem(
-      "supernova_decision_rec_history.v1",
+      "supernova_decision_rec_history.v2",
       JSON.stringify({
         [key]: [
           { at: "2026-05-04T10:00:00.000Z", rec: "buy" },

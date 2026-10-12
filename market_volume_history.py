@@ -34,8 +34,10 @@ def clear_volume_vs_prev_cache() -> None:
 
 
 def _vs_prev_row_complete(row: Any) -> bool:
-    """Usable KPI / desk cell: volume % plus the two session closes."""
+    """Usable KPI / desk cell: volume % + closes + 20d avg (desk snapshot)."""
     if not isinstance(row, dict) or row.get("pct_of_prev") is None:
+        return False
+    if row.get("vol_avg_20d") is None or row.get("pct_of_20d") is None:
         return False
     lc = row.get("last_close")
     pc = row.get("prev_close")
@@ -427,9 +429,10 @@ def fetch_volume_vs_prev_session(
         return payload
 
     try:
+        # ≥20 prior sessions needed for vol_avg_20d / pct_of_20d (desk snapshot).
         raw = yf.download(
             stale,
-            period="10d",
+            period="2mo",
             interval="1d",
             auto_adjust=True,
             progress=False,
@@ -489,7 +492,7 @@ def _fill_missing_vs_prev_from_ohlcv(
     """Per-name OHLCV when the batch download skipped Close/Volume."""
     for tk in missing[:_VS_PREV_FALLBACK_MAX]:
         try:
-            bars = fetch_ticker_ohlcv(tk, period="10d", interval="1d", max_retries=1)
+            bars = fetch_ticker_ohlcv(tk, period="2mo", interval="1d", max_retries=1)
         except Exception as exc:  # noqa: BLE001
             logger.debug("ohlcv fallback %s: %s", tk, exc)
             continue

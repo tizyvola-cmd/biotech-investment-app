@@ -187,7 +187,7 @@ describe("decisionChartLogic", () => {
     expect(resolveDecisionChartRec(s, "review")).toBe("review");
   });
 
-  it("open-book BUY from loop displays as HOLD on the chart", () => {
+  it("open-book Soft BUY stays BUY on the chart (matches Catalyst Rec)", () => {
     const s: DecisionScoreInput = {
       pplan: 67,
       sds: 60,
@@ -201,7 +201,7 @@ describe("decisionChartLogic", () => {
       status: "open",
       hasPosition: true,
     };
-    expect(resolveDecisionChartRec(s, "buy")).toBe("hold");
+    expect(resolveDecisionChartRec(s, "buy")).toBe("buy");
   });
 
   it("keeps sim-loop Sell on profitable open (continuation take-profit aligns Home/Eval)", () => {

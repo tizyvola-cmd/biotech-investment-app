@@ -3764,6 +3764,10 @@ export function PortfolioLossAnalysisView({
   const [priorSessionPctByTicker, setPriorSessionPctByTicker] = useState<Map<string, number>>(
     () => new Map(),
   );
+  /** pct_of_prev by ticker — same Soft BUY vol gate input as Catalyst Rec. */
+  const [volPctByTicker, setVolPctByTicker] = useState<Record<string, number>>(
+    () => ({}),
+  );
   const [volumeAccelByTicker, setVolumeAccelByTicker] = useState<
     Map<
       string,
@@ -4448,6 +4452,7 @@ export function PortfolioLossAnalysisView({
 
   useEffect(() => {
     if (!kpiTickerKey) {
+      setVolPctByTicker({});
       setVolumeAccelByTicker(new Map());
       return;
     }
@@ -4456,6 +4461,12 @@ export function PortfolioLossAnalysisView({
       try {
         const vsPrev = await fetchVolumeVsPrevSession(kpiTickerKey.split(","));
         if (cancelled) return;
+        const pctMap: Record<string, number> = {};
+        for (const [tk, row] of Object.entries(vsPrev.rows ?? {})) {
+          const pct = row?.pct_of_prev;
+          if (pct != null && Number.isFinite(pct)) pctMap[tk] = pct;
+        }
+        setVolPctByTicker(pctMap);
         const surge = Object.entries(vsPrev.rows ?? {})
           .filter(([, row]) => isVolumeSurge(row.pct_of_prev))
           .map(([tk]) => tk);
@@ -4485,7 +4496,10 @@ export function PortfolioLossAnalysisView({
         }
         setVolumeAccelByTicker(map);
       } catch {
-        if (!cancelled) setVolumeAccelByTicker(new Map());
+        if (!cancelled) {
+          setVolPctByTicker({});
+          setVolumeAccelByTicker(new Map());
+        }
       }
     })();
     return () => {
@@ -4521,6 +4535,15 @@ export function PortfolioLossAnalysisView({
     return evaluateUrgentSellGrade2Book(legs);
   }, [items, history, rowByKey]);
 
+  /** Clinical dimension scores — same Soft SELL news gate input as Catalyst Rec. */
+  const decisionNewsScoresByTicker = useMemo(
+    () =>
+      clinicalDimensionScoresByTicker(clinicalRecords, lang === "it" ? "it" : "en", {
+        lookbackDays: DIMENSION_SCORE_LOOKBACK_DAYS,
+      }),
+    [clinicalRecords, lang],
+  );
+
   const decisionChartRows = useMemo(() => {
     refreshGainStarLedger();
     return visibleItems.map((item) => {
@@ -4532,7 +4555,7 @@ export function PortfolioLossAnalysisView({
         lookupLossRiskByRowKey(catalogByRowKey, item.key) ??
         lookupLossRisk(lossRiskCatalog, item.ticker);
       const regSigned = resolveRegSignedScoreForTicker(item.ticker, simRow, autoRegSnap);
-      // Gen 4 Soft Soft parity with Home — peak giveback + post-sell cooldown.
+      // Same enhance fields as HomeSignalsDesk / Catalyst Rec column.
       const enhance = buildOperationalEnhanceForItem(item, {
         simRow,
         chartPts,
@@ -4542,6 +4565,8 @@ export function PortfolioLossAnalysisView({
         autoRegSnap,
         priorSessionPctByTicker,
         volumeAccelByTicker,
+        volPctByTicker,
+        newsScoresByTicker: decisionNewsScoresByTicker,
         inputs,
         history,
       });
@@ -4578,6 +4603,8 @@ export function PortfolioLossAnalysisView({
     urgentSellG2Book,
     priorSessionPctByTicker,
     volumeAccelByTicker,
+    volPctByTicker,
+    decisionNewsScoresByTicker,
     inputs,
     history,
   ]);

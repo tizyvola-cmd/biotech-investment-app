@@ -199,11 +199,15 @@ def join_fire_outcomes(*, min_sessions: int = 20) -> dict[str, Any]:
     written = 0
     skipped_young = 0
     skipped_done = 0
+    skipped_test = 0
     DATA.mkdir(parents=True, exist_ok=True)
     today = datetime.now(timezone.utc).date().isoformat()
 
     with OUT_PATH.open("a", encoding="utf-8") as out:
         for fire in fires:
+            if fire.get("test") is True:
+                skipped_test += 1
+                continue
             key = str(fire.get("key") or "")
             ts = fire.get("ts") or fire.get("logged_at")
             invested = fire.get("investedAt")
@@ -274,6 +278,7 @@ def join_fire_outcomes(*, min_sessions: int = 20) -> dict[str, Any]:
         "written": written,
         "skipped_young": skipped_young,
         "skipped_done": skipped_done,
+        "skipped_test": skipped_test,
         "out": str(OUT_PATH),
     }
     logger.info("soft_sell_fire_outcomes: %s", summary)

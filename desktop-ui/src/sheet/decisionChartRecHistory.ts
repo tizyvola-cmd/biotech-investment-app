@@ -154,22 +154,24 @@ function fmtDayLabel(iso: string, it: boolean): string {
   return d.toLocaleDateString(it ? "it-IT" : "en-GB", { day: "2-digit", month: "2-digit" });
 }
 
-/** Append snapshots when recommendation changes (Evaluation Lab refresh). */
-export function recordDecisionRecSnapshots(rows: DecisionChartTickerRow[]): void {
-  if (typeof localStorage === "undefined" || !rows.length) return;
+function appendRecSnapshots(
+  entries: Array<{ key: string; rec: DecisionRec }>,
+): void {
+  if (typeof localStorage === "undefined" || !entries.length) return;
   hydrateDecisionRecHistoryFromServer();
   const store = loadStore();
   const now = new Date().toISOString();
   let changed = false;
   const durable: Array<{ key: string; at: string; rec: DecisionRec }> = [];
 
-  for (const row of rows) {
-    const hist = store[row.key] ?? [];
+  for (const entry of entries) {
+    if (!entry.key || !entry.rec) continue;
+    const hist = store[entry.key] ?? [];
     const last = hist[hist.length - 1];
-    if (last?.rec === row.rec && last.at.slice(0, 10) === now.slice(0, 10)) continue;
-    const next = [...hist, { at: now, rec: row.rec }];
-    store[row.key] = next.slice(-MAX_SNAPSHOTS_PER_KEY);
-    durable.push({ key: row.key, at: now, rec: row.rec });
+    if (last?.rec === entry.rec && last.at.slice(0, 10) === now.slice(0, 10)) continue;
+    const next = [...hist, { at: now, rec: entry.rec }];
+    store[entry.key] = next.slice(-MAX_SNAPSHOTS_PER_KEY);
+    durable.push({ key: entry.key, at: now, rec: entry.rec });
     changed = true;
   }
 
@@ -177,6 +179,28 @@ export function recordDecisionRecSnapshots(rows: DecisionChartTickerRow[]): void
     saveStore(store);
     postDurableRecEvents(durable);
   }
+}
+
+/** Append snapshots when recommendation changes (Evaluation Lab refresh). */
+export function recordDecisionRecSnapshots(rows: DecisionChartTickerRow[]): void {
+  appendRecSnapshots(rows.map((row) => ({ key: row.key, rec: row.rec })));
+}
+
+/**
+ * Catalyst Rec / ops.byKey → same durable history Deep Dive under-curve reads.
+ * Maps operative actions onto DecisionRec (none → skip).
+ */
+export function recordOperationalRecByKey(
+  byKey: Iterable<{ key: string; action: string }>,
+): void {
+  const entries: Array<{ key: string; rec: DecisionRec }> = [];
+  for (const row of byKey) {
+    const a = row.action;
+    if (a === "buy" || a === "sell" || a === "hold" || a === "review") {
+      entries.push({ key: row.key, rec: a });
+    }
+  }
+  appendRecSnapshots(entries);
 }
 
 /** Zone crossings to Buy/Sell (and from Review) for the detail timeline. */

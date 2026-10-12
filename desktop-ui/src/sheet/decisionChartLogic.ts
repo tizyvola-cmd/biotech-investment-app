@@ -783,10 +783,9 @@ export function resolveDecisionChartRec(
 ): DecisionRec {
   let op = mapOperationalActionToDecisionRec(operationalAction);
 
-  // Open book: BUY means "keep / accumulate" in the loop — show HOLD (Pulse chip).
-  if (op === "buy" && scores.hasPosition) {
-    op = "hold";
-  }
+  // Soft BUY stays BUY on Decision Chart / Deep Dive so it matches Catalyst Rec
+  // (gate label). Do not remap open-book BUY → HOLD — that desynced under-curve
+  // Soft BUY shading from the Rec column.
   if (op != null) {
     return demoteSellForDisplay(op, scores, { fromOperational: true });
   }

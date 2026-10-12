@@ -335,7 +335,12 @@ def _assemble_row(
         "si": _finite(si.get("si_shares") or si.get("short_interest")),
         "si_delta_pct": _finite(si.get("si_delta_pct")),
         "dtc": _finite(si.get("days_to_cover")),
-        "si_print_date": si.get("asof") or si.get("date") or si.get("print_date"),
+        "si_print_date": (
+            si.get("si_asof")
+            or si.get("asof")
+            or si.get("date")
+            or si.get("print_date")
+        ),
         "r_stock_5d": _finite(vs.get("stock_return") or vs.get("r_stock_5d")),
         "r_xbi_5d": _finite(vs.get("xbi_return") or vs.get("r_xbi_5d")),
         "relative_move": _finite(vs.get("relative_move")),

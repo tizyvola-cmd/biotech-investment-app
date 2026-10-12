@@ -423,13 +423,47 @@ def _cache_path(key: str) -> Path:
     return _CACHE_DIR / f"{safe}.json"
 
 
+def _ensure_rr_illiquid(row: dict[str, Any]) -> dict[str, Any]:
+    """Backfill rr_illiquid on pre-field cache prints (desk snapshot wiring)."""
+    if row.get("rr_illiquid") is not None:
+        return row
+    out = dict(row)
+    # Live compute always sets the flag when RR legs resolve; old disk prints
+    # omit the key — recompute when legs exist, else False when rr10 is known.
+    if any(
+        out.get(k) is not None
+        for k in ("iv_call_10", "iv_put_10", "rr_call_oi", "rr_put_oi", "rr_call_vol", "rr_put_vol")
+    ):
+        out["rr_illiquid"] = bool(
+            rr_illiquid_flag(
+                iv_call=out.get("iv_call_10"),
+                iv_put=out.get("iv_put_10"),
+                call_oi=out.get("rr_call_oi"),
+                put_oi=out.get("rr_put_oi"),
+                call_vol=out.get("rr_call_vol"),
+                put_vol=out.get("rr_put_vol"),
+            )
+        )
+    elif out.get("rr10") is not None:
+        out["rr_illiquid"] = False
+    else:
+        out["rr_illiquid"] = False
+    return out
+
+
 def _row_has_print(row: dict[str, Any] | None) -> bool:
     if not row:
         return False
-    return any(
+    has_core = any(
         row.get(k) is not None
         for k in ("ivr", "em_straddle", "em_event", "rr10", "pcr_vol", "skew_ratio")
     )
+    if not has_core:
+        return False
+    # Pre-rr_illiquid disk prints are incomplete — force refresh for desk snapshot.
+    if "rr_illiquid" not in row:
+        return False
+    return True
 
 
 def _nearest_cached_for_ticker(ticker: str, event_date: str) -> dict[str, Any] | None:
@@ -709,7 +743,9 @@ def fetch_event_vol_index(
             and _row_has_print(cached)
         )
         if fresh and not force:
-            payload["rows"][key] = _apply_history(dict(cached), key)
+            payload["rows"][key] = _apply_history(
+                _ensure_rr_illiquid(dict(cached)), key
+            )
             cache_hits += 1
             continue
 
@@ -719,7 +755,7 @@ def fetch_event_vol_index(
         # Disk print (exact or nearest same-ticker) fills the cell without burning
         # live budget — save Yahoo pulls for tickers that have never been printed.
         if soft is not None and not force:
-            soft = dict(soft)
+            soft = _ensure_rr_illiquid(dict(soft))
             soft["event_date"] = ev[:10]
             soft["stale"] = True
             payload["rows"][key] = _apply_history(soft, key)

@@ -146,6 +146,7 @@ import {
   suggestedActionLabel,
   suggestedActionToneClass,
 } from "../sheet/suggestionMonitor";
+import { recordOperationalRecByKey } from "../sheet/decisionChartRecHistory";
 import {
   DESK_CALENDAR_HORIZON_DAYS,
   DESK_G_TRENDS_SPIKE_PCT,
@@ -906,6 +907,14 @@ export function HomeSignalsDesk({
     sdsRows,
     it,
   ]);
+
+  // Feed Catalyst Rec into the same history Deep Dive Soft BUY/SELL under-curve reads.
+  useEffect(() => {
+    if (!showAdminRecCol || !ops.byKey.size) return;
+    recordOperationalRecByKey(
+      [...ops.byKey.entries()].map(([key, action]) => ({ key, action })),
+    );
+  }, [showAdminRecCol, ops.byKey]);
 
   // Soft BUY/SELL → mobile companion (was only published from the retired Main Dashboard).
   // Build off the critical path — snapshot assembly walks the full sim book.

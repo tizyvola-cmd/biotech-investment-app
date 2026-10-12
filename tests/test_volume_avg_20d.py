@@ -20,3 +20,14 @@ def test_vs_prev_includes_20d_avg():
     assert row["pct_of_20d"] is not None
     # Soft BUY gate input unchanged
     assert row["pct_of_prev"] == 200.0
+    assert mvh._vs_prev_row_complete(row) is True
+
+
+def test_vs_prev_incomplete_without_20d():
+    row = {
+        "pct_of_prev": 100.0,
+        "last_close": 10.0,
+        "prev_close": 9.0,
+        # missing vol_avg_20d / pct_of_20d
+    }
+    assert mvh._vs_prev_row_complete(row) is False

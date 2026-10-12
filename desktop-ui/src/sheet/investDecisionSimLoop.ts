@@ -53,6 +53,7 @@ import {
   attachContCutPriority,
   evaluateSoftBuyGrade1,
   evaluateSoftSellGrade1,
+  evaluateSoftSellGiveback,
   peakPnlEurFromHistory,
   softSellG1IsDeepFloor,
   evaluateUrgentSellGrade2Book,
@@ -82,14 +83,17 @@ import { softBuyBlockedByBookSell } from "./softBuyPostSellCooldown";
 import {
   currentPriceFromRow,
   dailyChangePctFromRow,
+  isWarrantTicker,
 } from "./simulationPosition";
 import {
+  applyDirectionalSignalDemotion,
   buildRecommendationSignalCtx,
 } from "./recommendationSignalGates";
 import {
   shouldContinuationExhaustedSell,
   softBuyContinuationAllows,
   softBuyEarlyPeakHit,
+  softBuyWindOrEarlyPeakHit,
   softBuyWindRunHit,
   resolveDisplayPContinuation,
 } from "./continuationScore";
@@ -1062,6 +1066,33 @@ export function softSellCatalystNewsBearish(
   return newsDimensionBearish(enhanceCtx?.newsScores ?? null);
 }
 
+function finalizeSuggestedAction(
+  action: TickerSimEvaluation["suggestedAction"],
+  enhanceCtx?: SuggestedActionEnhanceCtx | null,
+  dayPctFromSim?: number | null,
+): TickerSimEvaluation["suggestedAction"] {
+  if (action !== "buy") return action;
+  const simRow = enhanceCtx?.simRow ?? null;
+  const dayPct =
+    dayPctFromSim ??
+    (simRow ? buildRecommendationSignalCtx(simRow, enhanceCtx?.chartPts).d1 : null);
+  // Wind-run / early-peak Soft BUY: β / liq / multi-horizon demote → ranking only, not drop.
+  if (softBuyWindOrEarlyPeakHit(simRow, dayPct)) return "buy";
+  if (enhanceCtx?.volumeAccel?.flagged) return "buy";
+  // Day-1 catalyst Soft BUY — desk Vol+news aligned, skip quality demote.
+  if (
+    softBuyCatalystVolSurge(enhanceCtx) &&
+    softBuyCatalystNewsBullish(enhanceCtx)
+  ) {
+    return "buy";
+  }
+  const signalCtx = buildRecommendationSignalCtx(
+    enhanceCtx?.simRow,
+    enhanceCtx?.chartPts,
+  );
+  return applyDirectionalSignalDemotion(action, signalCtx).action;
+}
+
 function shouldHoldPortfolioExit(
   item: PortfolioLossAnalysisItem,
   enhance?: SuggestedActionEnhanceCtx | null,
@@ -1098,6 +1129,17 @@ export function sessionDayIsGreen(
         ? dayPctFromSim
         : null;
   return day != null && day > 0;
+}
+
+/** Borderline recovery → Review; failed thesis → stay on Sell path. */
+function shouldDemotePortfolioExitToReview(
+  item: PortfolioLossAnalysisItem,
+  composite: CompositeScoreResult,
+): boolean {
+  if (composite.zone !== "loss" || composite.score < COMPOSITE_LOSS_REVIEW_MIN) return false;
+  const p = item.recoveryProbabilityPct;
+  if (p == null || !Number.isFinite(p)) return false;
+  return p >= RECOVERY_HOLD_PROB_MIN - 10 && item.recoveryCoversLoss !== false;
 }
 
 /** Allinea chip P(plan) all'azione sim loop (non solo exitDecision grezzo). */
@@ -1275,104 +1317,273 @@ export function deriveSuggestedAction(
   inPaper: boolean,
   scoreCtx?: CompositeScoreContext | null,
   adviceFeedback?: AdviceFeedback | null,
-  /** Call-site compat only — ignored (fa1ca8e REC; Soft lives on gen-wip-softgates). */
-  _enhanceCtx?: SuggestedActionEnhanceCtx | null,
+  enhanceCtx?: SuggestedActionEnhanceCtx | null,
 ): TickerSimEvaluation["suggestedAction"] {
-  void _enhanceCtx;
+  const raw = deriveSuggestedActionRaw(
+    item,
+    inPaper,
+    scoreCtx,
+    adviceFeedback,
+    enhanceCtx,
+  );
+  const finalized = finalizeSuggestedAction(
+    raw,
+    enhanceCtx,
+    buildRecommendationSignalCtx(enhanceCtx?.simRow, enhanceCtx?.chartPts).d1,
+  );
+  maybeRecordSoftSellFire(item, inPaper, enhanceCtx, finalized);
+  return finalized;
+}
+
+function deriveSuggestedActionRaw(
+  item: PortfolioLossAnalysisItem,
+  inPaper: boolean,
+  scoreCtx?: CompositeScoreContext | null,
+  adviceFeedback?: AdviceFeedback | null,
+  enhanceCtx?: SuggestedActionEnhanceCtx | null,
+): TickerSimEvaluation["suggestedAction"] {
   const composite = computeCompositeForLossItem(item, scoreCtx);
 
   if (inPaper) {
+    const paperMtmUp =
+      item.pnlPct != null && Number.isFinite(item.pnlPct) && item.pnlPct > 0;
+    if (
+      !paperMtmUp &&
+      evaluateSoftSellGiveback({
+        hasPosition: true,
+        peakPnlEur: enhanceCtx?.peakPnlEur,
+        pnlEur: item.pnlEur,
+        capitalEur: item.capital,
+        investedAt: item.investedAt,
+      }).hit
+    ) {
+      return "sell";
+    }
     if (item.exitDecision === "exit") {
-      if (shouldHoldPortfolioExit(item)) return "hold";
+      if (paperMtmUp) {
+        return "hold";
+      }
+      // Deep Soft SELL (−12%) beats green-day HOLD (same as live book).
+      {
+        const softSell = softSellG1ForItem(item, enhanceCtx);
+        if (softSellG1IsDeepFloor(softSell)) return "sell";
+      }
+      if (sessionDayIsGreen(item)) return "hold";
+      if (shouldHoldPortfolioExit(item, enhanceCtx)) return "hold";
       if (
         adviceFeedback &&
         demoteAction("sell", item.recoveryProbabilityPct, adviceFeedback).demotedTo === "review"
       ) {
         return "hold";
       }
-      if (composite.zone === "loss" && composite.score >= COMPOSITE_LOSS_REVIEW_MIN) {
-        return "review";
-      }
+      if (shouldDemotePortfolioExitToReview(item, composite)) return "review";
       return "sell";
+    }
+    // Paper: Urgent SELL G2 / Soft SELL G1 still apply when marked in loss.
+    if (
+      item.pnlPct != null &&
+      Number.isFinite(item.pnlPct) &&
+      item.pnlPct <= 0
+    ) {
+      if (enhanceCtx?.urgentSellG2Keys?.has(item.key)) return "sell";
+      {
+        const softSell = softSellG1ForItem(item, enhanceCtx);
+        if (softSell.hit) {
+          // Deep floor ignores recovery + green-day HOLD; milder Soft SELL does not.
+          if (
+            softSellG1IsDeepFloor(softSell) ||
+            (!sessionDayIsGreen(item) && !shouldHoldPortfolioExit(item, enhanceCtx))
+          ) {
+            return "sell";
+          }
+        }
+      }
     }
     if (item.exitDecision === "hold") return "hold";
     return "review";
   }
 
-  /** Portafoglio reale: vendi solo con uscita netta â€” rispetta recovery / curva â†‘ / watch accumulate. */
-  if (item.hasPosition && item.exitDecision === "exit") {
-    if (shouldHoldPortfolioExit(item)) return "hold";
-    if (composite.zone === "loss" && composite.score >= COMPOSITE_LOSS_REVIEW_MIN) {
+  /** Portafoglio reale: soft/urgent SELL before sticky HOLD/rescue. */
+  if (item.hasPosition) {
+    const mtmUp =
+      item.pnlPct != null && Number.isFinite(item.pnlPct) && item.pnlPct > 0;
+    const dayGreen = sessionDayIsGreen(item);
+    // Gen 4 giveback — only when open MTM € is underwater (flat €0 ≠ exit).
+    if (
+      !mtmUp &&
+      evaluateSoftSellGiveback({
+        hasPosition: true,
+        peakPnlEur: enhanceCtx?.peakPnlEur,
+        pnlEur: item.pnlEur,
+        capitalEur: item.capital,
+        investedAt: item.investedAt,
+      }).hit
+    ) {
+      return "sell";
+    }
+    // Continuation exhaustion — take-profit is manual while MTM > 0.
+    if (
+      !mtmUp &&
+      shouldContinuationExhaustedSell({
+        hasPosition: true,
+        pnlPct: item.pnlPct,
+        simRow: enhanceCtx?.simRow,
+      })
+    ) {
+      return "sell";
+    }
+    if (!mtmUp) {
+      // Urgent G2 + deep Soft SELL (−12%) beat green-day HOLD.
+      // Mild red + green bounce still HOLD (CERS −2.8% / +13% day case).
+      if (enhanceCtx?.urgentSellG2Keys?.has(item.key)) {
+        return "sell";
+      }
+      const softSell = softSellG1ForItem(item, enhanceCtx);
+      if (softSellG1IsDeepFloor(softSell)) {
+        return "sell";
+      }
+      if (
+        !dayGreen &&
+        softSell.hit &&
+        !shouldHoldPortfolioExit(item, enhanceCtx)
+      ) {
+        return "sell";
+      }
+    }
+    // Mild losses: never SELL into a green session (bounce day).
+    if (dayGreen) {
+      if (item.exitDecision === "exit" || item.exitDecision === "hold") return "hold";
+      // Decent P(plan) → Hold, not blanket Uncertain on a green session.
+      if (
+        item.recoveryProbabilityPct != null &&
+        Number.isFinite(item.recoveryProbabilityPct) &&
+        item.recoveryProbabilityPct >= SOFT_BUY_G1_PPLAN_MIN
+      ) {
+        return "hold";
+      }
       return "review";
     }
-    return "sell";
-  }
-
-  const precatBuy = item.precatKind === "enter" || item.precatKind === "accumulate";
-  const probOk =
-    item.recoveryProbabilityPct == null || item.recoveryProbabilityPct >= SIM_BUY_PROB_MIN;
-  if (item.investVerdict === "yes") {
-    if (item.exitDecision === "hold" || item.exitDecision === "review") {
-      return buyIfGainExpected(item, scoreCtx);
+    if (item.exitDecision === "exit") {
+      if (mtmUp) return "hold";
+      if (shouldHoldPortfolioExit(item, enhanceCtx)) return "hold";
+      if (shouldDemotePortfolioExitToReview(item, composite)) return "review";
+      return "sell";
     }
-    if (item.exitDecision === "exit" && precatBuy && probOk) {
-      return buyIfGainExpected(item, scoreCtx);
+    if (item.exitDecision === "hold") {
+      return "hold";
     }
-  }
-  if (
-    item.investVerdict === "wait" &&
-    precatBuy &&
-    item.recoveryProbabilityPct != null &&
-    item.recoveryProbabilityPct >= SIM_BUY_WATCH_PROB_MIN
-  ) {
-    return buyIfGainExpected(item, scoreCtx);
-  }
-
-  const mom24 = item.pnlPct24h;
-  const hasMomentum = mom24 != null && mom24 >= MOMENTUM_24H_BUY_MIN;
-  const probPct = item.recoveryProbabilityPct;
-
-  /** Gainer 24h + P(plan) forte: override Top2 no / precat avoid (recall opportunitÃ  perse). */
-  if (
-    hasMomentum &&
-    probPct != null &&
-    probPct >= MOMENTUM_P_STRONG_MIN &&
-    item.precatKind !== "sell" &&
-    !(item.precatKind === "avoid" && isForwardModelDeclining(item))
-  ) {
-    return buyIfGainExpected(item, scoreCtx);
+    // Top2 wait / unclear exit with P≥50 → Hold (same band as score pplan_hold).
+    if (
+      item.recoveryProbabilityPct != null &&
+      Number.isFinite(item.recoveryProbabilityPct) &&
+      item.recoveryProbabilityPct >= SOFT_BUY_G1_PPLAN_MIN
+    ) {
+      return "hold";
+    }
+    return "review";
   }
 
-  /** Watch zone Tâˆ’61â€¦Tâˆ’120: accumulate + P(plan) ok. */
-  if (
-    precatBuy &&
-    item.daysToCd != null &&
-    item.daysToCd > SIM_HOT_ZONE_DAYS &&
-    probPct != null &&
-    probPct >= SIM_BUY_PROB_MIN &&
-    item.investVerdict !== "no"
-  ) {
-    return buyIfGainExpected(item, scoreCtx);
+  /** Off-book BUY: Soft G1 / G1w / G1c then strict Top2 path. */
+  if (!item.hasPosition) {
+    // Warrants (JSPRW…): never Soft/Top2 BUY — trade the common (JSPR) only.
+    if (isWarrantTicker(item.ticker)) {
+      if (composite.score >= COMPOSITE_REVIEW_MIN) return "review";
+      return "review";
+    }
+    const dayPctFromSim = buildRecommendationSignalCtx(
+      enhanceCtx?.simRow,
+      enhanceCtx?.chartPts,
+    ).d1;
+    const softBuy = evaluateSoftBuyGrade1({
+      hasPosition: false,
+      sdsScore: item.sdsScore,
+      pplan: item.recoveryProbabilityPct,
+    });
+    const precatHardBlock = item.precatKind === "sell";
+    const tapeOk = softBuyTapeNotCatastrophic(item, dayPctFromSim);
+    // Hard: never Soft BUY into a red session (KZIA −7.85% with G1w wind).
+    // Rising ≥2d already implies green today for G1; G1w used to skip rising.
+    const dayOk = softBuyDayNotRed(item, dayPctFromSim);
+    const windRun = softBuyWindOrEarlyPeakHit(enhanceCtx?.simRow ?? null, dayPctFromSim);
+    // Soft BUY G1w — vento + corsa forte or early peak.
+    // Top2 / ↑2d / cooldown only rank; still need SDS/P + green day + tape + !precat.
+    if (softBuy.hit && windRun && dayOk && tapeOk && !precatHardBlock) {
+      return "buy";
+    }
+    // Just sold from the real book — block classic Soft BUY (G1w already passed).
+    if (enhanceCtx?.recentlySoldBlocked) {
+      if (
+        item.recoveryProbabilityPct != null &&
+        Number.isFinite(item.recoveryProbabilityPct) &&
+        item.recoveryProbabilityPct >= SOFT_BUY_G1_PPLAN_MIN
+      ) {
+        return "hold";
+      }
+      return "review";
+    }
+    // Soft BUY G1v High Vol — T_double ≤30 min confirmed. SDS/P and ↑2d not required.
+    if (
+      evaluateSoftBuyHighVol({
+        hasPosition: false,
+        flagged: enhanceCtx?.volumeAccel?.flagged,
+      }).hit &&
+      !precatHardBlock &&
+      dayOk &&
+      tapeOk
+    ) {
+      return "buy";
+    }
+    // Soft BUY G1d day-1 catalyst — Vol surge + news Σ>0; ↑2d not required.
+    // Aligns Rec with Catalyst desk (Vol / Scores) on hot mover days.
+    if (
+      evaluateSoftBuyDay1Catalyst({
+        hasPosition: false,
+        sdsScore: item.sdsScore,
+        pplan: item.recoveryProbabilityPct,
+        volSurge: softBuyCatalystVolSurge(enhanceCtx),
+        newsBullish: softBuyCatalystNewsBullish(enhanceCtx),
+      }).hit &&
+      !precatHardBlock &&
+      dayOk &&
+      tapeOk
+    ) {
+      return "buy";
+    }
+    // Soft BUY G1 (volume) = Home what-if cutoff (Gen 4):
+    // SDS/P · rising ≥2 sessions · green day · tape · !precat sell.
+    // Top2 NO / P(cont) demote via ranking only (not hard block).
+    if (
+      softBuy.hit &&
+      !precatHardBlock &&
+      dayOk &&
+      softBuyRisingStreakAllows(item, dayPctFromSim, enhanceCtx) &&
+      tapeOk
+    ) {
+      return "buy";
+    }
+    // Soft BUY G1c: strong study — override Top2 NO / precat avoid.
+    if (qualifiesSoftBuyGrade1c(item, dayPctFromSim, enhanceCtx)) {
+      return "buy";
+    }
+    if (dayOk && qualifiesStrictOpportunityBuy(item)) {
+      return "buy";
+    }
+    // Not Soft BUY: P≥50 → HOLD (wait / no entry), not blanket Uncertain.
+    if (
+      item.recoveryProbabilityPct != null &&
+      Number.isFinite(item.recoveryProbabilityPct) &&
+      item.recoveryProbabilityPct >= SOFT_BUY_G1_PPLAN_MIN
+    ) {
+      return "hold";
+    }
+    if (item.exitDecision === "hold") {
+      if (composite.score >= COMPOSITE_REVIEW_MIN) return "review";
+      return "hold";
+    }
+    if (composite.score >= COMPOSITE_REVIEW_MIN) return "review";
+    return "review";
   }
 
-  /** Pre-CD vicino (late) + momentum: cattura gainers fuori finestra Tâˆ’90â†’Tâˆ’14. */
-  if (
-    item.precatKind === "late" &&
-    hasMomentum &&
-    probPct != null &&
-    probPct >= SIM_BUY_WATCH_PROB_MIN
-  ) {
-    return buyIfGainExpected(item, scoreCtx);
-  }
-
-  if (item.exitDecision === "hold") {
-    if (composite.score >= COMPOSITE_REVIEW_MIN && !item.hasPosition) return "review";
-    return "hold";
-  }
-  if (item.exitDecision === "review" && item.investVerdict === "yes") {
-    return buyIfGainExpected(item, scoreCtx);
-  }
-  if (composite.score >= COMPOSITE_REVIEW_MIN && !item.hasPosition) return "review";
   return "review";
 }
 
@@ -1525,7 +1736,7 @@ export function classifyBuyReasonKind(
 ): BuyReasonKind | null {
   if (inPaper) return null;
   if (item.hasPosition && item.exitDecision === "exit") return null;
-  if (deriveSuggestedAction(item, inPaper, null, null) !== "buy") return null;
+  if (deriveSuggestedAction(item, inPaper, null, null, enhanceCtx) !== "buy") return null;
   if (qualifiesStrictOpportunityBuy(item)) return "top2_yes_hold";
   if (
     evaluateSoftBuyHighVol({
@@ -1586,7 +1797,7 @@ export function explainBuyReason(
   switch (kind) {
     case "top2_yes_hold":
       return lang === "it"
-        ? `Top2 sÃ¬ + ENTER + P(plan) ${p} + match/SDS/EIS ok`
+        ? `Top2 sì + ENTER + P(plan) ${p} + match/SDS/EIS ok`
         : `Top2 yes + ENTER + P(plan) ${p} + match/SDS/EIS ok`;
     case "soft_buy_g1":
       return lang === "it"

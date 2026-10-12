@@ -1,6 +1,5 @@
 /**
- * fa1ca8e REC regime: Soft BUY/SELL enhanceCtx must not change deriveSuggestedAction.
- * Soft grades remain for ExitReason logging / UI only (gen-wip-softgates holds Soft REC).
+ * Soft REC regime: enhanceCtx Soft SELL / G2 must reach deriveSuggestedAction.
  */
 import { describe, expect, it, vi } from "vitest";
 import { deriveSuggestedAction } from "./investDecisionSimLoop";
@@ -35,30 +34,24 @@ function item(over: Partial<PortfolioLossAnalysisItem> = {}): PortfolioLossAnaly
   } as PortfolioLossAnalysisItem;
 }
 
-describe("Phase 1 REC invariance (fa1ca8e regime)", () => {
-  it("position + exitDecision=hold stays hold (no Soft enhance)", () => {
+describe("Soft REC (enhanceCtx live)", () => {
+  it("position + exitDecision=hold stays hold without Soft sell enhance", () => {
     expect(deriveSuggestedAction(item(), false, null, null)).toBe("hold");
   });
 
-  it("giveback Soft inputs do not force sell (Soft REC parked)", () => {
-    // Gen Soft giveback would sell; fa1ca8e ignores Soft enhance and stays on exitDecision.
+  it("Urgent G2 keys force sell when MTM underwater and day not green", () => {
     expect(
       deriveSuggestedAction(
-        item({ pnlPct: -5, pnlEur: -200, pnlPct24h: -1 }),
+        item({ pnlPct: -4, pnlEur: -40, pnlPct24h: -2 }),
         false,
         null,
         null,
+        { urgentSellG2Keys: new Set(["ZZZ|2026-10-01"]) },
       ),
-    ).toBe("hold");
+    ).toBe("sell");
   });
 
-  it("G2 keys do not force sell via deriveSuggestedAction (G2 closes via executePortfolioSell)", () => {
-    expect(
-      deriveSuggestedAction(item({ pnlPct: -4, pnlEur: -40, pnlPct24h: -2 }), false, null, null),
-    ).toBe("hold");
-  });
-
-  it("exitDecision=exit still sells (fa1ca8e precovery path)", () => {
+  it("exitDecision=exit still sells when recovery guards fail", () => {
     expect(
       deriveSuggestedAction(
         item({
@@ -75,5 +68,37 @@ describe("Phase 1 REC invariance (fa1ca8e regime)", () => {
         false,
       ),
     ).toBe("sell");
+  });
+
+  it("off-book Soft G1d day-1 catalyst: vol surge + bullish news → buy", () => {
+    expect(
+      deriveSuggestedAction(
+        item({
+          hasPosition: false,
+          capital: 0,
+          pnlPct: null,
+          pnlEur: null,
+          pnlPct24h: 2,
+          exitDecision: "review",
+          investVerdict: "wait",
+          recoveryProbabilityPct: 55,
+          sdsScore: 60,
+          precatKind: "enter",
+        }),
+        false,
+        null,
+        null,
+        {
+          volSurgePct: 180,
+          newsScores: {
+            eis: 0,
+            clinical: 1,
+            financial: 0,
+            corporate: 0,
+            marketAccess: 0,
+          },
+        },
+      ),
+    ).toBe("buy");
   });
 });

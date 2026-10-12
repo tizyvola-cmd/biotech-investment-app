@@ -1,15 +1,12 @@
 # Changelog — decision regime markers
 
-## 2026-10-12
-- **decision logic = fa1ca8e (Gen 4)** — Soft BUY/SELL gates reverted out of `deriveSuggestedAction` / REC; production REC matches fa1ca8e (53/53).
-- **Brief 1 deployed** — catalyst desk daily snapshot store, desk hygiene, ExitReason logging, G2_URGENT via `executePortfolioSell`, UNATTRIBUTED rename, optional journal reason.
-- **gen-wip-softgates parked** — Gen Soft BUY/SELL decision hunks + `softSignalGrades` / soft-buy helpers preserved on branch `gen-wip-softgates` (commit 677da50+).
+## 2026-10-12 (Soft REC live)
+- **decision logic = gen-wip-softgates (Soft BUY/SELL)** — Soft gates re-enabled in `deriveSuggestedAction` / REC (G1 / G1w / G1v / G1d / G1c Soft BUY; Soft SELL giveback / G1 / G2 / deep floor). Rec column + Deep Dive share the same Soft arbiter via `enhanceCtx`.
+- Prior **fa1ca8e** freeze parked; `npm run test:rec-parity` skips while CHANGELOG declares non-fa1ca8e.
 
-## Follow-ups (same day)
-- Reliability-window tests: explicit `reliability_pct` bypasses calendar NON AFFIDABILE gate (`prediction/sds_investment_decision.py` ~147–153).
-- Era dates corrected to **2026-08-05 / 2026-08-09**.
-- `SYNC_CAPITAL_ZERO` wired into merge/hydrate (`investSimKeys.stampSyncCapitalZero` + `sanitizeInvestSimEntry` ignoreSheet wipe without `soldAt`).
-- Soft SELL paper-signal research: durable fire log `POST /api/research/soft-sell-fire` (+ `xbiPxAtFire`); nightly join `soft_sell_fire_outcomes.py` after desk snapshot.
-- Decision REC history durable JSONL `POST/GET /api/research/decision-rec-history` (localStorage v2 + server hydrate).
-- REC parity CI: `desktop-ui` fixtures + `npm run test:rec-parity` (skip if CHANGELOG declares non-fa1ca8e regime).
+## Earlier same day
+- **Brief 1** — catalyst desk daily snapshot store, desk hygiene, ExitReason logging, G2_URGENT via `executePortfolioSell`, UNATTRIBUTED rename, optional journal reason.
+- Soft SELL paper-signal research: durable fire log `POST /api/research/soft-sell-fire` (+ `xbiPxAtFire`); nightly join after desk snapshot.
+- Decision REC history durable JSONL `POST/GET /api/research/decision-rec-history`.
+- Desk snapshot wiring: `vol_avg_20d` / `rr_illiquid` / `si_asof`.
 - `deploy_vps_update.ps1`: `git archive HEAD` only; refuse dirty/untracked source.

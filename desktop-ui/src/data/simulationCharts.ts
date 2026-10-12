@@ -16,6 +16,17 @@ export function peekSimulationChartsBundle(): ChartBundle | null {
   return _chartsCache;
 }
 
+export function chartPointsMapFromBundle(
+  bundle: ChartBundle | null | undefined,
+): Map<string, ChartPoint[]> {
+  const m = new Map<string, ChartPoint[]>();
+  if (!bundle?.series) return m;
+  for (const [key, series] of Object.entries(bundle.series)) {
+    if (series.points?.length) m.set(key, series.points);
+  }
+  return m;
+}
+
 export function invalidateSimulationChartsCache(): void {
   _chartsCache = null;
   _chartsInflight = null;

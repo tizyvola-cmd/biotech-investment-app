@@ -15,6 +15,7 @@
     "test:followup": "vitest run src/sheet/phase1RecInvariance.test.ts src/sheet/investSimKeys.test.ts src/sheet/softSellFireSnapshotStore.test.ts src/sheet/exitReason.test.ts src/sheet/recParityFa1ca8e.test.ts"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.15",
     "@xyflow/react": "^12.3.6",
     "chart.js": "^4.5.1",
     "react": "^18.3.1",

@@ -16,6 +16,15 @@ export function projectDataUrl(relativePath: string): string {
   return `${base}${rel}`;
 }
 
+export function invalidateProjectJsonCache(relativePath?: string): void {
+  if (!relativePath) {
+    jsonMemoryCache.clear();
+    return;
+  }
+  const rel = relativePath.replace(/^\/+/, '').split('?')[0];
+  jsonMemoryCache.delete(rel);
+}
+
 export async function fetchProjectJson<T>(
   relativePath: string
 ): Promise<{ data: T | null; status?: number; detail?: string }> {

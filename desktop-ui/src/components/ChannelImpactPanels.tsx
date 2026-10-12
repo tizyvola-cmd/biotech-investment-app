@@ -34,6 +34,7 @@ function collectChannelMetrics(
   };
   const p = data.prediction;
   if (p) {
+    put("pred.eval", p.eval_window_sign_hit_pct);
     put("pred.max", p.best_node?.sign_hit_pct);
     put("pred.min", p.worst_node?.sign_hit_pct);
     put("pred.avg", p.pre_cd_sign_hit_pct);
@@ -427,6 +428,8 @@ export function ChannelImpactPanels({
   const pred = data.prediction;
   const rec = data.recommendation;
   const trd = data.trading;
+  const ev = data.evaluation;
+  const winLabel = it ? (ev?.label_it ?? "CD−2m→−10g") : (ev?.label_en ?? "CD−2m→−10d");
   const baselineAt = baseline
     ? new Date(baseline.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
@@ -436,13 +439,25 @@ export function ChannelImpactPanels({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink">
-            {it ? "Impatto per canale" : "Per-channel impact"}
+            {it ? "Efficienza sistema · Impatto per canale" : "System efficiency · Per-channel impact"}
           </h3>
           <p className="text-[10px] text-ink-muted">
             {it
-              ? "I tre canali che muovono davvero l'efficienza: predizione, raccomandazione, trading. I loop di magnitudo (sotto) hanno impatto ≈0."
-              : "The three channels that actually move efficiency: prediction, recommendation, trading. The magnitude loops (below) have ≈0 impact."}
+              ? `Finestra canonica ${winLabel}. A comportamento · B opportunità · C gain. Vicino-CD e post-CD solo diagnostici.`
+              : `Canonical window ${winLabel}. A behavior · B opportunity · C gain. Near-CD and post-CD are diagnostic only.`}
           </p>
+          {ev && ev.n_total != null ? (
+            <p className="text-[9px] text-ink-muted/80 tabular-nums">
+              {it
+                ? `posizioni in finestra: ${ev.n_in_window ?? 0}/${ev.n_total}`
+                : `positions in window: ${ev.n_in_window ?? 0}/${ev.n_total}`}
+              {(ev.n_out_of_window ?? 0) > 0
+                ? it
+                  ? ` · ${ev.n_out_of_window} fuori finestra escluse`
+                  : ` · ${ev.n_out_of_window} out-of-window excluded`
+                : ""}
+            </p>
+          ) : null}
           {baselineAt ? (
             <p className="text-[9px] text-ink-muted/80">
               {it ? `frecce ▲▼ = variazione vs ultima stima (${baselineAt})` : `arrows ▲▼ = change vs last estimate (${baselineAt})`}
@@ -464,30 +479,35 @@ export function ChannelImpactPanels({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        {/* ── Channel 1 · Prediction ─────────────────────────────── */}
+        {/* ── Channel A · Behavior / Prediction ──────────────────── */}
         <Panel
-          title={it ? "1 · Predizione" : "1 · Prediction"}
-          subtitle={it ? "qualità curva pre-CD (segno + prezzo)" : "pre-CD curve quality (sign + price)"}
+          title={it ? "A · Comportamento" : "A · Behavior"}
+          subtitle={
+            it
+              ? `predizione · sign-hit su ${winLabel}`
+              : `prediction · sign-hit on ${winLabel}`
+          }
+          badge={{ text: it ? "mercato" : "market", tone: "bg-sky-500/15 text-sky-700 dark:text-sky-400" }}
         >
           {pred && pred.available ? (
             <>
               <div className="flex items-end justify-between gap-2">
                 <Metric
-                  label={it ? "sign-hit max" : "max sign-hit"}
+                  label={it ? `sign-hit · ${winLabel}` : `sign-hit · ${winLabel}`}
+                  value={fmtPct(pred.eval_window_sign_hit_pct ?? null)}
+                  hint={pred.eval_window_n != null ? `n=${pred.eval_window_n}` : undefined}
+                  delta={deltaOf("pred.eval")}
+                />
+                <Metric
+                  label={it ? "sign-hit max (diag.)" : "max sign-hit (diag.)"}
                   value={fmtPct(pred.best_node?.sign_hit_pct ?? null)}
                   hint={pred.best_node ? `@ ${pred.best_node.label}` : undefined}
                   delta={deltaOf("pred.max")}
                 />
-                <Metric
-                  label={it ? "sign-hit min" : "min sign-hit"}
-                  value={fmtPct(pred.worst_node?.sign_hit_pct ?? null)}
-                  hint={pred.worst_node ? `@ ${pred.worst_node.label}` : undefined}
-                  delta={deltaOf("pred.min")}
-                />
                 <Metric label={it ? "sedute" : "sessions"} value={pred.n_sessions != null ? String(pred.n_sessions) : "—"} />
               </div>
               <div className="flex items-center justify-between gap-2 text-[10px] tabular-nums pt-0.5">
-                <span className="text-ink-muted">{it ? "media pre-CD · accur. prezzo" : "pre-CD avg · price acc."}</span>
+                <span className="text-ink-muted">{it ? "media pre-CD intera · accur. prezzo" : "full pre-CD avg · price acc."}</span>
                 <span className="text-ink-muted">
                   {fmtPct(pred.pre_cd_sign_hit_pct)} · {fmtPct(pred.pre_cd_price_accuracy_pct)}
                 </span>
@@ -508,32 +528,55 @@ export function ChannelImpactPanels({
                   </div>
                   {pred.reliability_window ? (
                     <>
-                      <div className="flex items-center justify-between gap-2 text-[12px] tabular-nums pt-0.5">
-                        <span className="text-ink-muted">{it ? "finestra affidabile" : "reliable window"}</span>
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums pt-0.5">
+                        <span className="text-ink-muted">
+                          {it ? "picco affidabile (diagnostico)" : "reliability peak (diagnostic)"}
+                        </span>
+                        <span className="font-medium text-ink-muted">
                           T{pred.reliability_window.lo_offset}→T{pred.reliability_window.hi_offset}
                         </span>
                       </div>
                       {pred.reliability_bands && pred.reliability_bands.length > 0 ? (
                         <div className="space-y-0.5 pt-1">
                           <span className="block text-[11px] font-medium text-ink">
-                            {it ? "affidabilità media per periodo" : "average reliability by period"}
+                            {it ? "affidabilità per periodo" : "reliability by period"}
                           </span>
                           {pred.reliability_bands.map((b) => {
                             const d = deltaOf(`pred.band.${b.key}`);
+                            const canonical = b.role === "canonical" || b.key === "cd_m2_d10";
                             return (
                               <div
                                 key={b.key}
-                                className={`flex items-center justify-between gap-2 text-[13px] tabular-nums py-0.5 ${deltaRowTone(d)}`}
+                                className={`flex items-center justify-between gap-2 text-[13px] tabular-nums py-0.5 ${
+                                  canonical ? "font-medium" : "opacity-70"
+                                } ${deltaRowTone(d)}`}
                               >
-                                <span className="text-ink">{it ? b.label_it : b.label_en}</span>
+                                <span className={canonical ? "text-ink" : "text-ink-muted"}>
+                                  {it ? b.label_it : b.label_en}
+                                  {!canonical ? (
+                                    <span className="ml-1 text-[9px] font-normal">
+                                      {it ? "(diag.)" : "(diag.)"}
+                                    </span>
+                                  ) : (
+                                    <span className="ml-1 text-[9px] font-normal text-emerald-600 dark:text-emerald-400">
+                                      {it ? "· KPI" : "· KPI"}
+                                    </span>
+                                  )}
+                                </span>
                                 {b.mean_pct == null ? (
                                   <span className="text-[11px] text-ink-muted/60">
                                     {it ? "n/d · curva da CD−60g" : "n/a · curve from CD−60d"}
                                   </span>
                                 ) : (
                                   <span className="flex items-baseline gap-1">
-                                    <span className={`font-semibold ${deltaTone(d) || "text-emerald-600 dark:text-emerald-400"}`}>
+                                    <span
+                                      className={`font-semibold ${
+                                        deltaTone(d) ||
+                                        (canonical
+                                          ? "text-emerald-600 dark:text-emerald-400"
+                                          : "text-ink-muted")
+                                      }`}
+                                    >
                                       {fmtPct(b.mean_pct)}
                                     </span>
                                     <DeltaArrow diff={d} />
@@ -610,16 +653,18 @@ export function ChannelImpactPanels({
           )}
         </Panel>
 
-        {/* ── Channel 2 · Recommendation ─────────────────────────── */}
+        {/* ── Channel B · Opportunity / Recommendation ───────────── */}
         <Panel
-          title={it ? "2 · Raccomandazione" : "2 · Recommendation"}
+          title={it ? "B · Opportunità" : "B · Opportunity"}
           subtitle={
-            it ? "follow-through direzionale per azione" : "directional follow-through by action"
+            it
+              ? `raccomandazione · follow-through in ${winLabel}`
+              : `recommendation · follow-through in ${winLabel}`
           }
           badge={
             rec && !rec.available && !rescue?.available
               ? { text: it ? "in raccolta" : "collecting", tone: VERDICT_TONE.collecting_data }
-              : undefined
+              : { text: it ? "potenziale" : "potential", tone: "bg-amber-500/15 text-amber-800 dark:text-amber-400" }
           }
         >
           {rec && (rec.available || rescue?.available) ? (
@@ -773,10 +818,15 @@ export function ChannelImpactPanels({
           )}
         </Panel>
 
-        {/* ── Channel 3 · Trading ────────────────────────────────── */}
+        {/* ── Channel C · Gain / Trading ─────────────────────────── */}
         <Panel
-          title={it ? "3 · Trading" : "3 · Trading"}
-          subtitle={it ? "P&L per trade + win-rate" : "P&L per trade + win-rate"}
+          title={it ? "C · Gain" : "C · Gain"}
+          subtitle={
+            it
+              ? `decisione · P&L + win-rate in ${winLabel}`
+              : `decision · P&L + win-rate in ${winLabel}`
+          }
+          badge={{ text: it ? "cattura" : "capture", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" }}
         >
           {trd ? (
             <>

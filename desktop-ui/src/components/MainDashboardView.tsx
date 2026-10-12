@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDashboardScrollDebug } from "../debug/dashboardScrollDebug";
 import type { AppScreen, ChartBundle, ChartPoint, SheetTable } from "../types";
 import { loadSimulationChartsBundle } from "../data/simulationCharts";
-import { useInvestSimInputs } from "../hooks/useInvestSimInputs";
-import { forceRestoreOpenBookFromServer } from "../sheet/investSimStorage";
+import { useInvestSimInputs, useRegisterExternalHolding } from "../hooks/useInvestSimInputs";
 import {
   aggregateOpenPortfolioPnl,
   buildDashboardPortfolioChips,
@@ -17,6 +17,8 @@ import {
   readLocalSdsSnapshot,
   fetchRegulatoryRiskSnapshot,
   fetchIntraday1h,
+  fetchVolumeAcceleration,
+  fetchVolumeVsPrevSession,
   type RegulatoryRiskSnapshot,
   type SdsRow,
 } from "../api/supernova";
@@ -27,7 +29,12 @@ import { buildMigSolidityByKey } from "../sheet/entrySolidityMig";
 import { daysToCdFromSimRow } from "../sheet/sdsCohortScope";
 import { RefreshControls } from "./RefreshControls";
 import { useLang, useT } from "../shared/i18n";
-import { useDashboardAiFeed, type DashboardAiFeedTickerMeta } from "./DashboardAiFeedCard";
+import type { DashboardAiFeedTickerMeta } from "./DashboardAiFeedCard";
+import {
+  countRecentPastEvents,
+  flattenAiFeed,
+  rankAndSliceFeed,
+} from "../sheet/dashboardAiFeedBuild";
 import {
   buildMobileDashboardSnapshot,
   scheduleMobileDashboardSnapshotPublish,
@@ -38,8 +45,7 @@ import {
   hydrateWhatIfReadoutDailySnapshot,
   maybeSnapshotUniverseReadouts,
 } from "../sheet/whatIfReadoutDailySnapshot";
-import { useWhatIfReadoutDailySnapshot } from "../hooks/useWhatIfReadoutDailySnapshot";
-import { WhatIfForwardAnalysisCollectPanel } from "./WhatIfForwardAnalysisCollectPanel";
+import { PortfolioPnlSummaryBlock } from "./PortfolioPnlSummaryBlock";
 import { loadSdsReferenceCurves, type SdsRoiProfileId } from "../sheet/sdsRoiBlend";
 import { useCdPatternPolygonOverview } from "../sheet/useCdPatternPolygonOverview";
 import type { LossAnalysisProbOptions } from "../sheet/portfolioLossAnalysis";
@@ -55,35 +61,27 @@ import {
 import type { EarlyPeakBuyMinTarget } from "../sheet/earlyPeakBuyMinTarget";
 import { EarlyPeakMinPriceAlertModal } from "./EarlyPeakMinPriceAlertModal";
 import { HighImpactEisToast } from "./HighImpactEisToast";
-import { companyNameFromSimRow } from "../sheet/dashboardHeroEfficiency";
-import {
-  buildDashboardBuyEfficiency,
-  buildDashboardSellEfficiency,
-  dashboardBuyEfficiencyDisplay,
-  dashboardSellEfficiencyDisplay,
-} from "../sheet/dashboardBuySellEfficiency";
+import { VolumeSpikeToast } from "./VolumeSpikeToast";
 import { publishDashboardRecommendationsFromSimulation } from "../sheet/topOppsFromSimulation";
 import { subscribeTopOpps } from "../sheet/topOppsStore";
 import {
   filterOffPortfolioHotZoneSimRows,
-  SIM_HOT_ZONE_DAYS,
 } from "../sheet/simCdHorizonScope";
 import { DashboardPulseTable } from "./DashboardPulseTable";
 import { NewEntriesThisWeekTable } from "./NewEntriesThisWeekTable";
-import { HomePortfolioPnlHistoryChart } from "./HomePortfolioPnlHistoryChart";
-
+import { HypeDetectedThisWeekTable } from "./HypeDetectedThisWeekTable";
 import { DashboardRecommendationsModal } from "./DashboardRecommendationsModal";
 import { MarketContextWidget } from "./MarketContextWidget";
-import { UpsideCutoffSweepPanel } from "./UpsideCutoffSweepPanel";
-import { SimUniverse24hWhatIfChart } from "./SimUniverse24hWhatIfChart";
+import { runWhatIfLiveSignalsForPanel } from "../sheet/whatIfPanelRefresh";
+import { invalidateProjectJsonCache } from "../data/projectData";
 import {
-  runWhatIfLiveSignalsForPanel,
-  type WhatIfPanelRefreshPhase,
-} from "../sheet/whatIfPanelRefresh";
-import { buildOperationalRecResult } from "../sheet/operationalRecommendation";
+  buildOperationalRecResult,
+  type OperationalRecResult,
+} from "../sheet/operationalRecommendation";
+import { isVolumeSurge } from "../sheet/volumeVsPrevSession";
+import { maybeTriggerEisForHighVol } from "../sheet/volumeAccelEisTrigger";
+import { maybeRunHypeVolumeFunnelScan } from "../sheet/hypeVolumeFunnelTrigger";
 import { subscribeTop2BuySell } from "../sheet/top2BuySellStore";
-import { resolveDisplayPContinuation } from "../sheet/continuationScore";
-import type { BreakevenLogicPosition } from "../sheet/breakevenRecLogicFill";
 import {
   buildDashboardPulseData,
   buildDashboardVisitSnapshotFromState,
@@ -137,12 +135,8 @@ import {
   loadAdviceFeedback,
 } from "../sheet/adviceFeedback";
 import {
-  lookupLossRisk,
-  lookupLossRiskByRowKey,
   type LossRiskCatalog,
 } from "../hooks/useLossRiskCatalog";
-import { regRiskFromSignedScore } from "../sheet/decisionChartLogic";
-import { resolveRegSignedScoreForTicker } from "../sheet/decisionChartBuild";
 import type { LossRiskEntry } from "./LossRiskPoopCell";
 
 /** Stable empties — never allocate per render (breaks operationalRec / monitor memos). */
@@ -152,23 +146,6 @@ import { useSimLoopSynthAllocation } from "../hooks/useSimLoopSynthAllocation";
 import { loadUiPrefsLocal } from "../sheet/uiPrefs";
 
 // ── Utility ──────────────────────────────────────────────────
-
-function parseDMY(s: string): Date | null {
-  if (!s) return null;
-  const parts = s.split("/");
-  if (parts.length !== 3) return null;
-  const [d, m, y] = parts.map(Number);
-  const date = new Date(y, m - 1, d);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function daysFromToday(s: string): number | null {
-  const d = parseDMY(s);
-  if (!d) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.ceil((d.getTime() - today.getTime()) / 86400000);
-}
 
 function fmtSignedUsd(v: number): string {
   const abs = Math.abs(v);
@@ -189,7 +166,7 @@ function tickerFromRow(row: Record<string, unknown>): string {
 }
 
 // ── PiggyBankBar ─────────────────────────────────────────────────────────────
-// Horizontal full-width bar — sits between hero KPIs and main content.
+// Horizontal full-width bar — sits between P&L summary and Pulse.
 
 function PiggyBankBar({
   simTable,
@@ -198,7 +175,6 @@ function PiggyBankBar({
   metricsReady,
   closedPiggyDisplay,
   onResetClosedPiggy,
-  onNavigateToPnl,
   reinvestedEur,
   openFromBudgetEur,
   gainsCashEur,
@@ -211,7 +187,6 @@ function PiggyBankBar({
   metricsReady: boolean;
   closedPiggyDisplay: ClosedPiggyBankDisplay;
   onResetClosedPiggy: () => void;
-  onNavigateToPnl?: () => void;
   /** Open-book amount from gains beyond budget (budget-first). */
   reinvestedEur?: number;
   /** Open-book amount still covered by the investment budget. */
@@ -448,29 +423,9 @@ function PiggyBankBar({
           : "Portfolio piggy bank: total P&L since entry, 24h move, 0–40% target gain bar, per-ticker chips (green=24h up, red=24h down)"
       }
     >
-      {/* Portfolio rank pig (same tiers as P&L: 👑🐷 → 🐔) — clic → tab P&L */}
+      {/* Portfolio rank pig (same tiers as P&L: 👑🐷 → 🐔) */}
       <div className="relative select-none shrink-0 flex items-end justify-center min-w-[3rem]">
-        {onNavigateToPnl && !noData ? (
-          <button
-            type="button"
-            onClick={onNavigateToPnl}
-            className="rounded-lg hover:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--accent))]/50 transition-opacity"
-            title={
-              lang === "it"
-                ? "Apri tab P&L in Simulation"
-                : "Open P&L tab in Simulation"
-            }
-            aria-label={
-              lang === "it"
-                ? "Apri tab P&L in Simulation"
-                : "Open P&L tab in Simulation"
-            }
-          >
-            <PortfolioHeroRankIcon gainPct={pnlPct} noData={noData} basePx={40} />
-          </button>
-        ) : (
-          <PortfolioHeroRankIcon gainPct={pnlPct} noData={noData} basePx={40} />
-        )}
+        <PortfolioHeroRankIcon gainPct={pnlPct} noData={noData} basePx={40} />
         {isPos && !noData && (
           <span
             className="absolute -top-1 -right-1 text-sm leading-none"
@@ -600,7 +555,7 @@ function PiggyBankBar({
       <ClosedPiggyBankCompact
         display={closedPiggyDisplay}
         onReset={onResetClosedPiggy}
-        onOpenDetail={onNavigateToPnl}
+        onOpenDetail={undefined}
         reinvestedEur={reinvestedEur}
         openFromBudgetEur={openFromBudgetEur}
         gainsCashEur={gainsCashEur}
@@ -682,73 +637,6 @@ function PiggyBankBar({
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-function HeroKpi({
-  label,
-  value,
-  sub,
-  accent,
-  title,
-  exportAuditLabel,
-  onExportAudit,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: "up" | "down" | "warn" | "accent";
-  title?: string;
-  exportAuditLabel?: string;
-  onExportAudit?: () => void;
-}) {
-  const lineColor =
-    accent === "up"
-      ? "rgb(var(--signal-up))"
-      : accent === "down"
-        ? "rgb(var(--signal-down))"
-        : accent === "warn"
-          ? "rgb(var(--warn))"
-          : "rgb(var(--accent))";
-
-  const valueColor =
-    accent === "up"
-      ? "text-[rgb(var(--signal-up))]"
-      : accent === "down"
-        ? "text-[rgb(var(--signal-down))]"
-        : accent === "warn"
-          ? "text-[rgb(var(--warn))]"
-          : "text-ink";
-
-  return (
-    <div
-      className="flex-1 card px-4 py-3 relative overflow-hidden min-w-0"
-      title={title}
-    >
-      <div
-        className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ background: lineColor }}
-      />
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted/70 truncate">
-        {label}
-      </p>
-      <p className={`text-xl font-bold tabular-nums mt-0.5 leading-tight ${valueColor}`}>
-        {value}
-      </p>
-      {sub && <p className="text-[11px] text-ink-muted mt-0.5">{sub}</p>}
-      {onExportAudit && exportAuditLabel ? (
-        <button
-          type="button"
-          className="mt-1 text-[10px] font-semibold text-[rgb(var(--accent))] hover:underline"
-          onClick={(e) => {
-            e.stopPropagation();
-            onExportAudit();
-          }}
-        >
-          {exportAuditLabel}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
 // ── Main component ────────────────────────────────────────────
 
 export function MainDashboardView({
@@ -759,10 +647,6 @@ export function MainDashboardView({
   onOpenSecK8: _onOpenSecK8,
   onReload,
   onReloadSimulation,
-  onNavigateToSimulationPnl,
-  onOpenSimulationRow,
-  onOpenSimulationSheet,
-  onOpenSimulationWorkspace,
   onOpen24hAssessment,
   onRegisterBuy,
   onSellPosition,
@@ -784,23 +668,11 @@ export function MainDashboardView({
   onReload?: () => void | Promise<void>;
   /** Reload Simulation snapshot only (what-if panel after live signals). */
   onReloadSimulation?: () => void | Promise<SheetTable | null | undefined>;
-  onNavigateToSimulationPnl?: () => void;
-  onOpenSimulationRow?: (focus: { ticker: string; cd?: string }) => void;
-  onOpenSimulationSheet?: (focus: {
-    ticker: string;
-    cd?: string;
-    action?: "buy" | "sell";
-  }) => void;
-  /** Open Simulation workspace (sheet Buy/Sell) — soft REC cutoff ops. */
-  onOpenSimulationWorkspace?: (focus?: {
-    ticker?: string;
-    action?: "buy" | "sell";
-    cd?: string;
-  }) => void;
   onOpen24hAssessment?: (focus: {
     ticker: string;
     cd?: string;
     rowKey?: string;
+    openDeepDive?: boolean;
   }) => void;
   onRegisterBuy?: import("../hooks/useInvestSimInputs").PortfolioRegisterBuyHandler;
   onSellPosition?: import("./PortfolioExitButton").PortfolioSellHandler;
@@ -814,6 +686,7 @@ export function MainDashboardView({
   sharedLossRiskCatalog?: LossRiskCatalog | null;
   sharedLossRiskByRowKey?: Map<string, LossRiskEntry> | null;
 }) {
+  useDashboardScrollDebug("MainDashboardView", "post-fix-v2");
   const simRows = simTable?.rows ?? [];
 
   const t = useT();
@@ -824,6 +697,11 @@ export function MainDashboardView({
   const [priorSessionPctByTicker, setPriorSessionPctByTicker] = useState<
     Map<string, number>
   >(() => new Map());
+  const [volumeAccelByTicker, setVolumeAccelByTicker] = useState<
+    Map<string, { flagged: boolean; score: number | null; doublingMinutes: number | null; rvol: number | null }>
+  >(() => new Map());
+  /** Daily VOL vs prev ≥150% — Off Book High Vol rescue into Suggested BUY. */
+  const [volumeSurgeTickers, setVolumeSurgeTickers] = useState<string[]>([]);
   const [cdHorizonPublishRev, setCdHorizonPublishRev] = useState(0);
   const [dashboardRefreshing, setDashboardRefreshing] = useState(false);
   const [refreshPhaseLabel, setRefreshPhaseLabel] = useState<string | null>(null);
@@ -833,14 +711,12 @@ export function MainDashboardView({
     mcsDoc: MarketContextSnapshotDoc | null;
   }>({ autoRegSnap: null, mcsDoc: null });
   const [gainStarLedgerVersion, setGainStarLedgerVersion] = useState(0);
-  const {
-    records: clinicalPreCdRecordsMerged,
-    reload: reloadClinicalPreCd,
-  } = useClinicalPreCdRecords();
+  const { records: clinicalPreCdRecordsMerged } = useClinicalPreCdRecords();
   const [recModalOpen, setRecModalOpen] = useState(false);
   const [recStats, setRecStats] = useState({ total: 0, newCount: 0, keySig: "" });
   const recModalAckSigRef = useRef("");
   const inputs = useInvestSimInputs(simTable, dashboardReloadToken);
+  const registerExternalHolding = useRegisterExternalHolding(simTable);
   const { history: portfolioHistory, historyReady } = useInvestSimPortfolioHistory(
     dashboardReloadToken,
   );
@@ -877,35 +753,60 @@ export function MainDashboardView({
   >({});
   const [sdsGateTick, setSdsGateTick] = useState(0);
   const [sdsRowsForMig, setSdsRowsForMig] = useState<SdsRow[] | null>(null);
-  const readoutDailyStore = useWhatIfReadoutDailySnapshot();
 
   useEffect(() => {
     if (sharedChartBundle) setChartBundle(sharedChartBundle);
   }, [sharedChartBundle]);
 
-  /** SDS, EIS, ref curves — riletti ad ogni Refresh; charts solo se non già in App. */
+  /** SDS + charts first (Pulse). EIS / ref curves after idle. */
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       const needCharts = !sharedChartBundle || dashboardReloadToken > 0;
-      const [chartsRes, sdsDoc, eis, curves] = await Promise.all([
+      const [chartsRes, sdsDoc] = await Promise.all([
         needCharts ? loadSimulationChartsBundle() : Promise.resolve({ bundle: sharedChartBundle! }),
         readLocalSdsSnapshot(),
-        loadEisSuperScoreState(),
-        loadSdsReferenceCurves(),
       ]);
       if (cancelled) return;
       setChartBundle(chartsRes.bundle);
       setCachedSdsForTopOpps(buildSdsByTicker(sdsDoc?.rows));
       setSdsRowsForMig(sdsDoc?.rows ?? null);
-      setEisState(eis);
-      setRefCurves(curves.refs);
       if (dashboardReloadToken > 0) setSdsGateTick((n) => n + 1);
     })();
     return () => {
       cancelled = true;
     };
   }, [dashboardReloadToken, sharedChartBundle]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = () => {
+      void Promise.all([loadEisSuperScoreState(), loadSdsReferenceCurves()]).then(
+        ([eis, curves]) => {
+          if (cancelled) return;
+          setEisState(eis);
+          setRefCurves(curves.refs);
+        },
+      );
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleHandle: number | null = null;
+    const timeoutHandle = window.setTimeout(() => {
+      if (typeof w.requestIdleCallback === "function") {
+        idleHandle = w.requestIdleCallback(run, { timeout: 2_500 });
+      } else {
+        run();
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutHandle);
+      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
+    };
+  }, [dashboardReloadToken]);
 
   const portfolioRows = useMemo(
     () => simRows.filter((r) => rowHasActivePortfolio(r, inputs)),
@@ -1156,16 +1057,23 @@ export function MainDashboardView({
       const d = daysToCdFromSimRow(r);
       if (d != null && d >= 0 && d <= 90) nearCd.push(tk);
     }
-    const tickers = [...openTickers, ...nearCd].slice(0, 40);
+    const tickers = [
+      ...new Set([...openTickers, ...volumeSurgeTickers, ...nearCd]),
+    ].slice(0, 50);
     let cancelled = false;
     const run = () => {
       void (async () => {
         try {
           const payload = await fetchIntraday1h(tickers);
           if (cancelled) return;
-          setPriorSessionPctByTicker(buildPriorSessionPctByTicker(payload));
+          const next = buildPriorSessionPctByTicker(payload);
+          startTransition(() => {
+            if (!cancelled) setPriorSessionPctByTicker(next);
+          });
         } catch {
-          if (!cancelled) setPriorSessionPctByTicker(new Map());
+          if (!cancelled) {
+            startTransition(() => setPriorSessionPctByTicker(new Map()));
+          }
         }
       })();
     };
@@ -1188,28 +1096,156 @@ export function MainDashboardView({
       }
       if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
     };
-  }, [simTable, portfolioRows, dashboardReloadToken]);
+  }, [simTable, portfolioRows, dashboardReloadToken, volumeSurgeTickers]);
+
+  // VOL vs prev (cheap) → EIS search on daily/live surge; 5m T_double → Soft BUY High Vol.
+  useEffect(() => {
+    if (!simTable?.rows?.length) {
+      setVolumeSurgeTickers([]);
+      setVolumeAccelByTicker(new Map());
+      return;
+    }
+    const tickers: string[] = [];
+    const seen = new Set<string>();
+    for (const r of simTable.rows) {
+      const tk = String(r.Ticker ?? "").trim().toUpperCase();
+      if (!isValidMarketTicker(tk) || seen.has(tk)) continue;
+      seen.add(tk);
+      tickers.push(tk);
+      if (tickers.length >= 80) break;
+    }
+    let cancelled = false;
+    const run = () => {
+      void (async () => {
+        try {
+          const vsPrev = await fetchVolumeVsPrevSession(tickers);
+          if (cancelled) return;
+          const surge = Object.entries(vsPrev.rows ?? {})
+            .filter(([, row]) => isVolumeSurge(row.pct_of_prev))
+            .map(([tk]) => tk.trim().toUpperCase())
+            .filter(Boolean);
+          if (!cancelled) {
+            startTransition(() => setVolumeSurgeTickers(surge));
+          }
+          maybeTriggerEisForHighVol(surge);
+          if (!surge.length) {
+            startTransition(() => setVolumeAccelByTicker(new Map()));
+            return;
+          }
+          const accel = await fetchVolumeAcceleration(surge);
+          if (cancelled) return;
+          const map = new Map<
+            string,
+            {
+              flagged: boolean;
+              score: number | null;
+              doublingMinutes: number | null;
+              rvol: number | null;
+            }
+          >();
+          for (const [tk, row] of Object.entries(accel.rows ?? {})) {
+            map.set(tk, {
+              flagged: Boolean(row.flagged),
+              score: row.score ?? null,
+              doublingMinutes: row.doubling_time_minutes ?? null,
+              rvol: row.rvol ?? null,
+            });
+          }
+          startTransition(() => {
+            if (!cancelled) setVolumeAccelByTicker(map);
+          });
+        } catch {
+          if (!cancelled) {
+            startTransition(() => {
+              setVolumeSurgeTickers([]);
+              setVolumeAccelByTicker(new Map());
+            });
+          }
+        }
+      })();
+    };
+    let idleHandle: number | null = null;
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === "function") {
+      idleHandle = w.requestIdleCallback(run, { timeout: 6_000 });
+    } else {
+      timeoutHandle = window.setTimeout(run, 2_500);
+    }
+    return () => {
+      cancelled = true;
+      if (idleHandle != null && typeof w.cancelIdleCallback === "function") {
+        w.cancelIdleCallback(idleHandle);
+      }
+      if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
+    };
+  }, [simTable, dashboardReloadToken]);
+
+  useEffect(() => {
+    if (!simTable?.rows?.length) return;
+    maybeRunHypeVolumeFunnelScan(() => {
+      void onReloadSimulation?.();
+    });
+  }, [simTable, dashboardReloadToken, onReloadSimulation]);
 
   /**
    * Single operative arbiter (Soft/Urgent enhance + history) — shared by
    * Pulse OPEN POSITIONS Rec and Home Cutoff BUY/SELL boxes.
+   *
+   * Must not run during render: buildLossAnalysisItems on the full sheet
+   * blocks the JS thread, so sidebar clicks and Home scroll freeze until it
+   * finishes. Yield first; publish the result as a transition.
    */
-  const operationalRec = useMemo(() => {
-    if (!simTable?.rows?.length) return null;
-    return buildOperationalRecResult({
-      simTable,
-      inputs,
-      pointsBySeriesKey: top2ChartPointsByKey,
-      chartBundle,
-      history: portfolioHistory,
-      lang: langCode,
-      sdsRows: sdsRowsForMig,
-      probOptions: probOptionsForPublish,
-      lossRiskCatalog,
-      catalogByRowKey,
-      autoRegSnap: mobilePublishContext.autoRegSnap,
-      priorSessionPctByTicker,
-    });
+  const [operationalRec, setOperationalRec] = useState<OperationalRecResult | null>(null);
+  useEffect(() => {
+    if (!simTable?.rows?.length) {
+      setOperationalRec(null);
+      return;
+    }
+    let cancelled = false;
+    let idleHandle: number | null = null;
+    const run = () => {
+      if (cancelled) return;
+      const next = buildOperationalRecResult({
+        simTable,
+        inputs,
+        pointsBySeriesKey: top2ChartPointsByKey,
+        chartBundle,
+        history: portfolioHistory,
+        lang: langCode,
+        sdsRows: sdsRowsForMig,
+        probOptions: probOptionsForPublish,
+        lossRiskCatalog,
+        catalogByRowKey,
+        autoRegSnap: mobilePublishContext.autoRegSnap,
+        priorSessionPctByTicker,
+        volumeAccelByTicker,
+        highVolTickers: volumeSurgeTickers,
+      });
+      if (cancelled) return;
+      startTransition(() => {
+        if (!cancelled) setOperationalRec(next);
+      });
+    };
+    const timeoutHandle = window.setTimeout(() => {
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        idleHandle = w.requestIdleCallback(run, { timeout: 600 });
+      } else {
+        run();
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeoutHandle);
+      const w = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
+    };
   }, [
     simTable,
     inputs,
@@ -1223,27 +1259,14 @@ export function MainDashboardView({
     catalogByRowKey,
     mobilePublishContext.autoRegSnap,
     priorSessionPctByTicker,
+    volumeAccelByTicker,
+    volumeSurgeTickers,
   ]);
 
   const simRowByKey = useMemo(
     () => buildSimRowByKeyMap(simTable?.rows ?? []),
     [simTable?.rows],
   );
-
-  const earlyPeakMinByKey = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const b of operationalRec?.buys ?? []) {
-      if (
-        b.isEarlyPeak &&
-        b.buyAtMinTargetUsd != null &&
-        Number.isFinite(b.buyAtMinTargetUsd) &&
-        b.buyAtMinTargetUsd > 0
-      ) {
-        m.set(b.key, b.buyAtMinTargetUsd);
-      }
-    }
-    return m;
-  }, [operationalRec?.buys]);
 
   const [earlyPeakMinTargets, setEarlyPeakMinTargets] = useState<
     Map<string, EarlyPeakBuyMinTarget>
@@ -1320,51 +1343,6 @@ export function MainDashboardView({
     }
     return map;
   }, [operationalRec, sharedMonitorRows, dashboardPulseData.portfolioRows]);
-
-  /** Index scores for Home breakeven under-curve Soft BUY/SELL fill. */
-  const homeBreakevenLogicPositions = useMemo(() => {
-    const autoReg = mobilePublishContext.autoRegSnap;
-    const simByKey = simTable?.rows?.length
-      ? buildSimRowByKeyMap(simTable.rows)
-      : null;
-    const out: BreakevenLogicPosition[] = [];
-    for (const row of sharedMonitorRows) {
-      if (!row.key || !row.hasPosition) continue;
-      const lr =
-        lookupLossRiskByRowKey(catalogByRowKey, row.key) ??
-        lookupLossRisk(lossRiskCatalog, row.ticker);
-      const simRow = simByKey?.get(row.key) ?? null;
-      const regSigned = resolveRegSignedScoreForTicker(
-        row.ticker,
-        simRow,
-        autoReg,
-      );
-      const entry = inputs[row.key];
-      const capital =
-        entry && Number.isFinite(entry.capital) && (entry.capital ?? 0) > 0
-          ? Number(entry.capital)
-          : 0;
-      out.push({
-        key: row.key,
-        ticker: row.ticker,
-        capital,
-        pplan: row.probPct ?? null,
-        sds: row.sdsScore ?? null,
-        pcont: resolveDisplayPContinuation(simRow),
-        pnlPct: row.pnlPct ?? null,
-        riskV2: lr?.riskScore ?? null,
-        regRisk: regRiskFromSignedScore(regSigned),
-      });
-    }
-    return out;
-  }, [
-    sharedMonitorRows,
-    catalogByRowKey,
-    lossRiskCatalog,
-    mobilePublishContext.autoRegSnap,
-    simTable,
-    inputs,
-  ]);
 
   const persistVisitRef = useRef(() => {});
   persistVisitRef.current = () => {
@@ -1453,66 +1431,35 @@ export function MainDashboardView({
   }, [simTable, inputs, portfolioHistory]);
 
   const totalCapital = portfolioMetrics.cap;
-  const openPortfolioMtm = portfolioMetrics.pnl;
 
-  const nextCatalyst = useMemo(() => {
-    let best: { company: string; ticker: string; date: string; days: number } | null = null;
-    for (const r of portfolioRows) {
-      const date = String(r["Completion Date"] ?? "").trim();
-      const days = daysFromToday(date);
-      if (days == null || days < 0) continue;
-      if (!best || days < best.days) {
-        best = {
-          company: companyNameFromSimRow(r),
-          ticker: tickerFromRow(r),
-          date,
-          days,
-        };
-      }
-    }
-    return best;
-  }, [portfolioRows]);
-
-  const buyEfficiencyKpi = useMemo(() => {
-    const kpi = buildDashboardBuyEfficiency({
-      simTable,
-      inputs,
-      history: portfolioHistory,
-      lang: langCode,
-    });
-    return dashboardBuyEfficiencyDisplay(kpi, langCode);
-  }, [simTable, inputs, portfolioHistory, langCode]);
-
-  const sellEfficiencyKpi = useMemo(() => {
-    const kpi = buildDashboardSellEfficiency({
-      simTable,
-      inputs,
-      lang: langCode,
-    });
-    return dashboardSellEfficiencyDisplay(kpi, langCode);
-  }, [simTable, inputs, langCode]);
-
-  const {
-    feed: aiFeedTop,
-    recentCount: aiFeedRecentCount,
-    reload: reloadAiFeed,
-  } = useDashboardAiFeed(feedScopeTickers, feedTickerMeta);
+  const allFeedItems = useMemo(
+    () => flattenAiFeed(clinicalPreCdRecordsMerged, feedScopeTickers, feedTickerMeta),
+    [clinicalPreCdRecordsMerged, feedScopeTickers, feedTickerMeta],
+  );
+  const aiFeedTop = useMemo(() => rankAndSliceFeed(allFeedItems, 10), [allFeedItems]);
+  const aiFeedRecentCount = useMemo(() => countRecentPastEvents(allFeedItems), [allFeedItems]);
 
   const handleDashboardRefresh = useCallback(async () => {
     setDashboardRefreshing(true);
     setRefreshPhaseLabel(lang === "it" ? "Foglio…" : "Sheet…");
-    const reloadSim = () =>
-      onReloadSimulation
-        ? Promise.resolve(onReloadSimulation()).then(() => undefined)
-        : Promise.resolve(onReload?.()).then(() => undefined);
+    invalidateProjectJsonCache("simulation_sheet_snapshot.json");
+    const reloadSim = async (): Promise<SheetTable | null> => {
+      if (onReloadSimulation) {
+        const table = await onReloadSimulation();
+        return table ?? null;
+      }
+      await onReload?.();
+      return null;
+    };
     try {
-      // Fast path: re-read Simulation (+ AI feed) so the button unlocks quickly.
+      // Fast path: re-read Simulation so the button unlocks quickly.
       // Previously we awaited Yahoo live-signals (up to 90s) THEN reloaded every
       // sheet (clinical/SEC/accuracy) — Refresh felt stuck and janked the page.
-      await Promise.all([reloadSim(), reloadAiFeed()]);
-      if (simTable?.rows?.length) {
+      const freshTable = await reloadSim();
+      const tableForPublish = freshTable ?? simTable;
+      if (tableForPublish?.rows?.length) {
         publishDashboardRecommendationsFromSimulation(
-          simTable,
+          tableForPublish,
           inputs,
           top2ChartPointsByKey,
           { forceTimestamp: true },
@@ -1539,8 +1486,16 @@ export function MainDashboardView({
           }
           return;
         }
+        invalidateProjectJsonCache("simulation_sheet_snapshot.json");
         await reloadSim();
+        try {
+          const { hydrateInvestSimHistory } = await import("../sheet/investSimStorage");
+          await hydrateInvestSimHistory();
+        } catch {
+          /* optional */
+        }
         setDashboardReloadToken((n) => n + 1);
+        setSdsGateTick((n) => n + 1);
       } finally {
         setLivePricesBackground(false);
       }
@@ -1548,36 +1503,11 @@ export function MainDashboardView({
   }, [
     onReload,
     onReloadSimulation,
-    reloadAiFeed,
     simTable,
     inputs,
     top2ChartPointsByKey,
     lang,
   ]);
-
-  /** What-if scan table: live signals → Simulation sheet → book hydrate. */
-  const handleWhatIfPanelRefresh = useCallback(
-    async (opts?: {
-      onPhase?: (phase: WhatIfPanelRefreshPhase) => void;
-    }): Promise<{ warning?: string } | void> => {
-      const live = await runWhatIfLiveSignalsForPanel({
-        cdHorizon: 90,
-        onPhase: opts?.onPhase,
-      });
-      opts?.onPhase?.("sheet");
-      if (onReloadSimulation) {
-        await Promise.resolve(onReloadSimulation());
-      } else {
-        await Promise.resolve(onReload?.());
-      }
-      opts?.onPhase?.("book");
-      setDashboardReloadToken((n) => n + 1);
-      if (!live.ok && live.message) {
-        return { warning: live.message };
-      }
-    },
-    [onReloadSimulation, onReload],
-  );
 
   useEffect(() => {
     const onHorizon = () => setCdHorizonPublishRev((n) => n + 1);
@@ -1591,10 +1521,11 @@ export function MainDashboardView({
 
   useEffect(() => {
     if (simLoading || !simTable?.rows?.length) return;
+    const idleHandleRef = { current: null as number | null };
     const timer = window.setTimeout(() => {
-      const vb = visitBaselinePublishRef.current;
-      scheduleMobileDashboardSnapshotPublish(
-        buildMobileDashboardSnapshot({
+      const publish = () => {
+        const vb = visitBaselinePublishRef.current;
+        const snap = buildMobileDashboardSnapshot({
           simTable,
           inputs,
           history: portfolioHistory,
@@ -1618,10 +1549,23 @@ export function MainDashboardView({
           priorSessionPctByTicker,
           operationalRec,
           priorVisitSnapshot: vb === undefined ? null : vb,
-        }),
-      );
+        });
+        scheduleMobileDashboardSnapshotPublish(snap);
+      };
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        idleHandleRef.current = w.requestIdleCallback(publish, { timeout: 2_500 });
+      } else {
+        publish();
+      }
     }, 1_200);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      const w = window as Window & { cancelIdleCallback?: (id: number) => void };
+      if (idleHandleRef.current != null) w.cancelIdleCallback?.(idleHandleRef.current);
+    };
   }, [
     simLoading,
     simTable,
@@ -1650,23 +1594,36 @@ export function MainDashboardView({
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([
-      fetchRegulatoryRiskSnapshot().catch(() => null),
-      loadMarketContextSnapshot().catch(() => null),
-    ]).then(([autoRegSnap, mcsDoc]) => {
-      if (!cancelled) {
-        setMobilePublishContext({
-          autoRegSnap,
-          mcsDoc,
-        });
-      }
-    });
-    // Force clinical / Global EIS snapshot pull on every dashboard reload.
-    void reloadClinicalPreCd();
+    const run = () => {
+      void Promise.all([
+        fetchRegulatoryRiskSnapshot().catch(() => null),
+        loadMarketContextSnapshot().catch(() => null),
+      ]).then(([autoRegSnap, mcsDoc]) => {
+        if (!cancelled) {
+          setMobilePublishContext({
+            autoRegSnap,
+            mcsDoc,
+          });
+        }
+      });
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleHandle: number | null = null;
+    let timeoutHandle: number | null = null;
+    if (typeof w.requestIdleCallback === "function") {
+      idleHandle = w.requestIdleCallback(run, { timeout: 4_000 });
+    } else {
+      timeoutHandle = window.setTimeout(run, 1_500);
+    }
     return () => {
       cancelled = true;
+      if (idleHandle != null) w.cancelIdleCallback?.(idleHandle);
+      if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
     };
-  }, [dashboardReloadToken, reloadClinicalPreCd]);
+  }, [dashboardReloadToken]);
 
   useEffect(() => {
     const onGainStarsChanged = () => setGainStarLedgerVersion((v) => v + 1);
@@ -1675,7 +1632,8 @@ export function MainDashboardView({
   }, []);
 
   return (
-    <div className="sim-harmonize dashboard-home-page flex flex-col gap-3 pr-1 w-full shrink-0 pb-2">
+    <>
+    <div className="sim-harmonize dashboard-home-page flex flex-col gap-2 w-full min-w-0 shrink-0 pb-2">
 
       {/* Refresh toolbar */}
       <div className="flex items-center justify-between gap-2 shrink-0">
@@ -1708,84 +1666,12 @@ export function MainDashboardView({
         </div>
       </div>
 
-      {/* Hero KPI strip */}
-      <div className="flex gap-2 shrink-0 flex-wrap">
-        <WhatIfForwardAnalysisCollectPanel
-          store={readoutDailyStore}
-          it={lang === "it"}
-          variant="compact"
-        />
-        <HeroKpi
-          label={lang === "it" ? "Portafoglio / Opp." : "Portfolio / Opp."}
-          value={`${portfolioRows.length} / ${opportunityRows.length}`}
-          sub={
-            lang === "it"
-              ? `investiti · CD ≤${SIM_HOT_ZONE_DAYS}g fuori portafoglio`
-              : `invested · off-portfolio CD ≤${SIM_HOT_ZONE_DAYS}d`
-          }
-        />
-        <HeroKpi
-          label={lang === "it" ? "Capitale investito" : "Invested capital"}
-          value={totalCapital > 0 ? fmtUsd(totalCapital) : "—"}
-          sub={
-            portfolioRows.length > 0
-              ? lang === "it"
-                ? `${portfolioRows.length} pos. aperte · MTM ${fmtSignedUsd(openPortfolioMtm)}`
-                : `${portfolioRows.length} open pos. · MTM ${fmtSignedUsd(openPortfolioMtm)}`
-              : lang === "it"
-                ? "portafoglio reale (tab Simulation)"
-                : "real portfolio (Simulation tab)"
-          }
-          title={
-            lang === "it"
-              ? "Somma del capitale allocato sulle posizioni aperte nel portafoglio reale (non sim loop)."
-              : "Sum of capital allocated to open positions in the real portfolio (not sim loop)."
-          }
-        />
-        <HeroKpi
-          label={lang === "it" ? "Prossimo CD" : "Next catalyst"}
-          value={nextCatalyst?.company ?? "—"}
-          accent={
-            nextCatalyst != null && nextCatalyst.days <= 3
-              ? "warn"
-              : nextCatalyst != null && nextCatalyst.days <= 7
-                ? "accent"
-                : undefined
-          }
-          sub={
-            nextCatalyst
-              ? `${nextCatalyst.date} · ${nextCatalyst.days} d${
-                  nextCatalyst.ticker && nextCatalyst.company !== nextCatalyst.ticker
-                    ? ` · ${nextCatalyst.ticker}`
-                    : ""
-                }${nextCatalyst.days <= 7 ? " · ⚡" : ""}`
-              : lang === "it"
-                ? "nessun CD futuro in portafoglio"
-                : "no upcoming CD in portfolio"
-          }
-          title={
-            nextCatalyst
-              ? lang === "it"
-                ? `Prossimo Completion Date in portafoglio: ${nextCatalyst.company} (${nextCatalyst.ticker}) il ${nextCatalyst.date}.`
-                : `Next portfolio Completion Date: ${nextCatalyst.company} (${nextCatalyst.ticker}) on ${nextCatalyst.date}.`
-              : undefined
-          }
-        />
-        <HeroKpi
-          label={lang === "it" ? "Efficienza BUY" : "BUY efficiency"}
-          value={buyEfficiencyKpi.value}
-          sub={buyEfficiencyKpi.sub}
-          title={buyEfficiencyKpi.title}
-          accent={buyEfficiencyKpi.accent}
-        />
-        <HeroKpi
-          label={lang === "it" ? "Efficienza SELL" : "SELL efficiency"}
-          value={sellEfficiencyKpi.value}
-          sub={sellEfficiencyKpi.sub}
-          title={sellEfficiencyKpi.title}
-          accent={sellEfficiencyKpi.accent}
-        />
+      {/* Market context — first panel of the tab (never deferred). */}
+      <div className="shrink-0 min-w-0">
+        <MarketContextWidget lang={lang} />
       </div>
+
+      <PortfolioPnlSummaryBlock data={dashboardPulseData} />
 
       {/* Piggy bank bar — full-width, below KPIs */}
       <PiggyBankBar
@@ -1795,7 +1681,6 @@ export function MainDashboardView({
         metricsReady={portfolioMetricsReady}
         closedPiggyDisplay={closedPiggyDisplay}
         onResetClosedPiggy={resetClosedPiggy}
-        onNavigateToPnl={onNavigateToSimulationPnl}
         reinvestedEur={dashboardPulseData.portfolioTotals.gainsRecycledInOpenEur}
         openFromBudgetEur={dashboardPulseData.portfolioTotals.capitalNotFromGainsEur}
         gainsCashEur={
@@ -1810,34 +1695,33 @@ export function MainDashboardView({
         gateStrengthByKey={operationalRec?.gateStrengthByKey}
       />
 
-      <div className="dashboard-home-defer shrink-0 min-w-0">
-        <MarketContextWidget lang={lang} />
-      </div>
-
-      {/* Soft BUY/SELL + prior-day bought/sold — one panel to judge signals vs book flow. */}
-      <div className="dashboard-home-defer shrink-0 min-w-0">
-        <UpsideCutoffSweepPanel
+      {/* Real portfolio pulse — always painted (no content-visibility defer). */}
+      <div className="shrink-0 min-w-0">
+        <DashboardPulseTable
+          data={dashboardPulseData}
+          history={portfolioHistory}
           simTable={simTable}
           inputs={inputs}
-          sdsRows={sdsRowsForMig ?? []}
+          sdsRows={sdsRowsForMig}
           chartBundle={chartBundle}
-          history={portfolioHistory}
-          lossRiskCatalog={lossRiskCatalog}
-          catalogByRowKey={catalogByRowKey}
-          operationalRec={operationalRec}
-          priorSessionPctByTicker={priorSessionPctByTicker}
-          onOpenSimulation={
-            onOpenSimulationWorkspace
-              ? (focus) => onOpenSimulationWorkspace(focus)
-              : undefined
-          }
-          onOpenEvaluationTopKpi={onOpen24hAssessment}
+          reloadToken={dashboardReloadToken}
+          clinicalPreCdRecords={clinicalPreCdRecordsMerged}
+          onOpen24hAssessment={onOpen24hAssessment}
+          onAddExternalHolding={registerExternalHolding}
+          onSell={onSellPosition}
+          onOpenSupernovaTab={onOpenSupernovaTab}
+          recommendationByKey={pulseRecommendationByKey}
         />
       </div>
 
       <HighImpactEisToast
         tickers={dashboardPulseData.portfolioRows.map((r) => r.ticker.trim().toUpperCase())}
         records={clinicalPreCdRecordsMerged}
+        lang={lang === "it" ? "it" : "en"}
+      />
+
+      <VolumeSpikeToast
+        tickers={dashboardPulseData.portfolioRows.map((r) => r.ticker.trim().toUpperCase())}
         lang={lang === "it" ? "it" : "en"}
       />
 
@@ -1859,75 +1743,17 @@ export function MainDashboardView({
         }
       />
 
-      {/* Real portfolio pulse — sim loop / synth scopes removed. */}
-      <div className="dashboard-home-defer shrink-0 min-w-0">
-        <DashboardPulseTable
-          data={dashboardPulseData}
-          history={portfolioHistory}
-          simTable={simTable}
-          inputs={inputs}
-          sdsRows={sdsRowsForMig}
-          chartBundle={chartBundle}
-          reloadToken={dashboardReloadToken}
-          clinicalPreCdRecords={clinicalPreCdRecordsMerged}
-          onOpenSimulationRow={onOpenSimulationRow}
-          onOpen24hAssessment={onOpen24hAssessment}
-          onOpenSupernovaTab={onOpenSupernovaTab}
-          onRestoreOpenBook={async () => {
-            try {
-              sessionStorage.removeItem("supernova_force_restore_open_book_v1");
-            } catch {
-              /* ignore */
-            }
-            const result = await forceRestoreOpenBookFromServer(simTable?.rows);
-            // Pull server P&L history so restored names get equity curves again.
-            try {
-              const { hydrateInvestSimHistory } = await import("../sheet/investSimStorage");
-              await hydrateInvestSimHistory();
-            } catch {
-              /* history optional */
-            }
-            // Force Pulse / Evaluation to re-hydrate from the restored book.
-            setDashboardReloadToken((n) => n + 1);
-            return result;
-          }}
-          recommendationByKey={pulseRecommendationByKey}
-        />
-      </div>
-
-      {/* Equity / breakeven curve: −capital → $0 recovered → green when ahead. */}
-      <div className="dashboard-home-defer">
-        <HomePortfolioPnlHistoryChart
-          history={portfolioHistory}
-          inputs={inputs}
-          simTable={simTable}
-          logicPositions={homeBreakevenLogicPositions}
-        />
-      </div>
-
-      {/* New this week — companies newly identified as having a catalyst
-          within 4 months of CD. First-seen tracking lives in localStorage
-          (`newEntriesLedger`); the table renders nothing when there are no
-          new entries. */}
-      <div className="dashboard-home-defer shrink-0 min-w-0">
+      <div className="shrink-0 min-w-0">
         <NewEntriesThisWeekTable
           simTable={simTable}
           onOpen24hAssessment={onOpen24hAssessment}
         />
       </div>
 
-      {/* Universe scan (what-if $5k) — not a second rec engine; Soft BUY/SELL stay above. */}
       <div className="shrink-0 min-w-0">
-        <SimUniverse24hWhatIfChart
+        <HypeDetectedThisWeekTable
           simTable={simTable}
-          inputs={inputs}
-          sdsRows={sdsRowsForMig}
-          eisSuperScoreState={eisState}
-          chartBundle={chartBundle}
-          it={lang === "it"}
-          earlyPeakMinByKey={earlyPeakMinByKey}
-          onOpenEvaluationTopKpi={onOpen24hAssessment}
-          onRefreshPanel={handleWhatIfPanelRefresh}
+          onOpen24hAssessment={onOpen24hAssessment}
         />
       </div>
 
@@ -1955,7 +1781,6 @@ export function MainDashboardView({
         simLoading={simLoading}
         chartBundle={chartBundle}
         sdsRows={sdsRowsForMig}
-        onOpenSimulationSheet={onOpenSimulationSheet}
         onOpen24hAssessment={onOpen24hAssessment}
         onRegisterBuy={onRegisterBuy}
         onSell={onSellPosition}
@@ -1968,5 +1793,7 @@ export function MainDashboardView({
       {/* "Charts & AI feed" section removed on user request. The Top AI feed
           is still reachable from the sidebar (Catalyst Feed tab). */}
     </div>
+
+    </>
   );
 }

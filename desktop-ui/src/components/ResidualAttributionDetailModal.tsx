@@ -16,6 +16,10 @@ import {
   type ManualFeedEventDraft,
 } from "../sheet/manualFeedEvents";
 import { eisColor } from "../sheet/eventImpactScore";
+import {
+  localizeClinicalIndicatorLabel,
+  localizeClinicalIndicatorValue,
+} from "../sheet/clinicalIndicators";
 import { useT } from "../shared/i18n";
 import { AppModal, AppModalCloseButton } from "./AppModal";
 import { ManualNewsDetailModal } from "./ManualNewsDetailModal";
@@ -120,7 +124,7 @@ function EventCard({
         <span
           className="ml-auto shrink-0 text-[11px] font-bold tabular-nums px-1.5 py-px rounded bg-surface/70"
           style={{ color: scoreColor }}
-          title={it ? "Event Impact Score" : "Event Impact Score"}
+          title={it ? "Punteggio di impatto evento (EIS)" : "Event Impact Score"}
         >
           EIS {fmtSignedNum(b.score, 1)}
         </span>
@@ -171,16 +175,20 @@ function EventCard({
 
       {ev.indicators.length > 0 ? (
         <div className="flex flex-wrap gap-1 pt-0.5">
-          {ev.indicators.slice(0, 6).map((ind, i) => (
+          {ev.indicators.slice(0, 6).map((ind, i) => {
+            const lab = localizeClinicalIndicatorLabel(String(ind.label ?? ""), it);
+            const val = localizeClinicalIndicatorValue(String(ind.value ?? ""), it);
+            return (
             <span
               key={`${ind.label}-${i}`}
               className="text-[9px] rounded bg-violet-50 dark:bg-violet-950/30 text-violet-800 dark:text-violet-200 px-1 py-px"
-              title={ind.value ? String(ind.value) : undefined}
+              title={val || undefined}
             >
-              {ind.label}
-              {ind.value ? `: ${String(ind.value).slice(0, 24)}` : ""}
+              {lab}
+              {val ? `: ${val.slice(0, 24)}` : ""}
             </span>
-          ))}
+            );
+          })}
           {ev.indicators.length > 6 ? (
             <span className="text-[9px] text-ink-muted">+{ev.indicators.length - 6}</span>
           ) : null}
@@ -247,14 +255,17 @@ export function ResidualAttributionDetailModal({
       ? "text-[rgb(var(--signal-up))]"
       : "text-[rgb(var(--signal-down))]";
 
+  const marketOnly = breakdown.flags.marketOnly;
   const explainedShareTone =
     breakdown.flags.splitContaminationSuspect
       ? "text-amber-700 dark:text-amber-300"
       : breakdown.flags.needsInvestigation
         ? "text-rose-700 dark:text-rose-300"
-        : breakdown.explainedSharePct >= 55
-          ? "text-emerald-700 dark:text-emerald-300"
-          : "text-ink-muted";
+        : marketOnly || breakdown.flags.lowConfidence
+          ? "text-amber-700 dark:text-amber-300"
+          : breakdown.explainedSharePct >= 55
+            ? "text-emerald-700 dark:text-emerald-300"
+            : "text-ink-muted";
 
   return (
     <>
@@ -310,15 +321,30 @@ export function ResidualAttributionDetailModal({
               <div className="space-y-1 pt-1">
                 <ChannelBar
                   label={t("sim.lossAnalysis.residual.channelMarket")}
-                  hint={t("sim.lossAnalysis.residual.channelMarketHint")}
+                  hint={
+                    marketOnly
+                      ? t("sim.lossAnalysis.residual.channelMarketHintAlignmentOnly")
+                      : t("sim.lossAnalysis.residual.channelMarketHint")
+                  }
                   value={breakdown.marketExplainedPct}
-                  highlight={dominant === "market"}
+                  highlight={dominant === "market" && !marketOnly}
                 />
                 <ChannelBar
                   label={t("sim.lossAnalysis.residual.channelEis")}
-                  hint={t("sim.lossAnalysis.residual.channelEisHint", {
-                    n: String(breakdown.eventCountInWindow),
-                  })}
+                  hint={
+                    Math.abs(breakdown.eisManualBoostPct) >= 0.05 &&
+                    Math.abs(breakdown.eisPricedPct) < 0.05
+                      ? it
+                        ? "Nota diluizione/M&A — non lo score EIS della scheda"
+                        : "Dilution/M&A note — not the event EIS score"
+                      : Math.abs(breakdown.eisManualBoostPct) >= 0.05
+                        ? it
+                          ? `ΔP ${breakdown.eisPricedPct.toFixed(1)}% + nota ${breakdown.eisManualBoostPct.toFixed(1)}%`
+                          : `ΔP ${breakdown.eisPricedPct.toFixed(1)}% + note ${breakdown.eisManualBoostPct.toFixed(1)}%`
+                        : t("sim.lossAnalysis.residual.channelEisHint", {
+                            n: String(breakdown.eventCountInWindow),
+                          })
+                  }
                   value={breakdown.eisExplainedPct}
                   highlight={dominant === "eis"}
                   muted={
@@ -361,7 +387,11 @@ export function ResidualAttributionDetailModal({
                   residual: fmtSignedPct(breakdown.unexplainedPct),
                 })}
               </p>
-              {breakdown.flags.lowConfidence ? (
+              {marketOnly ? (
+                <p className="text-[10px] text-amber-800 dark:text-amber-300">
+                  {t("sim.lossAnalysis.residual.marketOnlyHint")}
+                </p>
+              ) : breakdown.flags.lowConfidence ? (
                 <p className="text-[10px] text-amber-800 dark:text-amber-300">
                   {t("sim.lossAnalysis.residual.lowConfidence")}
                 </p>

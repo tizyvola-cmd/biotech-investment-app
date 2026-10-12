@@ -27,10 +27,11 @@ describe("xbiMarketVariations", () => {
   });
 
   it("resolves all horizons from close series", () => {
-    const closes = Array.from({ length: 130 }, (_, i) => 100 + i * 0.5);
+    const closes = Array.from({ length: 260 }, (_, i) => 100 + i * 0.5);
     const vars = resolveXbiHorizonVariationsFromCloses(closes);
     expect(vars["1D"]).not.toBeNull();
     expect(vars["6M"]).not.toBeNull();
+    expect(vars["1Y"]).not.toBeNull();
   });
 });
 
@@ -42,7 +43,7 @@ describe("priceVariationVsMarket", () => {
   });
 
   it("buildPriceVariationWindows merges ticker sheet + XBI snapshot", () => {
-    const closes = Array.from({ length: 130 }, (_, i) => 200 - i * 0.1);
+    const closes = Array.from({ length: 260 }, (_, i) => 200 - i * 0.1);
     const windows = buildPriceVariationWindows({
       simRow: {
         "Var. Giorn. %": 1.5,
@@ -60,7 +61,7 @@ describe("priceVariationVsMarket", () => {
         },
       },
     });
-    expect(windows).toHaveLength(5);
+    expect(windows).toHaveLength(6);
     expect(windows[0]?.tickerChange).toBe(1.5);
     expect(windows[3]?.tickerChange).toBe(-14.5);
     expect(windows[3]?.marketChange).not.toBeNull();

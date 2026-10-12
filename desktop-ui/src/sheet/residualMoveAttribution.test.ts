@@ -3,6 +3,7 @@ import {
   buildResidualMoveBreakdown,
   detectSplitContaminationSuspect,
   formatResidualCompactSummary,
+  formatResidualSummary,
   residualDominantChannel,
   RESIDUAL_EXPLAINED_MIN_SHARE_PCT,
   RESIDUAL_INVESTIGATION_THRESHOLD_PCT,
@@ -58,7 +59,7 @@ describe("residualMoveAttribution", () => {
     expect(buildResidualMoveBreakdown({ observedPct: null })).toBeNull();
   });
 
-  it("market-only day: 88% explained with EIS and model at zero", () => {
+  it("market-only day: alignment share with EIS/model at zero is low-confidence", () => {
     const b = buildResidualMoveBreakdown({
       observedPct: -4,
       externalAlignmentScore: 87.5,
@@ -74,29 +75,94 @@ describe("residualMoveAttribution", () => {
     expect(b!.unexplainedPct).toBe(-0.5);
     expect(b!.explainedSharePct).toBe(87.5);
     expect(residualDominantChannel(b!)).toBe("market");
+    expect(b!.flags.marketOnly).toBe(true);
+    expect(b!.flags.lowConfidence).toBe(true);
+    expect(b!.flags.needsInvestigation).toBe(false);
+    expect(formatResidualSummary(b!, "en")).toContain("alignment only");
+    expect(formatResidualSummary(b!, "it")).toContain("solo allineamento");
+  });
+
+  it("multi-channel day is not marketOnly", () => {
+    const b = buildResidualMoveBreakdown({
+      observedPct: -8,
+      externalAlignmentScore: 20,
+      eisEventDeltaSum: -2,
+      eventCountInWindow: 2,
+      curveGapPct: -5,
+    });
+    expect(b!.flags.marketOnly).toBe(false);
+  });
+
+  it("does not flip positive ΔP into a negative News/EIS slice on a down day", () => {
+    const b = buildResidualMoveBreakdown({
+      observedPct: -47.1,
+      externalAlignmentScore: 0,
+      eisEventDeltaSum: 3.2,
+      eventCountInWindow: 1,
+    });
+    expect(b!.eisPricedPct).toBe(0);
+    expect(b!.eisExplainedPct).toBe(0);
+  });
+
+  it("skips manual dilution share on split-suspect days (JSPR-style)", () => {
+    const b = buildResidualMoveBreakdown({
+      observedPct: -47.1,
+      externalAlignmentScore: 0,
+      eisEventDeltaSum: null,
+      eventCountInWindow: 0,
+      manualCompanyBoostShare: 0.25,
+    });
+    expect(b!.flags.splitContaminationSuspect).toBe(true);
+    expect(b!.eisManualBoostPct).toBe(0);
+    expect(b!.eisExplainedPct).toBe(0);
+    expect(Math.abs(b!.unexplainedPct)).toBeGreaterThan(40);
+  });
+
+  it("applies capped manual company share on ordinary down days", () => {
+    const b = buildResidualMoveBreakdown({
+      observedPct: -10,
+      externalAlignmentScore: 0,
+      eisEventDeltaSum: null,
+      eventCountInWindow: 0,
+      manualCompanyBoostShare: 0.25,
+    });
+    expect(b!.flags.splitContaminationSuspect).toBe(false);
+    expect(b!.eisManualBoostPct).toBe(-2.5);
+    expect(b!.eisExplainedPct).toBe(-2.5);
   });
 
   describe("formatResidualCompactSummary", () => {
-    it("renders the ultra-compact Expl/Res one-liner in English", () => {
+    it("uses honest XBI label for market-only days", () => {
       const b = buildResidualMoveBreakdown({
         observedPct: -4,
         externalAlignmentScore: 87.5,
       })!;
       const s = formatResidualCompactSummary(b, "en");
-      expect(s).toMatch(/^Expl \d+% · Res [+-]\d+\.\d+%$/);
+      expect(s).toMatch(/^XBI ~\d+% · Res [+-]\d+\.\d+%$/);
       expect(s.length).toBeLessThan(28);
-      expect(s).not.toContain("mix");
+      expect(s).not.toContain("Expl");
       expect(s).not.toContain("investigate");
-      expect(s).not.toContain("(");
     });
 
-    it("uses Spieg/Res in Italian", () => {
+    it("uses XBI label in Italian market-only compact too", () => {
       const b = buildResidualMoveBreakdown({
         observedPct: -4,
         externalAlignmentScore: 87.5,
       })!;
       const s = formatResidualCompactSummary(b, "it");
-      expect(s).toMatch(/^Spieg \d+% · Res [+-]\d+\.\d+%$/);
+      expect(s).toMatch(/^XBI ~\d+% · Res [+-]\d+\.\d+%$/);
+    });
+
+    it("renders Expl/Res when EIS channel contributes", () => {
+      const b = buildResidualMoveBreakdown({
+        observedPct: -8,
+        externalAlignmentScore: 20,
+        eisEventDeltaSum: -2,
+        eventCountInWindow: 2,
+      })!;
+      expect(b.flags.marketOnly).toBe(false);
+      expect(formatResidualCompactSummary(b, "en")).toMatch(/^Expl \d+% · Res /);
+      expect(formatResidualCompactSummary(b, "it")).toMatch(/^Spieg \d+% · Res /);
     });
 
     it("returns short split marker when contamination is suspected", () => {

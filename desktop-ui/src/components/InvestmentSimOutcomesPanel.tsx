@@ -388,15 +388,12 @@ function simulationPriceSignature(
 export function InvestmentSimOutcomesPanel({
   reloadToken = 0,
   simTable = null,
-  onOpenSimulationPnl,
   onOpenDailyPnlLedger,
 }: {
   reloadToken?: number;
   // simTable serve solo per ricostruire invest_sim_inputs reconcile; la slope
   // arriva da SimOutcomeRow.latest_slope_* / pre_cd_slope_* (popolati da Python).
   simTable?: import("../types").SheetTable | null;
-  /** Apre Simulation → tab P&L (stesso motore colori righe). */
-  onOpenSimulationPnl?: () => void;
   /** Apre Simulation → P&L → Daily detail (ledger). */
   onOpenDailyPnlLedger?: () => void;
 }) {
@@ -860,15 +857,6 @@ export function InvestmentSimOutcomesPanel({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {onOpenSimulationPnl ? (
-            <button
-              type="button"
-              onClick={onOpenSimulationPnl}
-              className="text-[11px] font-medium text-accent hover:underline"
-            >
-              {t("simOutcomes.pnlAlign.openPnlTab")}
-            </button>
-          ) : null}
           {onOpenDailyPnlLedger ? (
             <button
               type="button"
@@ -901,15 +889,6 @@ export function InvestmentSimOutcomesPanel({
                 ? t("simOutcomes.open.count", { n: kpis.nOpen })
                 : t("simOutcomes.open.countPlural", { n: kpis.nOpen })}
             </span>
-            {onOpenSimulationPnl ? (
-              <button
-                type="button"
-                onClick={onOpenSimulationPnl}
-                className="text-[10px] font-semibold text-accent hover:text-accent/80 underline underline-offset-2 transition"
-              >
-                {t("simOutcomes.open.openPnlTab")}
-              </button>
-            ) : null}
           </div>
         </div>
         <p className="text-[11px] text-ink-muted leading-relaxed">

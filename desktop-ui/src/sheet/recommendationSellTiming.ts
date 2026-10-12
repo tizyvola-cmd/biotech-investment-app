@@ -192,6 +192,7 @@ export function analyzeSellTiming(args: {
           : 0;
 
       const { rescoreScore } = computeRescueScoreBreakdown({
+        ticker,
         entryProbPct: entry.entryProbPct ?? null,
         lastMarkPct: series[i]!.pnlPct,
         eisWindowScore: eis,

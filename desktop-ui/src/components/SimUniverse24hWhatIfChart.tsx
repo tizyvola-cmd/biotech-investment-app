@@ -1,86 +1,105 @@
 /**
- * Dashboard: equal-weight $5k what-if — dense ticker table with mini sparklines.
- * Same Strong/Crown/book/session logic as before; only the presentation changed
- * (replacing the overlapping multi-line chart).
+ * Wind tab — 24h / 10-day run / P(continuation) / Google Trends.
+ * No equal-weight $5k what-if P&L. Hourly curves are % vs previous close,
+ * for the live session or the last completed Nasdaq day.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  memo,
+  type ReactNode,
+} from "react";
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  fetchIntraday1h,
+  fetchSearchInterest,
+  fetchSearchInterestLeaders,
+  type Intraday1hPoint,
+  type SearchInterestPayload,
+  type SearchInterestRow,
+} from "../api/supernova";
 import type { SheetTable } from "../types";
 import {
   investSimInputsUpdatedAtIso,
   type InvestSimInputs,
 } from "../sheet/investSimStorage";
-import { fetchIntraday1h, type Intraday1hPayload } from "../api/supernova";
+import {
+  isSearchInterestScored,
+  missingSearchInterestTickers,
+  peekSearchInterestRows,
+  rememberSearchInterestPayload,
+  subscribeSearchInterestStore,
+} from "../sheet/searchInterestStore";
 import {
   buildSimUniverse24hWhatIf,
-  buildWhatIfHourlyPnlSeries,
-  computeWhatIfCurveStats,
+  buildWindHourlyPctSeries,
   filterWhatIfRowsByBook,
-  isWhatIfPortfolioStrongHit,
-  isWhatIfStrongFaded,
-  isWhatIfStrongNow,
+  isWhatIf24hGainer,
   isWhatIfStrongWindContinuation,
   resolveWhatIfPriceBaselines,
   whatIfLastHourlyValues,
   whatIfSparklinePath,
   type SimUniverse24hWhatIf,
+  type SimUniverse24hWhatIfRow,
   type WhatIfBookFilter,
-  type WhatIfPathFilter,
+  type WhatIfHourlyCurvePoint,
 } from "../sheet/simUniverse24hWhatIf";
-import { dailyChangePctFromRow, priceRefreshAtFromRow } from "../sheet/simulationPosition";
-import { formatBuyMinPriceUsd } from "../sheet/earlyPeakBuyMinTarget";
+import { filterSimTableToHotZoneCd, SIM_HOT_ZONE_DAYS } from "../sheet/simCdHorizonScope";
+import { priceRefreshAtFromRow } from "../sheet/simulationPosition";
 import {
   ContG10Badge,
   ContPContBadge,
   contRunHeaderLabel,
   G10_HELP_EN,
   G10_HELP_IT,
+  WindIcon,
 } from "./ContG10Badge";
-import {
-  getCachedMarketContextSnapshot,
-  loadMarketContextSnapshot,
-  mcsBandLabel,
-} from "../sheet/marketContextScore";
-import {
-  readWhatIfMarketContext,
-  whatIfLowBreadthBannerText,
-  type WhatIfMarketContextReadout,
-} from "../sheet/whatIfMarketContextNote";
+import { GoogleTrendsLegendModal } from "./GoogleTrendsLegendModal";
+import { SearchInterestDualMark } from "./SearchInterestTrendMark";
+import { TickerCompanyStack } from "./TickerCompanyStack";
 import type { WhatIfPanelRefreshPhase } from "../sheet/whatIfPanelRefresh";
-import { buildSimRowByKeyMap } from "../sheet/investSimKeys";
-import type { SdsRow } from "../api/supernova";
-import type { EisSuperScoreState } from "../api/eisSuperScore";
-import type { ChartBundle } from "../types";
-import {
-  buildWhatIfCrownReadoutContext,
-  buildWhatIfCrownReadoutFromSimRow,
-} from "../sheet/whatIfCrownReadout";
-import {
-  appendUniverseReadoutDailySnapshots,
-  hydrateWhatIfReadoutDailySnapshot,
-} from "../sheet/whatIfReadoutDailySnapshot";
-import {
-  crownHitDedupeKey,
-  dismissWhatIfGrade3ReadyWindow,
-  evaluateWhatIfGrade3Gate,
-  listAllWhatIfCrownHits,
-  loadWhatIfCrownHitStore,
-  recordWhatIfCrownHits,
-  shouldShowWhatIfGrade3ReadyWindow,
-  summarizeWhatIfCrownSession,
-  type WhatIfCrownSessionSummary,
-} from "../sheet/whatIfCrownHitStore";
-import { buildLiveNonCrownControlEvents } from "../sheet/whatIfNonCrownControlStore";
-import { downloadWhatIfGrade3Excel } from "../sheet/whatIfGrade3Export";
-import { WhatIfGrade3AnalysisPanel } from "./WhatIfGrade3AnalysisPanel";
-import { WhatIfForwardAnalysisCollectPanel } from "./WhatIfForwardAnalysisCollectPanel";
-import { useWhatIfReadoutDailySnapshot } from "../hooks/useWhatIfReadoutDailySnapshot";
 
-const POLL_MS = 3 * 60 * 1000;
-const SPARK_W = 80;
-const SPARK_H = 18;
-const SPARK_N = 7;
+const TABLE_COLS = 6;
+/** Stable identity so memoized rows without a curve don't re-render. */
+const EMPTY_SPARK: number[] = [];
+/** Paint large lists in idle batches so filter clicks stay responsive. */
+const ROW_RENDER_BATCH = 24;
+const WIND_CURVE_MAX_LINES = 12;
+const WIND_LINE_COLORS = [
+  "#0ea5e9",
+  "#16a34a",
+  "#ca8a04",
+  "#7c3aed",
+  "#dc2626",
+  "#0891b2",
+  "#ea580c",
+  "#4f46e5",
+  "#db2777",
+  "#65a30d",
+  "#0369a1",
+  "#b45309",
+];
 
-/** Compact briefcase mark — SVG so it always renders (emoji often missing in UI fonts). */
+function resolveEffectiveBookFilter(
+  book: WhatIfBookFilter,
+  model: SimUniverse24hWhatIf,
+): WhatIfBookFilter {
+  if (book === "portfolio" && model.portfolio.n === 0) return "all";
+  return book;
+}
+
 function PfIcon({ title, it }: { title?: string; it: boolean }) {
   return (
     <span
@@ -95,105 +114,19 @@ function PfIcon({ title, it }: { title?: string; it: boolean }) {
   );
 }
 
-/** Crown = Strong continuous rise while already in the live portfolio. */
-function CrownIcon({ title, it }: { title?: string; it: boolean }) {
-  const label =
-    title ??
-    (it
-      ? "Corona: in portafoglio e Strong oggi"
-      : "Crown: in portfolio and Strong today");
-  return (
-    <span className="inline-flex items-center shrink-0 text-amber-600" title={label} aria-label={label}>
-      <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-        <path d="M2.5 11.5 1 5.5l3.2 2.1L8 3.5l3.8 4.1L15 5.5l-1.5 6H2.5zm0 1h11V14h-11v-1.5z" />
-      </svg>
-    </span>
-  );
-}
-
-/** Strong only (not in portfolio). */
-function BoltIcon({ title, it }: { title?: string; it: boolean }) {
-  const label =
-    title ??
-    (it
-      ? "Strong: crescita continua e Δ giorno ≥ 0"
-      : "Strong: continuous rise and day Δ ≥ 0");
-  return (
-    <span
-      className="inline-flex items-center shrink-0 text-[rgb(var(--accent))]"
-      title={label}
-      aria-label={label}
-    >
-      <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-        <path d="M9.2 1.2 3.5 9.1h3.2l-.9 5.7 6.3-8.6H8.7l.5-5z" />
-      </svg>
-    </span>
-  );
-}
-
-/** Path looked Strong but sheet day is red — not Strong-now. */
-function FadeIcon({ title, it }: { title?: string; it: boolean }) {
-  const label =
-    title ??
-    (it
-      ? "Fade: path Strong ma Δ giorno rosso"
-      : "Fade: path Strong but day Δ is red");
-  return (
-    <span
-      className="inline-flex items-center shrink-0 text-rose-600"
-      title={label}
-      aria-label={label}
-    >
-      <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" aria-hidden>
-        <path d="M8 2.5a.75.75 0 0 1 .75.75v6.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22V3.25A.75.75 0 0 1 8 2.5zM3.5 13.25h9a.75.75 0 0 1 0 1.5h-9a.75.75 0 0 1 0-1.5z" />
-      </svg>
-    </span>
-  );
-}
-
-type SessionMode = "prior" | "live";
 type SortDir = "desc" | "asc";
-
-function sessionSeriesFromPayload(
-  payload: Intraday1hPayload,
-  mode: SessionMode,
-): { series: Record<string, { t: string; price: number }[]>; sessionDate: string | null } {
-  if (mode === "live") {
-    const live = payload.live?.series;
-    if (live && Object.values(live).some((a) => (a?.length ?? 0) > 0)) {
-      return { series: live, sessionDate: payload.live?.session_date ?? null };
-    }
-  }
-  const prior = payload.prior?.series;
-  if (prior && Object.values(prior).some((a) => (a?.length ?? 0) > 0)) {
-    return { series: prior, sessionDate: payload.prior?.session_date ?? null };
-  }
-  return { series: payload.series ?? {}, sessionDate: payload.prior?.session_date ?? null };
-}
-
-function fmtSessionDate(isoDate: string | null, it: boolean): string {
-  if (!isoDate) return "—";
-  const [y, m, d] = isoDate.split("-").map(Number);
-  if (!y || !m || !d) return isoDate;
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  return dt.toLocaleDateString(it ? "it-IT" : "en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  });
-}
-
-function fmtEur(n: number): string {
-  const sign = n > 0 ? "+" : "";
-  return `${sign}${Math.round(n).toLocaleString("it-IT")} €`;
-}
+type DayFilter = "all" | "up24h";
 
 function fmtPct(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return "—";
   return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 }
 
-/** Newest live/sheet price stamp across Simulation rows (proxy for Var. Giorn. freshness). */
+function fmtPctInt(n: number | null | undefined): string {
+  if (n == null || !Number.isFinite(n)) return "—";
+  return `${Math.round(n)}%`;
+}
+
 function sheetVarGiornUpdatedAt(simTable: SheetTable | null | undefined): string | null {
   let bestMs = 0;
   let bestIso: string | null = null;
@@ -243,6 +176,43 @@ function GroupKpi({
   );
 }
 
+/** Nasdaq trading day of a curve, e.g. 2026-09-01 → 01/09. */
+function fmtSessionDay(iso: string | null): string {
+  const day = (iso ?? "").slice(0, 10);
+  const parts = day.split("-");
+  if (parts.length !== 3) return day || "—";
+  return `${parts[2]}/${parts[1]}`;
+}
+
+/** Segmented control: live session vs previous Nasdaq day. */
+function SessionChip({
+  active,
+  onClick,
+  title,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      aria-pressed={active}
+      className={`relative z-30 pointer-events-auto min-h-[28px] text-[10px] font-semibold px-2.5 py-1 transition ${
+        active
+          ? "bg-sky-500/20 text-sky-950 dark:text-sky-100"
+          : "bg-surface/40 text-ink-muted hover:bg-surface/70 hover:text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function BookChip({
   active,
   onClick,
@@ -254,15 +224,24 @@ function BookChip({
   children: ReactNode;
   title?: string;
 }) {
+  const lastActivateRef = useRef(0);
+  const activate = (e: React.MouseEvent | React.PointerEvent) => {
+    if ("button" in e && e.button !== 0) return;
+    e.stopPropagation();
+    const now = Date.now();
+    if (now - lastActivateRef.current < 120) return;
+    lastActivateRef.current = now;
+    onClick();
+  };
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={activate}
       title={title}
-      className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border transition ${
+      className={`relative z-30 pointer-events-auto min-h-[28px] text-[10px] font-semibold px-2.5 py-1 rounded-md border transition ${
         active
-          ? "border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/15 text-ink"
-          : "border-[rgb(var(--border))]/50 bg-surface/40 text-ink-muted hover:bg-surface/70"
+          ? "border-[rgb(var(--accent))]/60 bg-[rgb(var(--accent))]/18 text-ink shadow-sm ring-1 ring-[rgb(var(--accent))]/25"
+          : "border-[rgb(var(--border))]/50 bg-surface/40 text-ink-muted hover:bg-surface/70 hover:text-ink"
       }`}
     >
       {children}
@@ -270,753 +249,792 @@ function BookChip({
   );
 }
 
-function BadgeLegend({ it }: { it: boolean }) {
+type SheetTableRow = SimUniverse24hWhatIfRow & {
+  strongWindCont: boolean;
+};
+
+const WhatIfSheetTableRow = memo(function WhatIfSheetTableRow({
+  row,
+  it,
+  sparkValues,
+  trendRow,
+  trendsLoading,
+  onOpenEvaluationTopKpi,
+}: {
+  row: SheetTableRow;
+  it: boolean;
+  /** Hourly % path of the selected session for this ticker. */
+  sparkValues: number[];
+  trendRow?: SearchInterestRow | null;
+  trendsLoading?: boolean;
+  onOpenEvaluationTopKpi?: (focus: { ticker: string; cd?: string; rowKey?: string }) => void;
+}) {
+  const deltaCls =
+    row.dailyPct24h == null
+      ? "text-ink-muted"
+      : row.dailyPct24h >= 0
+        ? "text-[rgb(var(--signal-up))]"
+        : "text-[rgb(var(--signal-down))]";
+  const tk = row.ticker.trim().toUpperCase();
+  const trendLoading = Boolean(trendsLoading && !trendRow);
+  const canOpen = Boolean(onOpenEvaluationTopKpi);
+  const openEval = () => {
+    if (!onOpenEvaluationTopKpi) return;
+    const rowKey = row.key;
+    const cd = rowKey.includes("|") ? rowKey.split("|").slice(1).join("|") : undefined;
+    onOpenEvaluationTopKpi({
+      ticker: row.ticker,
+      cd: cd && cd !== "—" ? cd : undefined,
+      rowKey,
+    });
+  };
+  const rowTitle = canOpen
+    ? `${row.ticker} → Evaluation · Top KPI`
+    : row.strongWindCont
+      ? it
+        ? "Vento forte / picco nascente"
+        : "Strong wind / early peak"
+      : row.ticker;
+
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[9px] text-ink-muted">
-      <span className="inline-flex items-center gap-1">
-        <PfIcon it={it} />
-        {it ? "in portafoglio" : "in portfolio"}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <BoltIcon it={it} />
-        Strong
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <CrownIcon it={it} />
-        {it ? "corona = PF + Strong" : "crown = PF + Strong"}
-      </span>
-      <span className="inline-flex items-center gap-1">
-        <FadeIcon it={it} />
-        {it ? "fade = path Strong, giorno rosso" : "fade = path Strong, red day"}
-      </span>
+    <tr
+      className={`min-h-[2rem] border-b border-[rgb(var(--border))]/25 ${
+        row.strongWindCont
+          ? "bg-emerald-50/70 hover:bg-emerald-50"
+          : "hover:bg-[rgb(var(--accent))]/8"
+      } ${canOpen ? "cursor-pointer" : ""}`}
+      title={rowTitle}
+      onClick={canOpen ? openEval : undefined}
+      onKeyDown={
+        canOpen
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openEval();
+              }
+            }
+          : undefined
+      }
+      role={canOpen ? "button" : undefined}
+      tabIndex={canOpen ? 0 : undefined}
+    >
+      <td className="px-2 py-1 align-middle">
+        <TickerCompanyStack
+          ticker={row.ticker}
+          company={row.company}
+          className="pointer-events-none"
+          tickerNode={
+            <span className="inline-flex items-center gap-1 min-w-0 font-semibold tabular-nums text-ink">
+              {row.inPortfolio ? <PfIcon it={it} /> : <span className="inline-block w-[11px]" aria-hidden />}
+              <span
+                className={
+                  row.strongWindCont
+                    ? "text-emerald-800 underline decoration-emerald-500 decoration-2 underline-offset-2"
+                    : undefined
+                }
+              >
+                {row.ticker}
+              </span>
+            </span>
+          }
+        />
+      </td>
+      <td className="px-2 py-1 align-middle pointer-events-none">
+        <WindRowSparkline values={sparkValues} it={it} />
+      </td>
+      <td className={`px-2 py-1 align-middle text-right font-semibold tabular-nums pointer-events-none ${deltaCls}`}>
+        {fmtPct(row.dailyPct24h)}
+      </td>
+      <td className="px-2 py-1 align-middle text-right pointer-events-none">
+        <SearchInterestDualMark
+          row={trendRow}
+          loading={trendLoading}
+          ticker={tk}
+          it={it}
+          align="right"
+        />
+      </td>
+      <td className="px-2 py-1 align-middle text-right pointer-events-none">
+        <ContG10Badge g10={row.contG10} it={it} dense />
+      </td>
+      <td className="px-2 py-1 align-middle text-right pointer-events-none">
+        <ContPContBadge pCont={row.pCont} g10={row.contG10} it={it} dense />
+      </td>
+    </tr>
+  );
+});
+
+function pickWindChartTickers(rows: SheetTableRow[], limit = WIND_CURVE_MAX_LINES): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (tk: string) => {
+    const u = tk.trim().toUpperCase();
+    if (!u || seen.has(u) || out.length >= limit) return;
+    seen.add(u);
+    out.push(u);
+  };
+  for (const r of rows) {
+    if (r.inPortfolio) push(r.ticker);
+  }
+  for (const r of rows) {
+    if (r.strongWindCont) push(r.ticker);
+  }
+  const rest = [...rows].sort(
+    (a, b) => Math.abs(b.dailyPct24h ?? 0) - Math.abs(a.dailyPct24h ?? 0),
+  );
+  for (const r of rest) push(r.ticker);
+  return out;
+}
+
+function WindHourlyPctTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: { name?: string; value?: number; color?: string }[];
+  label?: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const rows = payload
+    .filter((p) => typeof p.value === "number" && Number.isFinite(p.value))
+    .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+  if (!rows.length) return null;
+  return (
+    <div className="rounded-md border border-[rgb(var(--border))]/60 bg-surface px-2 py-1.5 text-[10px] shadow-sm max-h-40 overflow-y-auto">
+      <p className="font-semibold text-ink mb-0.5">{label}</p>
+      {rows.slice(0, 10).map((p) => (
+        <p key={p.name} className="tabular-nums" style={{ color: p.color }}>
+          {p.name}: {fmtPct(p.value)}
+        </p>
+      ))}
     </div>
   );
 }
 
-function RowBadge({
-  inPortfolio,
-  pathStrong,
-  dailyPct24h,
-  it,
-}: {
-  inPortfolio: boolean;
-  pathStrong: boolean;
-  dailyPct24h: number | null;
-  it: boolean;
-}) {
-  const strongNow = isWhatIfStrongNow(pathStrong, dailyPct24h);
-  const faded = isWhatIfStrongFaded(pathStrong, dailyPct24h);
-  if (isWhatIfPortfolioStrongHit(inPortfolio, strongNow)) {
-    return <CrownIcon it={it} />;
-  }
-  if (inPortfolio) {
+export type WindSessionMode = "live" | "prior";
+
+type WindSessionCurves = {
+  chartRows: WhatIfHourlyCurvePoint[];
+  tickersWithData: string[];
+  /** Nasdaq trading day the curve belongs to. */
+  sessionDate: string | null;
+};
+
+const EMPTY_WIND_CURVES: WindSessionCurves = {
+  chartRows: [],
+  tickersWithData: [],
+  sessionDate: null,
+};
+
+/**
+ * One intraday request feeding both the live session and the previous Nasdaq
+ * day, so the big curve, the row sparklines and the session toggle never fetch
+ * twice for the same tickers.
+ */
+function useWindSessionCurves(
+  tickers: string[],
+  dailyPctByTicker: Record<string, number | null | undefined>,
+  enabled: boolean,
+): {
+  live: WindSessionCurves;
+  prior: WindSessionCurves;
+  loading: boolean;
+  err: string | null;
+} {
+  const [live, setLive] = useState<WindSessionCurves>(EMPTY_WIND_CURVES);
+  const [prior, setPrior] = useState<WindSessionCurves>(EMPTY_WIND_CURVES);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const tickerKey = tickers.join(",");
+  const dailyPctRef = useRef(dailyPctByTicker);
+  dailyPctRef.current = dailyPctByTicker;
+
+  useEffect(() => {
+    const list = tickerKey.split(",").filter(Boolean);
+    if (!enabled || !list.length) {
+      setLive(EMPTY_WIND_CURVES);
+      setPrior(EMPTY_WIND_CURVES);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setErr(null);
+    void (async () => {
+      try {
+        const payload = await fetchIntraday1h(list);
+        if (cancelled) return;
+        const liveSeries = payload.live?.series ?? payload.series ?? {};
+        const priorSeries = payload.prior?.series ?? {};
+        const build = (
+          series: Record<string, Intraday1hPoint[] | undefined>,
+          sessionDate: string | null,
+          opts: {
+            prevCloseByTicker?: Record<string, number | null | undefined>;
+            priorSeries?: Record<string, Intraday1hPoint[] | undefined>;
+            useSheetDailyPct?: boolean;
+          },
+        ): WindSessionCurves => {
+          if (!Object.keys(series).length) return EMPTY_WIND_CURVES;
+          const baselines = resolveWhatIfPriceBaselines(list, series, {
+            prevCloseByTicker: opts.prevCloseByTicker,
+            priorSeries: opts.priorSeries,
+            dailyPctByTicker: opts.useSheetDailyPct ? dailyPctRef.current : undefined,
+          });
+          const built = buildWindHourlyPctSeries(list, series, baselines);
+          return {
+            chartRows: built.chartRows.map((row, i) => ({
+              ...row,
+              x: `${String(row.ts).slice(0, 13)}-${i}`,
+            })),
+            tickersWithData: built.tickersWithData,
+            sessionDate,
+          };
+        };
+        setLive(
+          build(liveSeries, payload.live?.session_date ?? payload.as_of ?? null, {
+            prevCloseByTicker: payload.live?.prev_close,
+            priorSeries,
+            // Sheet Var. Giorn. % only aligns with the live session.
+            useSheetDailyPct: true,
+          }),
+        );
+        setPrior(
+          build(priorSeries, payload.prior?.session_date ?? null, {
+            prevCloseByTicker: payload.prior?.prev_close,
+          }),
+        );
+      } catch (e) {
+        if (!cancelled) {
+          setErr(e instanceof Error ? e.message : String(e));
+          setLive(EMPTY_WIND_CURVES);
+          setPrior(EMPTY_WIND_CURVES);
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tickerKey, enabled]);
+
+  return { live, prior, loading, err };
+}
+
+/** Compact per-row curve of the selected session (% vs baseline). */
+function WindRowSparkline({ values, it }: { values: number[]; it: boolean }) {
+  const w = 90;
+  const h = 22;
+  const path = whatIfSparklinePath(values, w, h);
+  if (!path) {
     return (
-      <span className="inline-flex items-center gap-0.5 shrink-0">
-        <PfIcon it={it} />
-        {faded ? <FadeIcon it={it} /> : null}
+      <span className="text-[9px] text-ink-muted" title={it ? "Curva non disponibile" : "No curve"}>
+        —
       </span>
     );
   }
-  if (strongNow) return <BoltIcon it={it} />;
-  if (faded) return <FadeIcon it={it} />;
-  return <span className="inline-block w-[11px]" aria-hidden />;
-}
-
-function WhatIfMiniSparkline({
-  values,
-  deltaPct,
-}: {
-  values: number[];
-  deltaPct: number | null;
-}) {
-  const path = whatIfSparklinePath(values, SPARK_W, SPARK_H);
-  if (!path) {
-    return <span className="text-[9px] text-ink-muted tabular-nums">—</span>;
-  }
-  const stroke =
-    deltaPct == null
-      ? "rgb(var(--ink-muted))"
-      : deltaPct >= 0
-        ? "rgb(var(--signal-up))"
-        : "rgb(var(--signal-down))";
+  const last = values[values.length - 1]!;
+  const stroke = last >= 0 ? "rgb(var(--signal-up))" : "rgb(var(--signal-down))";
   return (
     <svg
-      width={SPARK_W}
-      height={SPARK_H}
-      viewBox={`0 0 ${SPARK_W} ${SPARK_H}`}
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
       className="block"
-      aria-hidden
+      role="img"
+      aria-label={`${it ? "Curva" : "Curve"} ${fmtPct(last)}`}
     >
       <path
         d={path}
         fill="none"
         stroke={stroke}
-        strokeWidth={1.25}
-        strokeLinejoin="round"
+        strokeWidth={1.4}
         strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );
 }
 
-type TableRow = {
-  ticker: string;
-  key: string;
-  inPortfolio: boolean;
-  /** Path Strong (hourly), before day-Δ demotion. */
-  pathStrong: boolean;
-  oscillating: boolean;
-  dailyPct24h: number | null;
-  /** 10-session growth % (cont_g10). */
-  contG10: number | null;
-  /** Display P(continuation) when in sell regime. */
-  pCont: number | null;
-  exhaustEdge: number | null;
-  /** 10d%≥5% · P(cont)≥50 · day≥0 · edge≤0 — green underline. */
-  strongWindCont: boolean;
-  /** Early-peak BUY target — min price last 7d. */
-  buyAtMinUsd: number | null;
-  sparkValues: number[];
-  endPnl: number | null;
-};
-
-export function SimUniverse24hWhatIfChart({
-  simTable,
-  inputs,
-  sdsRows = null,
-  eisSuperScoreState = null,
-  chartBundle = null,
-  it = false,
-  earlyPeakMinByKey = null,
-  onOpenEvaluationTopKpi,
-  onRefreshPanel,
+function WindHourlyPctChart({
+  curves,
+  lines,
+  loading,
+  err,
+  it,
+  heading,
 }: {
+  curves: WindSessionCurves;
+  /** Tickers to plot (kept short so the chart stays readable). */
+  lines: string[];
+  loading: boolean;
+  err: string | null;
+  it: boolean;
+  heading?: string;
+}) {
+  const rows = curves.chartRows;
+  const withData = useMemo(() => {
+    const have = new Set(curves.tickersWithData);
+    return lines.filter((tk) => have.has(tk));
+  }, [curves.tickersWithData, lines]);
+
+  return (
+    <div className="rounded-lg border border-[rgb(var(--border))]/40 bg-surface/40 px-2 py-1.5">
+      <p className="text-[9px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
+        {heading ??
+          (it ? "Curva oraria · % vs chiusura prec." : "Hourly curve · % vs prev close")}
+      </p>
+      {loading && !rows.length ? (
+        <p className="text-[10px] text-ink-muted py-6 text-center">
+          {it ? "Caricamento curva…" : "Loading curve…"}
+        </p>
+      ) : err ? (
+        <p className="text-[10px] text-rose-700 dark:text-rose-300 py-4 text-center">{err}</p>
+      ) : !rows.length ? (
+        <p className="text-[10px] text-ink-muted py-4 text-center">
+          {it ? "Curva oraria non disponibile." : "Hourly curve unavailable."}
+        </p>
+      ) : (
+        <div className="h-[160px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={rows} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="rgb(var(--border))"
+                strokeOpacity={0.3}
+                vertical={false}
+              />
+              <XAxis
+                dataKey="x"
+                tick={{ fontSize: 9, fill: "rgb(var(--ink-muted))" }}
+                tickLine={false}
+                axisLine={false}
+                interval="preserveStartEnd"
+                minTickGap={28}
+                tickFormatter={(x) => {
+                  const row = rows.find((r) => r.x === x);
+                  return row?.hour ? String(row.hour) : "";
+                }}
+              />
+              <YAxis
+                orientation="right"
+                width={40}
+                tick={{ fontSize: 9, fill: "rgb(var(--ink-muted))" }}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(v) => `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(0)}%`}
+              />
+              <Tooltip content={<WindHourlyPctTooltip />} />
+              <ReferenceLine y={0} stroke="rgb(var(--ink-muted))" strokeDasharray="4 3" strokeOpacity={0.5} />
+              {withData.map((tk, i) => (
+                <Line
+                  key={tk}
+                  type="linear"
+                  dataKey={tk}
+                  name={tk}
+                  stroke={WIND_LINE_COLORS[i % WIND_LINE_COLORS.length]}
+                  strokeWidth={1.5}
+                  dot={false}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+      {withData.length ? (
+        <p className="text-[9px] text-ink-muted mt-0.5 tabular-nums">
+          {it
+            ? `${withData.length} titoli in curva${
+                lines.length > withData.length ? ` · ${lines.length} richiesti` : ""
+              }`
+            : `${withData.length} names on curve${
+                lines.length > withData.length ? ` · ${lines.length} requested` : ""
+              }`}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export type WindTabViewProps = {
   simTable: SheetTable | null;
   inputs: InvestSimInputs;
-  sdsRows?: SdsRow[] | null;
-  eisSuperScoreState?: EisSuperScoreState | null;
-  chartBundle?: ChartBundle | null;
   it?: boolean;
-  /** key → 7d min USD buy target (early-peak Soft BUY). */
-  earlyPeakMinByKey?: Map<string, number> | null;
-  /** Open Evaluation → Top KPI with the cursor on this company. */
   onOpenEvaluationTopKpi?: (focus: {
     ticker: string;
     cd?: string;
     rowKey?: string;
   }) => void;
-  /**
-   * Full panel refresh from parent: live signals → Simulation sheet → book hydrate.
-   * This component then reloads Yahoo curves + MCS (same refreshToken).
-   */
+  /** Live signals → Simulation sheet → book hydrate (no Yahoo curves). */
   onRefreshPanel?: (opts: {
     onPhase?: (phase: WhatIfPanelRefreshPhase) => void;
   }) => void | Promise<{ warning?: string } | void>;
-}) {
+};
+
+/**
+ * Wind tab — universe with CD ≤ ~2 months (ticker, session sparkline, Δ 24h, Trends,
+ * 10d %, P(cont)) with a live / previous-Nasdaq-day switch on top.
+ */
+export function WindTabView({
+  simTable,
+  inputs,
+  it = false,
+  onOpenEvaluationTopKpi,
+  onRefreshPanel,
+}: WindTabViewProps) {
+  const hotSimTable = useMemo(() => filterSimTableToHotZoneCd(simTable), [simTable]);
   const model = useMemo(
-    () => buildSimUniverse24hWhatIf(simTable, inputs),
-    [simTable, inputs],
+    () => buildSimUniverse24hWhatIf(hotSimTable, inputs),
+    [hotSimTable, inputs],
   );
 
+  const [session, setSession] = useState<WindSessionMode>("live");
+  // Opens on the complete universe — losers included.
   const [book, setBook] = useState<WhatIfBookFilter>("all");
-  const [pathFilter, setPathFilter] = useState<WhatIfPathFilter>("all");
-  const [sessionMode, setSessionMode] = useState<SessionMode>("live");
+  const [dayFilter, setDayFilter] = useState<DayFilter>("all");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
-  const [payload, setPayload] = useState<Intraday1hPayload | null>(null);
-  const [chartRows, setChartRows] = useState<
-    ReturnType<typeof buildWhatIfHourlyPnlSeries>["chartRows"]
-  >([]);
-  const [tickersWithData, setTickersWithData] = useState<string[]>([]);
-  const [sessionDate, setSessionDate] = useState<string | null>(null);
-  const [loadState, setLoadState] = useState<"idle" | "loading" | "ok" | "error">("idle");
-  const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
-  const [refreshToken, setRefreshToken] = useState(0);
   const [panelRefreshing, setPanelRefreshing] = useState(false);
   const [panelPhase, setPanelPhase] = useState<WhatIfPanelRefreshPhase>("idle");
   const [panelErr, setPanelErr] = useState<string | null>(null);
-  const [asOf, setAsOf] = useState<string | null>(null);
-  const [crownSummary, setCrownSummary] = useState<WhatIfCrownSessionSummary | null>(null);
-  const [grade3DismissTick, setGrade3DismissTick] = useState(0);
-  const [grade3PanelOpen, setGrade3PanelOpen] = useState(false);
-  const grade3PanelRef = useRef<HTMLDivElement>(null);
-  const [crownStoreTick, setCrownStoreTick] = useState(0);
-  const [mcsReadout, setMcsReadout] = useState<WhatIfMarketContextReadout | null>(() =>
-    readWhatIfMarketContext(getCachedMarketContextSnapshot()),
+  const [renderRowLimit, setRenderRowLimit] = useState(ROW_RENDER_BATCH);
+  const [trendsByTicker, setTrendsByTicker] = useState<Record<string, SearchInterestRow>>(
+    () => peekSearchInterestRows(),
   );
-  const readoutDailyStore = useWhatIfReadoutDailySnapshot();
+  const [trendsLoading, setTrendsLoading] = useState(false);
+  const [trendsLegendOpen, setTrendsLegendOpen] = useState(false);
 
-  const handleRefreshPanel = useCallback(async () => {
-    if (panelRefreshing) return;
-    setPanelRefreshing(true);
-    setPanelErr(null);
-    setPanelPhase("live_signals");
-    try {
-      let warning: string | undefined;
-      if (onRefreshPanel) {
-        const result = await onRefreshPanel({ onPhase: setPanelPhase });
-        warning = result?.warning;
-      }
-      setPanelPhase("curves");
-      setRefreshToken((n) => n + 1);
-      if (warning) setPanelErr(warning);
-    } catch (e) {
-      setPanelErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setPanelRefreshing(false);
-      setPanelPhase("idle");
-    }
-  }, [onRefreshPanel, panelRefreshing]);
-
-  // MCS/Breadth: own snapshot file — reload on mount and when user bumps refreshToken
-  // (same button also reloads Yahoo curves; still does NOT reload sheet Var.% or book).
-  useEffect(() => {
-    let cancelled = false;
-    void loadMarketContextSnapshot()
-      .then((doc) => {
-        if (!cancelled) setMcsReadout(readWhatIfMarketContext(doc));
-      })
-      .catch(() => {
-        if (!cancelled) setMcsReadout(readWhatIfMarketContext(getCachedMarketContextSnapshot()));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [refreshToken]);
-
-  const bookRows = useMemo(
-    () => (model ? filterWhatIfRowsByBook(model.rows, book) : []),
-    [model, book],
-  );
-
-  const tickerMeta = useMemo(() => {
-    const m = new Map<
-      string,
-      {
-        inPortfolio: boolean;
-        key: string;
-        dailyPct24h: number | null;
-        contG10: number | null;
-        pCont: number | null;
-        exhaustEdge: number | null;
-      }
-    >();
-    for (const r of model?.rows ?? []) {
-      if (!m.has(r.ticker)) {
-        m.set(r.ticker, {
-          inPortfolio: r.inPortfolio,
-          key: r.key,
-          dailyPct24h: r.dailyPct24h,
-          contG10: r.contG10,
-          pCont: r.pCont,
-          exhaustEdge: r.exhaustEdge,
-        });
-      }
-    }
-    return m;
-  }, [model]);
-
-  const simRowByKey = useMemo(
-    () => buildSimRowByKeyMap(simTable?.rows ?? []),
-    [simTable],
-  );
-
-  const readoutCtx = useMemo(
-    () =>
-      buildWhatIfCrownReadoutContext({
-        sdsRows,
-        eisSuperScoreState,
-        simTable,
-        chartBundle,
-        inputs,
-      }),
-    [sdsRows, eisSuperScoreState, simTable, chartBundle, inputs],
-  );
-
-  const allTickers = useMemo(() => {
-    const seen = new Set<string>();
-    const out: string[] = [];
-    for (const r of bookRows) {
-      if (seen.has(r.ticker)) continue;
-      seen.add(r.ticker);
-      out.push(r.ticker);
-    }
-    return out;
-  }, [bookRows]);
-
-  const loadCurves = useCallback(
-    async (tickers: string[], force: boolean) => {
-      setLoadState("loading");
-      setLoadErr(null);
-      try {
-        const next = await fetchIntraday1h(tickers, { force });
-        setPayload(next);
-        setUpdatedAt(next.updated_at);
-        setAsOf(next.as_of ?? next.updated_at);
-        const liveHas = Object.values(next.live?.series ?? {}).some((a) => (a?.length ?? 0) > 0);
-        setSessionMode((prev) => (liveHas ? prev : "prior"));
-        setLoadState("ok");
-      } catch (e) {
-        setLoadState("error");
-        setLoadErr(e instanceof Error ? e.message : String(e));
-        setPayload(null);
-      }
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!model?.rows.length) return;
-    const tickers = [...new Set(model.rows.map((r) => r.ticker))];
-    let cancelled = false;
-    void (async () => {
-      if (cancelled) return;
-      await loadCurves(tickers, refreshToken > 0);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [model, loadCurves, refreshToken]);
-
-  // Rebuild series when payload or session mode changes (same as before).
-  useEffect(() => {
-    if (!payload || !model?.rows.length) {
-      setChartRows([]);
-      setTickersWithData([]);
-      return;
-    }
-    const tickers = [...new Set(model.rows.map((r) => r.ticker))];
-    const { series, sessionDate: sd } = sessionSeriesFromPayload(payload, sessionMode);
-    const block = sessionMode === "live" ? payload.live : payload.prior;
-    const dailyPctByTicker: Record<string, number | null> = {};
-    if (sessionMode === "live" && simTable?.rows?.length) {
-      for (const r of simTable.rows) {
-        const tk = String(r.Ticker ?? "")
-          .trim()
-          .toUpperCase();
-        if (!tk) continue;
-        const pct = dailyChangePctFromRow(r);
-        if (pct != null) dailyPctByTicker[tk] = pct;
-      }
-    }
-    const baselines = resolveWhatIfPriceBaselines(tickers, series, {
-      prevCloseByTicker: block?.prev_close,
-      priorSeries: sessionMode === "live" ? payload.prior?.series : undefined,
-      dailyPctByTicker: sessionMode === "live" ? dailyPctByTicker : undefined,
-    });
-    const built = buildWhatIfHourlyPnlSeries(tickers, series, undefined, baselines);
-    setChartRows(built.chartRows);
-    setTickersWithData(built.tickersWithData);
-    setSessionDate(sd);
-    if (!built.tickersWithData.length) {
-      setLoadErr(
-        payload.error ||
-          (it
-            ? sessionMode === "live"
-              ? "Sessione live ancora vuota — prova «Ultima sessione Nasdaq»."
-              : "Nessuna serie oraria disponibile (Yahoo / mercato chiuso)."
-            : sessionMode === "live"
-              ? "Live session empty — try «Last Nasdaq session»."
-              : "No hourly series available (Yahoo / market closed)."),
-      );
-    } else {
-      setLoadErr(null);
-    }
-  }, [payload, sessionMode, model, simTable, it]);
-
-  useEffect(() => {
-    if (!model?.rows.length) return;
-    const tickers = [...new Set(model.rows.map((r) => r.ticker))];
-    const id = window.setInterval(() => {
-      void loadCurves(tickers, false);
-    }, POLL_MS);
-    return () => window.clearInterval(id);
-  }, [model, loadCurves]);
-
-  const liveAvailable = useMemo(
-    () => Object.values(payload?.live?.series ?? {}).some((a) => (a?.length ?? 0) > 0),
-    [payload],
-  );
-  const priorAvailable = useMemo(
-    () => Object.values(payload?.prior?.series ?? {}).some((a) => (a?.length ?? 0) > 0),
-    [payload],
-  );
-
-  const curveStats = useMemo(
-    () => computeWhatIfCurveStats(chartRows, tickersWithData),
-    [chartRows, tickersWithData],
-  );
-
-  const pathFilteredTickers = useMemo(() => {
-    const inBook = new Set(allTickers);
-    if (pathFilter === "crown") {
-      return tickersWithData.filter((t) =>
-        isWhatIfPortfolioStrongHit(
-          tickerMeta.get(t)?.inPortfolio,
-          isWhatIfStrongNow(
-            curveStats.get(t)?.strong,
-            tickerMeta.get(t)?.dailyPct24h,
-          ),
-        ),
-      );
-    }
-    const applyStrong = pathFilter === "strong" && book !== "portfolio";
-    return tickersWithData.filter((t) => {
-      if (!inBook.has(t)) return false;
-      if (!applyStrong) return true;
-      return isWhatIfStrongNow(
-        curveStats.get(t)?.strong,
-        tickerMeta.get(t)?.dailyPct24h,
-      );
-    });
-  }, [allTickers, tickersWithData, curveStats, pathFilter, book, tickerMeta]);
-
-  const strongCount = useMemo(() => {
-    let n = 0;
-    for (const t of tickersWithData) {
-      if (
-        isWhatIfStrongNow(
-          curveStats.get(t)?.strong,
-          tickerMeta.get(t)?.dailyPct24h,
-        )
-      ) {
-        n += 1;
-      }
-    }
-    return n;
-  }, [tickersWithData, curveStats, tickerMeta]);
-
-  const crownCount = useMemo(() => {
-    let n = 0;
-    for (const t of tickersWithData) {
-      if (
-        isWhatIfPortfolioStrongHit(
-          tickerMeta.get(t)?.inPortfolio,
-          isWhatIfStrongNow(
-            curveStats.get(t)?.strong,
-            tickerMeta.get(t)?.dailyPct24h,
-          ),
-        )
-      ) {
-        n += 1;
-      }
-    }
-    return n;
-  }, [tickersWithData, curveStats, tickerMeta]);
-
-  const portfolioWithHourlyData = useMemo(() => {
-    let n = 0;
-    for (const t of tickersWithData) {
-      if (tickerMeta.get(t)?.inPortfolio) n += 1;
-    }
-    return n;
-  }, [tickersWithData, tickerMeta]);
-
-  useEffect(() => {
-    void hydrateWhatIfReadoutDailySnapshot();
+  const selectBookFilter = useCallback((next: WhatIfBookFilter) => {
+    setBook(next);
+    setDayFilter("all");
   }, []);
 
-  useEffect(() => {
-    if (!sessionDate || !simTable?.rows?.length) return;
-    appendUniverseReadoutDailySnapshots({
-      sessionDate,
-      simTable,
-      inputs,
-      ctx: readoutCtx,
-    });
-  }, [sessionDate, simTable, inputs, readoutCtx]);
+  /** Every rising name — the green curves — whatever the book. */
+  const selectUpWind = useCallback(() => {
+    setBook("all");
+    setDayFilter("up24h");
+  }, []);
 
-  useEffect(() => {
-    if (!sessionDate || !tickersWithData.length || !curveStats.size) {
-      setCrownSummary(
-        summarizeWhatIfCrownSession(sessionDate, portfolioWithHourlyData, loadWhatIfCrownHitStore()),
-      );
-      return;
+  const effectiveBook = model ? resolveEffectiveBookFilter(book, model) : book;
+
+  const bookRows = useMemo(() => {
+    if (!model) return [];
+    return filterWhatIfRowsByBook(model.rows, effectiveBook);
+  }, [model, effectiveBook]);
+
+  const tableRows = useMemo((): SheetTableRow[] => {
+    let rows = bookRows.map((r) => ({
+      ...r,
+      strongWindCont: isWhatIfStrongWindContinuation({
+        contG10: r.contG10,
+        pCont: r.pCont,
+        dailyPct24h: r.dailyPct24h,
+        exhaustEdge: r.exhaustEdge,
+      }),
+    }));
+    if (dayFilter === "up24h") {
+      rows = rows.filter((r) => isWhatIf24hGainer(r));
     }
-    const nowIso = new Date().toISOString();
-    const candidates = tickersWithData.map((t) => {
-      const simKey = tickerMeta.get(t)?.key ?? null;
-      const row = simKey ? simRowByKey.get(simKey) : null;
-      return {
-        ticker: t,
-        simKey,
-        inPortfolio: Boolean(tickerMeta.get(t)?.inPortfolio),
-        dailyPct24h: tickerMeta.get(t)?.dailyPct24h ?? null,
-        stats: curveStats.get(t) ?? null,
-        readout: buildWhatIfCrownReadoutFromSimRow(row, {
-          source: "capture" as const,
-          frozenAt: nowIso,
-          hasPosition: Boolean(tickerMeta.get(t)?.inPortfolio),
-          ticker: t,
-          simKey,
-          ctx: readoutCtx,
-        }),
-      };
-    });
-    const { store } = recordWhatIfCrownHits(sessionDate, candidates, nowIso);
-    setCrownSummary(summarizeWhatIfCrownSession(sessionDate, portfolioWithHourlyData, store));
-  }, [sessionDate, tickersWithData, curveStats, tickerMeta, portfolioWithHourlyData, simRowByKey, readoutCtx]);
-
-  /** Same membership as previous chip strip: PF lists every PF ticker; Crown = PF∩Strong. */
-  const handleCrownStoreChange = useCallback(() => {
-    setCrownStoreTick((n) => n + 1);
-    setCrownSummary(
-      summarizeWhatIfCrownSession(
-        sessionDate,
-        portfolioWithHourlyData,
-        loadWhatIfCrownHitStore(),
-      ),
-    );
-  }, [sessionDate, portfolioWithHourlyData]);
-
-  const tableTickers = useMemo(() => {
-    if (pathFilter === "crown") return pathFilteredTickers;
-    if (book === "portfolio") return allTickers;
-    return pathFilteredTickers;
-  }, [pathFilter, book, allTickers, pathFilteredTickers]);
-
-  const tableRows = useMemo((): TableRow[] => {
-    const rows: TableRow[] = tableTickers.map((tk) => {
-      const meta = tickerMeta.get(tk);
-      const st = curveStats.get(tk);
-      const contG10 = meta?.contG10 ?? null;
-      const pCont = meta?.pCont ?? null;
-      const dailyPct24h = meta?.dailyPct24h ?? null;
-      const exhaustEdge = meta?.exhaustEdge ?? null;
-      return {
-        ticker: tk,
-        key: meta?.key ?? tk,
-        inPortfolio: Boolean(meta?.inPortfolio),
-        pathStrong: Boolean(st?.strong),
-        oscillating: Boolean(st?.oscillating),
-        dailyPct24h,
-        contG10,
-        pCont,
-        exhaustEdge,
-        strongWindCont: isWhatIfStrongWindContinuation({
-          contG10,
-          pCont,
-          dailyPct24h,
-          exhaustEdge,
-        }),
-        buyAtMinUsd: earlyPeakMinByKey?.get(meta?.key ?? tk) ?? null,
-        sparkValues: whatIfLastHourlyValues(chartRows, tk, SPARK_N),
-        endPnl: st?.endPnl ?? null,
-      };
-    });
-    const sign = sortDir === "desc" ? -1 : 1;
     rows.sort((a, b) => {
       const av = a.dailyPct24h;
       const bv = b.dailyPct24h;
-      if (av == null && bv == null) {
-        return sign * ((b.endPnl ?? -Infinity) - (a.endPnl ?? -Infinity));
-      }
+      if (av == null && bv == null) return a.ticker.localeCompare(b.ticker);
       if (av == null) return 1;
       if (bv == null) return -1;
-      if (av !== bv) return sign * (bv - av);
-      return a.ticker.localeCompare(b.ticker);
+      return sortDir === "desc" ? bv - av : av - bv;
     });
     return rows;
-  }, [tableTickers, tickerMeta, curveStats, chartRows, sortDir, earlyPeakMinByKey]);
+  }, [bookRows, dayFilter, sortDir]);
 
-  const greenCount = useMemo(
-    () =>
-      model
-        ? model.rows.filter((r) => r.dailyPct24h != null && r.dailyPct24h > 0).length
-        : 0,
-    [model],
+  useEffect(() => {
+    setRenderRowLimit(ROW_RENDER_BATCH);
+  }, [tableRows.length, book, dayFilter]);
+
+  useEffect(() => {
+    if (renderRowLimit >= tableRows.length) return;
+    let cancelled = false;
+    const pump = () => {
+      if (cancelled) return;
+      setRenderRowLimit((n) => Math.min(tableRows.length, n + ROW_RENDER_BATCH));
+    };
+    const id =
+      typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(pump, { timeout: 120 })
+        : window.setTimeout(pump, 32);
+    return () => {
+      cancelled = true;
+      if (typeof window.cancelIdleCallback === "function" && typeof id === "number") {
+        window.cancelIdleCallback(id);
+      } else {
+        window.clearTimeout(id);
+      }
+    };
+  }, [renderRowLimit, tableRows.length]);
+
+  const displayedTableRows = useMemo(
+    () => tableRows.slice(0, renderRowLimit),
+    [tableRows, renderRowLimit],
   );
 
-  const lowBreadthBanner = useMemo(() => {
-    if (!mcsReadout) return null;
-    return whatIfLowBreadthBannerText(mcsReadout, it, {
-      greenCount,
-      universeWith24h: model?.all.nWith24h ?? null,
+  const portfolioPinnedRows = useMemo(
+    () => displayedTableRows.filter((r) => r.inPortfolio),
+    [displayedTableRows],
+  );
+  const scopedTableRows = useMemo(
+    () =>
+      effectiveBook === "all"
+        ? displayedTableRows.filter((r) => !r.inPortfolio)
+        : displayedTableRows,
+    [displayedTableRows, effectiveBook],
+  );
+
+  const upWindCount = useMemo(() => (model ? model.all.nUp24h : 0), [model]);
+
+  // Stable universe list (book/sort chips must not reshuffle the fetch key).
+  const universeTickers = useMemo(() => {
+    if (!model) return [] as string[];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const r of model.rows) {
+      const tk = r.ticker.trim().toUpperCase();
+      if (!tk || seen.has(tk)) continue;
+      seen.add(tk);
+      out.push(tk);
+    }
+    return out;
+  }, [model]);
+  const universeTickerKey = universeTickers.join(",");
+  const visibleTrendTickers = useMemo(() => {
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const r of displayedTableRows) {
+      const tk = r.ticker.trim().toUpperCase();
+      if (!tk || seen.has(tk)) continue;
+      seen.add(tk);
+      out.push(tk);
+    }
+    return out;
+  }, [displayedTableRows]);
+  const visibleTrendTickersRef = useRef(visibleTrendTickers);
+  visibleTrendTickersRef.current = visibleTrendTickers;
+
+  useEffect(() => {
+    if (!universeTickerKey) {
+      setTrendsByTicker({});
+      setTrendsLoading(false);
+      return;
+    }
+    let alive = true;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const all = universeTickerKey.split(",").filter(Boolean);
+    // Seed from shared store (Wind / prior Top KPI / leaders).
+    setTrendsByTicker((prev) => ({ ...peekSearchInterestRows(all), ...prev }));
+    setTrendsLoading(missingSearchInterestTickers(visibleTrendTickersRef.current).length > 0);
+
+    const mergeChunk = (payload: SearchInterestPayload) => {
+      rememberSearchInterestPayload(payload);
+      const rows = payload.rows ?? {};
+      setTrendsByTicker((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [raw, value] of Object.entries(rows)) {
+          const tk = raw.trim().toUpperCase();
+          const row = value as SearchInterestRow | null | undefined;
+          if (!tk || !row) continue;
+          if (isSearchInterestScored(row) || !isSearchInterestScored(next[tk])) {
+            next[tk] = row;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+      return Boolean(payload.warming);
+    };
+
+    /** Progressive chunk fetch — paint after each chunk so Wind is not blank for minutes. */
+    const pullList = async (list: string[]): Promise<{ warming: boolean; scored: number }> => {
+      let warming = false;
+      let scoredN = 0;
+      for (let i = 0; i < list.length; i += 8) {
+        if (!alive) return { warming, scored: scoredN };
+        const chunk = list.slice(i, i + 8);
+        try {
+          const payload = await fetchSearchInterest(chunk);
+          if (!alive) return { warming, scored: scoredN };
+          if (mergeChunk(payload)) warming = true;
+          scoredN += Object.values(payload.rows ?? {}).filter((r) =>
+            isSearchInterestScored(r),
+          ).length;
+        } catch {
+          warming = true;
+        }
+      }
+      return { warming, scored: scoredN };
+    };
+
+    const load = () => {
+      void (async () => {
+        const prefer = visibleTrendTickersRef.current;
+        const preferMissing = missingSearchInterestTickers(prefer.length ? prefer : all.slice(0, 24));
+        // 1) Visible Wind rows first — only what's still missing from the shared store.
+        const first = await pullList(
+          preferMissing.length
+            ? preferMissing
+            : prefer.length
+              ? []
+              : missingSearchInterestTickers(all.slice(0, 24)),
+        );
+        if (!alive) return;
+        if (first.scored > 0 || preferMissing.length === 0 || attempt >= 2) {
+          setTrendsLoading(false);
+        }
+
+        // 2) Rest of universe in the background.
+        const restMissing = missingSearchInterestTickers(all);
+        if (restMissing.length) await pullList(restMissing);
+        if (!alive) return;
+
+        const stillMissing = missingSearchInterestTickers(prefer.length ? prefer : all.slice(0, 24));
+        const needRetry = (first.warming || stillMissing.length > 0) && attempt < 8;
+        if (needRetry) {
+          attempt += 1;
+          timer = setTimeout(load, attempt <= 2 ? 2500 : 5000);
+          return;
+        }
+        setTrendsLoading(false);
+      })();
+    };
+
+    // Keep local Wind cells in sync when Top KPI / other desks fill the store.
+    const unsub = subscribeSearchInterestStore(() => {
+      if (!alive) return;
+      setTrendsByTicker((prev) => ({ ...prev, ...peekSearchInterestRows(all) }));
     });
-  }, [mcsReadout, it, greenCount, model?.all.nWith24h]);
+
+    void fetchSearchInterestLeaders(40)
+      .then((leaders) => {
+        if (!alive || !leaders.rows) return;
+        mergeChunk(leaders);
+        if (Object.values(leaders.rows).some((r) => isSearchInterestScored(r))) {
+          setTrendsLoading(false);
+        }
+      })
+      .catch(() => undefined);
+
+    load();
+    return () => {
+      alive = false;
+      unsub();
+      if (timer) clearTimeout(timer);
+    };
+  }, [universeTickerKey]);
+
+  const universeDailyPct = useMemo(() => {
+    const out: Record<string, number | null | undefined> = {};
+    for (const r of model?.rows ?? []) {
+      out[r.ticker.trim().toUpperCase()] = r.dailyPct24h;
+    }
+    return out;
+  }, [model]);
+
+  const {
+    live: liveCurves,
+    prior: priorCurves,
+    loading: curvesLoading,
+    err: curvesErr,
+  } = useWindSessionCurves(universeTickers, universeDailyPct, true);
+  const activeCurves = session === "prior" ? priorCurves : liveCurves;
+
+  const sparkByTicker = useMemo(() => {
+    const out = new Map<string, number[]>();
+    if (!activeCurves.chartRows.length) return out;
+    for (const r of displayedTableRows) {
+      const tk = r.ticker.trim().toUpperCase();
+      if (out.has(tk)) continue;
+      out.set(tk, whatIfLastHourlyValues(activeCurves.chartRows, tk, 16));
+    }
+    return out;
+  }, [activeCurves.chartRows, displayedTableRows]);
+
+  const gainerChartLines = useMemo(
+    () => pickWindChartTickers(tableRows.filter((r) => isWhatIf24hGainer(r))),
+    [tableRows],
+  );
 
   const sheetUpdatedAt = useMemo(() => sheetVarGiornUpdatedAt(simTable), [simTable]);
   const bookUpdatedAt = investSimInputsUpdatedAtIso();
 
-  const crownSummaryEffective = useMemo(
-    () =>
-      crownSummary ??
-      summarizeWhatIfCrownSession(sessionDate, portfolioWithHourlyData, loadWhatIfCrownHitStore()),
-    [crownSummary, sessionDate, portfolioWithHourlyData],
-  );
-
-  const liveNonCrownEvents = useMemo(() => {
-    if (!grade3PanelOpen || !sessionDate || !tickersWithData.length || !curveStats.size) {
-      return [];
-    }
-    const crownKeys = new Set(
-      listAllWhatIfCrownHits().map((e) => crownHitDedupeKey(e.sessionDate, e.ticker)),
-    );
-    return buildLiveNonCrownControlEvents({
-      sessionDate,
-      tickersWithData,
-      curveStats,
-      tickerMeta,
-      simRowByKey,
-      readoutCtx,
-      excludeCrownKeys: crownKeys,
-      frozenAt: new Date().toISOString(),
-    });
-  }, [
-    grade3PanelOpen,
-    sessionDate,
-    tickersWithData,
-    curveStats,
-    tickerMeta,
-    simRowByKey,
-    readoutCtx,
-    crownStoreTick,
-  ]);
-
-  const openGrade3Analysis = useCallback(() => {
-    setGrade3PanelOpen(true);
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
-        grade3PanelRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  const handleRefreshPanel = useCallback(async () => {
+    if (!onRefreshPanel || panelRefreshing) return;
+    setPanelRefreshing(true);
+    setPanelErr(null);
+    setPanelPhase("live_signals");
+    try {
+      const result = await onRefreshPanel({
+        onPhase: (phase) => setPanelPhase(phase),
       });
-    });
-  }, []);
-
-  const closeGrade3Analysis = useCallback(() => {
-    setGrade3PanelOpen(false);
-  }, []);
-
-  const downloadGrade3Excel = useCallback(() => {
-    let liveNonCrown: ReturnType<typeof buildLiveNonCrownControlEvents> = [];
-    if (sessionDate && tickersWithData.length && curveStats.size) {
-      const crownKeys = new Set(
-        listAllWhatIfCrownHits().map((e) => crownHitDedupeKey(e.sessionDate, e.ticker)),
-      );
-      liveNonCrown = buildLiveNonCrownControlEvents({
-        sessionDate,
-        tickersWithData,
-        curveStats,
-        tickerMeta,
-        simRowByKey,
-        readoutCtx,
-        excludeCrownKeys: crownKeys,
-        frozenAt: new Date().toISOString(),
-      });
-    }
-    void downloadWhatIfGrade3Excel({
-      lang: it ? "it" : "en",
-      liveNonCrown,
-    }).then(({ controlExportCount }) => {
-      if (controlExportCount === 0) {
-        window.alert(
-          it
-            ? "Controllo storico non caricato (0 righe da data/whatif_noncrown_export.json).\n\nRigenera:\ncd desktop-ui\nnpx tsx scripts/export-grade3-excel.ts\n\nPoi riavvia SuperNova e scarica di nuovo."
-            : "Historical control not loaded (0 rows from data/whatif_noncrown_export.json).\n\nRegenerate:\ncd desktop-ui\nnpx tsx scripts/export-grade3-excel.ts\n\nThen restart SuperNova and download again.",
-        );
+      if (result && "warning" in result && result.warning) {
+        setPanelErr(result.warning);
       }
-    });
-  }, [
-    it,
-    sessionDate,
-    tickersWithData,
-    curveStats,
-    tickerMeta,
-    simRowByKey,
-    readoutCtx,
-  ]);
+    } catch (e) {
+      setPanelErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPanelPhase("idle");
+      setPanelRefreshing(false);
+    }
+  }, [onRefreshPanel, panelRefreshing]);
 
   if (!model) return null;
 
   return (
-    <>
-    <section className="shrink-0 min-w-0 rounded-xl border border-[rgb(var(--border))]/50 bg-surface/30 px-3 py-2.5 space-y-2">
+    <section className="relative z-[2] isolate shrink-0 min-w-0 rounded-lg border-0 bg-transparent px-0 py-0 space-y-1.5">
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="text-xs font-semibold text-ink">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-semibold text-ink inline-flex items-center gap-1.5">
+            <WindIcon className="w-4 h-4 text-sky-600 shrink-0" />
+            Wind
+          </h2>
+          <p className="text-[10px] text-ink-muted leading-snug max-w-prose mt-0.5">
             {it
-              ? "What-if 24h · $5.000 per titolo (Simulation)"
-              : "24h what-if · $5,000 per name (Simulation)"}
-          </h3>
-          <p className="text-[10px] text-ink-muted leading-snug max-w-prose">
-            {it
-              ? `1 punto/ora · ${model.rows.length} titoli · tabella ordinabile · badge = PF / Strong / corona / fade.`
-              : `1 read/hour · ${model.rows.length} names · sortable table · badges = PF / Strong / crown / fade.`}
+              ? `${model.rows.length} titoli · CD ≤ ${SIM_HOT_ZONE_DAYS}g (~2 mesi) · anche i negativi · Δ 24h, corsa 10 giorni e P(cont).`
+              : `${model.rows.length} names · CD ≤ ${SIM_HOT_ZONE_DAYS}d (~2 mo) · losers included · Δ 24h, 10-day run and P(cont).`}
           </p>
-          <div className="mt-1">
-            <BadgeLegend it={it} />
-          </div>
         </div>
-        <div className="flex flex-wrap gap-3 shrink-0">
-          {mcsReadout?.mcsAvailable || mcsReadout?.breadth != null ? (
-            <>
-              <GroupKpi
-                label="MCS"
-                value={
-                  mcsReadout.mcs != null
-                    ? `${mcsReadout.weatherIcon} ${Math.round(mcsReadout.mcs)}`
-                    : "—"
-                }
-                sub={mcsBandLabel(mcsReadout.mcsBand, it)}
-                tone="accent"
-              />
-              <GroupKpi
-                label="Breadth"
-                value={
-                  mcsReadout.breadth != null ? String(Math.round(mcsReadout.breadth)) : "—"
-                }
-                sub={
-                  mcsReadout.lowBreadth
-                    ? it
-                      ? "low · pochi verdi attesi"
-                      : "low · few greens expected"
-                    : it
-                      ? "partecipazione mercato"
-                      : "market participation"
-                }
-                tone={mcsReadout.lowBreadth ? "down" : "muted"}
-              />
-            </>
-          ) : null}
+        <div className="flex flex-wrap gap-2 shrink-0">
           <GroupKpi
-            label={it ? "Cattura upside" : "Upside capture"}
-            value={model.capturePct != null ? `${model.capturePct.toFixed(0)}%` : "—"}
-            sub={it ? "portafoglio / universo (+)" : "portfolio / universe (+)"}
+            label={it ? "PF 10g" : "PF 10d"}
+            value={fmtPct(model.portfolio.meanG10)}
+            sub={`${model.portfolio.nWith24h}/${model.portfolio.n} · Δ ${fmtPct(model.portfolio.meanPct)}`}
+            tone={
+              model.portfolio.meanG10 == null
+                ? "muted"
+                : model.portfolio.meanG10 >= 0
+                  ? "up"
+                  : "down"
+            }
+          />
+          <GroupKpi
+            label="P(cont)"
+            value={fmtPctInt(model.portfolio.meanPCont ?? model.all.meanPCont)}
+            sub={it ? "prob. che la corsa continui" : "prob. the run continues"}
             tone="accent"
           />
           <GroupKpi
-            label={it ? "Upside perso" : "Missed upside"}
-            value={fmtEur(model.missedUpsideEur)}
-            sub={it ? "fuori PF, solo gain" : "off-book, gains only"}
-            tone={model.missedUpsideEur > 0 ? "down" : "muted"}
-          />
-          <GroupKpi
-            label={it ? "PF 24h" : "PF 24h"}
-            value={fmtEur(model.portfolio.pnlEur)}
-            sub={`${model.portfolio.nWith24h}/${model.portfolio.n} · μ ${fmtPct(model.portfolio.meanPct)}`}
-            tone={model.portfolio.pnlEur >= 0 ? "up" : "down"}
-          />
-          <GroupKpi
-            label={it ? "Universo 24h" : "Universe 24h"}
-            value={fmtEur(model.all.pnlEur)}
-            sub={`${model.all.nWith24h}/${model.all.n} · μ ${fmtPct(model.all.meanPct)}`}
-            tone={model.all.pnlEur >= 0 ? "up" : "down"}
+            label={it ? "Up wind" : "Up wind"}
+            value={String(model.all.nUp24h)}
+            sub={it ? "titoli con curva verde" : "names with a green curve"}
+            tone={model.all.nUp24h > 0 ? "up" : "muted"}
           />
         </div>
       </header>
 
-      <p
-        className="text-[9px] text-ink-muted leading-snug tabular-nums"
-        title={
-          it
-            ? "Quattro sorgenti. «Aggiorna pannello» esegue live signals (Var. Giorn. %) → ricarica foglio → hydrate book → curve Yahoo + MCS."
-            : "Four sources. «Refresh panel» runs live signals (Var. Giorn. %) → reload sheet → hydrate book → Yahoo curves + MCS."
-        }
-      >
+      <p className="text-[9px] text-ink-muted leading-snug tabular-nums">
         {it ? "Fonti" : "Sources"}
-        {" · "}
-        <span className="text-ink">
-          {it ? "Curve" : "Curves"} {fmtClock(updatedAt)}
-        </span>
         {" · "}
         <span className="text-ink">
           {it ? "Foglio Var.%" : "Sheet Var.%"} {fmtClock(sheetUpdatedAt)}
@@ -1024,16 +1042,6 @@ export function SimUniverse24hWhatIfChart({
         {" · "}
         <span className="text-ink">
           {it ? "Book PF" : "Book PF"} {fmtClock(bookUpdatedAt)}
-        </span>
-        {" · "}
-        <span className="text-ink">
-          MCS {fmtClock(mcsReadout?.updatedAt ?? null)}
-        </span>
-        {" · "}
-        <span className="opacity-80">
-          {it
-            ? "KPI sopra = foglio×book · pulsante = tutte e 4"
-            : "KPIs above = sheet×book · button = all 4"}
         </span>
         {panelErr ? (
           <>
@@ -1043,331 +1051,273 @@ export function SimUniverse24hWhatIfChart({
         ) : null}
       </p>
 
-      {lowBreadthBanner ? (
-        <p
-          role="status"
-          className="text-[10px] leading-snug rounded-md border border-sky-500/35 bg-sky-50/80 dark:bg-sky-950/25 px-2.5 py-1.5 text-sky-950 dark:text-sky-100"
-        >
-          {lowBreadthBanner}
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="relative z-30 sticky top-0 flex flex-wrap items-center gap-2 pointer-events-auto py-1 -mx-0.5 px-0.5 bg-[rgb(var(--bg-deep))] border-b border-[rgb(var(--border))]/25"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="inline-flex items-center rounded-md border border-[rgb(var(--border))]/50 overflow-hidden shrink-0">
+          <SessionChip
+            active={session === "live"}
+            onClick={() => setSession("live")}
+            title={
+              it
+                ? "Curve della sessione in corso (o dell'ultima chiusa fuori orario)"
+                : "Curves of the running session (or the last settled one out of hours)"
+            }
+          >
+            {it ? "Tempo reale" : "Real time"}
+            {liveCurves.sessionDate ? (
+              <span className="opacity-70"> · {fmtSessionDay(liveCurves.sessionDate)}</span>
+            ) : null}
+          </SessionChip>
+          <SessionChip
+            active={session === "prior"}
+            onClick={() => setSession("prior")}
+            title={
+              it
+                ? "Curve dell'ultimo giorno di contrattazioni Nasdaq concluso"
+                : "Curves of the last completed Nasdaq trading day"
+            }
+          >
+            {it ? "Ultimo giorno Nasdaq" : "Last Nasdaq day"}
+            {priorCurves.sessionDate ? (
+              <span className="opacity-70"> · {fmtSessionDay(priorCurves.sessionDate)}</span>
+            ) : null}
+          </SessionChip>
+        </div>
+        <span className="w-px self-stretch bg-[rgb(var(--border))]/40" aria-hidden />
         <BookChip
-          active={sessionMode === "prior"}
-          onClick={() => priorAvailable && setSessionMode("prior")}
+          active={effectiveBook === "portfolio" && dayFilter === "all"}
+          onClick={() => selectBookFilter("portfolio")}
         >
-          {it
-            ? `Ultima sessione Nasdaq (${fmtSessionDate(payload?.prior?.session_date ?? null, true)})`
-            : `Last Nasdaq session (${fmtSessionDate(payload?.prior?.session_date ?? null, false)})`}
-        </BookChip>
-        <BookChip
-          active={sessionMode === "live"}
-          onClick={() => liveAvailable && setSessionMode("live")}
-        >
-          {it
-            ? `Live fino a ora (${fmtSessionDate(payload?.live?.session_date ?? sessionDate, true)})`
-            : `Live to now (${fmtSessionDate(payload?.live?.session_date ?? sessionDate, false)})`}
-        </BookChip>
-        {!liveAvailable ? (
-          <span className="text-[9px] text-amber-700">
-            {it ? "Live non ancora disponibile" : "Live not available yet"}
-          </span>
-        ) : null}
-        <span className="text-ink-muted text-[10px]">·</span>
-        <BookChip
-          active={book === "all" && pathFilter !== "crown"}
-          onClick={() => {
-            setBook("all");
-            if (pathFilter === "crown") setPathFilter("all");
-          }}
-        >
-          {it ? `Tutti (${model.all.n})` : `All (${model.all.n})`}
-        </BookChip>
-        <BookChip
-          active={book === "portfolio" && pathFilter !== "crown"}
-          onClick={() => {
-            setBook("portfolio");
-            setPathFilter("all");
-          }}
-        >
-          <span className="inline-flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 pointer-events-none">
             <PfIcon it={it} />
             {it ? `Portafoglio (${model.portfolio.n})` : `Portfolio (${model.portfolio.n})`}
           </span>
         </BookChip>
         <BookChip
-          active={book === "off" && pathFilter !== "crown"}
-          onClick={() => {
-            setBook("off");
-            if (pathFilter === "crown") setPathFilter("all");
-          }}
+          active={effectiveBook === "all" && dayFilter === "all"}
+          onClick={() => selectBookFilter("all")}
         >
-          {it ? `Fuori PF (${model.offPortfolio.n})` : `Off-book (${model.offPortfolio.n})`}
-        </BookChip>
-        <span className="text-ink-muted text-[10px]">·</span>
-        <BookChip active={pathFilter === "all"} onClick={() => setPathFilter("all")}>
-          {it ? "Path tutti" : "All paths"}
+          {it ? `Tutti (${model.all.n})` : `All (${model.all.n})`}
         </BookChip>
         <BookChip
-          active={pathFilter === "strong"}
-          onClick={() => {
-            setPathFilter("strong");
-            if (book === "portfolio") setBook("all");
-          }}
+          active={dayFilter === "up24h"}
+          onClick={selectUpWind}
           title={
             it
-              ? "Crescita continua oraria e Δ giorno ≥ 0 (esclude i fade)"
-              : "Continuous hourly rise and day Δ ≥ 0 (excludes fades)"
+              ? "Tutti i titoli in rialzo: curva verde, Var. Giorn. % positiva"
+              : "Every rising name: green curve, positive day change"
           }
         >
-          {it ? `Strong (${strongCount})` : `Strong (${strongCount})`}
-        </BookChip>
-        <BookChip
-          active={pathFilter === "crown"}
-          onClick={() => {
-            setPathFilter("crown");
-          }}
-          title={
-            it
-              ? "Corona: in portafoglio e Strong (crescita continua) oggi"
-              : "Crown: in portfolio and Strong (continuous rise) today"
-          }
-        >
-          <span className="inline-flex items-center gap-1">
-            <CrownIcon it={it} />
-            {it ? `Corona (${crownCount})` : `Crown (${crownCount})`}
+          <span className="inline-flex items-center gap-1 pointer-events-none">
+            <WindIcon className="w-3.5 h-3.5 shrink-0" />
+            {`Up wind (${upWindCount})`}
           </span>
         </BookChip>
-        <span className="text-ink-muted text-[10px]">·</span>
-        <button
-          type="button"
-          className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-          disabled={panelRefreshing || loadState === "loading"}
-          onClick={() => void handleRefreshPanel()}
-          title={
-            it
-              ? "Aggiorna tutte le fonti del pannello: live signals (Var. Giorn. %) → foglio Simulation → book PF → curve Yahoo 1h → MCS. Può richiedere ~20–60s."
-              : "Refresh every source on this panel: live signals (Var. Giorn. %) → Simulation sheet → PF book → Yahoo 1h curves → MCS. May take ~20–60s."
-          }
-        >
-          {panelRefreshing
-            ? panelPhase === "live_signals"
-              ? it
+        {onRefreshPanel ? (
+          <button
+            type="button"
+            className="relative z-10 pointer-events-auto min-h-[28px] text-[10px] font-semibold px-2.5 py-1 rounded-md border border-amber-400/60 bg-amber-50 text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+            disabled={panelRefreshing}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void handleRefreshPanel();
+            }}
+            title={
+              it
+                ? "Aggiorna Var. Giorn. %: live signals → foglio Simulation → book PF."
+                : "Refresh day %: live signals → Simulation sheet → PF book."
+            }
+          >
+            {panelRefreshing
+              ? panelPhase === "live_signals"
                 ? "Live signals…"
-                : "Live signals…"
-              : panelPhase === "sheet"
-                ? it
-                  ? "Foglio…"
-                  : "Sheet…"
-                : panelPhase === "book"
+                : panelPhase === "sheet"
                   ? it
+                    ? "Foglio…"
+                    : "Sheet…"
+                  : it
                     ? "Book…"
                     : "Book…"
-                  : it
-                    ? "Curve…"
-                    : "Curves…"
-            : loadState === "loading"
-              ? it
-                ? "Aggiorno…"
-                : "Updating…"
               : it
-                ? "Aggiorna pannello"
-                : "Refresh panel"}
-        </button>
+                ? "Aggiorna foglio"
+                : "Refresh sheet"}
+          </button>
+        ) : null}
         <span className="text-[9px] text-ink-muted ml-auto tabular-nums">
-          {sessionMode === "live"
-            ? it
-              ? `Live → ${fmtClock(asOf)}`
-              : `Live → ${fmtClock(asOf)}`
-            : it
-              ? `Sessione ${fmtSessionDate(sessionDate, true)}`
-              : `Session ${fmtSessionDate(sessionDate, false)}`}
-          {" · "}
-          {it ? "Agg." : "Upd."} {fmtClock(updatedAt)}
-          {" · "}
           {tableRows.length}/{model.rows.length} {it ? "righe" : "rows"}
+          {renderRowLimit < tableRows.length ? (
+            <span className="text-amber-700 dark:text-amber-300">
+              {" · "}
+              {it ? `mostra ${renderRowLimit}…` : `showing ${renderRowLimit}…`}
+            </span>
+          ) : null}
         </span>
       </div>
 
+      <WindHourlyPctChart
+        curves={activeCurves}
+        lines={gainerChartLines}
+        loading={curvesLoading}
+        err={curvesErr}
+        it={it}
+        heading={
+          session === "prior"
+            ? it
+              ? `Ultimo giorno Nasdaq ${fmtSessionDay(priorCurves.sessionDate)} · solo titoli in rialzo (${gainerChartLines.length})`
+              : `Last Nasdaq day ${fmtSessionDay(priorCurves.sessionDate)} · gainers only (${gainerChartLines.length})`
+            : it
+              ? `Tempo reale · solo titoli in rialzo (${gainerChartLines.length}) · % vs chiusura prec.`
+              : `Real time · gainers only (${gainerChartLines.length}) · % vs prev close`
+        }
+      />
+
       <div className="rounded-lg border border-[rgb(var(--border))]/40 bg-surface/40 overflow-hidden">
-        {(!chartRows.length || Boolean(loadErr)) && loadState !== "loading" && tableRows.every((r) => r.sparkValues.length < 2) ? (
-          <p className="text-[11px] text-ink-muted py-8 text-center px-4">
-            {loadErr ||
-              (it
-                ? "Curve orarie non disponibili — KPI 24h dal foglio restano sopra."
-                : "Hourly curves unavailable — sheet 24h KPIs remain above.")}
+        {tableRows.length === 0 ? (
+          <p className="text-[11px] text-ink-muted py-6 text-center px-4">
+            {dayFilter === "up24h"
+              ? it
+                ? "Nessun titolo in rialzo nelle ultime 24h."
+                : "No names up on the day."
+              : it
+                ? "Nessun titolo per questo filtro."
+                : "No names for this filter."}
           </p>
         ) : (
-          <div className="max-h-[420px] overflow-y-auto">
-            <table className="w-full text-[11px] border-collapse">
-              <thead className="sticky top-0 z-[1] bg-[rgb(var(--surface-elevated))] border-b border-[rgb(var(--border))]/50">
-                <tr className="text-[9px] uppercase tracking-wide text-ink-muted">
-                  <th className="text-left font-semibold px-2 py-1.5 w-[1%] whitespace-nowrap">
-                    {it ? "Ticker" : "Ticker"}
-                  </th>
-                  <th className="text-left font-semibold px-2 py-1.5 w-[90px]">
-                    {it ? "Path 24h" : "24h path"}
-                  </th>
-                  <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-0.5 hover:text-ink"
-                      onClick={() => setSortDir((d) => (d === "desc" ? "asc" : "desc"))}
-                      title={it ? "Ordina per Δ 24h" : "Sort by Δ 24h"}
+          <table className="w-full text-[11px] border-collapse what-if-compact-table">
+            <thead className="bg-[rgb(var(--surface-elevated))] border-b border-[rgb(var(--border))]/50 sticky top-0">
+              <tr className="text-[9px] uppercase tracking-wide text-ink-muted">
+                <th className="text-left font-semibold px-2 py-1.5 w-[1%] whitespace-nowrap">
+                  Ticker
+                </th>
+                <th
+                  className="text-left font-semibold px-2 py-1.5 w-[1%] whitespace-nowrap"
+                  title={
+                    it
+                      ? "Curva oraria della sessione selezionata (% vs baseline)."
+                      : "Hourly curve of the selected session (% vs baseline)."
+                  }
+                >
+                  {session === "prior"
+                    ? it
+                      ? "Curva Nasdaq"
+                      : "Nasdaq curve"
+                    : it
+                      ? "Curva live"
+                      : "Live curve"}
+                </th>
+                <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-0.5 hover:text-ink"
+                    onClick={() => setSortDir((d) => (d === "desc" ? "asc" : "desc"))}
+                    title={it ? "Ordina per Δ 24h" : "Sort by Δ 24h"}
+                  >
+                    Δ 24h
+                    <span className="tabular-nums opacity-70" aria-hidden>
+                      {sortDir === "desc" ? "↓" : "↑"}
+                    </span>
+                  </button>
+                </th>
+                <th className="text-right font-semibold px-2 py-1.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    className="inline-flex items-center hover:text-ink"
+                    onClick={() => setTrendsLegendOpen(true)}
+                    title={
+                      it
+                        ? "Google Trends — variazione % vs stampa precedente. Clic per legenda."
+                        : "Google Trends — % change vs previous print. Click for legend."
+                    }
+                  >
+                    G-Trends
+                  </button>
+                </th>
+                <th
+                  className="text-right font-semibold px-2 py-1.5 whitespace-nowrap"
+                  title={it ? G10_HELP_IT : G10_HELP_EN}
+                >
+                  {contRunHeaderLabel(it)}
+                </th>
+                <th
+                  className="text-right font-semibold px-2 py-1.5 whitespace-nowrap"
+                  title={
+                    it
+                      ? "P(continuation) — solo in regime sell (10g % ≥ +5%)."
+                      : "P(continuation) — sell regime only (10d % ≥ +5%)."
+                  }
+                >
+                  P(cont)
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {effectiveBook === "all" && portfolioPinnedRows.length > 0 ? (
+                <>
+                  <tr className="border-b border-[rgb(var(--border))]/30 bg-[rgb(var(--accent))]/5">
+                    <td
+                      colSpan={TABLE_COLS}
+                      className="px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink-muted"
                     >
-                      Δ 24h
-                      <span className="tabular-nums opacity-70" aria-hidden>
-                        {sortDir === "desc" ? "↓" : "↑"}
-                      </span>
-                    </button>
-                  </th>
-                  <th
-                    className="text-right font-semibold px-2 py-1.5 whitespace-nowrap"
-                    title={it ? G10_HELP_IT : G10_HELP_EN}
-                  >
-                    {contRunHeaderLabel(it)}
-                  </th>
-                  <th
-                    className="text-right font-semibold px-2 py-1.5 whitespace-nowrap"
-                    title={
-                      it
-                        ? "P(continuation) — solo in regime sell (10g % ≥ +5%). Fuori: in calo / corsa nascente."
-                        : "P(continuation) — sell regime only (10d % ≥ +5%). Else: declining / early run."
-                    }
-                  >
-                    {it ? "P(cont)" : "P(cont)"}
-                  </th>
-                  <th
-                    className="text-right font-semibold px-2 py-1.5 whitespace-nowrap"
-                    title={
-                      it
-                        ? "Minimo 7g — target BUY picco nascente"
-                        : "7d min — early-peak BUY target"
-                    }
-                  >
-                    {it ? "Min 7g" : "7d min"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {tableRows.map((row) => {
-                  const deltaCls =
-                    row.dailyPct24h == null
-                      ? "text-ink-muted"
-                      : row.dailyPct24h >= 0
-                        ? "text-[rgb(var(--signal-up))]"
-                        : "text-[rgb(var(--signal-down))]";
-                  const openEval = () => {
-                    if (!onOpenEvaluationTopKpi) return;
-                    const rowKey = row.key;
-                    const cd = rowKey.includes("|")
-                      ? rowKey.split("|").slice(1).join("|")
-                      : undefined;
-                    onOpenEvaluationTopKpi({
-                      ticker: row.ticker,
-                      cd: cd && cd !== "—" ? cd : undefined,
-                      rowKey,
-                    });
-                  };
-                  return (
-                    <tr
+                      {it ? "In portafoglio" : "In portfolio"} ({portfolioPinnedRows.length})
+                    </td>
+                  </tr>
+                  {portfolioPinnedRows.map((row) => (
+                    <WhatIfSheetTableRow
                       key={row.key}
-                      className={`h-6 border-b border-[rgb(var(--border))]/25 ${
-                        row.strongWindCont
-                          ? "bg-emerald-50/70 hover:bg-emerald-50"
-                          : "hover:bg-[rgb(var(--accent))]/6"
-                      }`}
-                      title={
-                        row.strongWindCont
-                          ? it
-                            ? "Vento forte / picco nascente: (10d≥5%·P≥50%) oppure (0≤10d<5%·Δ≥8%) · giorno ≥0 · edge ≤0"
-                            : "Strong wind / early peak: (10d≥5%·P≥50%) or (0≤10d<5%·Δ≥8%) · day ≥0 · edge ≤0"
-                          : undefined
-                      }
-                    >
-                      <td className="px-2 py-0 align-middle">
-                        <button
-                          type="button"
-                          disabled={!onOpenEvaluationTopKpi}
-                          onClick={openEval}
-                          className={`inline-flex items-center gap-1 min-w-0 font-semibold tabular-nums ${
-                            onOpenEvaluationTopKpi
-                              ? "text-ink hover:text-[rgb(var(--accent))] cursor-pointer"
-                              : "text-ink cursor-default"
-                          }`}
-                          title={
-                            onOpenEvaluationTopKpi
-                              ? it
-                                ? `${row.ticker} → Evaluation · Top KPI`
-                                : `${row.ticker} → Evaluation · Top KPI`
-                              : row.ticker
-                          }
-                        >
-                          <RowBadge
-                            inPortfolio={row.inPortfolio}
-                            pathStrong={row.pathStrong}
-                            dailyPct24h={row.dailyPct24h}
-                            it={it}
-                          />
-                          <span
-                            className={
-                              row.strongWindCont
-                                ? "text-emerald-800 underline decoration-emerald-500 decoration-2 underline-offset-2"
-                                : undefined
-                            }
-                          >
-                            {row.ticker}
-                          </span>
-                          {row.oscillating ? (
-                            <span className="text-[9px] text-ink-muted font-normal" title={it ? "oscillante" : "oscillating"}>
-                              ≈
-                            </span>
-                          ) : null}
-                        </button>
-                      </td>
-                      <td className="px-2 py-0 align-middle">
-                        <WhatIfMiniSparkline
-                          values={row.sparkValues}
-                          deltaPct={row.dailyPct24h}
-                        />
-                      </td>
-                      <td className={`px-2 py-0 align-middle text-right font-semibold tabular-nums ${deltaCls}`}>
-                        {fmtPct(row.dailyPct24h)}
-                      </td>
-                      <td className="px-2 py-0 align-middle text-right">
-                        <ContG10Badge g10={row.contG10} it={it} dense />
-                      </td>
-                      <td className="px-2 py-0 align-middle text-right">
-                        <ContPContBadge
-                          pCont={row.pCont}
-                          g10={row.contG10}
-                          it={it}
-                          dense
-                        />
-                      </td>
-                      <td className="px-2 py-0 align-middle text-right tabular-nums text-[11px]">
-                        {row.buyAtMinUsd != null ? (
-                          <span
-                            className="font-semibold text-emerald-800 dark:text-emerald-300"
-                            title={
-                              it
-                                ? `BUY al minimo settimanale ${formatBuyMinPriceUsd(row.buyAtMinUsd)}`
-                                : `BUY at weekly minimum ${formatBuyMinPriceUsd(row.buyAtMinUsd)}`
-                            }
-                          >
-                            {formatBuyMinPriceUsd(row.buyAtMinUsd)}
-                          </span>
-                        ) : (
-                          <span className="text-ink-muted">—</span>
-                        )}
+                      row={row}
+                      it={it}
+                      sparkValues={sparkByTicker.get(row.ticker.trim().toUpperCase()) ?? EMPTY_SPARK}
+                      trendRow={trendsByTicker[row.ticker.trim().toUpperCase()]}
+                      trendsLoading={trendsLoading}
+                      onOpenEvaluationTopKpi={onOpenEvaluationTopKpi}
+                    />
+                  ))}
+                </>
+              ) : null}
+              {effectiveBook === "portfolio"
+                ? displayedTableRows.map((row) => (
+                    <WhatIfSheetTableRow
+                      key={row.key}
+                      row={row}
+                      it={it}
+                      sparkValues={sparkByTicker.get(row.ticker.trim().toUpperCase()) ?? EMPTY_SPARK}
+                      trendRow={trendsByTicker[row.ticker.trim().toUpperCase()]}
+                      trendsLoading={trendsLoading}
+                      onOpenEvaluationTopKpi={onOpenEvaluationTopKpi}
+                    />
+                  ))
+                : null}
+              {effectiveBook !== "portfolio" ? (
+                <>
+                  {effectiveBook === "all" && scopedTableRows.length > 0 ? (
+                    <tr className="border-b border-[rgb(var(--border))]/30 bg-surface/50">
+                      <td
+                        colSpan={TABLE_COLS}
+                        className="px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink-muted"
+                      >
+                        {it ? "Resto universo" : "Rest of universe"} ({scopedTableRows.length})
                       </td>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                  ) : null}
+                  {scopedTableRows.map((row) => (
+                    <WhatIfSheetTableRow
+                      key={row.key}
+                      row={row}
+                      it={it}
+                      sparkValues={sparkByTicker.get(row.ticker.trim().toUpperCase()) ?? EMPTY_SPARK}
+                      trendRow={trendsByTicker[row.ticker.trim().toUpperCase()]}
+                      trendsLoading={trendsLoading}
+                      onOpenEvaluationTopKpi={onOpenEvaluationTopKpi}
+                    />
+                  ))}
+                </>
+              ) : null}
+            </tbody>
+          </table>
         )}
       </div>
 
@@ -1376,276 +1326,16 @@ export function SimUniverse24hWhatIfChart({
           {it ? "Ticker sottolineato verde" : "Green-underlined ticker"}
         </span>
         {it
-          ? " = vento forte / picco nascente: (10d≥5%·P≥50%) oppure (0≤10d<5%·Δ≥8%) · edge ≤0."
-          : " = strong wind / early peak: (10d≥5%·P≥50%) or (0≤10d<5%·Δ≥8%) · edge ≤0."}
+          ? " = vento forte / picco nascente da foglio: (10d≥5%·P≥50%) oppure (0≤10d<5%·Δ≥8%) · edge ≤0."
+          : " = strong wind / early peak from sheet: (10d≥5%·P≥50%) or (0≤10d<5%·Δ≥8%) · edge ≤0."}
       </p>
-      <CaptureHint model={model} it={it} />
-      {crownSummary ? <CrownHitKpi summary={crownSummary} liveCrown={crownCount} it={it} /> : null}
-      {crownSummary ? (
-        <Grade3ReadyWindow
-          summary={crownSummary}
-          it={it}
-          dismissTick={grade3DismissTick}
-          onDismiss={() => setGrade3DismissTick((n) => n + 1)}
-          onOpenAnalysis={openGrade3Analysis}
-          onDownloadExcel={downloadGrade3Excel}
-        />
-      ) : null}
-      {grade3PanelOpen ? (
-        <WhatIfGrade3AnalysisPanel
-          summary={crownSummaryEffective}
-          simTable={simTable}
-          readoutCtx={readoutCtx}
-          liveNonCrownEvents={liveNonCrownEvents}
-          it={it}
-          open={grade3PanelOpen}
-          onClose={closeGrade3Analysis}
-          storeTick={crownStoreTick}
-          onStoreChange={handleCrownStoreChange}
-          variant="inline"
-          panelRef={grade3PanelRef}
-        />
-      ) : null}
-      <WhatIfForwardAnalysisCollectPanel store={readoutDailyStore} it={it} variant="full" />
-      <p className="text-[9px] text-ink-muted leading-snug">
-        {it
-          ? "Baseline = chiusura precedente (come Var. Giorn. %) · Strong = crescita continua e Δ giorno ≥ 0 · fade = path Strong ma giorno rosso · corona = PF + Strong · sottolineatura verde = vento forte o picco nascente (Δ≥8% se 10d<5%) · click ticker → Evaluation · Top KPI · refresh ogni 3 min."
-          : "Baseline = previous close (same as daily Var. %) · Strong = continuous rise and day Δ ≥ 0 · fade = path Strong but red day · crown = PF + Strong · green underline = strong wind or early peak (Δ≥8% when 10d<5%) · click ticker → Evaluation · Top KPI · refresh every 3 min."}
-      </p>
+
+      <GoogleTrendsLegendModal
+        open={trendsLegendOpen}
+        it={it}
+        onClose={() => setTrendsLegendOpen(false)}
+      />
     </section>
-    </>
   );
 }
 
-function CrownHitKpi({
-  summary,
-  liveCrown,
-  it,
-}: {
-  summary: WhatIfCrownSessionSummary;
-  liveCrown: number;
-  it: boolean;
-}) {
-  const denom = summary.portfolioWithData;
-  const logged = summary.crownHits;
-  const tickers =
-    summary.tickers.length > 0
-      ? summary.tickers.join(", ")
-      : liveCrown > 0
-        ? it
-          ? "(in aggiornamento)"
-          : "(updating)"
-        : "—";
-  return (
-    <p
-      className="text-[10px] leading-snug tabular-nums rounded-md border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 px-2 py-1 text-amber-950 dark:text-amber-100"
-      title={
-        it
-          ? "Log locale Grado 2: primo hit Strong∩PF per giorno di sessione (dedup). Serve a misurare quanto spesso il portafoglio becca uno Strong."
-          : "Grade 2 local log: first Strong∩PF hit per session day (deduped). Measures how often the portfolio catches a Strong."
-      }
-    >
-      <span className="inline-flex items-center gap-1 font-semibold">
-        <CrownIcon it={it} />
-        {it ? "Corona oggi" : "Crown today"}{" "}
-        {logged}/{denom > 0 ? denom : "—"} PF
-      </span>
-      <span className="text-ink-muted font-normal">
-        {" · "}
-        {tickers}
-        {summary.historyDays > 0
-          ? it
-            ? ` · storico ${summary.historyHits} hit / ${summary.historyDays}g`
-            : ` · history ${summary.historyHits} hits / ${summary.historyDays}d`
-          : null}
-      </span>
-    </p>
-  );
-}
-
-function Grade3ProgressBar({ label, value, max }: { label: string; value: number; max: number }) {
-  const pct = Math.min(100, Math.round((value / Math.max(1, max)) * 100));
-  return (
-    <div className="space-y-0.5">
-      <div className="flex justify-between gap-2 text-[9px] tabular-nums text-ink-muted">
-        <span>{label}</span>
-        <span>
-          {value}/{max}
-        </span>
-      </div>
-      <div className="h-1.5 rounded-full bg-[rgb(var(--border))]/40 overflow-hidden">
-        <div
-          className="h-full rounded-full bg-amber-500/70 transition-[width] duration-500"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function Grade3ReadyWindow({
-  summary,
-  it,
-  dismissTick,
-  onDismiss,
-  onOpenAnalysis,
-  onDownloadExcel,
-}: {
-  summary: WhatIfCrownSessionSummary;
-  it: boolean;
-  dismissTick: number;
-  onDismiss: () => void;
-  onOpenAnalysis: () => void;
-  onDownloadExcel: () => void;
-}) {
-  const gate = useMemo(() => evaluateWhatIfGrade3Gate(summary), [summary]);
-  const showLit = useMemo(
-    () => shouldShowWhatIfGrade3ReadyWindow(gate),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
-    [gate, dismissTick],
-  );
-
-  if (gate.ready && !showLit) {
-    return (
-      <div className="relative z-20 flex flex-wrap items-center gap-2 px-0.5 [content-visibility:visible]">
-        <p className="text-[9px] text-ink-muted/80 leading-snug">
-          {it
-            ? `Grado 3 sbloccato (campione ${gate.historyHits} hit / ${gate.historyDays}g) — finestra chiusa.`
-            : `Grade 3 unlocked (sample ${gate.historyHits} hits / ${gate.historyDays}d) — window dismissed.`}
-        </p>
-        <button
-          type="button"
-          className="relative z-20 pointer-events-auto text-[9px] font-semibold px-2 py-0.5 rounded border border-emerald-600/50 bg-emerald-50/90 text-emerald-950 hover:bg-emerald-100"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            onDownloadExcel();
-          }}
-        >
-          {it ? "Scarica Excel Grado 3" : "Download Grade 3 Excel"}
-        </button>
-        <button
-          type="button"
-          className="relative z-20 pointer-events-auto text-[9px] font-semibold px-2 py-0.5 rounded border border-amber-500/50 bg-amber-50/80 text-amber-950 hover:bg-amber-100"
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            onOpenAnalysis();
-          }}
-        >
-          {it ? "Apri analisi Grado 3" : "Open Grade 3 analysis"}
-        </button>
-      </div>
-    );
-  }
-
-  if (gate.ready && showLit) {
-    return (
-      <div
-        role="status"
-        className="rounded-lg border-2 border-amber-400 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 dark:from-amber-950/50 dark:via-amber-900/30 dark:to-amber-950/50 px-3 py-2 shadow-md shadow-amber-500/25 ring-2 ring-amber-300/60"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-bold text-amber-950 dark:text-amber-50 inline-flex items-center gap-1.5">
-              <CrownIcon it={it} />
-              {it ? "Grado 3 pronto" : "Grade 3 ready"}
-            </p>
-            <p className="text-[10px] leading-snug text-amber-900/90 dark:text-amber-100/90">
-              {it
-                ? `Campione corona sufficiente (${gate.historyHits} hit · ${gate.historyDays} giorni). Apri l’analisi per vedere SDS / EIS / P(plan) / P(cont) congelati sui crown hit.`
-                : `Crown sample is enough (${gate.historyHits} hits · ${gate.historyDays} days). Open analysis to see frozen SDS / EIS / P(plan) / P(cont) on crown hits.`}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-1">
-            <button
-              type="button"
-              className="relative z-20 pointer-events-auto text-[10px] font-semibold px-2 py-0.5 rounded-md border border-emerald-600/40 bg-emerald-50/90 text-emerald-950 hover:bg-emerald-100"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                onDownloadExcel();
-              }}
-            >
-              {it ? "Scarica Excel" : "Download Excel"}
-            </button>
-            <button
-              type="button"
-              className="relative z-20 pointer-events-auto text-[10px] font-semibold px-2 py-0.5 rounded-md border border-amber-600/40 bg-white/80 text-amber-950 hover:bg-white"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                onOpenAnalysis();
-              }}
-            >
-              {it ? "Apri analisi" : "Open analysis"}
-            </button>
-            <button
-              type="button"
-              className="text-[10px] font-semibold px-2 py-0.5 rounded-md border border-amber-600/40 bg-white/80 text-amber-950 hover:bg-white"
-              onClick={() => {
-                dismissWhatIfGrade3ReadyWindow(gate);
-                onDismiss();
-              }}
-            >
-              {it ? "Ok" : "OK"}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="rounded-md border border-[rgb(var(--border))]/45 bg-[rgb(var(--surface-3))]/40 px-2.5 py-1.5 opacity-80"
-      title={
-        it
-          ? "Finestra Grado 3: si illumina quando hai abbastanza giorni e hit corona nel log."
-          : "Grade 3 window: lights up when crown-log days and hits reach the threshold."
-      }
-    >
-      <p className="text-[9px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
-        {it ? "Grado 3 — in raccolta" : "Grade 3 — collecting"}
-        <span className="normal-case font-normal ml-1 tabular-nums">
-          ({Math.round(gate.progress * 100)}%)
-        </span>
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        <Grade3ProgressBar
-          label={it ? "Giorni sessione" : "Session days"}
-          value={gate.historyDays}
-          max={gate.minDays}
-        />
-        <Grade3ProgressBar
-          label={it ? "Hit corona" : "Crown hits"}
-          value={gate.historyHits}
-          max={gate.minHits}
-        />
-      </div>
-    </div>
-  );
-}
-
-function CaptureHint({ model, it }: { model: SimUniverse24hWhatIf; it: boolean }) {
-  const cap = model.capturePct;
-  let msg: string;
-  if (cap == null) {
-    msg = it
-      ? "Nessun upside 24h nell’universo oggi — cattura non calcolabile."
-      : "No universe upside today — capture not computable.";
-  } else if (cap >= 70) {
-    msg = it
-      ? `Buona cattura (${cap.toFixed(0)}%): il portafoglio copre gran parte dei gain 24h potenziali a stake uguale.`
-      : `Strong capture (${cap.toFixed(0)}%): portfolio covers most equal-stake 24h upside.`;
-  } else if (cap >= 40) {
-    msg = it
-      ? `Cattura media (${cap.toFixed(0)}%): restano ${fmtEur(model.missedUpsideEur)} di upside fuori portafoglio.`
-      : `Moderate capture (${cap.toFixed(0)}%): ${fmtEur(model.missedUpsideEur)} upside still off-book.`;
-  } else {
-    msg = it
-      ? `Cattura bassa (${cap.toFixed(0)}%): upside perso ${fmtEur(model.missedUpsideEur)} — possibili investimenti validi fuori PF.`
-      : `Low capture (${cap.toFixed(0)}%): missed upside ${fmtEur(model.missedUpsideEur)} — possible valid names off-book.`;
-  }
-  return <p className="text-[10px] text-ink-muted leading-snug">{msg}</p>;
-}

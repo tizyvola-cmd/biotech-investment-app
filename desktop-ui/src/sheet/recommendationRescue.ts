@@ -156,6 +156,7 @@ export function analyzeRescueRebound(args: {
     const ticker = key.split("|")[0] ?? key;
     const eisWindowScore = args.eisScoreForKey ? args.eisScoreForKey(ticker) : null;
     const { rescoreScore } = computeRescueScoreBreakdown({
+      ticker,
       entryProbPct: entry.entryProbPct ?? null,
       lastMarkPct: troughPct,
       eisWindowScore,

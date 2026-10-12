@@ -11,7 +11,16 @@ import {
   computeEisFeedWindowScore,
   deriveCauseInputFromSdsRow,
 } from "./lossRescueEngine";
-import { loadManualFeedEvents, mergeManualEventsIntoRecords } from "./manualFeedEvents";
+import { latestTickerAttribution } from "./manualAttributionMemory";
+import {
+  loadManualFeedEvents,
+  mergeManualEventsIntoRecords,
+  resolveManualEventAttribution,
+} from "./manualFeedEvents";
+import {
+  manualAttributionCompanyBoostShare,
+  manualAttributionMarketBoostShare,
+} from "./manualMoveAttribution";
 
 /** |residual| above this with low explained share → investigation queue. */
 export const RESIDUAL_INVESTIGATION_THRESHOLD_PCT = 3;
@@ -24,12 +33,26 @@ export type ResidualMoveFlags = {
   needsInvestigation: boolean;
   splitContaminationSuspect: boolean;
   lowConfidence: boolean;
+  /**
+   * Only the market channel has magnitude — and it comes from SDS external
+   * alignment share, not measured XBI 1d / EIS / model. Do not treat high
+   * explainedSharePct as strong justification.
+   */
+  marketOnly: boolean;
 };
 
 export type ResidualMoveBreakdown = {
   observedPct: number;
   marketExplainedPct: number;
+  /**
+   * News/EIS channel total (= priced ΔP T+1 + optional manual company share).
+   * Not the EIS composite score (e.g. +2.9) — that is a different metric.
+   */
   eisExplainedPct: number;
+  /** Portion from sum of event ΔP T+1 in the 7d window (measured). */
+  eisPricedPct: number;
+  /** Portion from manual company attribution (dilution / M&A note share). */
+  eisManualBoostPct: number;
   modelExplainedPct: number;
   explainedPct: number;
   unexplainedPct: number;
@@ -142,6 +165,10 @@ export function buildResidualMoveBreakdown(args: {
   eventCountInWindow?: number;
   manualNoteCount?: number;
   recentDailyPcts?: (number | null | undefined)[];
+  /** Extra market share 0…0.55 from Manual EIS attribution (noise/geo). */
+  manualMarketBoostShare?: number | null;
+  /** Extra company/EIS share 0…0.5 from Manual EIS (dilution / M&A). */
+  manualCompanyBoostShare?: number | null;
 }): ResidualMoveBreakdown | null {
   const observed = finiteOrNull(args.observedPct);
   if (observed == null || Math.abs(observed) < 0.05) return null;
@@ -152,21 +179,57 @@ export function buildResidualMoveBreakdown(args: {
   );
 
   const extAlign = finiteOrNull(args.externalAlignmentScore);
-  const marketShare =
-    extAlign != null ? clamp(extAlign / 100, 0, 0.92) : 0;
+  const boost = clamp(finiteOrNull(args.manualMarketBoostShare) ?? 0, 0, 0.55);
+  const companyBoost = clamp(finiteOrNull(args.manualCompanyBoostShare) ?? 0, 0, 0.5);
+  const marketShare = clamp(
+    (extAlign != null ? clamp(extAlign / 100, 0, 0.92) : 0) + boost,
+    0,
+    0.95,
+  );
   const marketExplainedPct = round1(observed * marketShare);
 
   let afterMarket = observed - marketExplainedPct;
 
-  let eisExplainedPct = 0;
+  let eisPricedPct = 0;
   if (args.eisEventDeltaSum != null && Number.isFinite(args.eisEventDeltaSum)) {
-    const cap = Math.abs(afterMarket);
-    const mag = Math.min(cap, Math.abs(args.eisEventDeltaSum));
-    eisExplainedPct = round1(Math.sign(afterMarket || args.eisEventDeltaSum) * mag);
+    // Keep the natural sign of measured ΔP — do NOT flip to the day's sign.
+    // A +ΔP news window cannot "explain" a −47% crash by flipping negative.
+    const raw = args.eisEventDeltaSum;
+    const sameDir = Math.sign(raw) === 0 || Math.sign(raw) === Math.sign(afterMarket || raw);
+    if (sameDir) {
+      const mag = Math.min(Math.abs(afterMarket), Math.abs(raw));
+      eisPricedPct = round1(Math.sign(raw || afterMarket) * mag);
+    } else {
+      // Opposite to today's move → news does not explain this move (leave at 0).
+      eisPricedPct = 0;
+    }
   } else if (args.eisWindowScore != null && Number.isFinite(args.eisWindowScore)) {
-    const scaled = (args.eisWindowScore / 50) * Math.min(Math.abs(afterMarket), 12);
-    eisExplainedPct = round1(Math.sign(afterMarket || args.eisWindowScore) * Math.abs(scaled));
+    const score = args.eisWindowScore;
+    const sameDir = Math.sign(score) === 0 || Math.sign(score) === Math.sign(afterMarket || score);
+    if (sameDir) {
+      const scaled = (Math.abs(score) / 50) * Math.min(Math.abs(afterMarket), 12);
+      eisPricedPct = round1(Math.sign(score || afterMarket) * scaled);
+    }
   }
+
+  // Manual dilution/M&A share — only when the day is NOT a split-suspect mechanical crash.
+  // Otherwise a 25% "company" slice of −47% looks like a priced news impact and confuses EIS +score.
+  let eisManualBoostPct = 0;
+  if (
+    !splitContaminationSuspect &&
+    companyBoost > 0.05 &&
+    Math.abs(afterMarket - eisPricedPct) > 0.2
+  ) {
+    const remain = afterMarket - eisPricedPct;
+    const add = remain * companyBoost;
+    // Cap absolute manual claim so it cannot dominate extreme days.
+    const capped = Math.sign(add) * Math.min(Math.abs(add), 8);
+    if (Math.abs(capped) > 0.05) {
+      eisManualBoostPct = round1(capped);
+    }
+  }
+
+  const eisExplainedPct = round1(eisPricedPct + eisManualBoostPct);
 
   afterMarket = observed - marketExplainedPct - eisExplainedPct;
 
@@ -189,8 +252,14 @@ export function buildResidualMoveBreakdown(args: {
 
   const eventCountInWindow = args.eventCountInWindow ?? 0;
   const manualNoteCount = args.manualNoteCount ?? 0;
-  const lowConfidence =
+  const marketOnly =
+    Math.abs(marketExplainedPct) >= 0.05 &&
+    Math.abs(eisExplainedPct) < 0.05 &&
+    Math.abs(modelExplainedPct) < 0.05 &&
+    eventCountInWindow === 0;
+  const missingMarketAndEis =
     extAlign == null && eventCountInWindow === 0 && args.eisWindowScore == null;
+  const lowConfidence = missingMarketAndEis || marketOnly;
 
   const needsInvestigation =
     !splitContaminationSuspect &&
@@ -202,6 +271,8 @@ export function buildResidualMoveBreakdown(args: {
     observedPct: round1(observed),
     marketExplainedPct,
     eisExplainedPct,
+    eisPricedPct,
+    eisManualBoostPct,
     modelExplainedPct,
     explainedPct,
     unexplainedPct,
@@ -212,6 +283,7 @@ export function buildResidualMoveBreakdown(args: {
       needsInvestigation,
       splitContaminationSuspect,
       lowConfidence,
+      marketOnly,
     },
   };
 }
@@ -240,10 +312,20 @@ export function buildResidualMoveBreakdownForTicker(args: {
     7,
     args.clinicalRecords ?? null,
   );
+  const manualDrafts = loadManualFeedEvents();
+  const tk = args.ticker.trim().toUpperCase();
   const manualNoteCount =
-    loadManualFeedEvents().filter(
-      (e) => e.ticker.trim().toUpperCase() === args.ticker.trim().toUpperCase(),
-    ).length + eisWindow.manualCount;
+    manualDrafts.filter((e) => e.ticker.trim().toUpperCase() === tk).length +
+    eisWindow.manualCount;
+  const latestAttr =
+    latestTickerAttribution(
+      manualDrafts.map((d) => ({
+        ticker: d.ticker,
+        createdAt: d.createdAt,
+        attribution: resolveManualEventAttribution(d),
+      })),
+      args.ticker,
+    ) ?? null;
 
   return buildResidualMoveBreakdown({
     observedPct: args.observedPct,
@@ -254,6 +336,8 @@ export function buildResidualMoveBreakdownForTicker(args: {
     eventCountInWindow: eisWindow.count,
     manualNoteCount,
     recentDailyPcts: args.recentDailyPcts,
+    manualMarketBoostShare: manualAttributionMarketBoostShare(latestAttr),
+    manualCompanyBoostShare: manualAttributionCompanyBoostShare(latestAttr),
   });
 }
 
@@ -269,6 +353,16 @@ export function formatResidualSummary(
   }
   const explained = b.explainedSharePct.toFixed(0);
   const resid = b.unexplainedPct >= 0 ? `+${b.unexplainedPct.toFixed(1)}` : b.unexplainedPct.toFixed(1);
+  // Market-only = alignment score re-labeled as "% explained" — do not claim strong justification.
+  if (b.flags.marketOnly) {
+    const base = it
+      ? `Quota XBI ~${explained}% (solo allineamento) · residuo ${resid}%`
+      : `XBI share ~${explained}% (alignment only) · residual ${resid}%`;
+    if (b.flags.needsInvestigation) {
+      return it ? `${base} → indagine` : `${base} → investigate`;
+    }
+    return base;
+  }
   const domLabel = residualDominantChannelLabel(b, lang);
   const domSuffix =
     domLabel != null
@@ -290,6 +384,7 @@ export function formatResidualSummary(
  * Ultra-compact one-liner for dense tables (KPI Snapshot / Actions):
  *   EN → "Expl 108% · Res +0.1%"   (~20 chars)
  *   IT → "Spieg 108% · Res +0.1%"  (~22 chars)
+ *   Market-only → "XBI ~81% · Res -0.2%" (honest label)
  *
  * Drops the dominant-channel breakdown and the "→ investigate" suffix —
  * both are already conveyed by the badge tone (rose/amber/emerald/slate) and
@@ -305,6 +400,9 @@ export function formatResidualCompactSummary(
   }
   const explained = b.explainedSharePct.toFixed(0);
   const resid = b.unexplainedPct >= 0 ? `+${b.unexplainedPct.toFixed(1)}` : b.unexplainedPct.toFixed(1);
+  if (b.flags.marketOnly) {
+    return `XBI ~${explained}% · Res ${resid}%`;
+  }
   return it
     ? `Spieg ${explained}% · Res ${resid}%`
     : `Expl ${explained}% · Res ${resid}%`;

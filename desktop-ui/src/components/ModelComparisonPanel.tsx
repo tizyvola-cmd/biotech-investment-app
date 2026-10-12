@@ -22,23 +22,17 @@ import {
   type SimOutcomeRow,
   type SimOutcomesDoc,
 } from "../data/investmentSimOutcomesData";
-import { closedValidationOutcomeRowsFromDoc } from "../sheet/simOutcomeCycleDedup";
-import { linearRegressionOLS, partialPearsonR, pearsonR, spearmanR, correlationTwoTailedPValue, fisherZ95Ci, formatFisherCi } from "../sheet/statSignificance";
+import { linearRegressionOLS, linearRegressionTheilSen, partialPearsonR, pearsonR, spearmanR, correlationTwoTailedPValue, fisherZ95Ci, formatFisherCi } from "../sheet/statSignificance";
 import {
   CORR_UNMEASURED_N,
   directionalCorrOnRows,
   excludePplanPlaceholders,
   scoreTertileSpread,
+  summarizeScoreOutcomeCorr,
   type ScoreTertileSpread,
 } from "../sheet/scorePnlCorrelation";
-import {
-  buildSimLoopScoreUsageRows,
-  formatRDownDisplay,
-  SIM_LOOP_USAGE_REFS,
-  type RDownStrength,
-  type SimLoopScoreUsageRow,
-} from "../sheet/simLoopScoreUsageGuide";
 import { loadInvestSimHistory, loadInvestSimInputs, resolveInvestedAt } from "../sheet/investSimStorage";
+import { normalizeCompletionDateForKey } from "../sheet/investSimKeys";
 import { loadDecisionSimState } from "../sheet/investDecisionSimStorage";
 import {
   LOSS_ENTRY_THRESHOLD_PCT,
@@ -61,26 +55,38 @@ import {
   type EntryReadoutRow,
 } from "../sheet/readoutForwardMoveValidation";
 import { readFrozenFeatureStoreSnapshot, type FrozenEntryFeatures } from "../calibration/featureSnapshotStore";
-import { P_ENTRY_MIN } from "../sheet/recoveryProbability";
 import { AppModal, AppModalCloseButton } from "./AppModal";
+import {
+  hydrateResilienceSnapshot,
+  lookupResilienceForTicker,
+  getResilienceSnapshotMeta,
+  RESILIENCE_SNAPSHOT_UPDATED_EVENT,
+  type ResilienceEntryDoc,
+} from "../sheet/resilienceScoreData";
+import { ResilienceScoreDetailModal } from "./ResilienceScoreDetailModal";
 
 const OUTCOMES_FILE = "investment_sim_outcomes.json";
 const SIM_SHEET_FILE = "simulation_sheet_snapshot.json";
+
+/**
+ * "Loss space" threshold for the Rescue Score cohort.
+ *
+ * Historically we used strict losses only (`pnl < -2%`). That kept the Rescue
+ * Score card stuck at n=6, permanently below `CORR_UNMEASURED_N=8`, so the
+ * card was always "Unmeasured — sample too small". Widening to `pnl <= 0`
+ * includes break-even deals (which are still non-profitable outcomes the
+ * rescue signal should predict) and roughly doubles the sample without
+ * changing the underlying question. Sublabel of the card is updated
+ * accordingly ("Recovery for loss & break-even positions").
+ */
+const LOSS_COHORT_PNL_PCT_MAX = 0;
+const isLossPnl = (pnl: number): boolean => pnl <= LOSS_COHORT_PNL_PCT_MAX;
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
 /** Row shape from simulation_sheet_snapshot.json — only the fields we need. */
 type SimSheetRow = Record<string, unknown>;
 type SimSheetSnapshot = { rows?: SimSheetRow[] };
-
-/** Parse a CD date that may be DD/MM/YYYY or YYYY-MM-DD → canonical YYYY-MM-DD, or null. */
-function parseSimSheetCdDate(raw: string): string | null {
-  const s = raw.trim();
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  return null;
-}
 
 function parseNum(v: unknown): number | null {
   if (v == null || v === "" || v === "—") return null;
@@ -98,6 +104,12 @@ type CompRow = {
   /** Entry-time rescue for validation scatter — loss depth fixed at 0 (no circular P&L). */
   rescueScoreEntry: number;
   rescueScoreExtendedEntry: number;
+  /** Resilience Score — intrinsic recovery+growth per ticker (see
+   *  prediction/resilience_score.py). Null / omitted when the snapshot
+   *  has no entry for this ticker (short history, missing price cache,
+   *  snapshot not yet generated, etc.). Enriched post-hoc in a useMemo
+   *  from the `resilienceIndex` state; row builders leave it undefined. */
+  resilienceScore?: number | null;
   pnl: number;
   /** Y-axis outcome kind — portfolio uses entry P&L; sim opportunities may use 1M % proxy. */
   yMetric?: "final_pnl" | "entry_pnl" | "var1m_proxy";
@@ -107,8 +119,8 @@ type CompRow = {
   isOpen?: boolean;
   /** Signed regulatory score −100…+100 (favorable → risk). */
   regulatoryScore: number | null;
-  /** "portafoglio" for real portfolio positions, "sim loop" for paper/cycle rows. */
-  universe?: "portafoglio" | "sim loop";
+  /** Real portfolio positions only (sim loop removed). */
+  universe?: "portafoglio";
   /** True when entryProbPct was null in invest_sim_inputs and no outcomes lookup matched — X=50 is a placeholder. */
   pplanIsDefault?: boolean;
   /** EIS cumulative feed score (~−50…+50). null = no events in the feed window. */
@@ -196,7 +208,7 @@ function formatScatterAxisTickPct(v: number): string {
   return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 }
 
-type ScatterUniverseView = "all" | "portfolio" | "simloop";
+type ScatterUniverseView = "all" | "portfolio";
 
 function ScatterUniverseSwitcher({
   value,
@@ -207,7 +219,7 @@ function ScatterUniverseSwitcher({
 }) {
   return (
     <div className="flex gap-1 shrink-0" role="group" aria-label="Data universe">
-      {(["all", "portfolio", "simloop"] as const).map((v) => (
+      {(["all", "portfolio"] as const).map((v) => (
         <button
           key={v}
           type="button"
@@ -218,7 +230,7 @@ function ScatterUniverseSwitcher({
               : "bg-white text-ink-muted border-[rgb(var(--border))]/50 hover:bg-indigo-50"
           }`}
         >
-          {v === "all" ? "All" : v === "portfolio" ? "Portfolio" : "Sim loop"}
+          {v === "all" ? "All" : "Portfolio"}
         </button>
       ))}
     </div>
@@ -295,6 +307,49 @@ function ctxEisScore(ctx: ModelComparisonBuildCtx, ticker: string): number | nul
   return score;
 }
 
+/**
+ * EIS score for a CLOSED sim deal — aggregates only EIS events in the
+ * pre-CD window `[CD − 90d, CD]` for the ticker. Matches the pre-CD framing
+ * used by SDS so the two scores are directly comparable in the correlation
+ * table. Falls back to the default (last-14-days) `ctxEisScore` when the CD
+ * date is missing or unparseable.
+ *
+ * Rationale: `ctxEisScore` uses a rolling "today − 14d" window which is
+ * *meaningless* when correlated against past trade P&L (the events used to
+ * compute the score happened weeks after the deal closed). Passing the
+ * historical CD as `windowEndIso` ensures the score reflects only events
+ * that were observable BEFORE the catalyst.
+ */
+function ctxEisScoreForClosedDeal(
+  ctx: ModelComparisonBuildCtx,
+  ticker: string,
+  cdIsoInput: string | null | undefined,
+): number | null {
+  if (!cdIsoInput) return ctxEisScore(ctx, ticker);
+  const cdIso = normalizeCompletionDateForKey(cdIsoInput);
+  if (!cdIso || cdIso === "—" || !/^\d{4}-\d{2}-\d{2}$/.test(cdIso)) {
+    return ctxEisScore(ctx, ticker);
+  }
+  const tk = ticker.trim().toUpperCase();
+  const cacheKey = `${tk}|preCD90|${cdIso}`;
+  if (ctx.eisCache.has(cacheKey)) return ctx.eisCache.get(cacheKey)!;
+
+  const cdMs = Date.parse(`${cdIso}T12:00:00`);
+  if (!Number.isFinite(cdMs)) return ctxEisScore(ctx, ticker);
+  const startIso = new Date(cdMs - 90 * 86_400_000).toISOString().slice(0, 10);
+
+  const score = computeEisFeedWindowScore(
+    ticker,
+    ctx.lang,
+    startIso,
+    null,
+    ctx.clinicalRecords,
+    cdIso,
+  );
+  ctx.eisCache.set(cacheKey, score);
+  return score;
+}
+
 function ctxRegScore(ctx: ModelComparisonBuildCtx, ticker: string): number | null {
   const tk = ticker.trim().toUpperCase();
   if (ctx.regCache.has(tk)) return ctx.regCache.get(tk)!;
@@ -338,6 +393,7 @@ function rescoreWithSds(
   const causeInput = deriveCauseInputFromSdsRow(sdsRow);
   const eisScore = ctxEisScore(ctx, ticker);
   const bd = computeRescueScoreBreakdown({
+    ticker,
     entryProbPct: pplan,
     lastMarkPct: pnl,
     eisWindowScore: eisScore,
@@ -357,6 +413,7 @@ function rescoreExtended(
   const causeInput = deriveCauseInputFromSdsRow(sdsRow);
   const eisScore = ctxEisScore(ctx, ticker);
   return computeRescueScoreExtendedBreakdown({
+    ticker,
     entryProbPct: pplan,
     lastMarkPct: pnl,
     eisWindowScore: eisScore,
@@ -374,6 +431,7 @@ function rescoreEntryValidation(
   const causeInput = deriveCauseInputFromSdsRow(sdsRow);
   const eisScore = ctxEisScore(ctx, ticker);
   return computeRescueScoreBreakdown({
+    ticker,
     entryProbPct: pplan,
     lastMarkPct: 0,
     eisWindowScore: eisScore,
@@ -390,6 +448,7 @@ function rescoreExtendedEntryValidation(
   const causeInput = deriveCauseInputFromSdsRow(sdsRow);
   const eisScore = ctxEisScore(ctx, ticker);
   return computeRescueScoreExtendedBreakdown({
+    ticker,
     entryProbPct: pplan,
     lastMarkPct: 0,
     eisWindowScore: eisScore,
@@ -548,13 +607,16 @@ function MiniScatter({
           pts.map((p) => p.y),
         )
       : null;
-  const regression =
-    n >= 3
-      ? linearRegressionOLS(
-          pts.map((p) => p.x),
-          pts.map((p) => p.y),
-        )
-      : null;
+  // Two overlays: robust Theil-Sen line (primary, coloured) + dashed grey
+  // OLS line (secondary). On small scatters (n ~ 15-30) OLS can be dragged
+  // by 1-2 high-leverage points, producing a steep line that decouples
+  // from the Pearson r shown in the header. Showing both lets the reader
+  // see how much the fit depends on outliers — when they overlap, the
+  // relationship is robust; when they diverge, the OLS signal was noise.
+  const xsPts = pts.map((p) => p.x);
+  const ysPts = pts.map((p) => p.y);
+  const regression = n >= 3 ? linearRegressionTheilSen(xsPts, ysPts) : null;
+  const regressionOls = n >= 3 ? linearRegressionOLS(xsPts, ysPts) : null;
   const regLineColor =
     rho != null
       ? rho >= 0.3
@@ -683,6 +745,20 @@ function MiniScatter({
             <ZAxis range={[32, 32]} />
             <ReferenceLine x={0} stroke="#94a3b8" strokeDasharray="2 2" strokeWidth={0.8} />
             <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="2 2" strokeWidth={0.8} />
+            {regressionOls?.line.length === 2 ? (
+              <Line
+                data={regressionOls.line}
+                type="linear"
+                dataKey="y"
+                stroke="#94a3b8"
+                strokeWidth={1.25}
+                strokeDasharray="4 3"
+                strokeOpacity={0.7}
+                dot={false}
+                isAnimationActive={false}
+                legendType="none"
+              />
+            ) : null}
             {regression?.line.length === 2 ? (
               <Line
                 data={regression.line}
@@ -769,7 +845,7 @@ function MiniScatter({
             onClick={onOpenDetails}
             className="px-2 py-0.5 rounded text-[9px] font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/60 transition-colors"
           >
-            Details
+            Dettagli
           </button>
         </div>
       )}
@@ -815,7 +891,12 @@ function RescueScoreScatter({
     xObs.length >= 2
       ? { min: Math.min(...xObs), max: Math.max(...xObs) }
       : undefined;
+  // Two overlays: robust Theil-Sen (primary) + dashed OLS (secondary,
+  // grey) — see note on the primary MiniScatter regression. Showing both
+  // lets the reader see how much OLS is dragged by outliers.
   const regression =
+    nEvaluated >= 3 ? linearRegressionTheilSen(xs, ys, xSpan) : null;
+  const regressionOls =
     nEvaluated >= 3 ? linearRegressionOLS(xs, ys, xSpan) : null;
   const regLineColor =
     r != null
@@ -938,6 +1019,20 @@ function RescueScoreScatter({
               />
               <ZAxis range={[32, 32]} />
               <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="2 2" strokeWidth={0.8} />
+              {regressionOls?.line.length === 2 ? (
+                <Line
+                  data={regressionOls.line}
+                  type="linear"
+                  dataKey="y"
+                  stroke="#94a3b8"
+                  strokeWidth={1.25}
+                  strokeDasharray="4 3"
+                  strokeOpacity={0.7}
+                  dot={false}
+                  isAnimationActive={false}
+                  legendType="none"
+                />
+              ) : null}
               {regression?.line.length === 2 ? (
                 <Line
                   data={regression.line}
@@ -1008,7 +1103,7 @@ function RescueScoreScatter({
             onClick={onOpenDetails}
             className="px-2 py-0.5 rounded text-[9px] font-medium bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200/60 transition-colors"
           >
-            Details
+            Dettagli
           </button>
         </div>
       )}
@@ -1016,249 +1111,6 @@ function RescueScoreScatter({
   );
 }
 
-function simLoopUsageStrengthClass(strength: RDownStrength): string {
-  switch (strength) {
-    case "strong":
-      return "bg-emerald-50 text-emerald-800 border-emerald-200";
-    case "weak":
-      return "bg-amber-50 text-amber-800 border-amber-200";
-    case "wrong_sign":
-      return "bg-rose-50 text-rose-700 border-rose-200";
-    case "unmeasured":
-      return "bg-slate-100 text-slate-600 border-slate-200";
-    default:
-      return "bg-slate-50 text-slate-500 border-slate-200";
-  }
-}
-
-function simLoopUsageStrengthLabel(strength: RDownStrength, it: boolean): string {
-  const en: Record<RDownStrength, string> = {
-    strong: "Strong r↓",
-    weak: "Weak r↓",
-    noise: "Noise",
-    unmeasured: "Unmeasured",
-    wrong_sign: "Wrong sign",
-  };
-  const itMap: Record<RDownStrength, string> = {
-    strong: "r↓ forte",
-    weak: "r↓ debole",
-    noise: "Rumore",
-    unmeasured: "Non misurato",
-    wrong_sign: "Segno errato",
-  };
-  return it ? itMap[strength] : en[strength];
-}
-
-function SimLoopScoreUsageTable({
-  rows,
-  it,
-}: {
-  rows: SimLoopScoreUsageRow[];
-  it: boolean;
-}) {
-  const label = (id: SimLoopScoreUsageRow["id"]) => {
-    const names: Record<SimLoopScoreUsageRow["id"], [string, string]> = {
-      pplan: ["P(plan)", "P(plan)"],
-      sds: ["SDS", "SDS"],
-      rescue: ["Rescue", "Rescue"],
-      regulatory: ["Regulatory", "Regolatorio"],
-      eis: ["EIS", "EIS"],
-      mcs: ["MCS", "MCS"],
-    };
-    return it ? names[id][1] : names[id][0];
-  };
-
-  const role = (id: SimLoopScoreUsageRow["id"]) => {
-    const roles: Record<SimLoopScoreUsageRow["id"], [string, string]> = {
-      pplan: ["Entry gate + sizing", "Gate ingresso + sizing"],
-      sds: ["Downside filter (pattern)", "Filtro downside (pattern)"],
-      rescue: ["Loss recovery only", "Solo recovery in perdita"],
-      regulatory: ["Risk flag (− fav · + risk)", "Flag rischio (− fav · + risk)"],
-      eis: ["Catalyst monitor", "Monitor catalizzatore"],
-      mcs: ["Market context / hold guard", "Contesto mercato / guard hold"],
-    };
-    return it ? roles[id][1] : roles[id][0];
-  };
-
-  const trimRule = (row: SimLoopScoreUsageRow) => {
-    if (!row.trimActionable) {
-      return it
-        ? "Non usare per TRIM — r↓ debole o non misurato"
-        : "Do not TRIM-gate — weak or unmeasured r↓";
-    }
-    const rules: Record<SimLoopScoreUsageRow["id"], [string, string]> = {
-      pplan: [
-        `In loss: P(plan) < ${P_ENTRY_MIN - 5}% → review size (hold if recovery guards active)`,
-        `In perdita: P(plan) < ${P_ENTRY_MIN - 5}% → rivedi size (hold se recovery guard attivi)`,
-      ],
-      sds: [
-        `In loss + SDS < ${SIM_LOOP_USAGE_REFS.sdsStudyMin} → TRIM review (primary downside filter)`,
-        `In perdita + SDS < ${SIM_LOOP_USAGE_REFS.sdsStudyMin} → review TRIM (filtro downside primario)`,
-      ],
-      rescue: ["—", "—"],
-      regulatory: [
-        "In loss + risk index > 0 → TRIM review; blocks MCS external-hold",
-        "In perdita + indice rischio > 0 → review TRIM; blocca hold MCS esterno",
-      ],
-      eis: [
-        `In loss + EIS super < ${SIM_LOOP_USAGE_REFS.eisStudyMin} → monitor only`,
-        `In perdita + EIS super < ${SIM_LOOP_USAGE_REFS.eisStudyMin} → solo monitor`,
-      ],
-      mcs: [
-        "In loss + MCS favourable → defer exit (external drawdown)",
-        "In perdita + MCS favorevole → differisci exit (drawdown esterno)",
-      ],
-    };
-    return it ? rules[row.id][1] : rules[row.id][0];
-  };
-
-  const sellRule = (row: SimLoopScoreUsageRow) => {
-    const rules: Record<SimLoopScoreUsageRow["id"], [string, string]> = {
-      pplan: [
-        `SELL when Top2 exit / exitDecision=exit (P(plan) supports, not primary)`,
-        `SELL su Top2 exit / exitDecision=exit (P(plan) supporta, non primario)`,
-      ],
-      sds: [
-        "SELL when SDS veto or stability exit/avoid (SDS r↓ strong → trust filter)",
-        "SELL su SDS veto o stability exit/avoid (r↓ SDS forte → filtro affidabile)",
-      ],
-      rescue: [
-        "Not for SELL — n below measurement floor",
-        "Non per SELL — n sotto soglia misura",
-      ],
-      regulatory: [
-        "SELL reinforce when risk ≥ +50 (CRL/PDUFA) or vol+MCS internal override",
-        "SELL rinforzo se rischio ≥ +50 (CRL/PDUFA) o override vol+MCS interno",
-      ],
-      eis: [
-        "No hard SELL — use with P(plan)/Top2 exit stack",
-        "Nessun SELL duro — usa con stack P(plan)/Top2 exit",
-      ],
-      mcs: [
-        "SELL override when MCS internal + vol anomaly ≥ 60 (despite recovery)",
-        "Override SELL se MCS interno + anomalia vol ≥ 60 (nonostante recovery)",
-      ],
-    };
-    return it ? rules[row.id][1] : rules[row.id][0];
-  };
-
-  const buyKpi = (row: SimLoopScoreUsageRow) => {
-    if (row.buyWinPct == null || row.buyWinThreshold == null) {
-      return it ? "— (non per exit)" : "— (not for exit)";
-    }
-    const pct = `${row.buyWinPct}%`;
-    const thr = `≥${row.buyWinThreshold}`;
-    const n = row.buyWinN != null ? ` n=${row.buyWinN}` : "";
-    return it
-      ? `${pct} win ${thr}${n} · solo calibrazione BUY`
-      : `${pct} win ${thr}${n} · BUY calibration only`;
-  };
-
-  return (
-    <div className="rounded-xl border border-[rgb(var(--border))]/50 bg-surface/20 p-3 space-y-2">
-      <div>
-        <p className="text-xs font-semibold text-ink">
-          {it ? "Come usare ogni score nel sim loop" : "How to use each score in the sim loop"}
-        </p>
-        <p className="text-[10px] text-ink-muted leading-relaxed mt-0.5">
-          {it ? (
-            <>
-              Regole <strong>TRIM/SELL</strong> derivate da <strong>r↓</strong> misurato (mitigazione perdite).
-              La colonna <strong>BUY KPI %</strong> è separata — misura win rate ad alto score per calibrazione ingressi,
-              <strong> non</strong> per decisioni exit. Nessun cambio pesi — solo guida operativa.
-            </>
-          ) : (
-            <>
-              <strong>TRIM/SELL</strong> rules derived from measured <strong>r↓</strong> (loss mitigation).
-              <strong> BUY KPI %</strong> column is separate — high-score win rate for entry calibration,
-              <strong> not</strong> for exit decisions. No weight changes — operational guide only.
-            </>
-          )}
-        </p>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full text-[10px] border-collapse min-w-[720px]">
-          <thead>
-            <tr className="border-b-2 border-[rgb(var(--border))]/50">
-              <th className="text-left py-2 pr-3 font-semibold text-ink">{it ? "Score" : "Score"}</th>
-              <th className="text-left py-2 pr-3 font-semibold text-ink-muted">{it ? "Ruolo" : "Role"}</th>
-              <th className="text-center py-2 px-2 font-semibold text-rose-500">
-                r↓
-                <br />
-                <span className="text-[8px] font-normal text-ink-muted">(n↓)</span>
-              </th>
-              <th className="text-left py-2 px-2 font-semibold text-amber-700">{it ? "TRIM" : "TRIM"}</th>
-              <th className="text-left py-2 px-2 font-semibold text-rose-600">{it ? "SELL" : "SELL"}</th>
-              <th className="text-left py-2 pl-2 font-semibold text-indigo-600 border-l border-[rgb(var(--border))]/30">
-                {it ? "BUY KPI %" : "BUY KPI %"}
-                <br />
-                <span className="text-[8px] font-normal text-ink-muted">
-                  {it ? "≠ exit" : "≠ exit"}
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-b border-[rgb(var(--border))]/20 align-top hover:bg-white/40">
-                <td className="py-2 pr-3 font-semibold text-ink whitespace-nowrap">
-                  {label(row.id)}
-                  {row.invertedScale ? (
-                    <span className="text-[8px] text-ink-muted/70 ml-0.5" title={it ? "Scala invertita" : "Inverted scale"}>
-                      *
-                    </span>
-                  ) : null}
-                </td>
-                <td className="py-2 pr-3 text-ink-muted leading-snug">{role(row.id)}</td>
-                <td className="py-2 px-2 text-center whitespace-nowrap">
-                  <span
-                    className={`font-bold tabular-nums ${
-                      row.strength === "strong"
-                        ? "text-emerald-600"
-                        : row.strength === "wrong_sign"
-                          ? "text-rose-500"
-                          : "text-ink-muted"
-                    }`}
-                  >
-                    {formatRDownDisplay(row.rDown)}
-                  </span>
-                  <span className="text-[8px] text-ink-muted block tabular-nums">({row.nDown})</span>
-                  <span
-                    className={`inline-block mt-0.5 px-1 py-0.5 rounded border text-[8px] font-semibold ${simLoopUsageStrengthClass(row.strength)}`}
-                  >
-                    {simLoopUsageStrengthLabel(row.strength, it)}
-                  </span>
-                </td>
-                <td className="py-2 px-2 text-ink leading-snug max-w-[11rem]">{trimRule(row)}</td>
-                <td className="py-2 px-2 text-ink leading-snug max-w-[11rem]">{sellRule(row)}</td>
-                <td className="py-2 pl-2 text-indigo-700/90 leading-snug border-l border-[rgb(var(--border))]/20 max-w-[9rem]">
-                  {buyKpi(row)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <p className="text-[9px] text-ink-muted/70 leading-relaxed">
-        {it ? (
-          <>
-            <strong>Priorità downside:</strong> SDS r↓ forte → filtro TRIM/SELL primario · P(plan) gate ingresso (≥
-            {SIM_LOOP_USAGE_REFS.pEntryMin}%) · BUY KPI % misura solo qualità ingresso. * Regulatory/MCS: segno invertito
-            (r↓ negativo = score funziona).
-          </>
-        ) : (
-          <>
-            <strong>Downside priority:</strong> strong SDS r↓ → primary TRIM/SELL filter · P(plan) entry gate (≥
-            {SIM_LOOP_USAGE_REFS.pEntryMin}%) · BUY KPI % measures entry quality only. * Regulatory/MCS: inverted sign
-            (negative r↓ = score works).
-          </>
-        )}
-      </p>
-    </div>
-  );
-}
 
 // ── Stat card ────────────────────────────────────────────────────────────────
 
@@ -1279,6 +1131,7 @@ function StatCard({
   cohortLabel,
   tertileSpread,
   unmeasured,
+  onClick,
 }: {
   label: string;
   sublabel: string;
@@ -1296,6 +1149,8 @@ function StatCard({
   cohortLabel?: string;
   tertileSpread?: { spreadHighLow: number; spearman: number | null; lowMeanPnl: number; highMeanPnl: number } | null;
   unmeasured?: boolean;
+  /** If provided, the whole card becomes a button that opens a details modal. */
+  onClick?: () => void;
 }) {
   const rhoColor = (v: number | null) =>
     v == null
@@ -1309,14 +1164,36 @@ function StatCard({
   const fmtR = (v: number | null) =>
     v != null ? `${v >= 0 ? "+" : ""}${v.toFixed(2)}` : "n/a";
 
+  const Container = onClick ? "button" : "div";
+  const containerProps = onClick
+    ? {
+        type: "button" as const,
+        onClick,
+        "aria-label": `${label} — open per-ticker breakdown`,
+      }
+    : {};
+
   return (
-    <div
-      className="rounded-xl border border-[rgb(var(--border))]/50 bg-white/80 px-3 py-2.5 flex flex-col gap-1.5 flex-1 min-w-[130px]"
+    <Container
+      {...containerProps}
+      className={`rounded-xl border border-[rgb(var(--border))]/50 bg-white/80 px-3 py-2.5 flex flex-col gap-1.5 flex-1 min-w-[130px] text-left ${
+        onClick ? "cursor-pointer hover:bg-white hover:shadow-sm transition-shadow focus:outline-none focus:ring-2 focus:ring-sky-500/40" : ""
+      }`}
       style={{ borderLeftWidth: 3, borderLeftColor: color }}
     >
       <div className="flex items-start justify-between gap-1">
         <div>
-          <p className="text-[11px] font-bold text-ink">{label}</p>
+          <p className="text-[11px] font-bold text-ink">
+            {label}
+            {onClick ? (
+              <span
+                className="ml-1 text-[9px] font-semibold text-sky-600 dark:text-sky-400"
+                aria-hidden
+              >
+                ⓘ
+              </span>
+            ) : null}
+          </p>
           <p className="text-[9px] text-ink-muted">{sublabel}</p>
           {cohortLabel ? (
             <p className="text-[8px] text-ink-muted/70 mt-0.5">{cohortLabel}</p>
@@ -1332,8 +1209,8 @@ function StatCard({
 
       {unmeasured ? (
         <p className="text-[10px] font-semibold text-amber-700 leading-snug">
-          {label === "Rescue Score"
-            ? "Unmeasured — sample too small. Do not conclude."
+          {label === "Resilience Score"
+            ? "Unmeasured — snapshot missing or too few scored tickers. Do not conclude."
             : "Unmeasured — do not conclude."}
         </p>
       ) : (
@@ -1388,7 +1265,7 @@ function StatCard({
       )}
 
       {note && <p className="text-[9px] text-amber-600/80 leading-tight mt-0.5">{note}</p>}
-    </div>
+    </Container>
   );
 }
 
@@ -1903,10 +1780,11 @@ function buildClosedPortfolioRows(
         ctx.frozenStore,
       );
 
-      const regulatoryScore = ctxRegScore(ctx, ticker);
+      const frozen = ctx.frozenStore?.[key];
+      const regulatoryScore = frozen?.regulatoryScore ?? ctxRegScore(ctx, ticker);
 
       const rescueScore = pnl < 0
-        ? computeRescueScoreBreakdown({ entryProbPct: pplan, lastMarkPct: pnl, eisWindowScore: null }).rescoreScore
+        ? computeRescueScoreBreakdown({ ticker, entryProbPct: pplan, lastMarkPct: pnl, eisWindowScore: null }).rescoreScore
         : 0;
       const rescueScoreExtended = rescoreExtended(pplan, pnl, ticker, ctx);
       const rescueScoreEntry = rescoreEntryValidation(pplan, ticker, ctx);
@@ -1916,6 +1794,7 @@ function buildClosedPortfolioRows(
         ticker,
         rowKey: key,
         mcsAssignmentIso,
+        mcsAtEntry: frozen?.mcsAtEntry ?? undefined,
         pplan,
         sds,
         sdsAtEntry,
@@ -1925,13 +1804,14 @@ function buildClosedPortfolioRows(
         rescueScoreExtendedEntry,
         pnl,
         yMetric: "final_pnl",
-        isWin: pnl >= 0,
-        isLoss: pnl < -2,
+        isWin: pnl > 0,
+        isLoss: isLossPnl(pnl),
         isOpen: false,
         regulatoryScore,
         universe: "portafoglio",
         pplanIsDefault,
-        eisScore: ctxEisScore(ctx, ticker),
+        // Prefer BUY-time freeze; else pre-CD [CD-90d, CD] feed window.
+        eisScore: frozen?.eisScore ?? ctxEisScoreForClosedDeal(ctx, ticker, cdDate),
       });
     }
 
@@ -1951,7 +1831,7 @@ function buildOpenLossRows(ctx: ModelComparisonBuildCtx): CompRow[] {
     const out: CompRow[] = [];
 
     // --- Portfolio / tracked positions from invest_sim_inputs ---
-    // Also load sim loop state to cross-reference pnl for positions without history
+    // Cross-reference paper book for P&L when history is missing.
     const simState = loadDecisionSimState();
     const paperByKey = new Map(simState.paperPortfolio.map((p) => [p.key, p]));
 
@@ -1992,7 +1872,7 @@ function buildOpenLossRows(ctx: ModelComparisonBuildCtx): CompRow[] {
         pnl: latestPnl,
         yMetric: "entry_pnl",
         isWin: false,
-        isLoss: latestPnl < -2,
+        isLoss: isLossPnl(latestPnl),
         isOpen: true,
         regulatoryScore,
         universe: "portafoglio",
@@ -2000,33 +1880,6 @@ function buildOpenLossRows(ctx: ModelComparisonBuildCtx): CompRow[] {
       });
     }
 
-    // --- Sim loop paper positions (no byTicker history: use entryAt + lastMarkPct) ---
-    const state = loadDecisionSimState();
-    for (const p of state.paperPortfolio) {
-      if (seen.has(p.key)) continue; // already covered by inputs
-      const markPct = p.lastMarkPct ?? 0;
-      if (markPct >= LOSS_ENTRY_THRESHOLD_PCT) continue;
-
-      const pplan =
-        p.entryProbPct != null && Number.isFinite(p.entryProbPct) ? p.entryProbPct : 50;
-      const regulatoryScorePaper = ctxRegScore(ctx, p.ticker);
-      const { sds, atEntry: sdsAtEntry } = resolveOpenPositionSds(p.ticker, ctx.sdsMap, { rowKey: p.key }, ctx.frozenStore);
-      out.push({
-        ticker: p.ticker,
-        pplan,
-        sds,
-        sdsAtEntry,
-        ...rescueFieldsForRow(pplan, markPct, p.ticker, ctx),
-        pnl: markPct,
-        yMetric: "entry_pnl",
-        isWin: false,
-        isLoss: markPct < -2,
-        isOpen: true,
-        regulatoryScore: regulatoryScorePaper,
-        universe: "sim loop" as const,
-        eisScore: ctxEisScore(ctx, p.ticker),
-      });
-    }
 
     return out;
   } catch {
@@ -2037,7 +1890,6 @@ function buildOpenLossRows(ctx: ModelComparisonBuildCtx): CompRow[] {
 /** Build CompRow entries for ALL open positions (including those in gain). */
 function buildOpenAllRows(
   ctx: ModelComparisonBuildCtx,
-  simRows: SimSheetRow[] | null = null,
   pplanLookup: Map<string, number> | null = null,
 ): CompRow[] {
   if (typeof window === "undefined") return [];
@@ -2085,8 +1937,8 @@ function buildOpenAllRows(
         ...rescueFieldsForRow(pplan, latestPnl, ticker, ctx),
         pnl: latestPnl,
         yMetric: "entry_pnl",
-        isWin: latestPnl >= 0,
-        isLoss: latestPnl < -2,
+        isWin: latestPnl > 0,
+        isLoss: isLossPnl(latestPnl),
         isOpen: true,
         regulatoryScore,
         universe: "portafoglio" as const,
@@ -2094,78 +1946,6 @@ function buildOpenAllRows(
       });
     }
 
-    const state = loadDecisionSimState();
-    for (const p of state.paperPortfolio) {
-      if (seen.has(p.key)) continue;
-      const markPct = p.lastMarkPct ?? 0;
-      const { pplan, pplanIsDefault } = resolveEntryPplan(p.key, inputs, paperByKey, pplanLookup);
-      const regulatoryScore = ctxRegScore(ctx, p.ticker);
-      const { sds, atEntry: sdsAtEntry } = resolveOpenPositionSds(p.ticker, ctx.sdsMap, { rowKey: p.key }, ctx.frozenStore);
-      const mcsAssignmentIso = p.entryAt ?? resolveInvestedAt(p.key, inputs[p.key], history);
-      out.push({
-        ticker: p.ticker,
-        rowKey: p.key,
-        mcsAssignmentIso,
-        pplan,
-        pplanIsDefault,
-        sds,
-        sdsAtEntry,
-        ...rescueFieldsForRow(pplan, markPct, p.ticker, ctx),
-        pnl: markPct,
-        yMetric: "entry_pnl",
-        isWin: markPct >= 0,
-        isLoss: markPct < -2,
-        isOpen: true,
-        regulatoryScore,
-        universe: "sim loop" as const,
-        eisScore: ctxEisScore(ctx, p.ticker),
-      });
-    }
-
-    for (const row of simRows ?? []) {
-      const ticker = String(row["Ticker"] ?? "").trim().toUpperCase();
-      if (!ticker || ticker.includes("TOTALE") || ticker === "TICKER") continue;
-
-      const cdRaw = String(row["Completion Date"] ?? "").trim();
-      const cdDate = parseSimSheetCdDate(cdRaw);
-      const key = cdDate ? `${ticker}|${cdDate}` : ticker;
-      if (seen.has(key)) continue;
-      seen.add(key);
-
-      const { pplan, pplanIsDefault } = resolveEntryPplan(key, inputs, paperByKey, pplanLookup);
-
-      const capital = parseNum(row["Capitale Investito ($)"]);
-      const pnlActual = parseNum(row["P&L (%)"]);
-      const var1m = parseNum(row["Var. 1M %"]);
-      const usesVar1m = !(capital != null && capital > 0 && pnlActual != null);
-      const pnl = usesVar1m ? (var1m ?? 0) : pnlActual!;
-
-      const regulatoryScore = ctxRegScore(ctx, ticker);
-      const { sds, atEntry: sdsAtEntry } = resolveOpenPositionSds(
-        ticker,
-        ctx.sdsMap,
-        { rowKey: key, simRow: row },
-        ctx.frozenStore,
-      );
-
-      out.push({
-        ticker,
-        rowKey: key,
-        pplan,
-        pplanIsDefault,
-        sds,
-        sdsAtEntry,
-        ...rescueFieldsForRow(pplan, pnl, ticker, ctx),
-        pnl,
-        yMetric: usesVar1m ? "var1m_proxy" : "entry_pnl",
-        isWin: pnl >= 0,
-        isLoss: pnl < -2,
-        isOpen: true,
-        regulatoryScore,
-        universe: "sim loop" as const,
-        eisScore: ctxEisScore(ctx, ticker),
-      });
-    }
 
     return out;
   } catch {
@@ -2173,47 +1953,6 @@ function buildOpenAllRows(
   }
 }
 
-function buildClosedSimLoopRows(
-  ctx: ModelComparisonBuildCtx,
-  outRows: SimOutcomeRow[],
-): CompRow[] {
-  return outRows.flatMap((r: SimOutcomeRow) => {
-    const pplan = r.entry_affidabilita_pct ?? r.affidabilita_pct;
-    if (pplan == null || r.pnl_pct == null) return [];
-    const eisScore = ctxEisScore(ctx, r.ticker);
-    const { sds, atEntry: sdsAtEntry } = resolveClosedEntrySds(
-      r.row_key,
-      r.entry_sds_score ?? null,
-      ctx.frozenStore,
-    );
-    return [
-      {
-        ticker: r.ticker,
-        rowKey: r.row_key,
-        mcsAssignmentIso: r.entry_ts ?? null,
-        pplan,
-        sds,
-        sdsAtEntry,
-        rescueScore: rescoreApprox(pplan, r.pnl_pct),
-        rescueScoreExtended: computeRescueScoreExtendedBreakdown({
-          entryProbPct: pplan,
-          lastMarkPct: r.pnl_pct,
-          eisWindowScore: eisScore,
-        }).rescoreScore,
-        rescueScoreEntry: rescoreEntryValidation(pplan, r.ticker, ctx),
-        rescueScoreExtendedEntry: rescoreExtendedEntryValidation(pplan, r.ticker, ctx),
-        pnl: r.pnl_pct,
-        yMetric: "final_pnl",
-        isWin: r.is_win,
-        isLoss: r.pnl_pct < -2,
-        regulatoryScore: ctxRegScore(ctx, r.ticker),
-        universe: "sim loop" as const,
-        eisScore,
-        raw: r,
-      },
-    ];
-  });
-}
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -2235,33 +1974,63 @@ function fmtTs(iso: string | null | undefined): string {
 
 export function ModelComparisonPanel() {
   const { lang } = useLang();
-  const [rows, setRows] = useState<CompRow[]>([]);
   const [openLossRows, setOpenLossRows] = useState<CompRow[]>([]);
   const [openAllRows, setOpenAllRows] = useState<CompRow[]>([]);
   const [closedPortfolioRows, setClosedPortfolioRows] = useState<CompRow[]>([]);
-  const [chart1View, setChart1View] = useState<ScatterUniverseView>("all");
-  const [chart2View, setChart2View] = useState<ScatterUniverseView>("all");
+  const [chart1View, setChart1View] = useState<ScatterUniverseView>("portfolio");
+  const [chart2View, setChart2View] = useState<ScatterUniverseView>("portfolio");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detailModal, setDetailModal] = useState<{ title: string; pts: MiniScatterPt[] } | null>(null);
   const [outcomesGeneratedAt, setOutcomesGeneratedAt] = useState<string | null>(null);
-  const [outcomesNClosed, setOutcomesNClosed] = useState<number | null>(null);
   const [sdsGeneratedAt, setSdsGeneratedAt] = useState<string | null>(null);
   const [sdsN, setSdsN] = useState<number | null>(null);
   const [mcsDoc, setMcsDoc] = useState<MarketContextSnapshotDoc | null>(null);
+  // Resilience Score snapshot — intrinsic recovery + growth capacity per ticker.
+  // Independent from SDS / Regulatory (see prediction/resilience_score.py).
+  // We index by uppercased ticker for O(1) lookup during row builds.
+  const [resilienceIndex, setResilienceIndex] = useState<Map<string, ResilienceEntryDoc>>(
+    () => new Map(),
+  );
+  const [resilienceModalOpen, setResilienceModalOpen] = useState(false);
 
   /*
-   * Perf: Chart 1 renders 5 Recharts scatters as soon as the panel opens
-   * (users always need to see the primary chart). Chart 2 and Chart 3 add
-   * another 10 scatters — 15 total — with ResponsiveContainer + XAxis/YAxis
-   * SVG for each. Mounting all 15 at once dominated the "open Models tab"
-   * timing on cold cache. We defer the second and third chart blocks until
-   * the user scrolls close to them; the ``rootMargin`` in ``useInViewOnce``
-   * (280px) means they start mounting well before they enter the viewport
-   * so scroll never actually hits an empty placeholder.
+   * Perf: Chart 1 renders 5 Recharts scatters as soon as the panel opens.
+   * Chart 2 / Chart 3 keep the InViewOnce wrappers (force=true) so they always
+   * mount; the pattern can be re-enabled later by flipping force back to false.
    */
-  const chart2Section = useInViewOnce();
-  const chart3Section = useInViewOnce();
+  const chart2Section = useInViewOnce(true);
+  const chart3Section = useInViewOnce(true);
+
+  useEffect(() => {
+    // Hydrate the Resilience Score snapshot. Fully async — never blocks
+    // the main load and degrades gracefully to an empty index if the API
+    // returns 404 or the snapshot has not been generated yet.
+    let cancelled = false;
+
+    const applyDoc = (doc: {
+      entries?: Record<string, ResilienceEntryDoc>;
+    } | null): void => {
+      if (cancelled || !doc || !doc.entries) return;
+      const m = new Map<string, ResilienceEntryDoc>();
+      for (const [tk, entry] of Object.entries(doc.entries)) {
+        m.set(tk.toUpperCase(), entry);
+      }
+      setResilienceIndex(m);
+    };
+
+    void hydrateResilienceSnapshot().then(applyDoc);
+
+    const onUpdate = (): void => {
+      // Re-read from cachedIndex via lookup — cheaper than re-hydrating.
+      void hydrateResilienceSnapshot().then(applyDoc);
+    };
+    window.addEventListener(RESILIENCE_SNAPSHOT_UPDATED_EVENT, onUpdate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(RESILIENCE_SNAPSHOT_UPDATED_EVENT, onUpdate);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -2284,7 +2053,6 @@ export function ModelComparisonPanel() {
         const simSnap = simSnapRes.data;
 
         if (data?.generated_at) setOutcomesGeneratedAt(data.generated_at);
-        if (data?.summary?.n_closed != null) setOutcomesNClosed(data.summary.n_closed);
         if (sdsSnap?.generated_at) setSdsGeneratedAt(sdsSnap.generated_at);
         if (sdsSnap?.n != null) setSdsN(sdsSnap.n as number);
         setMcsDoc(mcs);
@@ -2302,10 +2070,7 @@ export function ModelComparisonPanel() {
           sdsMap,
         });
 
-        const outRows = closedValidationOutcomeRowsFromDoc(data);
-        const computed = buildClosedSimLoopRows(ctx, outRows);
-        setRows(computed);
-        if (!computed.length && detail) setError(detail);
+        if (detail && !(data?.rows?.length)) setError(detail);
 
         const pplanLookup = new Map<string, number>();
         const entrySdsLookup = new Map<string, number>();
@@ -2320,7 +2085,7 @@ export function ModelComparisonPanel() {
         }
 
         setOpenLossRows(buildOpenLossRows(ctx));
-        setOpenAllRows(buildOpenAllRows(ctx, simRows, pplanLookup));
+        setOpenAllRows(buildOpenAllRows(ctx, pplanLookup));
         setClosedPortfolioRows(buildClosedPortfolioRows(ctx, pplanLookup, entrySdsLookup));
       })
       .catch((e: unknown) => {
@@ -2336,15 +2101,8 @@ export function ModelComparisonPanel() {
     };
   }, [lang]);
 
-  // Chart 1 view filter:
-  //  "all"       → simloop (outcomes file) + portfolio (investSimInputs soldAt)
-  //  "portfolio" → only closed portfolio deals (investSimInputs soldAt)
-  //  "simloop"   → only outcomes file rows (all have #cycle suffix = sim loop)
-  const chart1Rows = useMemo(() => {
-    if (chart1View === "portfolio") return closedPortfolioRows;
-    if (chart1View === "simloop") return rows;
-    return [...rows, ...closedPortfolioRows];
-  }, [rows, closedPortfolioRows, chart1View]);
+  // Chart 1: closed portfolio deals only (sim loop removed).
+  const chart1Rows = useMemo(() => closedPortfolioRows, [closedPortfolioRows]);
 
   const chart1SdsRows = useMemo(
     () => chart1Rows.filter((r) => r.sds != null && r.sdsAtEntry),
@@ -2372,17 +2130,13 @@ export function ModelComparisonPanel() {
 
   const chart2BaseRows = useMemo((): CompRow[] => {
     const openPort = chart2PortfolioRows;
-    const openSim = openAllRows.filter((r) => r.universe === "sim loop");
     const closedPort = closedPortfolioRows;
-    const closedSim = rows;
-    if (chart2View === "portfolio") return [...openPort, ...closedPort];
-    if (chart2View === "simloop") return [...openSim, ...closedSim];
-    return [...openPort, ...openSim, ...closedPort, ...closedSim];
-  }, [chart2View, chart2PortfolioRows, openAllRows, closedPortfolioRows, rows]);
+    return [...openPort, ...closedPort];
+  }, [chart2PortfolioRows, closedPortfolioRows]);
 
   const eisFeedEventPts = useMemo(
     () => buildEisFeedEventPoints(hydrateClinicalPreCdRecords()),
-    [rows.length, openAllRows.length, closedPortfolioRows.length],
+    [openAllRows.length, closedPortfolioRows.length],
   );
 
   const chart2UniverseTickers = useMemo(() => {
@@ -2447,8 +2201,8 @@ export function ModelComparisonPanel() {
     [chart1EisRows],
   );
 
-  // Correlation cohort: closed sim-loop deals only (wider score range vs portfolio selection).
-  const pplanRows = useMemo(() => excludePplanPlaceholders(rows), [rows]);
+  // Correlation cohort: closed portfolio deals.
+  const pplanRows = useMemo(() => excludePplanPlaceholders(closedPortfolioRows), [closedPortfolioRows]);
 
   const enrichedChart1Rows = useMemo((): CompRow[] => {
     const history = loadInvestSimHistory();
@@ -2505,10 +2259,10 @@ export function ModelComparisonPanel() {
 
   // All stats derived from closed deals only — SDS correlation uses entry-time scores only.
   const sdsRows = useMemo(
-    () => rows.filter((r) => r.sds != null && r.sdsAtEntry),
-    [rows],
+    () => closedPortfolioRows.filter((r) => r.sds != null && r.sdsAtEntry),
+    [closedPortfolioRows],
   );
-  const lossRows = useMemo(() => rows.filter((r) => r.isLoss), [rows]);
+  const lossRows = useMemo(() => closedPortfolioRows.filter((r) => r.isLoss), [closedPortfolioRows]);
 
   const pplanRho = useMemo(
     () => corrOnRows(pplanRows, (r) => r.pplan),
@@ -2518,13 +2272,41 @@ export function ModelComparisonPanel() {
     () => corrOnRows(sdsRows, (r) => r.sds),
     [sdsRows],
   );
-  const rescueRho = useMemo(
-    () => corrOnRows(lossRows, (r) => r.rescueScore),
-    [lossRows],
+  // Resilience Score — enrich rows with score from the snapshot index and
+  // compute Spearman ρ against P&L. Cohort = closed deals with a measurable
+  // resilience payload (i.e. ticker had enough price history to score at
+  // least one of the three blocks). Overlap with SDS / Regulatory is
+  // structurally impossible because the resilience score is built from
+  // the ticker's own long price history and XBI, not from any SDS cluster
+  // or regulatory event stream.
+  const resilienceEnrichedRows = useMemo(() => {
+    if (resilienceIndex.size === 0) return closedPortfolioRows;
+    return closedPortfolioRows.map((r) => {
+      if (r.resilienceScore != null) return r;
+      const entry =
+        resilienceIndex.get(r.ticker.toUpperCase()) ??
+        lookupResilienceForTicker(r.ticker);
+      if (!entry || entry.status !== "ok") return { ...r, resilienceScore: null };
+      return { ...r, resilienceScore: entry.resilience_score };
+    });
+  }, [closedPortfolioRows, resilienceIndex]);
+
+  const resilienceRows = useMemo(
+    () => resilienceEnrichedRows.filter((r) => r.resilienceScore != null),
+    [resilienceEnrichedRows],
   );
 
+  const resilienceRho = useMemo(
+    () => corrOnRows(resilienceRows, (r) => r.resilienceScore ?? null),
+    [resilienceRows],
+  );
+
+  const resilienceDirectional = useMemo(() => {
+    return directionalCorrOnRows(resilienceRows, (r) => r.resilienceScore ?? null);
+  }, [resilienceRows]);
+
   // EIS: closed deals with a non-null EIS feed score.
-  const eisRows = useMemo(() => rows.filter((r) => r.eisScore != null), [rows]);
+  const eisRows = useMemo(() => closedPortfolioRows.filter((r) => r.eisScore != null), [closedPortfolioRows]);
   const eisRho = useMemo(
     () => corrOnRows(eisRows, (r) => r.eisScore),
     [eisRows],
@@ -2536,8 +2318,8 @@ export function ModelComparisonPanel() {
 
   // Regulatory: closed deals with a MonitoredAsset entry.
   const regulatoryAllRows = useMemo(
-    () => rows.filter((r) => r.regulatoryScore != null),
-    [rows],
+    () => closedPortfolioRows.filter((r) => r.regulatoryScore != null),
+    [closedPortfolioRows],
   );
   const regulatoryRho = useMemo(
     () => corrOnRows(regulatoryAllRows, (r) => r.regulatoryScore),
@@ -2568,10 +2350,6 @@ export function ModelComparisonPanel() {
   const sdsWinHigh = useMemo(
     () => winRateAdaptiveHigh(sdsRows, (r) => r.sds, [75, 60, 50, 40]),
     [sdsRows],
-  );
-  const rescueWinHigh = useMemo(
-    () => winRateAdaptiveHigh(lossRows, (r) => r.rescueScore, [75, 60, 50, 40]),
-    [lossRows],
   );
 
   // ── Directional accuracy (up vs down separately) ──────────────────────────
@@ -2633,88 +2411,51 @@ export function ModelComparisonPanel() {
     [pplanRows, sdsRows, eisRows, regulatoryAllRows],
   );
 
-  const simLoopUsageRows = useMemo(
-    () =>
-      buildSimLoopScoreUsageRows([
-        {
-          id: "pplan",
-          rDown: directional.pplan.down,
-          nDown: directional.pplan.nDown,
-          buyWinPct: pplanWinHigh?.pct ?? null,
-          buyWinThreshold: pplanWinHigh?.threshold ?? null,
-          buyWinN: pplanWinHigh?.n ?? null,
-        },
-        ...(sdsRows.length >= 3
-          ? [
-              {
-                id: "sds" as const,
-                rDown: directional.sds.down,
-                nDown: directional.sds.nDown,
-                buyWinPct: sdsWinHigh?.pct ?? null,
-                buyWinThreshold: sdsWinHigh?.threshold ?? null,
-                buyWinN: sdsWinHigh?.n ?? null,
-              },
-            ]
-          : []),
-        ...(lossRows.length >= 3
-          ? [
-              {
-                id: "rescue" as const,
-                rDown: directional.rescue.down,
-                nDown: directional.rescue.nDown,
-                buyWinPct: rescueWinHigh?.pct ?? null,
-                buyWinThreshold: rescueWinHigh?.threshold ?? null,
-                buyWinN: rescueWinHigh?.n ?? null,
-                unmeasured: lossRows.length < CORR_UNMEASURED_N,
-              },
-            ]
-          : []),
-        {
-          id: "regulatory",
-          rDown: directional.regulatory.down,
-          nDown: directional.regulatory.nDown,
-          buyWinPct: regulatoryWinHigh?.pct ?? null,
-          buyWinThreshold: regulatoryWinHigh?.threshold ?? null,
-          buyWinN: regulatoryWinHigh?.n ?? null,
-        },
-        ...(eisRows.length >= 3
-          ? [
-              {
-                id: "eis" as const,
-                rDown: directional.eis.down,
-                nDown: directional.eis.nDown,
-                buyWinPct: eisWinHigh?.pct ?? null,
-                buyWinThreshold: eisWinHigh?.threshold ?? null,
-                buyWinN: eisWinHigh?.n ?? null,
-              },
-            ]
-          : []),
-        ...(mcsRows.length >= 3
-          ? [
-              {
-                id: "mcs" as const,
-                rDown: directional.mcs.down,
-                nDown: directional.mcs.nDown,
-                buyWinPct: null,
-                buyWinThreshold: null,
-                buyWinN: null,
-              },
-            ]
-          : []),
-      ]),
-    [
-      directional,
-      sdsRows.length,
-      lossRows.length,
-      pplanWinHigh,
-      sdsWinHigh,
-      rescueWinHigh,
-      regulatoryWinHigh,
-      eisRows.length,
-      eisWinHigh,
-      mcsRows.length,
-    ],
-  );
+  /** Chart-1 universe with T+3 stock move — second correlation view (not closed-sim P&L). */
+  const t3CorrSummary = useMemo(() => {
+    const base = excludePplanPlaceholders(
+      enrichedChart1Rows.filter((r) => r.stockMove3dPct != null),
+    );
+    const sdsAtEntry = base.filter((r) => r.sds != null && r.sdsAtEntry);
+    return [
+      summarizeScoreOutcomeCorr("pplan", "P(plan)", base, (r) => r.pplan, (r) => r.stockMove3dPct),
+      ...(sdsAtEntry.length >= 3
+        ? [
+            summarizeScoreOutcomeCorr(
+              "sds",
+              "SDS",
+              sdsAtEntry,
+              (r) => r.sds,
+              (r) => r.stockMove3dPct,
+            ),
+          ]
+        : []),
+      summarizeScoreOutcomeCorr(
+        "regulatory",
+        "Regulatory score",
+        base.filter((r) => r.regulatoryScore != null),
+        (r) => r.regulatoryScore,
+        (r) => r.stockMove3dPct,
+        { invertedScale: true },
+      ),
+      summarizeScoreOutcomeCorr(
+        "eis",
+        "EIS Score",
+        base.filter((r) => r.eisScore != null),
+        (r) => r.eisScore,
+        (r) => r.stockMove3dPct,
+      ),
+      summarizeScoreOutcomeCorr(
+        "mcs",
+        "Market Context (MCS)",
+        base.filter((r) => r.mcsAtEntry != null),
+        (r) => r.mcsAtEntry ?? null,
+        (r) => r.stockMove3dPct,
+        { invertedScale: true },
+      ),
+    ].filter((row) => row.n >= 3);
+  }, [enrichedChart1Rows]);
+
 
   if (loading) {
     return (
@@ -2728,18 +2469,18 @@ export function ModelComparisonPanel() {
 
   const hasSds = sdsRows.length >= 3;
   const it = lang === "it";
-  const simCohortLabel = it
-    ? "Coorte: deal sim chiusi (range score più ampio)"
-    : "Cohort: closed sim deals (wider score range)";
+  const portfolioCohortLabel = it
+    ? "Coorte: deal portafoglio chiusi"
+    : "Cohort: closed portfolio deals";
   const chartCohortNote = (chartN: number, cardN: number, extra?: string) =>
     it
-      ? `Grafico n=${chartN} (${chart1View}) · card n=${cardN} (sim)${extra ? ` · ${extra}` : ""}`
-      : `Chart n=${chartN} (${chart1View}) · card n=${cardN} (sim)${extra ? ` · ${extra}` : ""}`;
+      ? `Grafico n=${chartN} (${chart1View}) · card n=${cardN} (portafoglio)${extra ? ` · ${extra}` : ""}`
+      : `Chart n=${chartN} (${chart1View}) · card n=${cardN} (portfolio)${extra ? ` · ${extra}` : ""}`;
   const sdsCoverageNote =
     sdsRows.length > 0
       ? it
-        ? `SDS all'ingresso · ${sdsRows.length}/${rows.length} deal`
-        : `Entry SDS only · ${sdsRows.length}/${rows.length} deals`
+        ? `SDS all'ingresso · ${sdsRows.length}/${closedPortfolioRows.length} deal`
+        : `Entry SDS only · ${sdsRows.length}/${closedPortfolioRows.length} deals`
       : it
         ? "SDS all'ingresso — nessun deal con entry_sds"
         : "Entry SDS only — no deals with entry_sds yet";
@@ -2783,14 +2524,16 @@ export function ModelComparisonPanel() {
           {it ? (
             <>
               <strong>Range restriction:</strong> il portafoglio reale tronca gli score bassi (ingresso condizionato).
-              Le card usano solo deal <strong>sim chiusi</strong> per coprire più range. I placeholder P(plan)=50 sono esclusi dalla correlazione.
+              Le card usano i deal <strong>portafoglio chiusi</strong>. I placeholder P(plan)=50 sono esclusi dalla correlazione.
               Regulatory: <strong>+ = rischio, − = favorevole</strong> (r negativo atteso se lo score funziona).
+              EIS: somma aggregata su [CD-90g, CD]; n=15 troppo basso per inferire un meccanismo di mean-reversion — CI attraversa zero.
             </>
           ) : (
             <>
               <strong>Range restriction:</strong> real portfolio truncates low scores (entry was score-conditioned).
-              Cards use <strong>closed sim deals</strong> only for wider range. P(plan)=50 placeholders excluded from correlation.
+              Cards use <strong>closed portfolio deals</strong>. P(plan)=50 placeholders excluded from correlation.
               Regulatory: <strong>+ = risk, − = favourable</strong> (negative r expected if score works).
+              EIS: aggregate sum over [CD-90d, CD]; n=15 too small to infer a mean-reversion mechanism — CI overlaps zero.
             </>
           )}
         </p>
@@ -2799,7 +2542,7 @@ export function ModelComparisonPanel() {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[9px] text-ink-muted/70 border-t border-[rgb(var(--border))]/20 pt-2">
           <span>
             <span className="font-semibold text-ink-muted">Closed deals:</span>{" "}
-            <span className="tabular-nums font-bold text-ink">{outcomesNClosed ?? rows.length}</span>
+            <span className="tabular-nums font-bold text-ink">{closedPortfolioRows.length}</span>
             {outcomesGeneratedAt && (
               <> · gen. <span className="tabular-nums">{fmtTs(outcomesGeneratedAt)}</span></>
             )}
@@ -2827,7 +2570,7 @@ export function ModelComparisonPanel() {
             winRateLabel={winRateHighLabel(pplanWinHigh)}
             n={pplanRows.length}
             color="#6366f1"
-            cohortLabel={simCohortLabel}
+            cohortLabel={portfolioCohortLabel}
             tertileSpread={tertiles.pplan}
           />
           <StatCard
@@ -2843,26 +2586,31 @@ export function ModelComparisonPanel() {
             winRateLabel={winRateHighLabel(sdsWinHigh)}
             n={sdsRows.length}
             color="#06b6d4"
-            cohortLabel={simCohortLabel}
+            cohortLabel={portfolioCohortLabel}
             tertileSpread={tertiles.sds}
             note={sdsCoverageNote}
           />
           <StatCard
-            label="Rescue Score"
-            sublabel="Recovery for loss positions"
-            rho={rescueRho}
-            rhoCi={corrCi(rescueRho, lossRows.length)}
-            rhoUp={directional.rescue.up}
-            rhoDown={directional.rescue.down}
-            nUp={directional.rescue.nUp}
-            nDown={directional.rescue.nDown}
-            winRateQ4={rescueWinHigh?.pct ?? null}
-            winRateLabel={winRateHighLabel(rescueWinHigh)}
-            n={lossRows.length}
-            color="#f59e0b"
-            unmeasured={lossRows.length < CORR_UNMEASURED_N}
-            cohortLabel={simCohortLabel}
-            note={`${lossRows.length}/${pplanRows.length} in loss · r↑ recovered · r↓ still loss`}
+            label="Resilience Score"
+            sublabel="Recovery & growth capacity (ticker-intrinsic)"
+            rho={resilienceRho}
+            rhoCi={corrCi(resilienceRho, resilienceRows.length)}
+            rhoUp={resilienceDirectional.up}
+            rhoDown={resilienceDirectional.down}
+            nUp={resilienceDirectional.nUp}
+            nDown={resilienceDirectional.nDown}
+            winRateQ4={null}
+            winRateLabel={undefined}
+            n={resilienceRows.length}
+            color="#10b981"
+            unmeasured={resilienceRows.length < CORR_UNMEASURED_N}
+            cohortLabel={portfolioCohortLabel}
+            note={
+              resilienceIndex.size === 0
+                ? "No snapshot — run desktop-snapshots (rebuild data/resilience_scores_snapshot.json)"
+                : `${resilienceRows.length}/${closedPortfolioRows.length} scored · 5y drawdown-recovery + β asym + upside capacity · independent from SDS / Regulatory · click for breakdown`
+            }
+            onClick={resilienceIndex.size > 0 ? () => setResilienceModalOpen(true) : undefined}
           />
           <StatCard
             label="Regulatory score"
@@ -2877,7 +2625,7 @@ export function ModelComparisonPanel() {
             winRateLabel={winRateHighLabel(regulatoryWinHigh, 50)}
             n={regulatoryAllRows.length}
             color="#dc2626"
-            cohortLabel={simCohortLabel}
+            cohortLabel={portfolioCohortLabel}
             tertileSpread={tertiles.regulatory}
             note={
               regulatoryAllRows.length === 0
@@ -2889,7 +2637,7 @@ export function ModelComparisonPanel() {
           />
           <StatCard
             label="EIS Score"
-            sublabel="Clinical feed sentiment"
+            sublabel="Pre-CD [CD−90d, CD] aggregate · exploratory"
             rho={eisRho}
             rhoCi={corrCi(eisRho, eisRows.length)}
             rhoUp={directional.eis.up}
@@ -2900,14 +2648,12 @@ export function ModelComparisonPanel() {
             winRateLabel={winRateHighLabel(eisWinHigh, 25)}
             n={eisRows.length}
             color="#0ea5e9"
-            cohortLabel={simCohortLabel}
+            cohortLabel={portfolioCohortLabel}
             tertileSpread={tertiles.eis}
             note={
               eisRows.length === 0
                 ? "No data — run eis_morning_refresh.py"
-                : eisRows.length < pplanRows.length
-                  ? `${eisRows.length}/${pplanRows.length} with EIS signal`
-                  : undefined
+                : `${eisRows.length}${eisRows.length < pplanRows.length ? `/${pplanRows.length}` : ""} closed sim deals — too few for cohort inference. CI overlaps zero; do not decompose by band or threshold at this n.`
             }
           />
         </div>
@@ -2939,9 +2685,7 @@ export function ModelComparisonPanel() {
               </h4>
               <span className="text-[9px] text-ink-muted/60 tabular-nums">
                 n=<strong className="text-ink">{chart1Rows.length}</strong> closed deals
-                {chart1View === "all" && closedPortfolioRows.length > 0 && (
-                  <span className="ml-1 text-ink-muted/50">({rows.length} sim + {closedPortfolioRows.length} portfolio)</span>
-                )}
+                
                 {outcomesGeneratedAt && <> · {fmtTs(outcomesGeneratedAt)}</>}
                 {(() => {
                   const nDefault = chart1Rows.filter((r) => r.pplanIsDefault).length;
@@ -2961,11 +2705,26 @@ export function ModelComparisonPanel() {
             X = score at entry · Y = final P&L% ·{" "}
             <span className="text-emerald-600 font-medium">green = win</span>{" "}
             <span className="text-rose-500 font-medium">red = loss</span>{" "}
-            · dashed line = y=0
-            {" · "}
-            <span className="text-ink-muted/80">
-              Rescue scatter uses entry-time score (loss depth = 0) — not comparable to operational rescue alerts.
+            · dashed reference = y=0
+          </p>
+          <p className="text-[10px] text-ink-muted/85">
+            Fit lines:{" "}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-block w-4 h-0.5 bg-indigo-500 align-middle" />
+              <strong>solid</strong> = Theil-Sen (robust, median-of-pairs slope)
+            </span>{" "}
+            <span className="mx-1 text-ink-muted/50">·</span>
+            <span className="inline-flex items-center gap-1">
+              <span
+                className="inline-block w-4 align-middle border-t-[1.5px] border-dashed"
+                style={{ borderColor: "#94a3b8" }}
+              />
+              <strong>dashed grey</strong> = OLS (least-squares, sensitive to outliers)
             </span>
+            . When the two diverge, OLS is being pulled by 1-2 high-leverage points and Theil-Sen better reflects the typical relationship.
+          </p>
+          <p className="text-[10px] text-ink-muted/80">
+            Resilience scatter uses the ticker-intrinsic score (5y drawdown-recovery + β asymmetry + upside capacity) — independent from SDS / Regulatory.
           </p>
         </div>
 
@@ -3003,26 +2762,26 @@ export function ModelComparisonPanel() {
             onOpenDetails={() => setDetailModal({ title: "SDS vs P&L", pts: chart1SdsRows.map((r) => ({ x: r.sds!, y: r.pnl, ticker: r.ticker, isWin: r.isWin, isOpen: r.isOpen, universe: r.universe, raw: r.raw })) })}
           />
           <RescueScoreScatter
-            title="Rescue Score vs P&L"
-            note="● rescue · ◇ extended · entry-time X (no loss depth)"
-            groupA={chart1Rows
-              .filter((r) => r.isLoss)
-              .map((r) => compRowToScatterPt(r, r.rescueScoreEntry, mcsDoc))}
-            groupB={chart1Rows
-              .filter((r) => !r.isLoss)
-              .map((r) => compRowToScatterPt(r, r.rescueScoreExtendedEntry, mcsDoc))}
-            recoveryLabel={`${chart1Rows.filter((r) => r.isLoss && r.isWin).length} full recoveries out of ${chart1Rows.filter((r) => r.isLoss).length} closed in rescue space`}
-            xLabel="Rescue score"
+            title="Resilience Score vs P&L"
+            note="● loss cohort · ◇ non-loss · ticker-intrinsic score (5y history)"
+            groupA={resilienceEnrichedRows
+              .filter((r) => r.isLoss && r.resilienceScore != null)
+              .map((r) => compRowToScatterPt(r, r.resilienceScore as number, mcsDoc))}
+            groupB={resilienceEnrichedRows
+              .filter((r) => !r.isLoss && r.resilienceScore != null)
+              .map((r) => compRowToScatterPt(r, r.resilienceScore as number, mcsDoc))}
+            recoveryLabel={`${resilienceEnrichedRows.filter((r) => r.isLoss && r.isWin && r.resilienceScore != null).length} recoveries in ${resilienceEnrichedRows.filter((r) => r.isLoss && r.resilienceScore != null).length} scored loss deals`}
+            xLabel="Resilience score"
             onOpenDetails={() =>
               setDetailModal({
-                title: "Rescue Score vs P&L",
+                title: "Resilience Score vs P&L",
                 pts: [
-                  ...chart1Rows
-                    .filter((r) => r.isLoss)
-                    .map((r) => compRowToScatterPt(r, r.rescueScoreEntry, mcsDoc)),
-                  ...chart1Rows
-                    .filter((r) => !r.isLoss)
-                    .map((r) => compRowToScatterPt(r, r.rescueScoreExtendedEntry, mcsDoc)),
+                  ...resilienceEnrichedRows
+                    .filter((r) => r.isLoss && r.resilienceScore != null)
+                    .map((r) => compRowToScatterPt(r, r.resilienceScore as number, mcsDoc)),
+                  ...resilienceEnrichedRows
+                    .filter((r) => !r.isLoss && r.resilienceScore != null)
+                    .map((r) => compRowToScatterPt(r, r.resilienceScore as number, mcsDoc)),
                 ],
               })
             }
@@ -3151,8 +2910,6 @@ export function ModelComparisonPanel() {
         </div>
       </div>
 
-
-
       {/* ── Chart 2: Readout vs forward 3d stock move ───────────────────────────── */}
       {/*
        * Perf: wrapper element carries the ref so the IntersectionObserver
@@ -3163,8 +2920,7 @@ export function ModelComparisonPanel() {
        * of arriving in view thanks to the 280px rootMargin).
        */}
       <div ref={chart2Section.ref} className="min-h-[8px]">
-        {chart2Section.inView &&
-          (chart2ForwardEntryRows.length >= 1 || chart2EisFeedPts.length >= 1) && (
+        {chart2Section.inView && (
         <div className="rounded-xl border border-[rgb(var(--border))]/50 bg-surface/20 p-3 space-y-2">
           <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
@@ -3250,57 +3006,73 @@ export function ModelComparisonPanel() {
               }
             />
             <RescueScoreScatter
-              title="Rescue Score vs T+3 move"
-              note="● rescue · ◇ extended · entry-time X"
+              title="Resilience Score vs T+3 move"
+              note="● down T+3 · ◇ up T+3 · ticker-intrinsic (5y history)"
               groupA={chart2ForwardEntryRows
                 .filter((r) => (r.forward3dPct ?? 0) < 0)
-                .map((r) => ({
-                  x: r.rescueScoreEntry,
-                  y: r.forward3dPct!,
-                  ticker: r.ticker,
-                  isWin: false,
-                  isOpen: r.isOpen,
-                  universe: r.universe,
-                }))}
-              groupB={chart2ForwardEntryRows
-                .filter((r) => (r.forward3dPct ?? 0) >= 0)
-                .map((r) => ({
-                  x: r.rescueScoreExtendedEntry,
-                  y: r.forward3dPct!,
-                  ticker: r.ticker,
-                  isWin: true,
-                  isOpen: r.isOpen,
-                  universe: r.universe,
-                }))}
-              recoveryLabel={`${chart2ForwardEntryRows.filter((r) => (r.forward3dPct ?? 0) < 0).length} down T+3 · ${chart2ForwardEntryRows.filter((r) => (r.forward3dPct ?? 0) >= 0).length} up T+3`}
-              xLabel="Rescue score"
-              onOpenDetails={() =>
-                setDetailModal({
-                  title: "Rescue Score vs T+3 move",
-                  pts: [
-                    ...chart2ForwardEntryRows
-                      .filter((r) => (r.forward3dPct ?? 0) < 0)
-                      .map((r) => ({
-                        x: r.rescueScoreEntry,
+                .map((r) => {
+                  const entry = resilienceIndex.get(r.ticker.toUpperCase());
+                  const x = entry && entry.status === "ok" ? entry.resilience_score : null;
+                  return x == null
+                    ? null
+                    : {
+                        x,
                         y: r.forward3dPct!,
                         ticker: r.ticker,
                         isWin: false,
                         isOpen: r.isOpen,
                         universe: r.universe,
-                      })),
-                    ...chart2ForwardEntryRows
-                      .filter((r) => (r.forward3dPct ?? 0) >= 0)
-                      .map((r) => ({
-                        x: r.rescueScoreExtendedEntry,
+                      };
+                })
+                .filter((p): p is NonNullable<typeof p> => p !== null)}
+              groupB={chart2ForwardEntryRows
+                .filter((r) => (r.forward3dPct ?? 0) >= 0)
+                .map((r) => {
+                  const entry = resilienceIndex.get(r.ticker.toUpperCase());
+                  const x = entry && entry.status === "ok" ? entry.resilience_score : null;
+                  return x == null
+                    ? null
+                    : {
+                        x,
                         y: r.forward3dPct!,
                         ticker: r.ticker,
                         isWin: true,
                         isOpen: r.isOpen,
                         universe: r.universe,
-                      })),
-                  ],
+                      };
                 })
-              }
+                .filter((p): p is NonNullable<typeof p> => p !== null)}
+              recoveryLabel={`${chart2ForwardEntryRows.filter((r) => (r.forward3dPct ?? 0) < 0).length} down T+3 · ${chart2ForwardEntryRows.filter((r) => (r.forward3dPct ?? 0) >= 0).length} up T+3`}
+              xLabel="Resilience score"
+              onOpenDetails={() => {
+                const buildPt = (r: (typeof chart2ForwardEntryRows)[number], isWin: boolean) => {
+                  const entry = resilienceIndex.get(r.ticker.toUpperCase());
+                  const x = entry && entry.status === "ok" ? entry.resilience_score : null;
+                  return x == null
+                    ? null
+                    : {
+                        x,
+                        y: r.forward3dPct!,
+                        ticker: r.ticker,
+                        isWin,
+                        isOpen: r.isOpen,
+                        universe: r.universe,
+                      };
+                };
+                setDetailModal({
+                  title: "Resilience Score vs T+3 move",
+                  pts: [
+                    ...chart2ForwardEntryRows
+                      .filter((r) => (r.forward3dPct ?? 0) < 0)
+                      .map((r) => buildPt(r, false))
+                      .filter((p): p is NonNullable<typeof p> => p !== null),
+                    ...chart2ForwardEntryRows
+                      .filter((r) => (r.forward3dPct ?? 0) >= 0)
+                      .map((r) => buildPt(r, true))
+                      .filter((p): p is NonNullable<typeof p> => p !== null),
+                  ],
+                });
+              }}
             />
             <MiniScatter
               title="Regulatory score vs T+3 move"
@@ -3361,11 +3133,9 @@ export function ModelComparisonPanel() {
                 const universeNote =
                   chart2View === "all"
                     ? it
-                      ? "tutti i ticker"
-                      : "all tickers"
-                    : chart2View === "portfolio"
-                      ? "portafoglio"
-                      : "sim loop";
+                      ? "tutti i ticker portafoglio"
+                      : "all portfolio tickers"
+                    : "portafoglio";
                 return `n=${chart2EisFeedPts.length} events (${universeNote}) · ${nSignal} ≠0 · ${nAuto} auto · ${nManual} manual ✍ · ${nPos} posizioni`;
               })()}
               pts={chart2EisFeedPts.filter((p) => p.x !== 0).map(readoutPointToMini)}
@@ -3384,14 +3154,14 @@ export function ModelComparisonPanel() {
       )}
 
       {/* ── Correlation summary table ─────────────────────────────────── */}
-      {rows.length >= 5 && (
+      {closedPortfolioRows.length >= 5 && (
         <div className="rounded-xl border border-[rgb(var(--border))]/50 bg-surface/20 p-3 space-y-2">
           <div>
             <p className="text-xs font-semibold text-ink">
               Correlation summary — model score vs P&L%
             </p>
             <p className="text-[10px] text-ink-muted leading-relaxed">
-              Cards: closed <strong>sim</strong> cohort with 95% CI (Fisher z). Chart: selected universe (All/Portfolio/Sim).
+              Cards: closed <strong>portfolio</strong> cohort with 95% CI (Fisher z). Chart: selected universe (All/Portfolio).
               Primary metrics: <strong>r↑</strong> (gains) and <strong>r↓</strong> (losses — higher score → smaller loss).
               Tertile ΔP&L on cards = robust spread high−low bucket means.
               Regulatory inverted scale: negative r on gains is expected (+risk / −favourable convention verified).
@@ -3429,7 +3199,7 @@ export function ModelComparisonPanel() {
                   [
                     { label: "P(plan)",         nTot: pplanRows.length,               rhoAll: pplanRho,    winHigh: pplanWinHigh,       dir: directional.pplan,      invertedScale: false, tertile: tertiles.pplan },
                     ...(hasSds ? [{ label: "SDS",             nTot: sdsRows.length,            rhoAll: sdsRho,      winHigh: sdsWinHigh,       dir: directional.sds,        invertedScale: false, tertile: tertiles.sds }] : []),
-                    ...(lossRows.length >= 3 ? [{ label: "Rescue Score",    nTot: lossRows.length,           rhoAll: rescueRho,   winHigh: rescueWinHigh,    dir: directional.rescue, invertedScale: false, tertile: null, unmeasured: lossRows.length < CORR_UNMEASURED_N }] : []),
+                    ...(resilienceRows.length >= 3 ? [{ label: "Resilience Score", nTot: resilienceRows.length,     rhoAll: resilienceRho, winHigh: null,             dir: resilienceDirectional, invertedScale: false, tertile: null, unmeasured: resilienceRows.length < CORR_UNMEASURED_N }] : []),
                     { label: "Regulatory score", nTot: regulatoryAllRows.length,  rhoAll: regulatoryRho, winHigh: regulatoryWinHigh, dir: directional.regulatory, invertedScale: true, tertile: tertiles.regulatory },
                     ...(eisRows.length >= 3 ? [{ label: "EIS Score",       nTot: eisRows.length,            rhoAll: eisRho,      winHigh: eisWinHigh,       dir: directional.eis,        invertedScale: false, tertile: tertiles.eis }] : []),
                     ...(mcsRows.length >= 3 ? [{ label: "Market Context (MCS)", nTot: mcsRows.length, rhoAll: mcsRho, winHigh: null, dir: directional.mcs, invertedScale: true, tertile: null }] : []),
@@ -3499,18 +3269,98 @@ export function ModelComparisonPanel() {
           </div>
 
           <p className="text-[9px] text-ink-muted/60 leading-relaxed">
-            <strong>Reading:</strong> prioritize <strong>r↓</strong> for downside filters (SDS r↓≈0.81 is the standout signal at this n).
-            Aggregate r is diluted when r↑≈0 and r↓ is strong. With n≈26, Fisher CIs overlap — no single index is statistically dominant; avoid winner&apos;s-curse re-weighting.
-            Δ₃ = tertile spread (high−low mean P&L%). Regulatory * = inverted scale (+risk / −favourable).
+            <strong>Reading:</strong> prioritize <strong>r↓</strong> for downside filters when it is strong and its CI is away from 0.
+            At current n most closed-sim |r| stay weak (≈0–0.3) and Fisher CIs overlap zero — no single index is statistically dominant; avoid winner&apos;s-curse re-weighting.
+            See table below for the same scores vs <strong>T+3 stock move</strong> (different target / often stronger signal).
+            Δ₃ = tertile spread (high−low mean P&amp;L%). Regulatory * = inverted scale (+risk / −favourable).
           </p>
+        </div>
+      )}
+
+      {t3CorrSummary.length > 0 && (
+        <div className="rounded-xl border border-[rgb(var(--border))]/50 bg-surface/20 p-3 space-y-2">
+          <div>
+            <p className="text-xs font-semibold text-ink">
+              Correlation summary — model score vs T+3 stock move%
+            </p>
+            <p className="text-[10px] text-ink-muted leading-relaxed">
+              Same scores, different outcome: 3 trading-day move after entry (Chart 1/2 universe).
+              Prefer this view for EIS / MCS timing; use the closed-sim P&amp;L table above for trade P&amp;L.
+              New paper BUYs freeze P/SDS/EIS/Reg at entry so future rows stop mixing live drift.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[10px] border-collapse">
+              <thead>
+                <tr className="border-b-2 border-[rgb(var(--border))]/50">
+                  <th className="text-left py-2 pr-4 font-semibold text-ink">Model</th>
+                  <th className="text-center py-2 px-2 font-semibold text-ink-muted">n</th>
+                  <th className="text-center py-2 px-3 font-semibold text-ink-muted border-l border-[rgb(var(--border))]/30">
+                    r (all)
+                    <br /><span className="text-[8px] font-normal">95% CI</span>
+                  </th>
+                  <th className="text-center py-2 px-3 font-semibold text-emerald-600">r↑</th>
+                  <th className="text-center py-2 px-3 font-semibold text-rose-500">r↓</th>
+                  <th className="text-center py-2 px-2 font-semibold text-ink-muted">n ↑</th>
+                  <th className="text-center py-2 px-2 font-semibold text-ink-muted">n ↓</th>
+                </tr>
+              </thead>
+              <tbody>
+                {t3CorrSummary.map((row) => {
+                  const rhoCell = (v: number | null) => {
+                    if (v == null) return <span className="text-ink-muted/40">—</span>;
+                    const positive = v >= 0;
+                    const strong = Math.abs(v) >= 0.3;
+                    const mid = Math.abs(v) >= 0.1;
+                    const goodSign = row.invertedScale ? !positive : positive;
+                    const cls = !goodSign
+                      ? strong
+                        ? "text-rose-500 font-bold"
+                        : mid
+                          ? "text-rose-400"
+                          : "text-ink-muted"
+                      : strong
+                        ? "text-emerald-600 font-semibold"
+                        : mid
+                          ? "text-amber-600"
+                          : "text-ink-muted";
+                    return (
+                      <span className={`tabular-nums ${cls}`}>
+                        {v >= 0 ? "+" : ""}
+                        {v.toFixed(2)}
+                        {row.invertedScale ? (
+                          <span className="text-[8px] ml-0.5 opacity-60">*</span>
+                        ) : null}
+                      </span>
+                    );
+                  };
+                  return (
+                    <tr key={`t3-${row.id}`} className="border-b border-[rgb(var(--border))]/20 hover:bg-white/40">
+                      <td className="py-2 pr-4 font-semibold text-ink whitespace-nowrap">{row.label}</td>
+                      <td className="text-center px-2 text-ink-muted tabular-nums">{row.n}</td>
+                      <td className="text-center px-3 border-l border-[rgb(var(--border))]/20">
+                        <div className="flex flex-col items-center gap-0.5">
+                          {rhoCell(row.rAll)}
+                          <span className="text-[8px] text-ink-muted tabular-nums">
+                            {formatFisherCi(corrCi(row.rAll, row.n))}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="text-center px-3">{rhoCell(row.rUp)}</td>
+                      <td className="text-center px-3">{rhoCell(row.rDown)}</td>
+                      <td className="text-center px-2 text-ink-muted tabular-nums">{row.nUp}</td>
+                      <td className="text-center px-2 text-ink-muted tabular-nums">{row.nDown}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
       </div>
       {/* Chart 2 lazy-mount wrapper closes here. */}
 
-      {rows.length >= 5 && simLoopUsageRows.length > 0 ? (
-        <SimLoopScoreUsageTable rows={simLoopUsageRows} it={it} />
-      ) : null}
 
       {/* ── Detail modal for scatter points ─────────────────────────── */}
       {detailModal && (
@@ -3547,7 +3397,7 @@ export function ModelComparisonPanel() {
                   const raw = p.raw;
                   const asset = listMonitoredAssets().find((a) => a.ticker === p.ticker.toUpperCase()) ?? null;
                   const name = asset?.name || "—";
-                  const universe = p.universe ?? (raw != null ? "sim loop" : "portafoglio");
+                  const universe = p.universe ?? "portafoglio";
                   const entryDate = raw?.entry_ts || raw?.completion_date || "—";
                   const exitDate = raw?.exit_ts
                     ?? (raw?.cd_passed ? raw?.completion_date : null)
@@ -3576,6 +3426,15 @@ export function ModelComparisonPanel() {
           </div>
         </AppModal>
       )}
+
+      {/* ── Resilience Score detail modal (per-ticker A/B/C breakdown) ─── */}
+      <ResilienceScoreDetailModal
+        open={resilienceModalOpen}
+        onClose={() => setResilienceModalOpen(false)}
+        index={resilienceIndex}
+        generatedAt={getResilienceSnapshotMeta()?.generatedAt ?? null}
+        skippedCount={getResilienceSnapshotMeta()?.skippedCount ?? 0}
+      />
 
       {/* ── Chart 3: MCS + segnali idiosincratici vs P&L (5 chart su una riga) ── */}
       <div ref={chart3Section.ref} className="min-h-[8px]">
@@ -3736,10 +3595,10 @@ export function ModelComparisonPanel() {
       {/* ── Footer note ───────────────────────────────────────────────── */}
       <div className="rounded-lg border border-[rgb(var(--border))]/40 bg-surface/10 px-3 py-2 text-[9px] text-ink-muted/70 space-y-0.5">
         <p>
-          <strong>Closed trades:</strong> {rows.length} trades from{" "}
-          <code className="bg-surface/40 px-0.5 rounded">investment_sim_outcomes.json</code>.
-          SDS (entry-time) for {sdsRows.length}/{rows.length} trades.
-          {sdsRows.length < rows.length && (
+          <strong>Closed trades:</strong> {closedPortfolioRows.length} from your portfolio book (
+          <code className="bg-surface/40 px-0.5 rounded">invest_sim_inputs</code> sold positions).
+          SDS (entry-time) for {sdsRows.length}/{closedPortfolioRows.length} trades.
+          {sdsRows.length < closedPortfolioRows.length && (
             <> {it ? "I deal senza entry_sds sono esclusi dalla correlazione." : "Deals without entry_sds are excluded from correlation."}</>
           )}
         </p>
@@ -3747,7 +3606,7 @@ export function ModelComparisonPanel() {
           <p>
             <strong>Open positions:</strong> {openLossRows.length}{" "}
             {openLossRows.length === 1 ? "position" : "positions"} in loss —
-            real portfolio + sim loop. Provisional P&L, updates on each visit.
+            real portfolio. Provisional P&L, updates on each visit.
             Entry SDS may be missing for some open rows.
           </p>
         )}

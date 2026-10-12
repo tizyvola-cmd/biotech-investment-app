@@ -79,7 +79,7 @@ export function pctToDollarDelta(
   return Math.round(delta * 100) / 100;
 }
 
-/** Combine ticker sheet/bundle horizons with XBI snapshot for all five windows. */
+/** Combine ticker sheet/bundle horizons with XBI snapshot for all six windows. */
 export function buildPriceVariationWindows(opts: {
   simRow: Record<string, unknown> | null | undefined;
   chartPts?: ChartPoint[] | null;
@@ -97,6 +97,7 @@ export function buildPriceVariationWindows(opts: {
     "1M": priceVar.m1 ?? horizonPct(varHorizons, "1M"),
     "3M": horizonPct(varHorizons, "3M"),
     "6M": horizonPct(varHorizons, "6M"),
+    "1Y": horizonPct(varHorizons, "1Y"),
   };
 
   const currentPriceUsd = simRow ? currentPriceFromRow(simRow) : null;

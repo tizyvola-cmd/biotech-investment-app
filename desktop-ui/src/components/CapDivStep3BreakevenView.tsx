@@ -24,6 +24,11 @@ import {
 } from "../sheet/approvedWeightPortfolioShares";
 import { buildThreePortfolioComparison, type ComparisonDeal } from "../sheet/threePortfolioCompare";
 import {
+  capDivDailyChartFootnote,
+  capDivWalkSessionContext,
+  resolveCapDivWalkDailyPct,
+} from "../sheet/capDivCumulativeWalk";
+import {
   runManualAllocationSynthesizerBundle,
   type ManualAllocationSynthesizerBundle,
 } from "../sheet/manualAllocationPatternSynthesizer";
@@ -376,27 +381,38 @@ export function CapDivStep3BreakevenView({
   }, [comparison, entryDateForDeal]);
 
   /**
-   * Realised 24h move per ticker, sourced from `ComparisonDeal.realizedReturnPct24h`.
-   * Falls back to the slower `realizedReturnPct` (all-time MTM) when 24h is
-   * not yet populated (e.g. brand-new position with no daily snapshot yet),
-   * and finally to 0 % when nothing is available.
+   * Realised 24h move per ticker for the chronological walk.
+   * Off-session → 0%; future entry dates → 0%.
    */
+  const capDivSession = useMemo(() => capDivWalkSessionContext(), []);
+
+  const dailySessionFootnote = useMemo(
+    () =>
+      capDivDailyChartFootnote(
+        it ? "it" : "en",
+        capDivSession.lastCloseSessionKey,
+        capDivSession.freezeDailyWalk,
+      ),
+    [it, capDivSession.lastCloseSessionKey, capDivSession.freezeDailyWalk],
+  );
+
   const moveByRowKey = useMemo(() => {
     const m = new Map<string, number>();
     const consider = (d: ComparisonDeal) => {
       if (m.has(d.rowKey)) return;
-      const move =
+      const raw24h =
         d.realizedReturnPct24h != null && Number.isFinite(d.realizedReturnPct24h)
           ? d.realizedReturnPct24h
-          : d.realizedReturnPct != null && Number.isFinite(d.realizedReturnPct)
-            ? d.realizedReturnPct
-            : 0;
-      m.set(d.rowKey, move);
+          : null;
+      m.set(
+        d.rowKey,
+        resolveCapDivWalkDailyPct(raw24h, entryDateForDeal(d), capDivSession),
+      );
     };
     (comparison?.mineDeals ?? []).forEach(consider);
     (comparison?.simLoopDeals ?? []).forEach(consider);
     return m;
-  }, [comparison]);
+  }, [comparison, entryDateForDeal, capDivSession]);
 
   /** Weight Sim Exp — mix that maximises cumulative 24h gain vs chart target. */
   const portfolioWeightSimExp = useMemo<WeightSimExpResult | null>(() => {
@@ -641,13 +657,12 @@ export function CapDivStep3BreakevenView({
    * vertical OGGI line on the chart.
    */
   const todayIdx = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10);
     for (let i = 0; i < cumulativeGainSeries.length; i++) {
       const d = cumulativeGainSeries[i].date;
-      if (d && d >= today) return i;
+      if (d && d >= capDivSession.nyTodayKey) return i;
     }
     return cumulativeGainSeries.length - 1;
-  }, [cumulativeGainSeries]);
+  }, [cumulativeGainSeries, capDivSession.nyTodayKey]);
 
   /** Convenience: last (= "final after every deal funded") cumulative gain
    *  per scenario — drives the KPI cards below without re-walking the
@@ -1267,6 +1282,7 @@ export function CapDivStep3BreakevenView({
           {it
             ? `Asse X: i deal entrano nel book in ordine cronologico (data acquisto per il portafoglio reale, data catalyst per il sim loop). Asse Y: gain cumulato in € realizzato da ogni scenario, calcolato come Σ (quota_deal × capitale_totale × ritorno_24h_deal). Linea verde tratteggiata a €0 = breakeven (sopra = profitto netto, sotto = perdita). Quattro curve in matrice 2×2 — verde = Portfolio reale, arancio = Sim loop; pieno = pesato, tratteggiato = uniforme. La linea rossa "OGGI" separa i deal già realizzati da quelli ancora futuri (catalyst date > oggi). Formula del weighting (per le curve piene): quota(deal) ∝ P(successo) × payoff, smorzato da confidence (LOW ×${DEFAULT_CONFIDENCE_MULTIPLIERS.low.toFixed(1)}, MED ×${DEFAULT_CONFIDENCE_MULTIPLIERS.medium.toFixed(1)}, HIGH ×${DEFAULT_CONFIDENCE_MULTIPLIERS.high.toFixed(1)}) e ridotto ×${DEFAULT_WEIGHTED_SIZING_CONFIG.patternPenalty.toFixed(1)} se matcha il pattern di Step 2. Più la curva piena sta sopra la tratteggiata dello stesso colore, più valore aggiunge il weighting; più alta è la coppia verde rispetto all'arancio, più il portfolio reale batte il sim loop.`
             : `X axis: deals enter the book in chronological order (purchase date for the real portfolio, catalyst date for the sim loop). Y axis: cumulative gain in € realised by each scenario, computed as Σ (deal_share × total_capital × deal_24h_return). Green dashed line at €0 = breakeven (above = net profit, below = net loss). Four curves in a 2×2 matrix — green = Real portfolio, orange = Sim loop; solid = weighted, dashed = uniform. The red "TODAY" line separates already-realised deals from future ones (catalyst date > today). Weighting formula (for solid curves): share(deal) ∝ P(success) × payoff, damped by confidence (LOW ×${DEFAULT_CONFIDENCE_MULTIPLIERS.low.toFixed(1)}, MED ×${DEFAULT_CONFIDENCE_MULTIPLIERS.medium.toFixed(1)}, HIGH ×${DEFAULT_CONFIDENCE_MULTIPLIERS.high.toFixed(1)}) and cut ×${DEFAULT_WEIGHTED_SIZING_CONFIG.patternPenalty.toFixed(1)} when the deal matches the Step 2 risk pattern. The further the solid line sits above the dashed one of the same colour, the more value the weighting is adding; the higher the green pair sits over the orange pair, the better the real portfolio beats the sim loop.`}
+          <span className="block mt-1 font-medium">{dailySessionFootnote}</span>
           {portfolioStatsWeighted.uniformFallbackActive ||
           simLoopStatsWeighted.uniformFallbackActive ? (
             <span className="block mt-0.5 text-amber-800 dark:text-amber-200 font-semibold">

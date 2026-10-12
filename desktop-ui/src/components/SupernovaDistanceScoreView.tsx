@@ -71,6 +71,7 @@ import {
   sheetGridThClassAlign,
 } from "../sheet/sheetGridTable";
 import { SheetGridColgroup } from "../sheet/SheetGridColgroup";
+import { RegulatoryRiskPanel } from "./RegulatoryRiskPanel";
 
 type SdsTab = "score" | "history";
 
@@ -84,7 +85,6 @@ type SupernovaDistanceScoreViewProps = {
   investInputs?: InvestSimInputs;
   /** Simulation sheet columns — for target/stop markers on sparklines. */
   simTableColumns?: string[];
-  onOpenSimulationRow?: (focus: { ticker: string; cd?: string }) => void;
   /** Seleziona ticker in tabella/dettaglio SDS all'apertura. */
   focusTicker?: string | null;
   onFocusTickerConsumed?: () => void;
@@ -374,6 +374,7 @@ function DetailPanel({ row, onClose }: { row: SdsRow; onClose: () => void }) {
         ) : null}
         {inv?.stop_loss ? <p className="text-[10px] text-ink-muted">⛔ {inv.stop_loss}</p> : null}
       </div>
+      <RegulatoryRiskPanel ticker={row.ticker} />
       <p className="text-[10px] text-ink-muted">
         {t("decisionLab.sds.missingData", { pct: row.missing_data_pct ?? 0 })}
       </p>
@@ -385,7 +386,6 @@ export function SupernovaDistanceScoreView({
   simChartsByTicker,
   investInputs,
   simTableColumns,
-  onOpenSimulationRow,
   focusTicker,
   onFocusTickerConsumed,
   parentReloadToken = 0,
@@ -1052,9 +1052,6 @@ export function SupernovaDistanceScoreView({
                     const simMeta = simChartsByTicker?.get(tk);
                     const port = portfolioByTicker.get(tk);
                     const roi = roiByTicker.get(tk);
-                    const completionCd = simMeta?.row
-                      ? String(simMeta.row["Completion Date"] ?? "").trim()
-                      : undefined;
                     const curvesForTone = simMeta?.row ? extractCurveInputs(simMeta.row) : null;
                     const rowOutlook = rowOutlookByTicker.get(tk) ?? "flat";
                     const isRowFocused = selected?.ticker === r.ticker;
@@ -1137,22 +1134,6 @@ export function SupernovaDistanceScoreView({
                                 }}
                               >
                                 +chart
-                              </button>
-                            ) : null}
-                            {onOpenSimulationRow ? (
-                              <button
-                                type="button"
-                                className="text-[9px] font-semibold text-accent hover:underline"
-                                title={t("decisionLab.sds.openSimulationRow", { ticker: r.ticker })}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onOpenSimulationRow({
-                                    ticker: tk,
-                                    cd: completionCd && completionCd !== "—" ? completionCd : undefined,
-                                  });
-                                }}
-                              >
-                                {t("sim.workspace.tickerSimulationLink")}
                               </button>
                             ) : null}
                           </div>

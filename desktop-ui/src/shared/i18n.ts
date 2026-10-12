@@ -608,6 +608,10 @@ const DICT = {
     en: "Discovery",
     it: "Discovery",
   },
+  "sidebar.item.patentCliff": {
+    en: "Patent Cliff",
+    it: "Patent Cliff",
+  },
   "refresh.page.calendar.tooltip": {
     en: "Reload guidance + FDA AdCom calendar snapshots for this page.",
     it: "Ricarica gli snapshot del calendario guidance e FDA AdCom per questa pagina.",

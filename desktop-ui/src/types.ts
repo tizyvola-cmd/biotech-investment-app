@@ -126,5 +126,6 @@ export type AppScreen =
   | "eisDeepDive"
   | "calendar"
   | "discovery"
+  | "patentCliff"
   | "testerMonitor"
   | "system";

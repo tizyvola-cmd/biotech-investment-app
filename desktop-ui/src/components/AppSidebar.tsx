@@ -46,6 +46,7 @@ const SECTIONS: NavSection[] = [
     items: [
       { id: "calendar", labelKey: "sidebar.item.calendar" },
       { id: "discovery", labelKey: "sidebar.item.discovery" },
+      { id: "patentCliff", labelKey: "sidebar.item.patentCliff" },
     ],
   },
 ];
@@ -66,6 +67,7 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   eisDeepDive: "sidebar.item.eisDeepDive",
   calendar: "sidebar.item.calendar",
   discovery: "sidebar.item.discovery",
+  patentCliff: "sidebar.item.patentCliff",
   testerMonitor: "sidebar.item.testerMonitor",
   system: "sidebar.item.system",
 };

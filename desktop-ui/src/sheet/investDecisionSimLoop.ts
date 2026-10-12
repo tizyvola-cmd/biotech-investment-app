@@ -1490,10 +1490,18 @@ function deriveSuggestedActionRaw(
       if (composite.score >= COMPOSITE_REVIEW_MIN) return "review";
       return "review";
     }
-    const dayPctFromSim = buildRecommendationSignalCtx(
+    const signalD1 = buildRecommendationSignalCtx(
       enhanceCtx?.simRow,
       enhanceCtx?.chartPts,
     ).d1;
+    const sheetDay = enhanceCtx?.simRow
+      ? dailyChangePctFromRow(enhanceCtx.simRow)
+      : null;
+    const livePrior = enhanceCtx?.priorSessionPcts?.[0];
+    const livePriorN =
+      livePrior != null && Number.isFinite(livePrior) ? Number(livePrior) : null;
+    // Align Soft BUY tape with Catalyst Δ24h: sheet Var. Giorn., else live prior.
+    const dayPctFromSim = signalD1 ?? sheetDay ?? livePriorN;
     const softBuy = evaluateSoftBuyGrade1({
       hasPosition: false,
       sdsScore: item.sdsScore,

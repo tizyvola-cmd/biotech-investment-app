@@ -482,7 +482,11 @@ export function buildOperationalRecResult(
     const strength = evaluateSoftBuyGateStrength(item, enhance);
     gateStrengthByKey.set(item.key, strength);
     if (action === "buy" && !item.hasPosition) {
-      const dayPct = simRow ? dailyChangePctFromRow(simRow) : null;
+      const sheetDay = simRow ? dailyChangePctFromRow(simRow) : null;
+      const livePrior = enhance.priorSessionPcts?.[0];
+      const livePriorN =
+        livePrior != null && Number.isFinite(livePrior) ? Number(livePrior) : null;
+      const dayPct = sheetDay ?? livePriorN;
       const earlyPeak = isEarlyPeakBuySignal(simRow, dayPct);
       const weekMin = earlyPeak
         ? resolveWeekMinPriceUsd({ simRow, chartPts })
@@ -510,7 +514,11 @@ export function buildOperationalRecResult(
         pplan: item.recoveryProbabilityPct,
       });
       if (soft.hit) {
-        const dayPct = simRow ? dailyChangePctFromRow(simRow) : null;
+        const sheetDay = simRow ? dailyChangePctFromRow(simRow) : null;
+        const livePrior = enhance.priorSessionPcts?.[0];
+        const livePriorN =
+          livePrior != null && Number.isFinite(livePrior) ? Number(livePrior) : null;
+        const dayPct = sheetDay ?? livePriorN;
         let fail: OperationalBuyNearMissFail = "other";
         // Gen 4: Top2 NO / P(cont) no longer hard-block Soft BUY volume.
         if (enhance.recentlySoldBlocked) fail = "cooldown";

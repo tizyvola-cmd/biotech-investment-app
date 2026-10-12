@@ -99,6 +99,11 @@ _TOKEN_EXEMPT_PATHS = frozenset({
     "/api/investment/sim-inputs",
     # Mobile companion — rebuild Soft BUY/SELL + book from data/ without desktop open.
     "/api/mobile/dashboard-snapshot/refresh",
+    # Catalyst Daily News desk — read/refresh helpers (no LLM brief/analyze here).
+    "/api/market/daily-news/refresh",
+    "/api/market/daily-news/top",
+    "/api/market/daily-news/dismiss",
+    "/api/market/catalyst-outcomes/resolved",
 })
 
 
@@ -896,6 +901,230 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         import catalyst_extractor as _ce
 
         return _json_safe(_ce.load_snapshot())
+
+    # ── Guidance Calendar ────────────────────────────────────────────────────
+
+    _guidance_cal_thread: list[threading.Thread | None] = [None]
+
+    @application.post("/api/guidance-calendar/refresh")
+    async def guidance_calendar_refresh(request: Request) -> dict[str, Any]:
+        """Start background guidance extraction from existing press + 8-K data."""
+        import guidance_calendar as _gc
+
+        status = _gc.get_status()
+        if status.get("running"):
+            return {"started": False, "message": "Already running"}
+
+        body = await _request_json_dict(request)
+        force = bool(body.get("force"))
+
+        def _target() -> None:
+            _gc.run_guidance_calendar_refresh(force=force)
+
+        t = threading.Thread(target=_target, name="guidance-calendar", daemon=True)
+        _guidance_cal_thread[0] = t
+        t.start()
+        return {"started": True}
+
+    @application.get("/api/guidance-calendar/status")
+    def guidance_calendar_status() -> dict[str, Any]:
+        import guidance_calendar as _gc
+
+        return _json_safe(_gc.get_status())
+
+    @application.get("/api/guidance-calendar/snapshot")
+    def guidance_calendar_snapshot() -> dict[str, Any]:
+        import guidance_calendar as _gc
+
+        return _json_safe(_gc.load_snapshot())
+
+    # ── Catalyst Daily News desk ─────────────────────────────────────────────
+
+    @application.get("/api/market/daily-news")
+    def market_daily_news() -> dict[str, Any]:
+        """
+        Catalyst Daily News box — staged headlines (09:00 + hourly) + Top News
+        (★ + positive momentum: press + digested 8-K). Display only — not Soft BUY/SELL.
+        """
+        from daily_news_desk import load_daily_news
+
+        return _json_safe(load_daily_news())
+
+    @application.post("/api/market/daily-news/refresh")
+    async def market_daily_news_refresh(
+        request: Request,
+        force: bool = Query(False, description="Ignore hour cache and re-search"),
+    ) -> dict[str, Any]:
+        """Manual / scheduler trigger for Daily News search + hour migration."""
+        from daily_news_desk import run_daily_news_search
+
+        body = await _request_json_dict(request)
+        prio = body.get("priority_tickers") if isinstance(body.get("priority_tickers"), list) else None
+        force_body = bool(body.get("force")) if "force" in body else force
+        return _json_safe(
+            run_daily_news_search(force=force_body, priority_tickers=prio)
+        )
+
+    @application.post("/api/market/daily-news/top")
+    async def market_daily_news_top(request: Request) -> dict[str, Any]:
+        """
+        Top News block: client sends ★ ∩ positive-momentum tickers.
+        Returns press + digested SEC 8-K findings (each scored, each with link).
+        """
+        from daily_news_desk import build_top_news
+
+        body = await _request_json_dict(request)
+        tickers = body.get("tickers") or body.get("priority_tickers") or []
+        if not isinstance(tickers, list):
+            tickers = []
+        force = bool(body.get("force"))
+        return _json_safe(build_top_news(tickers, force=force))
+
+    @application.post("/api/market/daily-news/analyze")
+    async def market_daily_news_analyze(request: Request) -> dict[str, Any]:
+        """
+        Digest pasted text / URL / PDF → ~10-word summary + clinical, financial,
+        EIS, market-access scores. Display only — not Soft BUY/SELL.
+        Accepts multipart (field ``pdf``) or JSON with ``pdf_base64`` + ``pdf_name``.
+        """
+        from daily_news_desk import analyze_user_source
+
+        ctype = (request.headers.get("content-type") or "").lower()
+        if "multipart/form-data" in ctype:
+            try:
+                form = await request.form()
+            except Exception as exc:
+                return _json_safe(
+                    {
+                        "ok": False,
+                        "error": (
+                            "multipart_parse_failed: install python-multipart "
+                            f"({type(exc).__name__}: {exc})"
+                        )[:240],
+                    }
+                )
+            text = str(form.get("text") or "") or None
+            url = str(form.get("url") or "") or None
+            pdf_bytes: bytes | None = None
+            pdf_name: str | None = None
+            upload = form.get("pdf") or form.get("file")
+            if upload is not None and hasattr(upload, "read"):
+                pdf_bytes = await upload.read()  # type: ignore[misc]
+                pdf_name = getattr(upload, "filename", None) or "upload.pdf"
+                if not pdf_bytes:
+                    pdf_bytes = None
+            return _json_safe(
+                analyze_user_source(
+                    text=text,
+                    url=url,
+                    pdf_bytes=pdf_bytes,
+                    pdf_name=pdf_name,
+                )
+            )
+        body = await _request_json_dict(request)
+        pdf_bytes = None
+        pdf_name = str(body.get("pdf_name") or "") or None
+        b64 = str(body.get("pdf_base64") or "").strip()
+        if b64:
+            try:
+                import base64
+
+                # Allow data-URL prefix
+                if "," in b64 and b64.lower().startswith("data:"):
+                    b64 = b64.split(",", 1)[1]
+                pdf_bytes = base64.b64decode(b64, validate=False)
+            except Exception as exc:
+                return _json_safe(
+                    {"ok": False, "error": f"pdf_base64_invalid: {exc}"[:200]}
+                )
+            if not pdf_bytes:
+                pdf_bytes = None
+        return _json_safe(
+            analyze_user_source(
+                text=str(body.get("text") or "") or None,
+                url=str(body.get("url") or "") or None,
+                pdf_bytes=pdf_bytes,
+                pdf_name=pdf_name or ("upload.pdf" if pdf_bytes else None),
+            )
+        )
+
+    @application.post("/api/market/daily-news/migrate")
+    async def market_daily_news_migrate(request: Request) -> dict[str, Any]:
+        """
+        Manual: push staged Daily News (+ Top + analyses with ticker) into
+        company clinical EIS (Deep Dive). Optional body ``id`` / ``ids`` for
+        single-row migrate. Not Soft BUY/SELL. Not auto/hourly.
+        """
+        from daily_news_desk import migrate_daily_news_to_eis
+
+        body = await _request_json_dict(request)
+        ids = body.get("ids")
+        if not isinstance(ids, list):
+            ids = None
+        return _json_safe(
+            migrate_daily_news_to_eis(
+                item_id=str(body.get("id") or "") or None,
+                ids=[str(x) for x in ids] if ids else None,
+            )
+        )
+
+    @application.get("/api/market/catalyst-outcomes/resolved")
+    def market_catalyst_outcomes_resolved() -> dict[str, Any]:
+        """Keys of Catalyst Days whose outcome was migrated to Deep Dive."""
+        from catalyst_outcome_feed import _load_resolved
+
+        doc = _load_resolved()
+        entries = doc.get("entries") if isinstance(doc.get("entries"), dict) else {}
+        return _json_safe(
+            {
+                "ok": True,
+                "keys": sorted(entries.keys()),
+                "count": len(entries),
+            }
+        )
+
+    @application.post("/api/market/catalyst-outcomes/scan")
+    def market_catalyst_outcomes_scan() -> dict[str, Any]:
+        """Scan post-CD week for outcome press/8-K and stage into Daily News."""
+        from catalyst_outcome_feed import stage_catalyst_outcomes_into_daily_news
+
+        return _json_safe(stage_catalyst_outcomes_into_daily_news(force=True))
+
+    @application.post("/api/market/daily-news/brief")
+    async def market_daily_news_brief(request: Request) -> dict[str, Any]:
+        """
+        Click-through detail for a Daily News headline OR an EIS Deep Dive /
+        clinical-feed event with a source URL. Same investor digest engine
+        (`_build_investor_digest`). Display only — not Soft BUY/SELL.
+        """
+        from daily_news_desk import brief_daily_news_item
+
+        body = await _request_json_dict(request)
+        return _json_safe(
+            brief_daily_news_item(
+                title=str(body.get("title") or "") or None,
+                url=str(body.get("url") or body.get("link") or "") or None,
+                summary=str(body.get("summary") or "") or None,
+                ticker=str(body.get("ticker") or "") or None,
+                item_id=str(body.get("id") or body.get("item_id") or "") or None,
+            )
+        )
+
+    @application.post("/api/market/daily-news/dismiss")
+    async def market_daily_news_dismiss(request: Request) -> dict[str, Any]:
+        """Close a Daily News row without Migrate → EIS."""
+        from daily_news_desk import dismiss_daily_news_item
+
+        body = await _request_json_dict(request)
+        ids = body.get("ids")
+        if not isinstance(ids, list):
+            ids = None
+        return _json_safe(
+            dismiss_daily_news_item(
+                item_id=str(body.get("id") or "") or None,
+                ids=[str(x) for x in ids] if ids else None,
+            )
+        )
 
     @application.get("/api/regulatory-risk/snapshot")
     def regulatory_risk_snapshot_get() -> dict[str, Any]:

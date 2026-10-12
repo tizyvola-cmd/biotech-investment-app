@@ -58,6 +58,7 @@ export function CatalystDaysPage({
   catalogByRowKey,
   onOpenEvaluationTopKpi,
   onReloadSimulation,
+  onPatchInvestInputs,
   hasPremium = true,
 }: {
   simTable: SheetTable | null;
@@ -68,6 +69,7 @@ export function CatalystDaysPage({
   catalogByRowKey?: Map<string, LossRiskEntry> | null;
   onOpenEvaluationTopKpi?: (focus: CutoffTopKpiFocus) => void;
   onReloadSimulation?: () => Promise<SheetTable | null> | Promise<void> | void;
+  onPatchInvestInputs?: (fn: (prev: InvestSimInputs) => InvestSimInputs) => void;
   hasPremium?: boolean;
 }) {
   const { history } = useInvestSimPortfolioHistory();
@@ -98,6 +100,13 @@ export function CatalystDaysPage({
       window.clearTimeout(t);
     };
   }, []);
+
+  // Rec Soft BUY/SELL needs Simulation rows — ensure sheet is loaded when
+  // entering Catalyst Days (guidance calendar alone leaves Rec as —).
+  useEffect(() => {
+    if (simTable?.rows?.length) return;
+    void onReloadSimulation?.();
+  }, [simTable?.rows?.length, onReloadSimulation]);
 
   const refreshDailyNews = useCallback(async () => {
     await newsRef.current?.refresh();
@@ -150,6 +159,7 @@ export function CatalystDaysPage({
           onOpenEvaluationTopKpi={onOpenEvaluationTopKpi}
           onReloadSimulation={onReloadSimulation}
           onExtraRefresh={refreshDailyNews}
+          onPatchInvestInputs={onPatchInvestInputs}
         />
       </ViewErrorBoundary>
     </DeskPageScroll>

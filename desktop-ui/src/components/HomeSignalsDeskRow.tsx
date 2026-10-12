@@ -141,6 +141,8 @@ export type HomeSignalsDeskRowProps = {
   recLabel?: string;
   recToneClass?: string;
   recTitle?: string;
+  /** Open Soft Rec detail + diary modal. */
+  onOpenRec?: (ticker: string) => void;
 };
 
 function HomeSignalsDeskRowImpl({
@@ -173,6 +175,7 @@ function HomeSignalsDeskRowImpl({
   recLabel = "—",
   recToneClass = "text-ink-muted font-normal",
   recTitle,
+  onOpenRec,
 }: HomeSignalsDeskRowProps) {
   const debugRenders = isDebugRendersEnabled();
   const renderN = useDebugRenderCount(debugRenders, row.key);
@@ -662,11 +665,25 @@ function HomeSignalsDeskRowImpl({
       </td>
       {showRecCol ? (
         <td className={DESK_CELL} title={recTitle}>
-          <span
-            className={`inline-flex max-w-full truncate text-[10px] font-bold uppercase tracking-tight ${recToneClass}`}
-          >
-            {recLabel || "—"}
-          </span>
+          {onOpenRec ? (
+            <button
+              type="button"
+              className={`inline-flex max-w-full truncate text-[10px] font-bold uppercase tracking-tight rounded px-1 py-0.5 hover:ring-1 hover:ring-[rgb(var(--border))]/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-[rgb(var(--accent))]/50 ${recToneClass}`}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpenRec(row.ticker);
+              }}
+            >
+              {recLabel || "—"}
+            </button>
+          ) : (
+            <span
+              className={`inline-flex max-w-full truncate text-[10px] font-bold uppercase tracking-tight ${recToneClass}`}
+            >
+              {recLabel || "—"}
+            </span>
+          )}
         </td>
       ) : null}
     </tr>
@@ -722,6 +739,7 @@ export const HomeSignalsDeskRow = memo(HomeSignalsDeskRowImpl, (prev, next) => {
   if (prev.showRecCol !== next.showRecCol) return false;
   if (prev.recLabel !== next.recLabel) return false;
   if (prev.recToneClass !== next.recToneClass) return false;
+  if (prev.onOpenRec !== next.onOpenRec) return false;
   // Live cells subscribe per-key; ignore global loading flips here.
   return true;
 });

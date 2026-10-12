@@ -48,6 +48,7 @@ import {
   fetchGuidanceCalendarSnapshot,
   fetchIntraday1h,
   fetchPendingHypotheses,
+  fetchSimulationSheet,
   fetchVolumeAcceleration,
   fetchVolumeVsPrevSession,
   refreshCatalystDeskCache,
@@ -122,9 +123,11 @@ import {
 import { aliasEventVolRowsForPairs } from "../sheet/eventVolIndexDisplay";
 import { auditDeskMissingSignals } from "../sheet/deskEmptyCellDiag";
 import {
+  currentPriceFromRow,
   dailyChangePctFromRow,
   isValidMarketTicker,
   isWarrantTicker,
+  sheetBuyPriceFromRow,
   sheetTickerFromRow,
 } from "../sheet/simulationPosition";
 import { companyNameFromSimRow } from "../sheet/tickerCompanyLabel";
@@ -147,6 +150,18 @@ import {
   suggestedActionToneClass,
 } from "../sheet/suggestionMonitor";
 import { recordOperationalRecByKey } from "../sheet/decisionChartRecHistory";
+import {
+  SoftRecDetailModal,
+  type SoftRecDetailPayload,
+} from "./SoftRecDetailModal";
+import { pickCanonicalSimRowForTicker } from "../sheet/externalHolding";
+import type { SoftRecCatalystDeskSnap } from "../sheet/softRecCatalystExplain";
+import {
+  catalystDeskRecToDecision,
+  evaluateCatalystDeskRec,
+  type CatalystDeskRecResult,
+} from "../sheet/catalystDeskRec";
+import type { SoftBuyGateStrength } from "../sheet/softBuyGateStrength";
 import {
   DESK_CALENDAR_HORIZON_DAYS,
   DESK_G_TRENDS_SPIKE_PCT,
@@ -456,7 +471,39 @@ type DeskRecCell = {
   action: OperationalSuggestedAction;
   hasPosition: boolean;
   sellTag?: OperationalSellTag;
+  /** Winning CD / sim key for Soft explain + book diary. */
+  key?: string;
+  /** Catalyst desk Rec evaluation (not Soft BUY SDS). */
+  catalyst?: CatalystDeskRecResult;
 };
+
+function deskTickerHasOpenBook(
+  inputs: InvestSimInputs | null | undefined,
+  ticker: string,
+): boolean {
+  if (!inputs) return false;
+  const tk = ticker.trim().toUpperCase();
+  if (!tk) return false;
+  for (const [key, entry] of Object.entries(inputs)) {
+    const k = key.trim().toUpperCase();
+    if (k !== tk && !k.startsWith(`${tk}|`)) continue;
+    if (entry && !entry.ignoreSheet && (entry.capital ?? 0) > 0) return true;
+  }
+  return false;
+}
+
+function catalystStrengthMarks(rec: CatalystDeskRecResult): SoftBuyGateStrength {
+  const tier =
+    rec.ticks >= 4 ? "strong" : rec.ticks >= 3 ? "mid" : ("weak" as const);
+  return {
+    gates: [],
+    ticks: rec.ticks,
+    maxTicks: rec.maxTicks,
+    tier,
+    summaryIt: `${rec.ticks}/${rec.maxTicks} gate Catalyst`,
+    summaryEn: `${rec.ticks}/${rec.maxTicks} Catalyst gates`,
+  };
+}
 
 function deskRecActionRank(action: OperationalSuggestedAction): number {
   switch (action) {
@@ -473,44 +520,18 @@ function deskRecActionRank(action: OperationalSuggestedAction): number {
   }
 }
 
-function buildDeskRecByTicker(
-  ops: Pick<OperationalRecResult, "byKey" | "buys" | "sells">,
-): Map<string, DeskRecCell> {
-  const m = new Map<string, DeskRecCell>();
-  for (const [key, action] of ops.byKey) {
-    const tk = String(key.split("|")[0] ?? "")
-      .trim()
-      .toUpperCase();
-    if (!tk) continue;
-    const prev = m.get(tk);
-    if (!prev || deskRecActionRank(action) > deskRecActionRank(prev.action)) {
-      m.set(tk, { action, hasPosition: prev?.hasPosition ?? false, sellTag: prev?.sellTag });
-    }
-  }
-  for (const b of ops.buys) {
-    const tk = b.ticker.trim().toUpperCase();
-    if (!tk) continue;
-    const prev = m.get(tk);
-    if (!prev || prev.action !== "sell") {
-      m.set(tk, { action: "buy", hasPosition: false });
-    }
-  }
-  for (const s of ops.sells) {
-    const tk = s.ticker.trim().toUpperCase();
-    if (!tk) continue;
-    m.set(tk, { action: "sell", hasPosition: true, sellTag: s.tag });
-  }
-  return m;
-}
-
 function formatDeskRecLabel(
   cell: DeskRecCell | null | undefined,
   it: boolean,
 ): string {
   if (!cell) return "—";
+  // Soft BUY/SELL first (column raison d'être), then HOLD/INCERTO for book/
+  // Simulation names so Rec never looks blank when ops is alive.
   if (cell.action === "sell" && cell.sellTag === "G2") return "SELL G2";
   if (cell.action === "sell") return "SELL";
   if (cell.action === "buy") return "BUY";
+  if (cell.action === "hold") return it ? "MANTIENI" : "HOLD";
+  if (cell.action === "review") return it ? "INCERTO" : "UNCERTAIN";
   return suggestedActionLabel(cell.action, it ? "it" : "en", cell.hasPosition);
 }
 
@@ -614,6 +635,7 @@ export function HomeSignalsDesk({
   onOpenEvaluationTopKpi,
   onReloadSimulation,
   onExtraRefresh,
+  onPatchInvestInputs,
 }: {
   simTable: SheetTable | null;
   inputs: InvestSimInputs;
@@ -627,6 +649,8 @@ export function HomeSignalsDesk({
   clinicalRecords?: ClinicalPreCdRecord[];
   onOpenEvaluationTopKpi?: (focus: CutoffTopKpiFocus) => void;
   onReloadSimulation?: () => Promise<SheetTable | null> | Promise<void> | void;
+  /** Patch real book from Soft Rec diary (€ / date). */
+  onPatchInvestInputs?: (fn: (prev: InvestSimInputs) => InvestSimInputs) => void;
   /** Extra work on the same Refresh (e.g. Daily News search). */
   onExtraRefresh?: () => Promise<void> | void;
 }) {
@@ -644,6 +668,33 @@ export function HomeSignalsDesk({
     : DESK_TABLE_COL_SPAN_BASE;
   const [deskReloadToken, setDeskReloadToken] = useState(0);
   const [deskRefreshing, setDeskRefreshing] = useState(false);
+
+  /**
+   * Soft Rec needs Simulation rows. Guidance calendar can paint the desk before
+   * App finishes reloadSimulation — fetch locally so Rec is not stuck on —.
+   */
+  const [fetchedSimTable, setFetchedSimTable] = useState<SheetTable | null>(null);
+  useEffect(() => {
+    if (simTable?.rows?.length) {
+      setFetchedSimTable(null);
+      return;
+    }
+    let cancelled = false;
+    void fetchSimulationSheet()
+      .then((sheet) => {
+        if (cancelled) return;
+        if (sheet?.rows?.length) setFetchedSimTable(sheet);
+      })
+      .catch(() => {
+        /* keep prior; Rec stays — until App sim arrives */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [simTable?.rows?.length, deskReloadToken]);
+
+  const effectiveSimTable =
+    simTable?.rows?.length ? simTable : fetchedSimTable;
 
   /** Yahoo prior-session % + High Vol — same Soft BUY context as the old Home. */
   const [livePriorSessionPct, setLivePriorSessionPct] = useState<Map<string, number>>(
@@ -680,14 +731,14 @@ export function HomeSignalsDesk({
   const priorPctForOps = priorSessionPctByTicker ?? livePriorSessionPct;
 
   useEffect(() => {
-    if (!simTable?.rows?.length) {
+    if (!effectiveSimTable?.rows?.length) {
       setVolumeSurgeTickers([]);
       setVolumeAccelByTicker(new Map());
       return;
     }
     const tickers: string[] = [];
     const seen = new Set<string>();
-    for (const r of simTable.rows) {
+    for (const r of effectiveSimTable.rows) {
       const tk = String(r.Ticker ?? "").trim().toUpperCase();
       if (!isValidMarketTicker(tk) || seen.has(tk)) continue;
       seen.add(tk);
@@ -769,10 +820,10 @@ export function HomeSignalsDesk({
       }
       if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
     };
-  }, [simTable]);
+  }, [effectiveSimTable]);
 
   useEffect(() => {
-    if (!simTable?.rows?.length) {
+    if (!effectiveSimTable?.rows?.length) {
       setLivePriorSessionPct(new Map());
       return;
     }
@@ -784,7 +835,7 @@ export function HomeSignalsDesk({
       if (isValidMarketTicker(tk)) openTickers.add(tk);
     }
     const nearCd: string[] = [];
-    for (const r of simTable.rows) {
+    for (const r of effectiveSimTable.rows) {
       const tk = String(r.Ticker ?? "").trim().toUpperCase();
       if (!isValidMarketTicker(tk) || openTickers.has(tk)) continue;
       const d = daysToCdFromSimRow(r);
@@ -831,7 +882,19 @@ export function HomeSignalsDesk({
       }
       if (timeoutHandle != null) window.clearTimeout(timeoutHandle);
     };
-  }, [simTable, inputs, volumeSurgeTickers, priorSessionPctByTicker]);
+  }, [effectiveSimTable, inputs, volumeSurgeTickers, priorSessionPctByTicker]);
+
+  const emptyOps = (): Pick<
+    OperationalRecResult,
+    "buys" | "sells" | "buyNearMisses" | "gateStrengthByKey" | "byKey" | "urgentKeys"
+  > => ({
+    buys: [],
+    sells: [],
+    buyNearMisses: [],
+    gateStrengthByKey: new Map(),
+    byKey: new Map(),
+    urgentKeys: new Set(),
+  });
 
   const ops = useMemo((): Pick<
     OperationalRecResult,
@@ -847,53 +910,55 @@ export function HomeSignalsDesk({
         urgentKeys: operationalRec.urgentKeys,
       };
     }
-    if (!simTable?.rows?.length) {
-      return {
-        buys: [],
-        sells: [],
-        buyNearMisses: [],
-        gateStrengthByKey: new Map(),
-        byKey: new Map(),
-        urgentKeys: new Set(),
-      };
+    if (!effectiveSimTable?.rows?.length) {
+      return emptyOps();
     }
+    const lang = it ? "it" : "en";
+    const volPctByTicker = Object.fromEntries(
+      Object.entries(volByTicker)
+        .filter(
+          ([, row]) =>
+            row?.pct_of_prev != null && Number.isFinite(row.pct_of_prev),
+        )
+        .map(([tk, row]) => [tk, row!.pct_of_prev as number]),
+    );
+    // Full Soft BUY/SELL enhance first; if anything throws, fall back to a
+    // minimal build so Rec still paints HOLD/INCERTO for Simulation names.
     try {
       return buildOperationalRecResult({
-        simTable,
+        simTable: effectiveSimTable,
         inputs,
         chartBundle,
         history,
-        lang: it ? "it" : "en",
+        lang,
         sdsRows,
         lossRiskCatalog,
         catalogByRowKey,
         priorSessionPctByTicker: priorPctForOps,
         volumeAccelByTicker,
         highVolTickers: volumeSurgeTickers,
-        volPctByTicker: Object.fromEntries(
-          Object.entries(volByTicker)
-            .filter(
-              ([, row]) =>
-                row?.pct_of_prev != null && Number.isFinite(row.pct_of_prev),
-            )
-            .map(([tk, row]) => [tk, row!.pct_of_prev as number]),
-        ),
+        volPctByTicker,
         newsScoresByTicker,
       });
     } catch (err) {
       console.error("[HomeSignalsDesk] buildOperationalRecResult failed", err);
-      return {
-        buys: [],
-        sells: [],
-        buyNearMisses: [],
-        gateStrengthByKey: new Map(),
-        byKey: new Map(),
-        urgentKeys: new Set(),
-      };
+      try {
+        return buildOperationalRecResult({
+          simTable: effectiveSimTable,
+          inputs,
+          chartBundle: null,
+          history: [],
+          lang,
+          sdsRows: [],
+        });
+      } catch (err2) {
+        console.error("[HomeSignalsDesk] minimal Rec build failed", err2);
+        return emptyOps();
+      }
     }
   }, [
     operationalRec,
-    simTable,
+    effectiveSimTable,
     inputs,
     chartBundle,
     history,
@@ -907,7 +972,6 @@ export function HomeSignalsDesk({
     sdsRows,
     it,
   ]);
-
   // Feed Catalyst Rec into the same history Deep Dive Soft BUY/SELL under-curve reads.
   useEffect(() => {
     if (!showAdminRecCol || !ops.byKey.size) return;
@@ -1024,6 +1088,7 @@ export function HomeSignalsDesk({
     nctId: string | null;
     briefing: EisProductBriefing;
   } | null>(null);
+  const [softRecDetail, setSoftRecDetail] = useState<SoftRecDetailPayload | null>(null);
   const [calendarSourcesReady, setCalendarSourcesReady] = useState(false);
   /** First open only: hourglass above the table until calendar + column caches settle. */
   const [tableBootLoading, setTableBootLoading] = useState(true);
@@ -1041,6 +1106,63 @@ export function HomeSignalsDesk({
   const openBriefingStable = useCallback((row: FdaAdcomRow) => {
     setOpenBriefing(row);
   }, []);
+
+  const patchSoftRecBook = useCallback(
+    (args: {
+      key: string;
+      capitalEur: number;
+      purchaseDate: string | null;
+    }): { ok: true } | { ok: false; error: string } => {
+      if (!onPatchInvestInputs) {
+        return {
+          ok: false,
+          error: it
+            ? "Salvataggio book non disponibile in questa vista."
+            : "Book save unavailable in this view.",
+        };
+      }
+      const rows = (simTable?.rows ?? []) as Record<string, unknown>[];
+      const row =
+        rows.find((r) => normalizedRowKey(String(r.Ticker ?? ""), r["Completion Date"]) === args.key) ??
+        pickCanonicalSimRowForTicker(rows, args.key.split("|")[0] ?? "");
+      if (!row) {
+        return {
+          ok: false,
+          error: it
+            ? "Riga Simulation non trovata — refresh e riprova."
+            : "Simulation row not found — refresh and retry.",
+        };
+      }
+      const spot = currentPriceFromRow(row);
+      const sheetBuy = sheetBuyPriceFromRow(row);
+      onPatchInvestInputs((prev) => {
+        const cur = prev[args.key] ?? { buyPrice: 0, capital: 0 };
+        const buyPrice =
+          cur.buyPrice > 0
+            ? cur.buyPrice
+            : sheetBuy != null && sheetBuy > 0
+              ? sheetBuy
+              : spot != null && spot > 0
+                ? spot
+                : cur.buyPrice;
+        const investedAt = args.purchaseDate
+          ? `${args.purchaseDate}T12:00:00.000Z`
+          : cur.investedAt ?? new Date().toISOString();
+        const next = {
+          ...cur,
+          capital: args.capitalEur,
+          buyPrice: buyPrice > 0 ? buyPrice : cur.buyPrice,
+          ignoreSheet: false,
+          investedAt,
+          ...(args.purchaseDate ? { purchaseDate: args.purchaseDate } : {}),
+        };
+        delete next.soldAt;
+        return { ...prev, [args.key]: next };
+      });
+      return { ok: true };
+    },
+    [onPatchInvestInputs, simTable, it],
+  );
 
   const openProductBriefing = useCallback(
     (opts: {
@@ -1159,13 +1281,13 @@ export function HomeSignalsDesk({
     // Walk Simulation rows directly — do not gate desk membership on pickSignal
     // (affid / macro / curve gates). Every CD inside the horizon belongs on the desk.
     const points = chartBundle ? chartPointsMapFromBundle(chartBundle) : undefined;
-    const signals = buildPickSignalsFromSimTable(simTable, inputs, points);
+    const signals = buildPickSignalsFromSimTable(effectiveSimTable, inputs, points);
     const hasPos = new Map(
       signals.map((s) => [s.ticker.trim().toUpperCase(), Boolean(s.hasPosition)]),
     );
     const out: DeskCalendarTicker[] = [];
     const seen = new Set<string>();
-    for (const row of simTable?.rows ?? []) {
+    for (const row of effectiveSimTable?.rows ?? []) {
       const ticker = String(row.Ticker ?? "")
         .trim()
         .toUpperCase();
@@ -1221,7 +1343,7 @@ export function HomeSignalsDesk({
       });
     }
     return out;
-  }, [simTable, inputs, chartBundle, pinnedSet, clinicalRecords, guidanceEvents]);
+  }, [effectiveSimTable, inputs, chartBundle, pinnedSet, clinicalRecords, guidanceEvents]);
 
   const buyTickers = useMemo(
     () => new Set(ops.buys.map((b) => b.ticker.trim().toUpperCase())),
@@ -1338,12 +1460,12 @@ export function HomeSignalsDesk({
 
   const simByTicker = useMemo(() => {
     const m = new Map<string, Record<string, unknown>>();
-    for (const r of simTable?.rows ?? []) {
+    for (const r of effectiveSimTable?.rows ?? []) {
       const tk = sheetTickerFromRow(r);
       if (tk && !m.has(tk)) m.set(tk, r);
     }
     return m;
-  }, [simTable]);
+  }, [effectiveSimTable]);
 
   /** First FDA AdCom row per ticker|date (same semantics as Array.find). */
   const fdaHitByTickerDate = useMemo(() => {
@@ -1471,9 +1593,144 @@ export function HomeSignalsDesk({
     [ops.sells],
   );
 
-  const recByTicker = useMemo(
-    () => (showAdminRecCol ? buildDeskRecByTicker(ops) : new Map<string, DeskRecCell>()),
-    [showAdminRecCol, ops],
+  const buildCatalystSnap = useCallback(
+    (tk: string, calRow: (typeof calendarRows)[number] | null): SoftRecCatalystDeskSnap => {
+      const simRow =
+        resolveSimRowForDeskEvent(
+          effectiveSimTable?.rows as Record<string, unknown>[] | undefined,
+          {
+            ticker: tk,
+            rowKey: calRow?.rowKey,
+            eventDate: calRow?.eventDate,
+          },
+        ) ??
+        simByTicker.get(tk) ??
+        null;
+      const evKey = eventVolPairKey(tk, calRow?.eventDate ?? "");
+      return {
+        ticker: tk,
+        daysUntil: calRow?.daysUntil ?? null,
+        eventLabel: calRow ? deskEventTypeShort(calRow, it) : null,
+        simRow,
+        trend: trendByTicker[tk] ?? null,
+        vol: volByTicker[tk] ?? null,
+        eventVol: eventVolByKey[evKey] ?? null,
+        shortInterest: shortInterestByTicker[tk] ?? null,
+        vsXbi: vsXbiByTicker[tk] ?? null,
+        accum: accumByTicker[tk] ?? null,
+        preMkt: preMktByTicker[tk] ?? null,
+        priorSessionPct: priorPctForOps?.get(tk) ?? null,
+      };
+    },
+    [
+      effectiveSimTable,
+      simByTicker,
+      it,
+      trendByTicker,
+      volByTicker,
+      eventVolByKey,
+      shortInterestByTicker,
+      vsXbiByTicker,
+      accumByTicker,
+      preMktByTicker,
+      priorPctForOps,
+    ],
+  );
+
+  /** Catalyst Days Rec = desk heat gates (not Soft BUY SDS/Top2). Soft SELL book overrides. */
+  const recByTicker = useMemo(() => {
+    const m = new Map<string, DeskRecCell>();
+    if (!showAdminRecCol) return m;
+    const sellByTk = new Map(
+      ops.sells.map((s) => [s.ticker.trim().toUpperCase(), s] as const),
+    );
+    const tickers = new Set<string>();
+    for (const row of calendarRows) {
+      const tk = row.ticker.trim().toUpperCase();
+      if (tk) tickers.add(tk);
+    }
+    for (const tk of sellByTk.keys()) tickers.add(tk);
+    for (const tk of tickers) {
+      const calRow =
+        calendarRows.find((r) => r.ticker.trim().toUpperCase() === tk) ?? null;
+      const sell = sellByTk.get(tk);
+      const hasPosition =
+        Boolean(sell) || deskTickerHasOpenBook(inputs, tk);
+      const snap = buildCatalystSnap(tk, calRow);
+      const catalyst = evaluateCatalystDeskRec(snap, {
+        it,
+        hasPosition,
+        softSellActive: Boolean(sell),
+        softSellTag: sell?.tag ?? null,
+      });
+      const bookKey =
+        sell?.key?.trim() ||
+        calRow?.rowKey?.trim() ||
+        (() => {
+          const rows = (effectiveSimTable?.rows ?? []) as Record<string, unknown>[];
+          const row = pickCanonicalSimRowForTicker(rows, tk);
+          if (!row) return `${tk}|—`;
+          return normalizedRowKey(tk, row["Completion Date"]);
+        })();
+      m.set(tk, {
+        action: catalyst.action,
+        hasPosition,
+        sellTag: sell?.tag,
+        key: bookKey,
+        catalyst,
+      });
+    }
+    return m;
+  }, [
+    showAdminRecCol,
+    ops.sells,
+    calendarRows,
+    inputs,
+    buildCatalystSnap,
+    it,
+    effectiveSimTable,
+  ]);
+
+  const openSoftRecDetail = useCallback(
+    (ticker: string) => {
+      const tk = ticker.trim().toUpperCase();
+      if (!tk || !showAdminRecCol) return;
+      const cell = recByTicker.get(tk);
+      const action = cell?.action ?? "hold";
+      const bookKey = cell?.key?.trim() || `${tk}|—`;
+      const hasPosition = Boolean(cell?.hasPosition);
+      const label = formatDeskRecLabel(
+        cell ?? { action, hasPosition },
+        it,
+      );
+      const cat =
+        cell?.catalyst ??
+        evaluateCatalystDeskRec(
+          buildCatalystSnap(
+            tk,
+            calendarRows.find((r) => r.ticker.trim().toUpperCase() === tk) ?? null,
+          ),
+          {
+            it,
+            hasPosition,
+            softSellActive: Boolean(cell?.sellTag),
+            softSellTag: cell?.sellTag ?? null,
+          },
+        );
+      const decision = catalystDeskRecToDecision(cat);
+      setSoftRecDetail({
+        ticker: tk,
+        bookKey,
+        action,
+        hasPosition,
+        label,
+        decision,
+        gateStrength: catalystStrengthMarks(cat),
+        suggestedCapitalEur: null,
+        sellTag: cell?.sellTag ?? null,
+      });
+    },
+    [showAdminRecCol, recByTicker, it, buildCatalystSnap, calendarRows],
   );
 
   const sortedCalendarRows = useMemo((): DeskCalendarEvent[] => {
@@ -1503,6 +1760,17 @@ export function HomeSignalsDesk({
         starred: isAttentionStarred(row.ticker),
         momentumUp: biasFor(row).tone === "up",
       });
+
+    /**
+     * Soft Rec visibility: BUY/SELL first, then HOLD/INCERTO, then guidance-only
+     * rows with no Simulation Soft Rec (would paint as —).
+     */
+    const recSortRank = (row: DeskCalendarEvent): number => {
+      const cell = recByTicker.get(row.ticker.trim().toUpperCase());
+      if (!cell) return 9;
+      const r = deskRecActionRank(cell.action);
+      return r > 0 ? 4 - r : 5;
+    };
 
     const valueFor = (row: DeskCalendarEvent): number | string | null => {
       if (!key) return null;
@@ -1613,6 +1881,7 @@ export function HomeSignalsDesk({
       row,
       idx,
       pin: pinRank(row),
+      rec: recSortRank(row),
       biasScore: biasFor(row).score,
       v: valueFor(row),
     }));
@@ -1621,14 +1890,18 @@ export function HomeSignalsDesk({
       if (key) {
         const c = compareDeskSortValues(a.v, b.v, deskSort.dir);
         if (c !== 0) return c;
-      } else if (a.pin <= 2) {
-        // Within ★ and Momentum↑ blocks, stronger bias first.
-        const as = a.biasScore;
-        const bs = b.biasScore;
-        const aNull = as == null || !Number.isFinite(as);
-        const bNull = bs == null || !Number.isFinite(bs);
-        if (!aNull && !bNull && as !== bs) return (bs as number) - (as as number);
-        if (aNull !== bNull) return aNull ? 1 : -1;
+      } else {
+        // Default: Soft Rec (BUY/SELL/HOLD/INCERTO) above guidance-only dashes.
+        if (a.rec !== b.rec) return a.rec - b.rec;
+        if (a.pin <= 2) {
+          // Within ★ and Momentum↑ blocks, stronger bias first.
+          const as = a.biasScore;
+          const bs = b.biasScore;
+          const aNull = as == null || !Number.isFinite(as);
+          const bNull = bs == null || !Number.isFinite(bs);
+          if (!aNull && !bNull && as !== bs) return (bs as number) - (as as number);
+          if (aNull !== bNull) return aNull ? 1 : -1;
+        }
       }
       return a.idx - b.idx;
     });
@@ -2013,9 +2286,9 @@ export function HomeSignalsDesk({
   }, []);
 
   // Calendars + FDA AdCom snapshot — network once per desk reload; sim CDs fold via row count.
-  const simRowsRef = useRef(simTable?.rows);
-  simRowsRef.current = simTable?.rows;
-  const simRowsLen = simTable?.rows?.length ?? 0;
+  const simRowsRef = useRef(effectiveSimTable?.rows);
+  simRowsRef.current = effectiveSimTable?.rows;
+  const simRowsLen = effectiveSimTable?.rows?.length ?? 0;
   useEffect(() => {
     let cancelled = false;
     markDeskBootBusy(30_000);
@@ -2513,7 +2786,7 @@ export function HomeSignalsDesk({
     setPageRefreshLoading(deskRefreshing);
   }, [deskRefreshing]);
 
-  const simMissing = !simTable?.rows?.length;
+  const simMissing = !effectiveSimTable?.rows?.length;
   const liveSession = isDuringUsEquityRegularHours();
 
   return (
@@ -2592,6 +2865,27 @@ export function HomeSignalsDesk({
               ? `· Solo catalyst ≤${DESK_CALENDAR_HORIZON_DAYS}g + ★ priorità in cima`
               : `· Only ≤${DESK_CALENDAR_HORIZON_DAYS}d catalysts + priority star on top`}
           </span>
+          {showAdminRecCol ? (
+            <span
+              className={`tabular-nums ${
+                recByTicker.size === 0 ? "text-rose-400 font-semibold" : "text-[#8B93A7]"
+              }`}
+              title={
+                it
+                  ? "Soft Rec: BUY/SELL attivi · tickers con cella Rec (Simulation)"
+                  : "Soft Rec: active BUY/SELL · tickers with Rec cell (Simulation)"
+              }
+            >
+              · Rec {[...recByTicker.values()].filter((c) => c.action === "buy").length}B/
+              {[...recByTicker.values()].filter((c) => c.action === "sell").length}S ·{" "}
+              {recByTicker.size} tk
+              {simMissing
+                ? it
+                  ? " · sim assente"
+                  : " · sim missing"
+                : ` · sim ${effectiveSimTable?.rows?.length ?? 0}`}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -2912,11 +3206,14 @@ export function HomeSignalsDesk({
               {deskRowsToRender.map(({ row, index }) => {
                 const tk = row.ticker.trim().toUpperCase();
                 const simRow =
-                  resolveSimRowForDeskEvent(simTable?.rows as Record<string, unknown>[] | undefined, {
+                  resolveSimRowForDeskEvent(
+                    effectiveSimTable?.rows as Record<string, unknown>[] | undefined,
+                    {
                     ticker: row.ticker,
                     rowKey: row.rowKey,
                     eventDate: row.eventDate,
-                  }) ?? simByTicker.get(row.ticker);
+                    },
+                  ) ?? simByTicker.get(row.ticker);
                 const fdaHit =
                   fdaHitByTickerDate.get(`${tk}|${String(row.eventDate || "").slice(0, 10)}`) ??
                   null;
@@ -2974,10 +3271,11 @@ export function HomeSignalsDesk({
                     recTitle={
                       showAdminRecCol
                         ? it
-                          ? "Raccomandazione operativa (Soft BUY/SELL) — solo admin"
-                          : "Operational recommendation (Soft BUY/SELL) — admin only"
+                          ? "Clicca per spiegazione Soft + diario (€ / data)"
+                          : "Click for Soft explanation + diary (€ / date)"
                         : undefined
                     }
+                    onOpenRec={showAdminRecCol ? openSoftRecDetail : undefined}
                     onOpenTopKpi={openTopKpiRow}
                     onOpenEventRef={openEventRef}
                     onOpenBriefing={openBriefingStable}
@@ -3035,6 +3333,14 @@ export function HomeSignalsDesk({
           onClose={() => setProductModal(null)}
         />
       ) : null}
+      <SoftRecDetailModal
+        open={softRecDetail != null}
+        payload={softRecDetail}
+        it={it}
+        inputs={inputs}
+        onClose={() => setSoftRecDetail(null)}
+        onPatchBook={patchSoftRecBook}
+      />
     </section>
   );
 }

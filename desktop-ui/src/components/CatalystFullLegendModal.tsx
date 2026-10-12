@@ -234,12 +234,12 @@ const COLS: Col[] = [
     id: "rec",
     title: { it: "Rec", en: "Rec" },
     what: {
-      it: "Soft BUY / SELL / HOLD / REVIEW direttamente dal motore — le stesse regole usate da Pulse e dal dossier Top KPI. Questa colonna non calcola nulla di nuovo: mostra ciò che il motore ha già deciso.",
-      en: "Soft BUY / SELL / HOLD / REVIEW straight from the engine — the same rules used by Pulse and the Top KPI dossier. This column doesn't calculate anything new; it shows what the engine already decided.",
+      it: "BUY / SELL / HOLD dai gate heat del desk Catalyst (Momentum Build rialzista + almeno 4/5: Prezzo/Vol Together ↑, Vol≥120%, vs XBI>0, Δ24h≥0 o Last Order ▲). Soft SELL sul book aperto resta un override. Non usa più Soft BUY SDS/Top2.",
+      en: "BUY / SELL / HOLD from Catalyst desk heat gates (Momentum Bullish build + at least 4/5: Price/Vol Together ↑, Vol≥120%, vs XBI>0, Δ24h≥0 or Last Order ▲). Soft SELL on an open book remains an override. No longer Soft BUY SDS/Top2.",
     },
     impact: {
-      it: "È l'unica colonna legata a regole operative reali. Tutto il resto (Trends, IV, Short Interest…) è contesto. Non farti convincere da uno Skew verde a fare un BUY quando questa colonna dice HOLD.",
-      en: "The only column tied to real trading rules. Everything else (Trends, IV, Short Interest…) is context. Don't let a green Skew talk you into a BUY when this column says HOLD.",
+      it: "È l'unica colonna con regole operative sul desk. Cliccala per vedere criterio, checklist ✓/✗ e distanza dai gate. Non farti convincere da uno Skew verde a fare un BUY quando questa colonna dice HOLD.",
+      en: "The only column with operational desk rules. Click it to see the criterion, ✓/✗ checklist, and distance to the gates. Don't let a green Skew talk you into a BUY when this column says HOLD.",
     },
     gate: true,
   },
@@ -272,8 +272,8 @@ export function CatalystFullLegendModal({
             </h3>
             <p className="text-[10px] text-ink-muted mt-0.5 leading-snug">
               {it
-                ? "Ogni colonna è un indice a parte (non entra in Soft BUY/SELL), tranne Rec che mostra i gate operativi."
-                : "Each column is a separate index (not a Soft BUY/SELL gate), except Rec which shows the operational gates."}
+                ? "Ogni colonna è un indice a parte; Rec combina i gate heat del desk (Momentum · Vol · vs XBI · Δ24h · P/V)."
+                : "Each column is a separate index; Rec combines desk heat gates (Momentum · Vol · vs XBI · Δ24h · P/V)."}
             </p>
           </div>
           <AppModalCloseButton onClose={onClose} />

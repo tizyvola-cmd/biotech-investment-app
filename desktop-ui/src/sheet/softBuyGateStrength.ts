@@ -57,14 +57,60 @@ export type SoftBuyGateEvalInput = {
   pnlPct24h?: number | null;
 };
 
-const GATE_ORDER: SoftBuyGateId[] = ["sds_p", "wind", "top2", "rising", "clean"];
+export const SOFT_BUY_GATE_ORDER: SoftBuyGateId[] = [
+  "sds_p",
+  "wind",
+  "top2",
+  "rising",
+  "clean",
+];
 
+/** Labels for Soft Rec modal gate checklist (IT/EN). */
+export const SOFT_BUY_GATE_LABEL: Record<
+  SoftBuyGateId,
+  { it: string; en: string; hintIt: string; hintEn: string }
+> = {
+  sds_p: {
+    it: "SDS/P",
+    en: "SDS/P",
+    hintIt: `SDS≥${SOFT_BUY_G1_SDS_MIN} e P(plan)≥${SOFT_BUY_G1_PPLAN_MIN}`,
+    hintEn: `SDS≥${SOFT_BUY_G1_SDS_MIN} and P(plan)≥${SOFT_BUY_G1_PPLAN_MIN}`,
+  },
+  wind: {
+    it: "10g / P(cont) / picco",
+    en: "10d / P(cont) / peak",
+    hintIt: "Vento volume, P(continuation) o early-peak",
+    hintEn: "Volume wind, P(continuation), or early-peak",
+  },
+  top2: {
+    it: "Top2",
+    en: "Top2",
+    hintIt: "Verdetto Top2 non «no» (oppure override G1c)",
+    hintEn: "Top2 verdict not «no» (or G1c override)",
+  },
+  rising: {
+    it: "↑2 sessioni",
+    en: "↑2 sessions",
+    hintIt: "Almeno 2 sessioni verdi consecutive",
+    hintEn: "At least 2 consecutive green sessions",
+  },
+  clean: {
+    it: "Tape / cooldown",
+    en: "Tape / cooldown",
+    hintIt: "Giorno non rosso, niente crash, no cooldown post-sell",
+    hintEn: "Day not red, no crash tape, no post-sell cooldown",
+  },
+};
+
+/** @deprecated use SOFT_BUY_GATE_ORDER */
+const GATE_ORDER = SOFT_BUY_GATE_ORDER;
+/** @deprecated use SOFT_BUY_GATE_LABEL */
 const GATE_LABEL: Record<SoftBuyGateId, { it: string; en: string }> = {
-  sds_p: { it: "SDS/P", en: "SDS/P" },
-  wind: { it: "10g/P(cont)/picco", en: "10d/P(cont)/peak" },
-  top2: { it: "Top2", en: "Top2" },
-  rising: { it: "↑2d", en: "↑2d" },
-  clean: { it: "tape/cooldown", en: "tape/cooldown" },
+  sds_p: SOFT_BUY_GATE_LABEL.sds_p,
+  wind: SOFT_BUY_GATE_LABEL.wind,
+  top2: SOFT_BUY_GATE_LABEL.top2,
+  rising: SOFT_BUY_GATE_LABEL.rising,
+  clean: SOFT_BUY_GATE_LABEL.clean,
 };
 
 export function softBuyGateTier(ticks: number): SoftBuyGateTier {

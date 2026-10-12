@@ -20,6 +20,7 @@ const VALID_SCREENS = new Set<string>([
   "eisDeepDive",
   "calendar",
   "discovery",
+  "patentCliff",
   "testerMonitor",
   "system",
 ]);

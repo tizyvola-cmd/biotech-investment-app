@@ -23,6 +23,7 @@ import { ViewErrorBoundary } from "./components/ViewErrorBoundary";
 import { CatalystDaysPage } from "./components/CatalystDaysPage";
 import { GuidanceCalendarPanel } from "./components/GuidanceCalendarPanel";
 import { UniverseDiscoveryFeedPanel } from "./components/UniverseDiscoveryFeedPanel";
+import { PatentCliffPage } from "./components/PatentCliffPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
 import type { CatalystChartsSubPanel } from "./components/CatalystHubView";
 import { RefreshDataModal } from "./components/RefreshDataModal";
@@ -1748,7 +1749,8 @@ export default function App() {
             screen === "catalystDesk" ||
             screen === "simulation" ||
             screen === "discovery" ||
-            screen === "calendar"
+            screen === "calendar" ||
+            screen === "patentCliff"
               ? "relative flex flex-col overflow-hidden p-0"
               : "relative flex flex-col overflow-y-auto overscroll-contain p-4"
           }`}
@@ -1831,6 +1833,14 @@ export default function App() {
           </div>
         )}
 
+        {renderedScreen === "patentCliff" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Patent Cliff" showTechnicalDetail={showAccessAdmin}>
+              <PatentCliffPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
         {renderedScreen === "catalystDesk" && (
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Catalyst Days" showTechnicalDetail={showAccessAdmin}>
@@ -1844,6 +1854,7 @@ export default function App() {
                   catalogByRowKey={sharedLossRiskByRowKey}
                   onOpenEvaluationTopKpi={handleOpen24hAssessment}
                   onReloadSimulation={reloadSimulation}
+                  onPatchInvestInputs={patchInvestSimInputs}
                   hasPremium={desktopTester.hasPremium}
                 />
               </Suspense>

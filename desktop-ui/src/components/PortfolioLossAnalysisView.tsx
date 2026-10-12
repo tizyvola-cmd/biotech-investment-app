@@ -245,6 +245,7 @@ import {
 import {
   decisionRecLabel,
   decisionRecTextClass,
+  resolveTickerAlignedDecisionRec,
   summarizeDecisionRecs,
   type DecisionChartTickerRow,
   type DecisionRec,
@@ -4544,9 +4545,16 @@ export function PortfolioLossAnalysisView({
     [clinicalRecords, lang],
   );
 
+  /** Always Soft-evaluate the open Deep Dive row (may be outside Top KPI list). */
+  const decisionChartItems = useMemo(() => {
+    if (!deepDiveItem) return visibleItems;
+    if (visibleItems.some((i) => i.key === deepDiveItem.key)) return visibleItems;
+    return [...visibleItems, deepDiveItem];
+  }, [visibleItems, deepDiveItem]);
+
   const decisionChartRows = useMemo(() => {
     refreshGainStarLedger();
-    return visibleItems.map((item) => {
+    return decisionChartItems.map((item) => {
       const simRow = rowByKey.get(item.key) ?? null;
       const patternRec = patternRecByKey.get(item.key) ?? null;
       const chartPts = item.seriesKey ? pointsBySeriesKey.get(item.seriesKey) ?? null : null;
@@ -4588,7 +4596,7 @@ export function PortfolioLossAnalysisView({
       });
     });
   }, [
-    visibleItems,
+    decisionChartItems,
     rowByKey,
     patternRecByKey,
     pointsBySeriesKey,
@@ -4619,6 +4627,16 @@ export function PortfolioLossAnalysisView({
     for (const row of decisionChartRows) m.set(row.key, row);
     return m;
   }, [decisionChartRows]);
+
+  /** Same ticker collapse as Catalyst Rec — drives Soft BUY/SELL under-curve. */
+  const deepDiveOperationalRec = useMemo(() => {
+    if (!deepDiveItem) return null;
+    return resolveTickerAlignedDecisionRec(
+      deepDiveItem.ticker,
+      deepDiveItem.key,
+      decisionChartByKey,
+    );
+  }, [deepDiveItem, decisionChartByKey]);
 
   useEffect(() => {
     recordDecisionRecSnapshots(decisionChartRows);
@@ -5083,7 +5101,7 @@ export function PortfolioLossAnalysisView({
               clinicalRecords={clinicalRecords}
               autoRegSnap={autoRegSnap}
               mcsDoc={mcsDoc}
-              decisionRec={decisionChartByKey.get(deepDiveItem.key)?.rec ?? null}
+              decisionRec={deepDiveOperationalRec}
               onSell={onSell}
               onRegisterBuy={
                 profile === "opportunities" ? onRegisterBuy : undefined

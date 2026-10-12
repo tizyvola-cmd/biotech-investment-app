@@ -834,6 +834,35 @@ export function decisionRecTextClass(rec: DecisionRec): string {
   }
 }
 
+/**
+ * Align Deep Dive Soft BUY/SELL under-curve with Catalyst Rec column.
+ * Rec collapses to ticker (sell > buy > hold > review); charts must not use a
+ * weaker sibling CD key (e.g. review) when another CD for the same ticker is BUY.
+ */
+export function resolveTickerAlignedDecisionRec(
+  ticker: string,
+  preferredKey: string | null | undefined,
+  byKey: Map<string, Pick<DecisionChartTickerRow, "ticker" | "rec">>,
+): DecisionRec | null {
+  const tk = ticker.trim().toUpperCase();
+  if (!tk || byKey.size === 0) return null;
+  const rank = (r: DecisionRec): number => {
+    if (r === "sell") return 4;
+    if (r === "buy") return 3;
+    if (r === "hold") return 2;
+    if (r === "review") return 1;
+    return 0;
+  };
+  let best: DecisionRec | null = null;
+  const preferred = preferredKey?.trim() ? byKey.get(preferredKey)?.rec : undefined;
+  if (preferred) best = preferred;
+  for (const row of byKey.values()) {
+    if (row.ticker.trim().toUpperCase() !== tk) continue;
+    if (!best || rank(row.rec) > rank(best)) best = row.rec;
+  }
+  return best;
+}
+
 export function summarizeDecisionRecs(rows: DecisionChartTickerRow[]): {
   buy: number;
   hold: number;

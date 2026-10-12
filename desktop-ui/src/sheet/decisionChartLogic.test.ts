@@ -8,6 +8,7 @@ import {
   regRiskDisplayBarColor,
   resolveDecisionChartRec,
   resolveHeroDecisionRec,
+  resolveTickerAlignedDecisionRec,
   type DecisionScoreInput,
 } from "./decisionChartLogic";
 
@@ -185,6 +186,19 @@ describe("decisionChartLogic", () => {
     expect(resolveDecisionChartRec(s, "buy")).toBe("buy");
     expect(resolveDecisionChartRec(s, "sell")).toBe("sell");
     expect(resolveDecisionChartRec(s, "review")).toBe("review");
+  });
+
+  it("resolveTickerAlignedDecisionRec prefers Soft BUY over sibling review", () => {
+    const byKey = new Map([
+      ["BIIB|2026-09-27", { ticker: "BIIB", rec: "review" as const }],
+      ["BIIB|2026-10-20", { ticker: "BIIB", rec: "buy" as const }],
+    ]);
+    expect(
+      resolveTickerAlignedDecisionRec("BIIB", "BIIB|2026-09-27", byKey),
+    ).toBe("buy");
+    expect(
+      resolveTickerAlignedDecisionRec("BIIB", "BIIB|2026-10-20", byKey),
+    ).toBe("buy");
   });
 
   it("open-book Soft BUY stays BUY on the chart (matches Catalyst Rec)", () => {

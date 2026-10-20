@@ -387,7 +387,7 @@ function IndicationCoveragePanel({
     });
   }, []);
 
-  // Top 5 sunburst → open this indication's institutes / researchers
+  // Top 6 sunburst → open this indication's institutes / researchers
   useEffect(() => {
     const focus = takeUkItalyIndicationFocus();
     if (!focus?.laneId) return;
@@ -400,7 +400,7 @@ function IndicationCoveragePanel({
     requestAnimationFrame(() => {
       sectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
-    // intentionally once on mount / when arriving from Top 5
+    // intentionally once on mount / when arriving from Top 6
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

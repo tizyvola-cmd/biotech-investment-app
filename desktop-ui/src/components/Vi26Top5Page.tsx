@@ -25,7 +25,7 @@ const FOUNDERS_BY_NAME = new Map(
   ).map((i) => [i.name, i] as const),
 );
 
-/** Top researchers counted per institute on the Top 5 coverage legend. */
+/** Top researchers counted per institute on the Top 6 coverage legend. */
 const TOP_RESEARCHERS_PER_INSTITUTE = 20;
 
 /** Top-5 sunburst indication label → Next Gen Scout lane id(s). */

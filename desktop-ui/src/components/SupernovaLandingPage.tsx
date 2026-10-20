@@ -1096,7 +1096,7 @@ export function SupernovaLandingPage({
                   </p>
                   <ul className="space-y-2 text-[14px] text-[#C5CDDC]">
                     {[
-                      "Patent Cliff & Top 5 expiry / challenger maps",
+                      "Patent Cliff & Top 6 expiry / challenger maps",
                       "UK & Italy institute leadership + Founders / KOL",
                       "Next Gen Scout: platforms, modality, new targets, AI tools",
                     ].map((line) => (

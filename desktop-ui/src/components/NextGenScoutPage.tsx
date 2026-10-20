@@ -1,6 +1,6 @@
 /**
  * Next Gen Scout — priority flow:
- * 1) Top 5 / patent-cliff area & indication → reference institutes
+ * 1) Top 6 / patent-cliff area & indication → reference institutes
  * 2) Institute → ranked researchers (h-index, pubs, patents), research lines, technologies
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1892,8 +1892,8 @@ export function NextGenScoutPage({ it = false }: { it?: boolean }) {
           <ol className="mt-3 mb-0 flex flex-wrap gap-2 list-none p-0">
             {[
               it
-                ? "1 · Area / indicazione (Top 5 cliff)"
-                : "1 · Area / indication (Top 5 cliff)",
+                ? "1 · Area / indicazione (Top 6 cliff)"
+                : "1 · Area / indication (Top 6 cliff)",
               it
                 ? "2 · Istituti di riferimento"
                 : "2 · Reference institutes",
@@ -1919,7 +1919,7 @@ export function NextGenScoutPage({ it = false }: { it?: boolean }) {
           {/* Step 1 — Area / indication */}
           <aside className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-3 flex flex-col gap-1.5 lg:sticky lg:top-2 lg:max-h-[calc(100vh-5rem)] min-h-0">
             <h2 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0 px-1.5 mb-1 shrink-0">
-              {it ? "1. Area / indicazione Top 5" : "1. Top 5 area / indication"}
+              {it ? "1. Area / indicazione Top 6" : "1. Top 6 area / indication"}
             </h2>
             <div className="flex flex-col gap-1 overflow-y-auto overscroll-contain min-h-0 pr-0.5">
               {lanesRanked.map((l) => {
@@ -1945,7 +1945,7 @@ export function NextGenScoutPage({ it = false }: { it?: boolean }) {
                         active ? "text-white/80" : "text-ink-muted"
                       }`}
                     >
-                      ${fmtBn(risk)}bn · Top5 {l.top5Area}
+                      ${fmtBn(risk)}bn · Top6 {l.top5Area}
                     </div>
                   </button>
                 );
@@ -1994,8 +1994,8 @@ export function NextGenScoutPage({ it = false }: { it?: boolean }) {
                 <div className="mt-3 overflow-x-auto">
                   <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1.5">
                     {it
-                      ? "Top 5 — chi attacca / approaching"
-                      : "Top 5 — attackers / approaching"}
+                      ? "Top 6 — chi attacca / approaching"
+                      : "Top 6 — attackers / approaching"}
                   </div>
                   <table className="w-full border-collapse text-[12.5px]">
                     <thead>

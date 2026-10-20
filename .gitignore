@@ -59,3 +59,7 @@ desktop-ui/__fix.ps1
 desktop-ui/__inspect.js
 risk_on_fix.patch
 risk_on_fix_AD_delta.patch
+config/epo_ops.env
+config/profiles/*.local.env
+_tmp_*
+DEPLOYED_COMMIT.txt

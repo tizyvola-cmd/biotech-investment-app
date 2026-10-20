@@ -1077,3 +1077,97 @@ html[data-theme="supernova"] .sn-landing header,
   animation-delay: 0.18s;
 }
 
+/*
+ * VC workspace — full white/light session (not only cards).
+ * Must beat supernova starfield (transparent shell + ::before).
+ */
+.app-shell[data-workspace="vc"] {
+  --surface: 255 255 255;
+  --surface-elevated: 255 255 255;
+  --bg-deep: 255 255 255;
+  --ink: 15 23 42;
+  --ink-muted: 71 85 105;
+  --accent: 79 70 229;
+  --border: 203 213 225;
+  --surface-3: 241 245 249;
+  --panel-lab-shell-bg: 255 255 255;
+  --panel-lab-card-bg: 255 255 255;
+  --panel-lab-block-bg: 248 250 252;
+  --panel-lab-thead-bg: 248 250 252;
+  --panel-lab-border: 226 232 240;
+  --panel-feed-toolbar: 255 255 255;
+  --panel-feed-row-hover: 238 242 255;
+  color-scheme: light;
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+
+/* Kill starfield layer while in VC */
+html[data-theme="supernova"] .app-shell[data-workspace="vc"]::before,
+.app-shell[data-workspace="vc"]::before {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  background-image: none !important;
+}
+
+html[data-theme="supernova"] .app-shell[data-workspace="vc"],
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main,
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-sidebar,
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .desk-page-scroll,
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .platform-rail,
+.app-shell[data-workspace="vc"] .app-main,
+.app-shell[data-workspace="vc"] .app-sidebar,
+.app-shell[data-workspace="vc"] .desk-page-scroll,
+.app-shell[data-workspace="vc"] .platform-rail {
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+
+/* Beat html[data-theme=supernova] .app-main > header { background:#0b0d17 } */
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header,
+.app-shell[data-workspace="vc"] .app-main > header,
+.app-shell[data-workspace="vc"] header {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1px solid rgb(226 232 240) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header h1,
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header .text-ink,
+.app-shell[data-workspace="vc"] .app-main > header h1,
+.app-shell[data-workspace="vc"] .app-main > header .text-ink {
+  color: #0f172a !important;
+}
+
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header .text-ink-muted,
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header [class*="text-ink-muted"],
+.app-shell[data-workspace="vc"] .app-main > header .text-ink-muted,
+.app-shell[data-workspace="vc"] .app-main > header [class*="text-ink-muted"] {
+  color: #475569 !important;
+}
+
+html[data-theme="supernova"] .app-shell[data-workspace="vc"] .app-main > header button,
+.app-shell[data-workspace="vc"] .app-main > header button {
+  color: #334155 !important;
+  border-color: rgb(203 213 225) !important;
+  background-color: #ffffff !important;
+}
+
+.app-shell[data-workspace="vc"] .app-sidebar {
+  border-bottom-color: rgb(203 213 225 / 0.9) !important;
+  color: rgb(15 23 42);
+}
+
+.app-shell[data-workspace="vc"] .platform-rail {
+  border-bottom-color: rgb(226 232 240) !important;
+}
+
+.app-shell[data-workspace="vc"] select,
+.app-shell[data-workspace="vc"] input[type="text"],
+.app-shell[data-workspace="vc"] input:not([type]) {
+  color-scheme: light;
+}
+

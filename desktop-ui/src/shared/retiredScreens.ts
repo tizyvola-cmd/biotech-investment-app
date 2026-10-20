@@ -18,6 +18,8 @@ export const RETIRED_SCREENS: Readonly<Partial<Record<AppScreen, AppScreen>>> = 
   wind: "catalystDesk",
   /** Clinical Feeds tab retired — Calendar + Catalyst Days cover the workflow. */
   catalystFeed: "catalystDesk",
+  /** Founders tab folded into UK & Italy (under the map). */
+  vi26Founders: "vi26UkItaly",
 };
 
 export function resolveLiveScreen(screen: AppScreen): AppScreen {

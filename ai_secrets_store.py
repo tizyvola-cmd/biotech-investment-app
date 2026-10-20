@@ -13,8 +13,14 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
-_DATA_ROOT = Path(os.environ.get("DATA_DIR", "data"))
-_SECRETS_FILE = _DATA_ROOT / "ai_secrets.json"
+def _data_root() -> Path:
+    env = os.environ.get("DATA_DIR", "").strip()
+    if env:
+        return Path(env)
+    # Prefer repo/data next to this module (stable even if cwd differs)
+    return Path(__file__).resolve().parent / "data"
+
+
 _lock = Lock()
 
 # JSON field → env var
@@ -22,6 +28,7 @@ _FIELD_TO_ENV = {
     "anthropic_api_key": "ANTHROPIC_API_KEY",
     "openai_api_key": "OPENAI_API_KEY",
     "github_token": "GITHUB_TOKEN",
+    "gemini_api_key": "GEMINI_API_KEY",
 }
 
 _ENV_TO_FIELD = {v: k for k, v in _FIELD_TO_ENV.items()}
@@ -34,11 +41,17 @@ def _mask(value: str) -> str:
     return f"{v[:7]}…{v[-4:]}"
 
 
+def _secrets_path() -> Path:
+    """Resolve on each call so DATA_DIR changes / cwd never point at the wrong file."""
+    return _data_root() / "ai_secrets.json"
+
+
 def _read_file_raw() -> dict[str, Any]:
-    if not _SECRETS_FILE.is_file():
+    path = _secrets_path()
+    if not path.is_file():
         return {}
     try:
-        raw = json.loads(_SECRETS_FILE.read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, dict) else {}
     except Exception:
         return {}
@@ -72,6 +85,7 @@ def get_status() -> dict[str, Any]:
         ("anthropic", "ANTHROPIC_API_KEY"),
         ("openai", "OPENAI_API_KEY"),
         ("github", "GITHUB_TOKEN"),
+        ("gemini", "GEMINI_API_KEY"),
     ):
         field = _ENV_TO_FIELD[env_name]
         from_file = field in file_data
@@ -97,7 +111,7 @@ def get_status() -> dict[str, Any]:
     org_id = str(raw.get("anthropic_org_id") or "").strip() or None
     return {
         "providers": providers,
-        "storage_hint": str(_SECRETS_FILE),
+        "storage_hint": str(_secrets_path()),
         "anthropic_console_url": "https://console.anthropic.com/settings/billing",
         "anthropic_prepaid_eur": prepaid_eur_f,
         "anthropic_prepaid_set_at": raw.get("anthropic_prepaid_set_at"),
@@ -110,11 +124,13 @@ def save_secrets(
     anthropic_api_key: str | None = None,
     openai_api_key: str | None = None,
     github_token: str | None = None,
+    gemini_api_key: str | None = None,
     anthropic_prepaid_eur: float | str | None = None,
     anthropic_org_id: str | None = None,
     clear_anthropic: bool = False,
     clear_openai: bool = False,
     clear_github: bool = False,
+    clear_gemini: bool = False,
     clear_anthropic_prepaid: bool = False,
 ) -> dict[str, Any]:
     """
@@ -128,6 +144,8 @@ def save_secrets(
         updates["openai_api_key"] = "" if clear_openai else (openai_api_key or "").strip()
     if github_token is not None or clear_github:
         updates["github_token"] = "" if clear_github else (github_token or "").strip()
+    if gemini_api_key is not None or clear_gemini:
+        updates["gemini_api_key"] = "" if clear_gemini else (gemini_api_key or "").strip()
 
     meta_updates: dict[str, Any] = {}
     if clear_anthropic_prepaid:
@@ -161,14 +179,15 @@ def save_secrets(
                 data.pop(mk, None)
             else:
                 data[mk] = mv
-        _SECRETS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        path = _secrets_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
         if data:
-            _SECRETS_FILE.write_text(
+            path.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
-        elif _SECRETS_FILE.is_file():
-            _SECRETS_FILE.unlink(missing_ok=True)
+        elif path.is_file():
+            path.unlink(missing_ok=True)
 
         for field, env_name in _FIELD_TO_ENV.items():
             if field in updates:

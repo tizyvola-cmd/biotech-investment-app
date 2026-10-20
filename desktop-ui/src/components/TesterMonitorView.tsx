@@ -49,6 +49,7 @@ function editionLabel(raw: string | undefined, it: boolean): string {
   if (ed === "biotech") return "Biotech";
   if (ed === "tech") return "Tech";
   if (ed === "both") return it ? "Biotech + Tech" : "Biotech + Tech";
+  if (ed === "vc") return it ? "VC · Scout UK/IT" : "VC · UK/IT Scout";
   return "—";
 }
 

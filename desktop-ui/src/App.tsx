@@ -24,6 +24,9 @@ import { CatalystDaysPage } from "./components/CatalystDaysPage";
 import { GuidanceCalendarPanel } from "./components/GuidanceCalendarPanel";
 import { UniverseDiscoveryFeedPanel } from "./components/UniverseDiscoveryFeedPanel";
 import { PatentCliffPage } from "./components/PatentCliffPage";
+import { Vi26Top5Page } from "./components/Vi26Top5Page";
+import { Vi26UkItalyPage } from "./components/Vi26UkItalyPage";
+import { NextGenScoutPage } from "./components/NextGenScoutPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
 import type { CatalystChartsSubPanel } from "./components/CatalystHubView";
 import { RefreshDataModal } from "./components/RefreshDataModal";
@@ -152,7 +155,11 @@ import { parseScreenDeepLink } from "./shared/screenDeepLink";
 import { resolveLiveScreen } from "./shared/retiredScreens";
 import { setEvalLabProfile } from "./sheet/evalLabProfileStore";
 import type { LossAnalysisProfile } from "./sheet/portfolioLossAnalysis";
-import { SCREEN_LABEL_KEYS } from "./components/AppSidebar";
+import { SCREEN_LABEL_KEYS, isVcWorkspaceScreen } from "./components/AppSidebar";
+import {
+  clampScreenToScope,
+  defaultScreenForScope,
+} from "./shared/workspaceAccess";
 import { EIS_DEEP_DIVE_OPEN_EVENT, getEisDeepDiveFocus } from "./sheet/eisDeepDiveFocusStore";
 import { CALENDAR_FOCUS_EVENT } from "./sheet/calendarFocusStore";
 
@@ -193,9 +200,14 @@ export default function App() {
     useScreenNavigation(initialScreen);
   const navAfterPaintRef = useRef<number | null>(null);
   const pendingNavDestRef = useRef<AppScreen | null>(null);
+  const vcOnlyRef = useRef(false);
   const navigateTo = useCallback((next: AppScreen, opts?: { immediate?: boolean }) => {
     // Removed sidebar tabs — keep deep-links from landing on a blank screen.
-    const dest = resolveLiveScreen(next);
+    // VC-only accounts never open Nasdaq screens.
+    const dest = clampScreenToScope(
+      resolveLiveScreen(next),
+      vcOnlyRef.current ? "vc" : "full",
+    );
     const apply = () => {
       pendingNavDestRef.current = null;
       if (dest === "simulation") {
@@ -260,7 +272,17 @@ export default function App() {
   const { lang } = useLang();
   const t = useT();
   const desktopTester = useDesktopTesterSession();
+  const vcOnly = desktopTester.vcOnly;
+  vcOnlyRef.current = vcOnly;
   const testerBookAdoptedRef = useRef<string | null>(null);
+
+  // Keep VC-only users on the Opportunity scouting desk (never Nasdaq).
+  useEffect(() => {
+    if (!vcOnly) return;
+    if (!isVcWorkspaceScreen(screen) && screen !== "testerMonitor" && screen !== "system") {
+      navigateTo(defaultScreenForScope("vc"), { immediate: true });
+    }
+  }, [vcOnly, screen, navigateTo]);
   const showAccessAdmin = isAllowedOwnerEmail(desktopTester.tester?.email ?? "");
   const showSystemAdmin = showAccessAdmin;
   const accessAlertCount = useAccessAdminAlertCount(
@@ -1626,7 +1648,10 @@ export default function App() {
   }
 
   return (
-    <div className="app-shell flex flex-col h-full max-h-full overflow-hidden bg-[rgb(var(--bg-deep))]">
+    <div
+      className="app-shell flex flex-col h-full max-h-full overflow-hidden bg-[rgb(var(--bg-deep))]"
+      data-workspace={vcOnly || isVcWorkspaceScreen(screen) ? "vc" : "nasdaq"}
+    >
       {desktopTester.showGate && desktopTester.gate === "ready" ? (
         <DesktopTesterGate
           mode="register"
@@ -1651,7 +1676,9 @@ export default function App() {
       ) : null}
       {!isPopoutWindow ? (
         <>
-          <PlatformRail active={platform} onSelect={setPlatform} />
+          {!vcOnly ? (
+            <PlatformRail active={platform} onSelect={setPlatform} />
+          ) : null}
           <AppSidebar
             screen={screen}
             onScreen={(next) => {
@@ -1667,6 +1694,7 @@ export default function App() {
             showSystemAdmin={showSystemAdmin}
             accessAlertCount={accessAlertCount}
             accountEmail={desktopTester.tester?.email ?? null}
+            vcOnly={vcOnly}
             onSignOut={
               desktopTester.gate === "ready"
                 ? () => {
@@ -1750,7 +1778,10 @@ export default function App() {
             screen === "simulation" ||
             screen === "discovery" ||
             screen === "calendar" ||
-            screen === "patentCliff"
+            screen === "patentCliff" ||
+            screen === "vi26Top5" ||
+            screen === "vi26UkItaly" ||
+            screen === "nextGenScout"
               ? "relative flex flex-col overflow-hidden p-0"
               : "relative flex flex-col overflow-y-auto overscroll-contain p-4"
           }`}
@@ -1837,6 +1868,36 @@ export default function App() {
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Patent Cliff" showTechnicalDetail={showAccessAdmin}>
               <PatentCliffPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "vi26Top5" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Top 6 Areas" showTechnicalDetail={showAccessAdmin}>
+              <Vi26Top5Page
+                it={lang === "it"}
+                onOpenScout={() => navigateTo("nextGenScout", { immediate: true })}
+              />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "vi26UkItaly" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="UK & Italy" showTechnicalDetail={showAccessAdmin}>
+              <Vi26UkItalyPage
+                it={lang === "it"}
+                onOpenScout={() => navigateTo("nextGenScout", { immediate: true })}
+              />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "nextGenScout" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Next Gen Scout" showTechnicalDetail={showAccessAdmin}>
+              <NextGenScoutPage it={lang === "it"} />
             </ViewErrorBoundary>
           </div>
         )}

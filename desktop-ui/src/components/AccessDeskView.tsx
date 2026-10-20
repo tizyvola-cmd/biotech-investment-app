@@ -60,6 +60,7 @@ function interestSpacesLabel(t: TesterMeta): string {
   if (ed === "biotech") return "Biotech";
   if (ed === "tech") return "Tech";
   if (ed === "both") return "Biotech + Tech";
+  if (ed === "vc") return "VC · UK/IT Scout";
   return "None";
 }
 

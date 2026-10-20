@@ -42,6 +42,16 @@ export const PATENT_CLIFF_GROUP_COLOR: Record<PatentCliffGroup, string> = {
   oth: "#a3a8b0",
 };
 
+export const PATENT_CLIFF_SEG_ORDER = ["big", "large", "biotech", "mid"] as const;
+export type PatentCliffSeg = (typeof PATENT_CLIFF_SEG_ORDER)[number];
+
+export const PATENT_CLIFF_SEG_LABEL: Record<PatentCliffSeg, { en: string; it: string }> = {
+  big: { en: "Big Pharma", it: "Big Pharma" },
+  large: { en: "Other large pharma", it: "Altre grandi pharma" },
+  biotech: { en: "Large biotech", it: "Grandi biotech" },
+  mid: { en: "Mid / specialty", it: "Mid / specialty" },
+};
+
 export type PatentCliffCompany = {
   rk: number;
   name: string;
@@ -53,6 +63,8 @@ export type PatentCliffCompany = {
   lab: string;
   pipe: string;
   src: string;
+  /** Roster segment: big | large | biotech | mid */
+  seg?: PatentCliffSeg;
 };
 
 export type PatentCliffProduct = {

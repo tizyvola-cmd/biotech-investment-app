@@ -1,12 +1,13 @@
 """
 Multi-provider AI abstraction
 =============================
-Default priority (when AI_PROVIDER is unset): Anthropic → OpenAI → GitHub Models.
+Default priority (when AI_PROVIDER is unset): Gemini → Anthropic → OpenAI → GitHub Models.
 
-Force a provider with AI_PROVIDER=github | anthropic | openai (needs matching key).
+Force a provider with AI_PROVIDER=gemini | github | anthropic | openai (needs matching key).
 
 Configure via environment variables (in .env or system env):
-  AI_PROVIDER        — optional: github | anthropic | openai
+  AI_PROVIDER        — optional: gemini | github | anthropic | openai
+  GEMINI_API_KEY     — Google AI Studio key (AIza…) — free Flash tier
   ANTHROPIC_API_KEY  — Anthropic Claude (requires paid credits)
   OPENAI_API_KEY     — OpenAI (requires paid credits)
   GITHUB_TOKEN       — GitHub PAT with **models:read** (fine-grained) or **models**
@@ -38,12 +39,14 @@ _STALE_HEADLINE_MARKERS = (
 )
 
 _PROVIDER_KEY = {
+    "gemini": "GEMINI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
     "github": "GITHUB_TOKEN",
 }
 
 _PROVIDER_LABEL = {
+    "gemini": "Gemini (Google AI Studio)",
     "anthropic": "Claude (Anthropic)",
     "openai": "OpenAI",
     "github": "GitHub Models (Copilot)",
@@ -101,7 +104,7 @@ def _persist_runtime_override(provider: str) -> None:
 
 
 def get_active_provider() -> str:
-    """Provider scelto: override runtime > AI_PROVIDER env > default anthropic."""
+    """Provider scelto: override runtime > AI_PROVIDER env > default gemini (free)."""
     global _runtime_provider
     if _runtime_provider is not None:
         return _runtime_provider
@@ -111,7 +114,7 @@ def get_active_provider() -> str:
     env = os.environ.get("AI_PROVIDER", "").strip().lower()
     if env in _PROVIDER_KEY:
         return env
-    return "anthropic"
+    return "gemini"
 
 
 def set_active_provider(provider: str) -> None:
@@ -134,7 +137,7 @@ def set_session_provider(name: str | None) -> dict[str, Any]:
     """Compat API: imposta override runtime (None non supportato — usa env default)."""
     key = (name or "").strip().lower()
     if not key:
-        return {"ok": False, "error": "Provider richiesto (anthropic | openai | github)"}
+        return {"ok": False, "error": "Provider richiesto (gemini | anthropic | openai | github)"}
     try:
         set_active_provider(key)
     except ValueError as exc:
@@ -160,14 +163,22 @@ def get_api_key(provider: str) -> str | None:
 
 
 def _provider_if_key(name: str) -> str | None:
-    if get_api_key(name):
-        return name
-    return None
+    key = get_api_key(name)
+    if not key:
+        return None
+    # AI Studio: legacy traffic keys AIza… or new auth keys AQ.…
+    if name == "gemini" and not (key.startswith("AIza") or key.startswith("AQ.")):
+        _LAST_ERRORS["gemini"] = (
+            "GEMINI_API_KEY must be an AI Studio key (AIza… or AQ.… from "
+            "aistudio.google.com/apikey)."
+        )
+        return None
+    return name
 
 
 def configured_providers() -> list[str]:
     out: list[str] = []
-    for name in ("anthropic", "openai", "github"):
+    for name in ("gemini", "anthropic", "openai", "github"):
         if _provider_if_key(name):
             out.append(name)
     return out
@@ -178,7 +189,7 @@ def active_provider() -> str | None:
     preferred = get_active_provider()
     if _provider_if_key(preferred):
         return preferred
-    for name in ("anthropic", "openai", "github"):
+    for name in ("gemini", "anthropic", "openai", "github"):
         if _provider_if_key(name):
             return name
     return None
@@ -432,6 +443,14 @@ def _call_provider(
             provider_name="github",
             task=task,
         )
+    if provider == "gemini":
+        return _call_gemini(
+            prompt,
+            system=system,
+            max_tokens=max_tokens,
+            model_override=model_override,
+            task=task,
+        )
     return None
 
 
@@ -454,9 +473,9 @@ def _mark_github_rate_limit() -> None:
 def _provider_try_order(*, prefer_non_github: bool = False, task: str = "default") -> list[str]:
     preferred = get_active_provider()
     if task in ("clinical_kpi", "summary"):
-        base = ("anthropic", "github", "openai")
+        base = ("gemini", "anthropic", "github", "openai")
     else:
-        base = ("anthropic", "openai", "github")
+        base = ("gemini", "anthropic", "openai", "github")
     configured = [p for p in base if p in configured_providers()]
     if not configured:
         return []
@@ -601,6 +620,92 @@ def no_provider_placeholder(task: str = "default") -> dict[str, Any]:
             "_no_provider_msg": msg,
         }
     return {"error": msg}
+
+
+# ── Gemini (Google AI Studio) ─────────────────────────────────────────────────
+
+_DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite"
+
+
+def _call_gemini(
+    prompt: str,
+    *,
+    system: str | None,
+    max_tokens: int,
+    model_override: str | None,
+    task: str,
+) -> str | None:
+    api_key = get_api_key("gemini")
+    if not api_key:
+        _LAST_ERRORS["gemini"] = "GEMINI_API_KEY not set"
+        return None
+    if not (api_key.startswith("AIza") or api_key.startswith("AQ.")):
+        _LAST_ERRORS["gemini"] = (
+            "GEMINI_API_KEY must be an AI Studio key (AIza… or AQ.… from "
+            "aistudio.google.com/apikey)."
+        )
+        return None
+    model = model_override or os.environ.get("GEMINI_MODEL") or _DEFAULT_GEMINI_MODEL
+    models_try = [model]
+    # Prefer lite / alternate Flash SKUs — free-tier RPD is per-model; 3.8-flash is only 20/day.
+    for alt in (
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash",
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-flash-latest",
+    ):
+        if alt not in models_try:
+            models_try.append(alt)
+    last_err = ""
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key)
+        for m in models_try:
+            try:
+                config_kwargs: dict[str, Any] = {"max_output_tokens": max_tokens}
+                if system:
+                    config_kwargs["system_instruction"] = system
+                resp = client.models.generate_content(
+                    model=m,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                text = getattr(resp, "text", None)
+                if text:
+                    try:
+                        from ai_usage_tracker import record_usage
+
+                        usage = getattr(resp, "usage_metadata", None)
+                        record_usage(
+                            "gemini",
+                            m,
+                            task,
+                            int(getattr(usage, "prompt_token_count", 0) or 0) if usage else 0,
+                            int(getattr(usage, "candidates_token_count", 0) or 0)
+                            if usage
+                            else 0,
+                        )
+                    except Exception:
+                        pass
+                    return text
+                last_err = f"Empty Gemini response ({m})"
+            except Exception as exc:
+                last_err = str(exc)
+                print(f"[ai_provider] Gemini ({m}): {exc}", flush=True)
+                continue
+        _LAST_ERRORS["gemini"] = last_err or "Gemini call failed"
+        return None
+    except Exception as exc:
+        err = str(exc)
+        _LAST_ERRORS["gemini"] = err
+        print(f"[ai_provider] Gemini error: {exc}", flush=True)
+        return None
 
 
 # ── Anthropic ──────────────────────────────────────────────────────────────────

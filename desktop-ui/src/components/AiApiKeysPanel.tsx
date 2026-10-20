@@ -103,13 +103,30 @@ export function AiApiKeysPanel({
         );
         return;
       }
+      if (
+        geminiVal &&
+        !(geminiVal.startsWith("AIza") || geminiVal.startsWith("AQ."))
+      ) {
+        setErr(
+          it
+            ? "Chiave Gemini non valida: da aistudio.google.com/apikey deve iniziare con AIza… oppure AQ.… (nuovo formato Google)."
+            : "Invalid Gemini key: from aistudio.google.com/apikey it must start with AIza… or AQ.… (new Google format).",
+        );
+        return;
+      }
+
       const res = await saveAiSecrets(body);
+      const geminiPersisted = Boolean(
+        res.providers?.gemini?.set ||
+          (res as { secrets?: AiSecretsStatus }).secrets?.providers?.gemini?.set ||
+          res.provider?.secrets?.providers?.gemini?.set,
+      );
       setStatus(res);
       const savedGemini = Boolean(geminiVal);
       const savedAnthropic = Boolean(anthropicVal);
       setKeyFieldsEpoch((n) => n + 1);
 
-      if (savedGemini && !res.providers?.gemini?.set) {
+      if (savedGemini && !geminiPersisted) {
         setErr(
           it
             ? "Il server non ha salvato Gemini — riavvia l’API con il codice aggiornato (google-genai + gemini_api_key), poi riprova."
@@ -137,7 +154,12 @@ export function AiApiKeysPanel({
               : "Gemini saved and activated (AI Studio free tier).",
           );
         } catch (e) {
-          setErr(e instanceof Error ? e.message : String(e));
+          // Key is on disk — provider switch can fail separately; don't hide "salvata"
+          setMsg(
+            it
+              ? `Gemini salvato sul server (${res.providers?.gemini?.masked || "ok"}). Attivazione: ${e instanceof Error ? e.message : String(e)}`
+              : `Gemini saved on server (${res.providers?.gemini?.masked || "ok"}). Activate: ${e instanceof Error ? e.message : String(e)}`,
+          );
         }
       } else if (savedAnthropic) {
         try {

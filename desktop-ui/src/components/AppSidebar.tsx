@@ -14,11 +14,6 @@ type NavItem = {
   badge?: number;
 };
 
-type NavSection = {
-  titleKey: TranslationKey;
-  items: NavItem[];
-};
-
 /** Brand mark — readable supernova burst (not a tiny glyph on a gradient). */
 function SuperNovaBrandMark() {
   return (
@@ -31,25 +26,58 @@ function SuperNovaBrandMark() {
   );
 }
 
-const SECTIONS: NavSection[] = [
+type WorkspaceId = "nasdaq" | "vc";
+
+const WORKSPACES: {
+  id: WorkspaceId;
+  titleKey: TranslationKey;
+  items: NavItem[];
+}[] = [
   {
-    titleKey: "sidebar.section.overview",
+    id: "nasdaq",
+    titleKey: "sidebar.section.nasdaq",
     items: [
-      {
-        id: "catalystDesk",
-        labelKey: "sidebar.item.catalystDesk",
-      },
+      { id: "catalystDesk", labelKey: "sidebar.item.catalystDesk" },
+      { id: "calendar", labelKey: "sidebar.item.calendar" },
+      { id: "discovery", labelKey: "sidebar.item.discovery" },
     ],
   },
   {
-    titleKey: "sidebar.section.research",
+    id: "vc",
+    titleKey: "sidebar.section.vc",
     items: [
-      { id: "calendar", labelKey: "sidebar.item.calendar" },
-      { id: "discovery", labelKey: "sidebar.item.discovery" },
       { id: "patentCliff", labelKey: "sidebar.item.patentCliff" },
+      { id: "vi26Top5", labelKey: "sidebar.item.vi26Top5" },
+      { id: "vi26UkItaly", labelKey: "sidebar.item.vi26UkItaly" },
+      { id: "nextGenScout", labelKey: "sidebar.item.nextGenScout" },
     ],
   },
 ];
+
+const SCREEN_TO_WORKSPACE: Partial<Record<AppScreen, WorkspaceId>> = Object.fromEntries(
+  WORKSPACES.flatMap((w) => w.items.map((item) => [item.id, w.id])),
+) as Partial<Record<AppScreen, WorkspaceId>>;
+
+const WORKSPACE_LS = "sn-workspace-v1";
+const WORKSPACE_TAB_LS = "sn-workspace-tab-v1";
+
+function readWorkspaceTabMemory(): Partial<Record<WorkspaceId, AppScreen>> {
+  try {
+    const raw = localStorage.getItem(WORKSPACE_TAB_LS);
+    if (!raw) return {};
+    return JSON.parse(raw) as Partial<Record<WorkspaceId, AppScreen>>;
+  } catch {
+    return {};
+  }
+}
+
+function writeWorkspaceTabMemory(mem: Partial<Record<WorkspaceId, AppScreen>>) {
+  try {
+    localStorage.setItem(WORKSPACE_TAB_LS, JSON.stringify(mem));
+  } catch {
+    /* ignore */
+  }
+}
 
 const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   main: "sidebar.item.mainDashboard",
@@ -68,11 +96,24 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   calendar: "sidebar.item.calendar",
   discovery: "sidebar.item.discovery",
   patentCliff: "sidebar.item.patentCliff",
+  vi26Top5: "sidebar.item.vi26Top5",
+  vi26UkItaly: "sidebar.item.vi26UkItaly",
+  nextGenScout: "sidebar.item.nextGenScout",
+  vi26Founders: "sidebar.item.vi26Founders",
   testerMonitor: "sidebar.item.testerMonitor",
   system: "sidebar.item.system",
 };
 
 export { SCREEN_LABEL_KEYS };
+
+const VC_SCREENS = new Set<AppScreen>(
+  WORKSPACES.find((w) => w.id === "vc")?.items.map((i) => i.id) ?? [],
+);
+
+/** True when the active screen belongs to the VC workspace. */
+export function isVcWorkspaceScreen(screen: AppScreen): boolean {
+  return VC_SCREENS.has(screen);
+}
 
 type CtxMenu = { screen: AppScreen; x: number; y: number };
 
@@ -87,6 +128,7 @@ export const AppSidebar = memo(function AppSidebar({
   accountEmail = null,
   onSignOut,
   accessAlertCount = 0,
+  vcOnly = false,
 }: {
   screen: AppScreen;
   onScreen: (s: AppScreen) => void;
@@ -100,6 +142,8 @@ export const AppSidebar = memo(function AppSidebar({
   onSignOut?: () => void;
   /** Pending Access inbox items (Basic / Premium / Contact / UI issues) → 🔔. */
   accessAlertCount?: number;
+  /** VC Opportunity scouting accounts — hide Nasdaq workspace entirely. */
+  vcOnly?: boolean;
   /** Kept for App.tsx compatibility; top nav is always visible. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -109,6 +153,9 @@ export const AppSidebar = memo(function AppSidebar({
   const [ctxMenu, setCtxMenu] = useState<CtxMenu | null>(null);
   /** Paint the clicked tab immediately — App's screen update can lag Home. */
   const [pendingScreen, setPendingScreen] = useState<AppScreen | null>(null);
+  const [tabMemory, setTabMemory] = useState<Partial<Record<WorkspaceId, AppScreen>>>(
+    () => readWorkspaceTabMemory(),
+  );
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -118,6 +165,39 @@ export const AppSidebar = memo(function AppSidebar({
   }, [screen, pendingScreen]);
 
   const visualScreen = pendingScreen ?? screen;
+  const activeWorkspace: WorkspaceId = vcOnly
+    ? "vc"
+    : SCREEN_TO_WORKSPACE[visualScreen] ??
+      (() => {
+        try {
+          const saved = localStorage.getItem(WORKSPACE_LS);
+          if (saved === "nasdaq" || saved === "vc") return saved;
+        } catch {
+          /* ignore */
+        }
+        return "nasdaq";
+      })();
+
+  const visibleWorkspaces = vcOnly
+    ? WORKSPACES.filter((w) => w.id === "vc")
+    : WORKSPACES;
+
+  useEffect(() => {
+    const ws = SCREEN_TO_WORKSPACE[screen];
+    if (!ws) return;
+    try {
+      localStorage.setItem(WORKSPACE_LS, ws);
+    } catch {
+      /* ignore */
+    }
+    setTabMemory((prev) => {
+      if (prev[ws] === screen) return prev;
+      const next = { ...prev, [ws]: screen };
+      writeWorkspaceTabMemory(next);
+      return next;
+    });
+  }, [screen]);
+
   /** Set on pointerdown so the following click does not call navigate twice. */
   const pointerNavRef = useRef<AppScreen | null>(null);
 
@@ -129,6 +209,27 @@ export const AppSidebar = memo(function AppSidebar({
     flushSync(() => setPendingScreen(id));
     onScreen(id);
   };
+
+  const openWorkspace = (ws: WorkspaceId) => {
+    const workspace = WORKSPACES.find((w) => w.id === ws);
+    if (!workspace) return;
+    const remembered = tabMemory[ws];
+    const allowed = new Set(workspace.items.map((i) => i.id));
+    const target =
+      remembered && allowed.has(remembered)
+        ? remembered
+        : workspace.items[0]?.id;
+    if (!target) return;
+    try {
+      localStorage.setItem(WORKSPACE_LS, ws);
+    } catch {
+      /* ignore */
+    }
+    go(target);
+  };
+
+  const visibleTabs =
+    WORKSPACES.find((w) => w.id === activeWorkspace)?.items ?? WORKSPACES[0].items;
 
   useEffect(() => {
     if (!ctxMenu) return;
@@ -214,20 +315,60 @@ export const AppSidebar = memo(function AppSidebar({
         </p>
       </div>
 
-      <nav className="app-sidebar-nav flex flex-1 items-center gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
-        {SECTIONS.flatMap((section) => section.items).map((item) => {
-          const active = visualScreen === item.id;
-          return (
-            <button key={item.id} {...navButtonProps(item.id, active)}>
-              <span className="whitespace-nowrap pointer-events-none">{t(item.labelKey)}</span>
-              {item.badge != null && (
-                <span className="text-[9px] font-bold px-1 py-0.5 rounded-full bg-accent/20 text-accent">
-                  {item.badge}
+      <nav className="app-sidebar-nav flex flex-1 items-center gap-2 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
+        <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="Workspace">
+          {visibleWorkspaces.map((ws) => {
+            const on = activeWorkspace === ws.id;
+            return (
+              <button
+                key={ws.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                className={`relative z-10 cursor-pointer inline-flex items-center shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold tracking-wide transition-[color,background-color] duration-75 ${
+                  on
+                    ? "bg-[rgb(var(--ink))] text-[rgb(var(--bg-deep))]"
+                    : "text-ink-muted hover:text-ink hover:bg-[rgb(var(--accent))]/12"
+                }`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openWorkspace(ws.id);
+                }}
+              >
+                <span className="pointer-events-none whitespace-nowrap">
+                  {vcOnly && ws.id === "vc"
+                    ? t("sidebar.section.vcScout")
+                    : t(ws.titleKey)}
                 </span>
-              )}
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="flex items-center gap-1 shrink-0 pl-2 ml-0.5 border-l border-[rgb(var(--border))]/50"
+          role="tablist"
+          aria-label={t(
+            WORKSPACES.find((w) => w.id === activeWorkspace)?.titleKey ??
+              "sidebar.section.nasdaq",
+          )}
+        >
+          {visibleTabs.map((item) => {
+            const active = visualScreen === item.id;
+            return (
+              <button key={item.id} {...navButtonProps(item.id, active)}>
+                <span className="whitespace-nowrap pointer-events-none">
+                  {t(item.labelKey)}
+                </span>
+                {item.badge != null && (
+                  <span className="text-[9px] font-bold px-1 py-0.5 rounded-full bg-accent/20 text-accent">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {showAccessAdmin || showSystemAdmin || onSignOut ? (

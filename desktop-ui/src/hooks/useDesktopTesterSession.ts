@@ -30,6 +30,12 @@ import {
   LANDING_PANEL_KEY,
   hasPremiumMembership,
 } from "../shared/premiumAccess";
+import {
+  readWorkspaceAccessScope,
+  scopeFromInterestEdition,
+  writeWorkspaceAccessScope,
+  type WorkspaceAccessScope,
+} from "../shared/workspaceAccess";
 
 export type DesktopTesterGateState =
   | "skip"
@@ -156,12 +162,24 @@ export function useDesktopTesterSession() {
   const [authBusy, setAuthBusy] = useState(false);
   const [inviteRequired, setInviteRequired] = useState(false);
   const [premiumFlag, setPremiumFlag] = useState(false);
+  const [workspaceAccess, setWorkspaceAccess] = useState<WorkspaceAccessScope>(() =>
+    readWorkspaceAccessScope(),
+  );
   const lastPingRef = useRef(0);
   const [entered, setEntered] = useState(() => readWebEntered());
   const gateRef = useRef(gate);
   const enteredRef = useRef(entered);
   gateRef.current = gate;
   enteredRef.current = entered;
+
+  const applyWorkspaceScope = useCallback(
+    (edition: string | null | undefined, email?: string | null) => {
+      const scope = scopeFromInterestEdition(edition, email);
+      writeWorkspaceAccessScope(scope);
+      setWorkspaceAccess(scope);
+    },
+    [],
+  );
 
   const enterApp = useCallback(() => {
     try {
@@ -217,37 +235,41 @@ export function useDesktopTesterSession() {
     }
   }, []);
 
-  const applyAccess = useCallback((a: TesterAccess, stored: StoredTester | null) => {
-    if (!stored || !a.registered) {
-      setGate("needs_register");
-      setPremiumFlag(false);
-      return;
-    }
-    if (a.status === "revoked") {
-      setGate("revoked");
-      setPremiumFlag(false);
-      setEntered(false);
-      try {
-        sessionStorage.removeItem(WEB_ENTERED_KEY);
-      } catch {
-        /* ignore */
+  const applyAccess = useCallback(
+    (a: TesterAccess, stored: StoredTester | null) => {
+      if (!stored || !a.registered) {
+        setGate("needs_register");
+        setPremiumFlag(false);
+        return;
       }
-      return;
-    }
-    if (!a.allowed) {
-      setGate("pending");
-      setPremiumFlag(false);
-      setEntered(false);
-      try {
-        sessionStorage.removeItem(WEB_ENTERED_KEY);
-      } catch {
-        /* ignore */
+      applyWorkspaceScope(a.interest_edition, a.email || stored.email);
+      if (a.status === "revoked") {
+        setGate("revoked");
+        setPremiumFlag(false);
+        setEntered(false);
+        try {
+          sessionStorage.removeItem(WEB_ENTERED_KEY);
+        } catch {
+          /* ignore */
+        }
+        return;
       }
-      return;
-    }
-    setPremiumFlag(Boolean(a.premium) || isAllowedOwnerEmail(a.email || stored.email));
-    setGate("ready");
-  }, []);
+      if (!a.allowed) {
+        setGate("pending");
+        setPremiumFlag(false);
+        setEntered(false);
+        try {
+          sessionStorage.removeItem(WEB_ENTERED_KEY);
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      setPremiumFlag(Boolean(a.premium) || isAllowedOwnerEmail(a.email || stored.email));
+      setGate("ready");
+    },
+    [applyWorkspaceScope],
+  );
 
   const refreshAccess = useCallback(async () => {
     if (!requiresDesktopTesterGate()) {
@@ -327,7 +349,7 @@ export function useDesktopTesterSession() {
       displayName: string,
       inviteCode?: string,
       interest?: {
-        edition?: "biotech" | "tech" | "both";
+        edition?: "biotech" | "tech" | "both" | "vc";
         otherSpaces?: string;
         firstName?: string;
         lastName?: string;
@@ -364,6 +386,10 @@ export function useDesktopTesterSession() {
         }
         setTester(stored);
         refreshRoster();
+        applyWorkspaceScope(
+          interest?.edition || (meta as { interest_edition?: string }).interest_edition,
+          stored.email,
+        );
         // Pending Request Access Ã¢â‚¬â€ do not force ready; show waiting panel.
         if (meta.allowed === false || String(meta.status || "").toLowerCase() === "pending") {
           setGate("pending");
@@ -380,7 +406,7 @@ export function useDesktopTesterSession() {
         setAuthBusy(false);
       }
     },
-    [activateAccount, inviteRequired, refreshRoster],
+    [activateAccount, applyWorkspaceScope, inviteRequired, refreshRoster],
   );
 
   /** Sign-in after approval Ã¢â‚¬â€ existing accounts only (new emails must Request Access). */
@@ -455,6 +481,8 @@ export function useDesktopTesterSession() {
     setGate("needs_register");
     setPickerOpen(false);
     setEntered(false);
+    writeWorkspaceAccessScope("full");
+    setWorkspaceAccess("full");
     try {
       sessionStorage.removeItem(WEB_ENTERED_KEY);
     } catch {
@@ -555,6 +583,9 @@ export function useDesktopTesterSession() {
     authErr,
     authBusy,
     inviteRequired,
+    /** VC Opportunity scouting only — no Nasdaq / catalyst desk. */
+    workspaceAccess,
+    vcOnly: workspaceAccess === "vc",
     hasPremium: hasPremiumMembership(gate, {
       premium: premiumFlag,
       email: tester?.email ?? null,

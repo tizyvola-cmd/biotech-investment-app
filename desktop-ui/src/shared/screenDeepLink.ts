@@ -21,6 +21,10 @@ const VALID_SCREENS = new Set<string>([
   "calendar",
   "discovery",
   "patentCliff",
+  "vi26Top5",
+  "vi26UkItaly",
+  "nextGenScout",
+  "vi26Founders",
   "testerMonitor",
   "system",
 ]);

@@ -500,6 +500,18 @@ const DICT = {
     en: "News",
     it: "News",
   },
+  "sidebar.section.nasdaq": {
+    en: "Nasdaq",
+    it: "Nasdaq",
+  },
+  "sidebar.section.vc": {
+    en: "VC",
+    it: "VC",
+  },
+  "sidebar.section.vcScout": {
+    en: "VC · UK/IT Scout",
+    it: "VC · Scout UK/IT",
+  },
   "sidebar.section.collab": {
     en: "Research",
     it: "Ricerca",
@@ -611,6 +623,22 @@ const DICT = {
   "sidebar.item.patentCliff": {
     en: "Patent Cliff",
     it: "Patent Cliff",
+  },
+  "sidebar.item.vi26Top5": {
+    en: "Top 6 Areas",
+    it: "Top 6 Aree",
+  },
+  "sidebar.item.vi26UkItaly": {
+    en: "UK & Italy",
+    it: "UK & Italia",
+  },
+  "sidebar.item.nextGenScout": {
+    en: "Next Gen Scout",
+    it: "Next Gen Scout",
+  },
+  "sidebar.item.vi26Founders": {
+    en: "Founders",
+    it: "Founders",
   },
   "refresh.page.calendar.tooltip": {
     en: "Reload guidance + FDA AdCom calendar snapshots for this page.",

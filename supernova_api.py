@@ -1197,21 +1197,28 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         return _json_safe(_sec.get_status())
 
     @application.post("/api/ai/secrets")
-    def ai_secrets_save(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def ai_secrets_save(request: Request) -> dict[str, Any]:
         """Salva chiavi API da desktop (effetto immediato, no restart)."""
         import ai_provider as _ap
         import ai_secrets_store as _sec
 
-        payload = body if isinstance(body, dict) else {}
+        try:
+            payload = await request.json()
+        except Exception:
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
         status = _sec.save_secrets(
             anthropic_api_key=payload.get("anthropic_api_key"),
             openai_api_key=payload.get("openai_api_key"),
             github_token=payload.get("github_token"),
+            gemini_api_key=payload.get("gemini_api_key"),
             anthropic_prepaid_eur=payload.get("anthropic_prepaid_eur"),
             anthropic_org_id=payload.get("anthropic_org_id"),
             clear_anthropic=bool(payload.get("clear_anthropic")),
             clear_openai=bool(payload.get("clear_openai")),
             clear_github=bool(payload.get("clear_github")),
+            clear_gemini=bool(payload.get("clear_gemini")),
             clear_anthropic_prepaid=bool(payload.get("clear_anthropic_prepaid")),
         )
         return _json_safe({"ok": True, **status, "provider": _ap.provider_info()})
@@ -2912,6 +2919,12 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             tid = ""
         if not tid.strip() and not (isinstance(email, str) and email.strip()):
             raise HTTPException(status_code=400, detail="tester_id o email richiesti")
+        by_raw = body.get("birth_year")
+        birth_year = None
+        if isinstance(by_raw, int):
+            birth_year = by_raw
+        elif isinstance(by_raw, str) and by_raw.strip().isdigit():
+            birth_year = int(by_raw.strip())
         try:
             meta = tf.register_tester(
                 tid,
@@ -2919,6 +2932,15 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
                 invite_code=body.get("invite_code") if isinstance(body.get("invite_code"), str) else None,
                 email=email if isinstance(email, str) else None,
                 source=body.get("source") if isinstance(body.get("source"), str) else "mobile",
+                interest_edition=body.get("interest_edition")
+                if isinstance(body.get("interest_edition"), str)
+                else None,
+                interest_other=body.get("interest_other")
+                if isinstance(body.get("interest_other"), str)
+                else None,
+                first_name=body.get("first_name") if isinstance(body.get("first_name"), str) else None,
+                last_name=body.get("last_name") if isinstance(body.get("last_name"), str) else None,
+                birth_year=birth_year,
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc

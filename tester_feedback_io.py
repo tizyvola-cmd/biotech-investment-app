@@ -139,6 +139,11 @@ def register_tester(
     invite_code: str | None = None,
     email: str | None = None,
     source: str = "mobile",
+    interest_edition: str | None = None,
+    interest_other: str | None = None,
+    first_name: str | None = None,
+    last_name: str | None = None,
+    birth_year: int | None = None,
 ) -> dict[str, Any]:
     src = (source or "mobile").strip()
     if src not in VALID_SOURCES:
@@ -164,9 +169,19 @@ def register_tester(
     prev = testers.get(tid) if isinstance(testers.get(tid), dict) else {}
     is_new = not prev
 
+    ed = (interest_edition or prev.get("interest_edition") or "").strip().lower()
+    if ed not in ("biotech", "tech", "both", "vc"):
+        ed = (interest_edition or "").strip().lower() if interest_edition else ""
+        if ed not in ("biotech", "tech", "both", "vc"):
+            ed = str(prev.get("interest_edition") or "").strip().lower()
+
     if is_new:
-        # Solo smoke test desktop auto-approvati; mobile sempre in attesa admin.
-        status = "approved" if src == "desktop" else "pending"
+        # VC desk always waits for operator approval (Nasdaq stays locked).
+        # Other desktop smoke signups can auto-approve; mobile always pending.
+        if ed == "vc":
+            status = "pending"
+        else:
+            status = "approved" if src == "desktop" else "pending"
     else:
         status = _resolve_status(prev)
 
@@ -174,7 +189,7 @@ def register_tester(
     if norm_email and prev_email and prev_email != norm_email:
         raise ValueError("email già associata a un altro profilo tester")
 
-    testers[tid] = {
+    row = {
         "tester_id": tid,
         "display_name": (display_name or prev.get("display_name") or norm_email or tid).strip()[:80],
         "email": norm_email or prev.get("email") or "",
@@ -186,6 +201,31 @@ def register_tester(
         "event_count": int(prev.get("event_count") or 0),
         "session_ping_count": int(prev.get("session_ping_count") or 0),
     }
+    if ed:
+        row["interest_edition"] = ed
+    elif prev.get("interest_edition"):
+        row["interest_edition"] = prev.get("interest_edition")
+    other = (interest_other if interest_other is not None else prev.get("interest_other") or "")
+    other_s = str(other).strip()[:400]
+    if other_s:
+        row["interest_other"] = other_s
+    fn = (first_name if first_name is not None else prev.get("first_name") or "")
+    ln = (last_name if last_name is not None else prev.get("last_name") or "")
+    fn_s = str(fn).strip()[:80]
+    ln_s = str(ln).strip()[:80]
+    if fn_s:
+        row["first_name"] = fn_s
+    if ln_s:
+        row["last_name"] = ln_s
+    by = birth_year if birth_year is not None else prev.get("birth_year")
+    if isinstance(by, int) and 1920 <= by <= 2100:
+        row["birth_year"] = by
+    # Preserve premium / notes from previous row
+    for k in ("premium", "status_note", "status_updated_at"):
+        if k in prev and k not in row:
+            row[k] = prev[k]
+
+    testers[tid] = row
     store["testers"] = testers
     save_store(store)
     meta = dict(testers[tid])
@@ -212,6 +252,9 @@ def get_tester_access(tester_id: str) -> dict[str, Any]:
         "email": meta.get("email") or "",
         "status": status,
         "allowed": status == "approved",
+        "premium": bool(meta.get("premium")),
+        "interest_edition": meta.get("interest_edition") or "",
+        "interest_other": meta.get("interest_other") or "",
         "created_at": meta.get("created_at"),
         "last_seen_at": meta.get("last_seen_at"),
         "event_count": int(meta.get("event_count") or 0),

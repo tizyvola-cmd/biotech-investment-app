@@ -1,0 +1,204 @@
+{
+  "Immuno-oncology (PD-1/PD-L1)": {
+    "incumbents": [
+      "Keytruda (+Qlex)",
+      "Opdivo (+Qvantig)",
+      "Imfinzi"
+    ],
+    "challengers": [
+      "Ivonescimab",
+      "Sac-TMT",
+      "Pumitamig (BNT327)",
+      "Keytruda Qlex"
+    ]
+  },
+  "Multiple myeloma": {
+    "incumbents": [
+      "Darzalex (+Faspro)"
+    ],
+    "challengers": [
+      "Carvykti · Tecvayli"
+    ]
+  },
+  "HR+ breast cancer": {
+    "incumbents": [
+      "Verzenio · Kisqali"
+    ],
+    "challengers": []
+  },
+  "EGFR-mutant NSCLC": {
+    "incumbents": [
+      "Tagrisso"
+    ],
+    "challengers": []
+  },
+  "Other oncology indications": {
+    "incumbents": [],
+    "challengers": []
+  },
+  "Atrial fibrillation and VTE": {
+    "incumbents": [
+      "Eliquis (alliance)",
+      "Xarelto (US) · Opsumit"
+    ],
+    "challengers": [
+      "Asundexian",
+      "Apixaban, dapagliflozin and empagliflozin generics"
+    ]
+  },
+  "Diabetes, heart failure, kidney (SGLT2)": {
+    "incumbents": [
+      "Farxiga/Forxiga",
+      "Jardiance"
+    ],
+    "challengers": [
+      "Apixaban, dapagliflozin and empagliflozin generics"
+    ]
+  },
+  "ATTR amyloidosis": {
+    "incumbents": [
+      "Vyndaqel family"
+    ],
+    "challengers": [
+      "Attruby (acoramidis)",
+      "Amvuttra (vutrisiran)",
+      "Wainua (eplontersen)"
+    ]
+  },
+  "Hypercholesterolaemia": {
+    "incumbents": [
+      "Repatha"
+    ],
+    "challengers": []
+  },
+  "Pulmonary hypertension": {
+    "incumbents": [
+      "Xarelto (US) · Opsumit"
+    ],
+    "challengers": []
+  },
+  "Other cardio-renal": {
+    "incumbents": [],
+    "challengers": []
+  },
+  "Atopic dermatitis, asthma, COPD": {
+    "incumbents": [
+      "Dupixent"
+    ],
+    "challengers": [
+      "Amlitelimab",
+      "Rocatinlimab",
+      "Ebglyss · Nemluvio"
+    ]
+  },
+  "Psoriasis and psoriatic arthritis": {
+    "incumbents": [
+      "Cosentyx",
+      "Tremfya",
+      "Taltz"
+    ],
+    "challengers": [
+      "Icotyde (icotrokinra)",
+      "Bimzelx (bimekizumab)"
+    ]
+  },
+  "Lupus": {
+    "incumbents": [
+      "Benlysta"
+    ],
+    "challengers": []
+  },
+  "Rheumatoid arthritis": {
+    "incumbents": [
+      "Otezla · Enbrel"
+    ],
+    "challengers": []
+  },
+  "Other immunology": {
+    "incumbents": [],
+    "challengers": []
+  },
+  "Type 2 diabetes": {
+    "incumbents": [
+      "Ozempic",
+      "Trulicity",
+      "Rybelsus",
+      "Januvia/Janumet",
+      "Toujeo"
+    ],
+    "challengers": [
+      "Foundayo (orforglipron)",
+      "Mounjaro · Zepbound",
+      "Semaglutide generics"
+    ]
+  },
+  "Obesity": {
+    "incumbents": [
+      "Wegovy"
+    ],
+    "challengers": [
+      "Mounjaro · Zepbound",
+      "Retatrutide",
+      "MariTide",
+      "Foundayo (orforglipron)"
+    ]
+  },
+  "Other metabolic": {
+    "incumbents": [],
+    "challengers": []
+  },
+  "Multiple sclerosis": {
+    "incumbents": [
+      "Ocrevus (+Zunovo)",
+      "Kesimpta",
+      "Mavenclad"
+    ],
+    "challengers": [
+      "Fenebrutinib",
+      "Cenrifki (tolebrutinib)",
+      "Ocrelizumab biosimilars"
+    ]
+  },
+  "Schizophrenia and bipolar": {
+    "incumbents": [
+      "Invega Sustenna/Trinza",
+      "Vraylar"
+    ],
+    "challengers": [
+      "Cobenfy"
+    ]
+  },
+  "Major depression": {
+    "incumbents": [
+      "Trintellix"
+    ],
+    "challengers": []
+  },
+  "Other neuro": {
+    "incumbents": [],
+    "challengers": [
+      "Cladribine generics"
+    ]
+  },
+  "Alzheimer's disease": {
+    "incumbents": [
+      "Leqembi (lecanemab)",
+      "Kisunla (donanemab)",
+      "Donepezil / rivastigmine / galantamine / memantine"
+    ],
+    "challengers": [
+      "Trontinemab (Brainshuttle)",
+      "Remternetug",
+      "Anti-tau mAbs / ASOs",
+      "TREM2 / microglia modulators"
+    ]
+  },
+  "Parkinson's / synucleinopathies": {
+    "incumbents": [],
+    "challengers": []
+  },
+  "Other neurodegeneration": {
+    "incumbents": [],
+    "challengers": []
+  }
+}

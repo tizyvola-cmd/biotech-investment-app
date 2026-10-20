@@ -1,0 +1,614 @@
+{
+  "asof": "2 October 2026",
+  "title": {
+    "en": "UK and Italy: where the science and the companies are",
+    "it": "UK e Italia: dove sono la scienza e le aziende"
+  },
+  "lead": {
+    "en": "For each of the five patent-cliff areas, the UK and Italian institutes with a leading scientific position and their ability to create companies — ordered by spin-out generation.",
+    "it": "Per ciascuna delle cinque aree del patent cliff, gli istituti UK e italiani con posizione scientifica di punta e capacità di creare aziende — ordinati per generazione di spin-out."
+  },
+  "tiles": [
+    {
+      "b": "60 · 54",
+      "s": "life-science spin-outs from Oxford and Cambridge; UCL and Imperial 29 each"
+    },
+    {
+      "b": "53%",
+      "s": "of UK spin-outs come from ten universities"
+    },
+    {
+      "b": "~1,400",
+      "s": "companies created by Italian universities, nearly all very small"
+    },
+    {
+      "b": "8 of 8",
+      "s": "UK transfer offices with a named life-science lead; in Italy 4 of 13 institutions publish none"
+    }
+  ],
+  "blurb": {
+    "uk": {
+      "en": "Oxford leads with 60 life-science spin-outs and 53 pharmaceutical ones, Cambridge 54, UCL and Imperial 29 each. Ten universities account for 53% of all UK spin-outs.",
+      "it": "Oxford guida con 60 spin-out life-science e 53 pharma, Cambridge 54, UCL e Imperial 29 ciascuno. Dieci università concentrono il 53% degli spin-out UK."
+    },
+    "it": {
+      "en": "About 1,400 companies created by universities, but minimal average size. The bottleneck is management, seed capital and transfer offices — hence venture creation, not investment alone.",
+      "it": "Circa 1.400 aziende create dalle università, ma dimensione media minima. Il collo di bottiglia è management, seed e TTO — da qui venture creation, non solo investimento."
+    }
+  },
+  "cities": {
+    "it": [
+      {
+        "city": "Milano",
+        "institutes": [
+          "Humanitas, Milano",
+          "San Raffaele, Milano",
+          "Università degli Studi di Milano",
+          "IEO, Milano",
+          "IFOM, Milano",
+          "Mario Negri, Milano e Bergamo",
+          "San Raffaele Diabetes Research Institute",
+          "Centro Cardiologico Monzino, Milano"
+        ]
+      },
+      {
+        "city": "Genova",
+        "institutes": [
+          "IIT, Genova e Rovereto",
+          "IRCCS Gaslini, Genova",
+          "Università di Genova · San Martino"
+        ]
+      },
+      {
+        "city": "Torino",
+        "institutes": [
+          "Candiolo FPO-IRCCS, Torino"
+        ]
+      },
+      {
+        "city": "Padova",
+        "institutes": [
+          "Università di Padova"
+        ]
+      },
+      {
+        "city": "Roma",
+        "institutes": [
+          "IDI-IRCCS, Roma"
+        ]
+      },
+      {
+        "city": "Pisa",
+        "institutes": [
+          "Università di Pisa"
+        ]
+      },
+      {
+        "city": "Napoli",
+        "institutes": [
+          "Università Federico II, Napoli"
+        ]
+      }
+    ],
+    "uk": [
+      {
+        "city": "London",
+        "institutes": [
+          "UCL Cancer Institute",
+          "Francis Crick Institute",
+          "Institute of Cancer Research",
+          "UCL · National Amyloidosis Centre",
+          "Imperial College · NHLI",
+          "Imperial College · Endocrinologia",
+          "UCL Queen Square · UK DRI",
+          "King's College London · St John's",
+          "King's College London · IoPPN"
+        ]
+      },
+      {
+        "city": "Oxford",
+        "institutes": [
+          "University of Oxford",
+          "University of Oxford · CTSU",
+          "University of Oxford · Kennedy Institute",
+          "University of Oxford · OCDEM",
+          "University of Oxford · Nuffield NDCN"
+        ]
+      },
+      {
+        "city": "Cambridge",
+        "institutes": [
+          "University of Cambridge · CRUK CI",
+          "University of Cambridge · BHF Centre",
+          "University of Cambridge · CITIID",
+          "University of Cambridge · MRC MDU",
+          "University of Cambridge · Clinical Neurosciences"
+        ]
+      },
+      {
+        "city": "Exeter",
+        "institutes": [
+          "University of Exeter"
+        ]
+      },
+      {
+        "city": "Edinburgh",
+        "institutes": [
+          "University of Edinburgh · MS Centre"
+        ]
+      }
+    ]
+  },
+  "sections": [
+    {
+      "k": "Oncology & haem-onc",
+      "sub": "Immuno-oncology, myeloma, HR+ breast, EGFR-mutant NSCLC",
+      "rows": [
+        {
+          "country": "uk",
+          "name": "University of Oxford",
+          "science": 3,
+          "companies": 3,
+          "strength": "Molecular oncology and immunotherapy; the UK's leading university for life-science spin-outs (60) and pharma ones (53). Roots of Immunocore and Adaptimmune.",
+          "tto": "Oxford University Innovation",
+          "ttoHref": "https://innovation.ox.ac.uk",
+          "contact": "Simon Warner",
+          "role": "Head of Licensing & Ventures, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "UCL Cancer Institute",
+          "science": 3,
+          "companies": 3,
+          "strength": "Haem-onc and cell therapy: CAR-T born here (Autolus). More than one in three UCL life-science spin-outs has already exited.",
+          "tto": "UCL Ventures (ex UCLB)",
+          "ttoHref": "https://www.uclventures.com/our-people",
+          "contact": "Anne Lane · Alberto Gatta",
+          "role": "CEO · Business Manager, UCL Cancer Institute and rare disease"
+        },
+        {
+          "country": "uk",
+          "name": "University of Cambridge · CRUK CI",
+          "science": 3,
+          "companies": 3,
+          "strength": "Breast cancer genomics and early detection: the natural pool for HR+ breast cancer. 54 life-science spin-outs.",
+          "tto": "Cambridge Enterprise",
+          "ttoHref": "https://www.enterprise.cam.ac.uk/about-us/our-team/",
+          "contact": "Phil Elstob · Terry Parlett",
+          "role": "Senior Commercialisation Director, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "Francis Crick Institute",
+          "science": 3,
+          "companies": 2,
+          "strength": "Tumour evolution and immuno-oncology (TRACERx, Swanton): the science behind how tumours escape PD-1. Spin-out: Achilles Therapeutics.",
+          "tto": "Crick Translation team",
+          "ttoHref": "https://www.crick.ac.uk/research/applying-our-research/translation-team",
+          "contact": "Véronique Birault",
+          "role": "Director of Translation"
+        },
+        {
+          "country": "uk",
+          "name": "Institute of Cancer Research",
+          "science": 3,
+          "companies": 2,
+          "strength": "Small-molecule drug discovery with a record of marketed drugs (abiraterone).",
+          "tto": "ICR Business & Innovation Office",
+          "ttoHref": "https://www.icr.ac.uk/industry-partnerships/contact-our-partner-team",
+          "contact": "Jon Wilkinson",
+          "role": "Director of Business and Innovation"
+        },
+        {
+          "country": "it",
+          "name": "Candiolo FPO-IRCCS, Torino",
+          "science": 3,
+          "companies": 2,
+          "strength": "Colorectal and liquid biopsy (Bardelli, Trusolino): resistance to targeted drugs and patient selection, the right theme for the post-Keytruda era.",
+          "tto": "TTO Istituto di Candiolo (INOC)",
+          "ttoHref": "https://inoc.it/it/tto/",
+          "contact": "James Hughes",
+          "role": "Head of Technology Transfer Office"
+        },
+        {
+          "country": "it",
+          "name": "IEO, Milano",
+          "science": 3,
+          "companies": 1,
+          "strength": "Cancer epigenetics and tumour stem-cell biology (Pelicci): publications among the best in Europe, company creation still marginal.",
+          "tto": "IEO-TT",
+          "ttoHref": "https://www.research.ieo.it/research-and-technology/technology-transfer-office-ieo-tt/",
+          "contact": "Marzia Fumagalli",
+          "role": "Head of the Technology Transfer Office; board chaired by Saverio Minucci"
+        },
+        {
+          "country": "it",
+          "name": "IFOM, Milano",
+          "science": 3,
+          "companies": 1,
+          "strength": "DNA damage response and genome instability: first-rank science, a transfer office with no published contact.",
+          "tto": "IFOM Technology Transfer Office",
+          "ttoHref": "https://www.ifom.eu/en/cancer-research/technology-transfer.php",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "Humanitas, Milano",
+          "science": 3,
+          "companies": 1,
+          "strength": "Innate immunity and the tumour microenvironment (Mantovani): the strand that produces second-generation immuno-oncology targets.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        }
+      ]
+    },
+    {
+      "k": "Cardiovascular & renal",
+      "sub": "Atrial fibrillation, heart failure and kidney, ATTR amyloidosis, hypercholesterolaemia",
+      "rows": [
+        {
+          "country": "uk",
+          "name": "UCL · National Amyloidosis Centre",
+          "science": 3,
+          "companies": 2,
+          "strength": "The world reference centre for ATTR amyloidosis: diagnosis, natural history and registrational studies go through here. It is the indication where Pfizer has just lost its monopoly.",
+          "tto": "UCL Ventures (ex UCLB)",
+          "ttoHref": "https://www.uclventures.com/our-people",
+          "contact": "Anne Lane · Alberto Gatta",
+          "role": "CEO · Business Manager, UCL Cancer Institute and rare disease"
+        },
+        {
+          "country": "uk",
+          "name": "University of Oxford · CTSU",
+          "science": 3,
+          "companies": 2,
+          "strength": "Large cardiovascular trials and pharmacoepidemiology: it does not create many companies, but it defines the endpoints new drugs are measured on.",
+          "tto": "Oxford University Innovation",
+          "ttoHref": "https://innovation.ox.ac.uk",
+          "contact": "Simon Warner",
+          "role": "Head of Licensing & Ventures, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "Imperial College · NHLI",
+          "science": 3,
+          "companies": 2,
+          "strength": "Heart failure and cardiomyopathy genetics; 29 life-science spin-outs across the university.",
+          "tto": "Imperial.Tech",
+          "ttoHref": "https://www.imperial.ac.uk/for-business/commercialisation/imperial-tech/our-team/",
+          "contact": "Anne Roques",
+          "role": "Head of Commercialisation, Faculty of Medicine"
+        },
+        {
+          "country": "uk",
+          "name": "University of Cambridge · BHF Centre",
+          "science": 3,
+          "companies": 2,
+          "strength": "Vascular biology and population genetics: the basis for lipid targets after PCSK9.",
+          "tto": "Cambridge Enterprise",
+          "ttoHref": "https://www.enterprise.cam.ac.uk/about-us/our-team/",
+          "contact": "Phil Elstob · Terry Parlett",
+          "role": "Senior Commercialisation Director, Life Sciences"
+        },
+        {
+          "country": "it",
+          "name": "Mario Negri, Milano e Bergamo",
+          "science": 3,
+          "companies": 1,
+          "strength": "Clinical pharmacology and nephrology (Remuzzi, Bergamo): the kidney is where SGLT2 and cardio-renal meet. Minimal company creation.",
+          "tto": "Office for Driving Innovation in Science & Technology",
+          "ttoHref": "https://www.marionegri.it/contatti",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "Centro Cardiologico Monzino, Milano",
+          "science": 2,
+          "companies": 1,
+          "strength": "The only Italian IRCCS dedicated to cardiovascular disease, with a TTO running since 2020: clinical and cohort strength rather than drug discovery.",
+          "tto": "Monzino Technology Transfer Office",
+          "ttoHref": "https://www.cardiologicomonzino.it/it/page/technology-transfer-office/449/",
+          "contact": "Beatrice Bassetti",
+          "role": "Knowledge Transfer Manager"
+        },
+        {
+          "country": "it",
+          "name": "Università di Padova",
+          "science": 2,
+          "companies": 1,
+          "strength": "Inherited cardiomyopathies and arrhythmia, with UniSMART as the commercial arm: deep patient series for studies in selected populations.",
+          "tto": "Settore Trasferimento di tecnologia · UniSMART",
+          "ttoHref": "https://www.unipd.it/terza-missione-struttura-contatti",
+          "contact": "Stefania de Zanche",
+          "role": "Head of Unit"
+        }
+      ]
+    },
+    {
+      "k": "Immunology & dermatology",
+      "sub": "Atopic dermatitis and asthma, psoriasis and psoriatic arthritis, lupus, autoinflammation",
+      "rows": [
+        {
+          "country": "uk",
+          "name": "University of Oxford · Kennedy Institute",
+          "science": 3,
+          "companies": 2,
+          "strength": "Where anti-TNF therapy was born (Feldmann, Maini): the culture that produced an entire class, now expiring.",
+          "tto": "Oxford University Innovation",
+          "ttoHref": "https://innovation.ox.ac.uk",
+          "contact": "Simon Warner",
+          "role": "Head of Licensing & Ventures, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "University of Cambridge · CITIID",
+          "science": 3,
+          "companies": 2,
+          "strength": "Therapeutic immunology and infectious disease: immune-modulation platforms with fast clinical translation.",
+          "tto": "Cambridge Enterprise",
+          "ttoHref": "https://www.enterprise.cam.ac.uk/about-us/our-team/",
+          "contact": "Phil Elstob · Terry Parlett",
+          "role": "Senior Commercialisation Director, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "Francis Crick Institute",
+          "science": 3,
+          "companies": 2,
+          "strength": "Top-level basic immunology: the reservoir of targets, less of the clinic.",
+          "tto": "Crick Translation team",
+          "ttoHref": "https://www.crick.ac.uk/research/applying-our-research/translation-team",
+          "contact": "Véronique Birault",
+          "role": "Director of Translation"
+        },
+        {
+          "country": "uk",
+          "name": "King's College London · St John's",
+          "science": 3,
+          "companies": 1,
+          "strength": "World reference for psoriasis genetics (Barker, Capon): the indication with $17.8bn expiring and the ground for the new orals.",
+          "tto": "King's Innovation Catalyst",
+          "ttoHref": "https://www.kcl.ac.uk/research/kings-innovation-catalyst",
+          "contact": "Dinali de Silva",
+          "role": "Director of Business Development & Innovation (IP & Licensing currently interim)"
+        },
+        {
+          "country": "it",
+          "name": "San Raffaele, Milano",
+          "science": 3,
+          "companies": 2,
+          "strength": "Autoimmunity and immune tolerance, with the best-structured business development division in Italy (venture, IP and transactions as dedicated roles).",
+          "tto": "San Raffaele Business Development Division",
+          "ttoHref": "https://research.hsr.it/en/business-development/index.html",
+          "contact": "Michela Cristofolini",
+          "role": "Venture Manager and Research Business Developer; the directorship needs re-confirming (the official page still lists Daniela Bellomo, who has left the institute)"
+        },
+        {
+          "country": "it",
+          "name": "Humanitas, Milano",
+          "science": 3,
+          "companies": 2,
+          "strength": "Innate immunity, IL-1 and IL-37 (Mantovani, Garlanda): the axis closest to autoinflammatory disease and the expiring cytokines.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "IRCCS Gaslini, Genova",
+          "science": 3,
+          "companies": 1,
+          "strength": "European reference for paediatric autoinflammatory disease (Gattorno): exactly the pool for IL-18 and AB2 Bio.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "IDI-IRCCS, Roma",
+          "science": 2,
+          "companies": 1,
+          "strength": "Clinical dermatology and psoriasis registries: useful for studies, not for generating platforms.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        }
+      ]
+    },
+    {
+      "k": "Diabetes & obesity",
+      "sub": "Type 2 diabetes, obesity",
+      "rows": [
+        {
+          "country": "uk",
+          "name": "University of Cambridge · MRC MDU",
+          "science": 3,
+          "companies": 2,
+          "strength": "Obesity genetics (O'Rahilly, Farooqi): the group that defined the monogenic targets of body weight, where the mechanisms beyond GLP-1 are sought.",
+          "tto": "Cambridge Enterprise",
+          "ttoHref": "https://www.enterprise.cam.ac.uk/about-us/our-team/",
+          "contact": "Phil Elstob · Terry Parlett",
+          "role": "Senior Commercialisation Director, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "Imperial College · Endocrinologia",
+          "science": 3,
+          "companies": 2,
+          "strength": "Gut hormones and satiety (the Bloom school): the biology behind the multi-agonist combinations.",
+          "tto": "Imperial.Tech",
+          "ttoHref": "https://www.imperial.ac.uk/for-business/commercialisation/imperial-tech/our-team/",
+          "contact": "Anne Roques",
+          "role": "Head of Commercialisation, Faculty of Medicine"
+        },
+        {
+          "country": "uk",
+          "name": "University of Oxford · OCDEM",
+          "science": 3,
+          "companies": 2,
+          "strength": "Diabetes and islet metabolism: strong on mechanism and early-phase clinical studies.",
+          "tto": "Oxford University Innovation",
+          "ttoHref": "https://innovation.ox.ac.uk",
+          "contact": "Simon Warner",
+          "role": "Head of Licensing & Ventures, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "University of Exeter",
+          "science": 3,
+          "companies": 1,
+          "strength": "Monogenic diabetes (Hattersley): precision medicine in diabetes, a model for stratification.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "San Raffaele Diabetes Research Institute",
+          "science": 3,
+          "companies": 1,
+          "strength": "Pancreatic islets and diabetes immunology (Piemonti): strong in type 1 and transplantation, less in weight metabolism. Same San Raffaele BD division.",
+          "tto": "San Raffaele Business Development Division",
+          "ttoHref": "https://research.hsr.it/en/business-development/index.html",
+          "contact": "Michela Cristofolini",
+          "role": "Venture Manager and Research Business Developer; the directorship needs re-confirming (the official page still lists Daniela Bellomo, who has left the institute)"
+        },
+        {
+          "country": "it",
+          "name": "Università di Pisa",
+          "science": 3,
+          "companies": 1,
+          "strength": "Pathophysiology of insulin resistance (the Ferrannini school): a European reference for mechanistic studies.",
+          "tto": "Unità Servizi per il Trasferimento Tecnologico",
+          "ttoHref": "https://old.unipi.it/index.php/trasferimento/item/27329-contatti",
+          "contact": "Cristiana Barghini",
+          "role": "Coordinator, Knowledge Valorisation"
+        },
+        {
+          "country": "it",
+          "name": "Università Federico II, Napoli",
+          "science": 2,
+          "companies": 1,
+          "strength": "Clinical nutrition and obesity: large cohorts, little industrial translation.",
+          "tto": "no public office",
+          "ttoHref": "",
+          "contact": "",
+          "role": ""
+        }
+      ]
+    },
+    {
+      "k": "Neuroscience & psychiatry",
+      "sub": "Multiple sclerosis, optic neuritis, schizophrenia and depression",
+      "rows": [
+        {
+          "country": "uk",
+          "name": "UCL Queen Square · UK DRI",
+          "science": 3,
+          "companies": 2,
+          "strength": "The world's leading neurology institute by critical mass, with the Queen Square MS Centre and the UK Dementia Research Institute HQ: the natural pool for optic neuritis and multiple sclerosis.",
+          "tto": "UCL Ventures (ex UCLB)",
+          "ttoHref": "https://www.uclventures.com/our-people",
+          "contact": "Anne Lane · Alberto Gatta",
+          "role": "CEO · Business Manager, UCL Cancer Institute and rare disease"
+        },
+        {
+          "country": "uk",
+          "name": "University of Cambridge · Clinical Neurosciences",
+          "science": 3,
+          "companies": 2,
+          "strength": "Alemtuzumab for multiple sclerosis was born here: one of the few European schools that has taken an antibody from bench to market in neuro.",
+          "tto": "Cambridge Enterprise",
+          "ttoHref": "https://www.enterprise.cam.ac.uk/about-us/our-team/",
+          "contact": "Phil Elstob · Terry Parlett",
+          "role": "Senior Commercialisation Director, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "University of Oxford · Nuffield NDCN",
+          "science": 3,
+          "companies": 2,
+          "strength": "World reference for antibody-mediated CNS disease, NMOSD and MOGAD (Palace, Vincent): the indications that extend privosegtor.",
+          "tto": "Oxford University Innovation",
+          "ttoHref": "https://innovation.ox.ac.uk",
+          "contact": "Simon Warner",
+          "role": "Head of Licensing & Ventures, Life Sciences"
+        },
+        {
+          "country": "uk",
+          "name": "University of Edinburgh · MS Centre",
+          "science": 3,
+          "companies": 1,
+          "strength": "Remyelination and oligodendrocyte biology: the science behind myelin protection.",
+          "tto": "Edinburgh Innovations",
+          "ttoHref": "https://edinburgh-innovations.ed.ac.uk/about-us/leadership",
+          "contact": "Susan Bodie",
+          "role": "Director of Innovation Development and Licensing"
+        },
+        {
+          "country": "uk",
+          "name": "King's College London · IoPPN",
+          "science": 3,
+          "companies": 1,
+          "strength": "Europe's leading psychiatry institute: the pool for schizophrenia and depression, where patents expire between 2029 and 2031.",
+          "tto": "King's Innovation Catalyst",
+          "ttoHref": "https://www.kcl.ac.uk/research/kings-innovation-catalyst",
+          "contact": "Dinali de Silva",
+          "role": "Director of Business Development & Innovation (IP & Licensing currently interim)"
+        },
+        {
+          "country": "it",
+          "name": "San Raffaele, Milano",
+          "science": 3,
+          "companies": 2,
+          "strength": "Neuroimmunology and multiple sclerosis (Martino, Furlan, the Comi school): the best Italian combination of science, clinic and transfer structure in neuro.",
+          "tto": "San Raffaele Business Development Division",
+          "ttoHref": "https://research.hsr.it/en/business-development/index.html",
+          "contact": "Michela Cristofolini",
+          "role": "Venture Manager and Research Business Developer; the directorship needs re-confirming (the official page still lists Daniela Bellomo, who has left the institute)"
+        },
+        {
+          "country": "it",
+          "name": "IIT, Genova e Rovereto",
+          "science": 3,
+          "companies": 2,
+          "strength": "Neuroscience and enabling technologies, with one of the few structured technology-transfer directorates in Italy, though with no published head.",
+          "tto": "IIT Technology Transfer Directorate",
+          "ttoHref": "https://www.iit.it/innovation",
+          "contact": "",
+          "role": ""
+        },
+        {
+          "country": "it",
+          "name": "Università degli Studi di Milano",
+          "science": 2,
+          "companies": 2,
+          "strength": "Synaptic health and undruggable targets in neurodegeneration: one of the three deals already under evaluation.",
+          "tto": "UNIMI Innova · Settore Trasferimento Tecnologico",
+          "ttoHref": "https://www.unimi.it/en/university/la-statale/unimi-innova-innovation-hub-university-milan",
+          "contact": "Ilaria Vittoria Libani",
+          "role": "Head of Unit (transparency register, Nov 2024)"
+        },
+        {
+          "country": "it",
+          "name": "Università di Genova · San Martino",
+          "science": 3,
+          "companies": 1,
+          "strength": "Clinical multiple sclerosis and mesenchymal stem cells (Uccelli): a large patient base and a national network.",
+          "tto": "TTO IRCCS Policlinico San Martino",
+          "ttoHref": "https://www.ospedalesanmartino.it/it/ricerca-scientifica/direzione-scientifica/technology-transfer-office.html",
+          "contact": "Laura Andena · Guido Armanino",
+          "role": "TTO contacts (the page gives no titles)"
+        }
+      ]
+    }
+  ]
+}

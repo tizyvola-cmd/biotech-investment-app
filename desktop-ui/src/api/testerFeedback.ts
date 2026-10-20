@@ -317,6 +317,9 @@ export type TesterAccess = {
   allowed: boolean;
   /** Calendar / Discovery / interest enroll. Owner always true. */
   premium?: boolean;
+  /** biotech | tech | both | vc — vc = Opportunity scouting UK/IT only (no Nasdaq). */
+  interest_edition?: "biotech" | "tech" | "both" | "vc" | string;
+  interest_other?: string;
   created_at?: string;
   last_seen_at?: string;
 };
@@ -346,7 +349,7 @@ export function registerDesktopTester(body: {
   email: string;
   display_name?: string;
   invite_code?: string;
-  interest_edition?: "biotech" | "tech" | "both";
+  interest_edition?: "biotech" | "tech" | "both" | "vc";
   interest_other?: string;
   first_name?: string;
   last_name?: string;

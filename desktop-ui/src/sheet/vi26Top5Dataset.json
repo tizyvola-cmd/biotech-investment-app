@@ -1,0 +1,742 @@
+{
+  "asof": "October 2026",
+  "title": {
+    "en": "Top 6: who loses exclusivity and who is attacking",
+    "it": "Top 6: chi perde esclusività e chi attacca"
+  },
+  "lead": {
+    "en": "Six therapeutic areas of interest — five LOE-heavy franchises plus Alzheimer & neurodegeneration. For each: drugs in use, pipeline competition, and UK/IT research institutes.",
+    "it": "Sei aree terapeutiche di interesse — cinque franchising LOE più Alzheimer e neurodegenerazione. Per ciascuna: farmaci in uso, competition in pipeline e istituti UK/IT."
+  },
+  "tiles": [
+    {
+      "b": "$266bn",
+      "s": "revenue expiring in the six areas, 84% of the total at risk"
+    },
+    {
+      "b": "5 companies",
+      "s": "MSD, Novo Nordisk, BMS, Sanofi and J&J hold half the exposure"
+    },
+    {
+      "b": "3 of 5",
+      "s": "areas where the most aggressive competitor is a product of the same company"
+    },
+    {
+      "b": "2026-2032",
+      "s": "window of expiries considered"
+    }
+  ],
+  "exposed": [
+    {
+      "co": "Novo Nordisk",
+      "pct": "74%",
+      "note": "The whole semaglutide family expires together in 2031-32"
+    },
+    {
+      "co": "MSD",
+      "pct": "67%",
+      "note": "Keytruda alone is worth $31.7bn, with US expiry in 2028"
+    },
+    {
+      "co": "Bristol Myers Squibb",
+      "pct": "65%",
+      "note": "Eliquis and Opdivo in the same two years"
+    },
+    {
+      "co": "Johnson & Johnson",
+      "pct": "47%",
+      "note": "Darzalex, Invega and Xarelto across three different areas"
+    },
+    {
+      "co": "GSK",
+      "pct": "43%",
+      "note": "Benlysta among the earliest expiries, from 2027-28"
+    }
+  ],
+  "patterns": [
+    {
+      "t": "The successor belongs to the incumbent",
+      "b": "MSD with Sac-TMT, J&J with Carvykti and Tecvayli, Sanofi with amlitelimab, Roche with fenebrutinib: in three areas out of five the most dangerous competitor to the blockbuster is a product of the same company. Whoever does not have the successor in house has to buy it."
+    },
+    {
+      "t": "From injectable to oral",
+      "b": "Icotrokinra in psoriasis, orforglipron in obesity, the BTKs in multiple sclerosis: the discontinuity is not a new target, it is the route of administration. That is the argument for oral peptides, small molecules and degraders."
+    },
+    {
+      "t": "When the successor fails, generics win",
+      "b": "In cardiovascular the factor XI inhibitors have nearly all fallen: milvexian in Phase 3, abelacimab against Eliquis. Eliquis value does not move to a new class, it goes to generics. For a pharma company that is the worst case, and the strongest incentive to buy early."
+    }
+  ],
+  "legend": [
+    {
+      "area": "Oncology & haem-onc",
+      "items": [
+        {
+          "name": "Immuno-oncology (PD-1/PD-L1)",
+          "bn": "$47.8"
+        },
+        {
+          "name": "Multiple myeloma",
+          "bn": "$14.4"
+        },
+        {
+          "name": "HR+ breast cancer",
+          "bn": "$10.5"
+        },
+        {
+          "name": "EGFR-mutant NSCLC",
+          "bn": "$7.3"
+        },
+        {
+          "name": "Other oncology indications",
+          "bn": "$27.5"
+        }
+      ]
+    },
+    {
+      "area": "Cardiovascular & renal",
+      "items": [
+        {
+          "name": "Atrial fibrillation and VTE",
+          "bn": "$25.0"
+        },
+        {
+          "name": "Diabetes, heart failure, kidney (SGLT2)",
+          "bn": "$11.8"
+        },
+        {
+          "name": "ATTR amyloidosis",
+          "bn": "$6.4"
+        },
+        {
+          "name": "Hypercholesterolaemia",
+          "bn": "$3.0"
+        },
+        {
+          "name": "Pulmonary hypertension",
+          "bn": "$2.3"
+        },
+        {
+          "name": "Other cardio-renal",
+          "bn": "$2.1"
+        }
+      ]
+    },
+    {
+      "area": "Immunology & dermatology",
+      "items": [
+        {
+          "name": "Atopic dermatitis, asthma, COPD",
+          "bn": "$17.8"
+        },
+        {
+          "name": "Psoriasis and psoriatic arthritis",
+          "bn": "$17.8"
+        },
+        {
+          "name": "Lupus",
+          "bn": "$2.3"
+        },
+        {
+          "name": "Rheumatoid arthritis",
+          "bn": "$2.2"
+        },
+        {
+          "name": "Other immunology",
+          "bn": "$2.9"
+        }
+      ]
+    },
+    {
+      "area": "Diabetes & obesity",
+      "items": [
+        {
+          "name": "Type 2 diabetes",
+          "bn": "$30.8"
+        },
+        {
+          "name": "Obesity",
+          "bn": "$12.0"
+        },
+        {
+          "name": "Other metabolic",
+          "bn": "$0.1"
+        }
+      ]
+    },
+    {
+      "area": "Neuroscience & psychiatry",
+      "items": [
+        {
+          "name": "Multiple sclerosis",
+          "bn": "$14.1"
+        },
+        {
+          "name": "Schizophrenia and bipolar",
+          "bn": "$7.4"
+        },
+        {
+          "name": "Major depression",
+          "bn": "$0.8"
+        },
+        {
+          "name": "Other neuro",
+          "bn": "$0.2"
+        }
+      ]
+    },
+    {
+      "area": "Alzheimer & neurodegeneration",
+      "items": [
+        {
+          "name": "Alzheimer's disease",
+          "bn": "$4.8"
+        },
+        {
+          "name": "Parkinson's / synucleinopathies",
+          "bn": "$1.6"
+        },
+        {
+          "name": "Other neurodegeneration",
+          "bn": "$0.6"
+        }
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "k": "Oncology & haem-onc",
+      "bnLabel": "$107.5bn",
+      "sub": "2025 revenue expiring 2026-2031",
+      "color": "#2a78d6",
+      "incumbents": [
+        {
+          "co": "MSD",
+          "p": "Keytruda (+Qlex)",
+          "bn": "31.7",
+          "expiry": "US 2028 · EU 2031",
+          "ind": "Over 40 oncology indications",
+          "mech": "pembrolizumab · PD-1"
+        },
+        {
+          "co": "Johnson & Johnson",
+          "p": "Darzalex (+Faspro)",
+          "bn": "14.4",
+          "expiry": "US 2029 · EU 2031",
+          "ind": "Multiple myeloma",
+          "mech": "daratumumab · CD38"
+        },
+        {
+          "co": "Bristol Myers Squibb",
+          "p": "Opdivo (+Qvantig)",
+          "bn": "10.0",
+          "expiry": "US 2028 · EU ~2030",
+          "ind": "Melanoma, lung, kidney and others",
+          "mech": "nivolumab · PD-1"
+        },
+        {
+          "co": "AstraZeneca",
+          "p": "Tagrisso",
+          "bn": "7.3",
+          "expiry": "~2032",
+          "ind": "EGFR-mutant NSCLC",
+          "mech": "osimertinib · EGFR"
+        },
+        {
+          "co": "AstraZeneca",
+          "p": "Imfinzi",
+          "bn": "6.1",
+          "expiry": "US ~2031 · EU ~2032",
+          "ind": "Lung, biliary tract, bladder",
+          "mech": "durvalumab · PD-L1"
+        },
+        {
+          "co": "Eli Lilly · Novartis",
+          "p": "Verzenio · Kisqali",
+          "bn": "5.7 · 4.8",
+          "expiry": "2031-32",
+          "ind": "HR+/HER2− breast cancer",
+          "mech": "abemaciclib, ribociclib · CDK4/6"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Ivonescimab",
+          "co": "Akeso · Summit",
+          "mech": "PD-1 × VEGF bispecific",
+          "threat": "High",
+          "note": "PD-1×VEGF bispecific. In HARMONi-2 median survival 30.8 months versus 22.6 for Keytruda, 27% lower risk of death (42% in PD-L1 high). Approved in China; HARMONi-7 is the registrational study for the US and Europe."
+        },
+        {
+          "name": "Sac-TMT",
+          "co": "MSD · Kelun",
+          "mech": "anti-TROP2 ADC",
+          "threat": "Medium",
+          "note": "Anti-TROP2 ADC: 45% reduction in risk of death. MSD is hedging against itself, eroding the Keytruda franchise from inside."
+        },
+        {
+          "name": "Pumitamig (BNT327)",
+          "co": "BioNTech · BMS",
+          "mech": "PD-L1 × VEGF bispecific",
+          "threat": "Medium",
+          "note": "A second PD-L1×VEGF bispecific, with BMS buying the option on its own successor to Opdivo."
+        },
+        {
+          "name": "Carvykti · Tecvayli",
+          "co": "J&J · Legend",
+          "mech": "anti-BCMA CAR-T and bispecific",
+          "threat": "High",
+          "note": "Anti-BCMA CAR-T and bispecific, pushed into earlier myeloma lines: J&J is replacing Darzalex with its own products before expiry."
+        },
+        {
+          "name": "Keytruda Qlex",
+          "co": "MSD",
+          "mech": "subcutaneous pembrolizumab",
+          "threat": "Defence",
+          "note": "Internal defence: conversion to the subcutaneous formulation to move patients ahead of the 2028 biosimilars."
+        }
+      ],
+      "viMeaning": "the fight is over bispecifics and ADCs, where entry prices are already very high. The space for a 150M fund is upstream: linkers, conjugation platforms and patient selection, that is the Araris model."
+    },
+    {
+      "k": "Cardiovascular & renal",
+      "bnLabel": "$50.6bn",
+      "sub": "2025 revenue expiring 2026-2031",
+      "color": "#eb6834",
+      "incumbents": [
+        {
+          "co": "BMS + Pfizer",
+          "p": "Eliquis (alliance)",
+          "bn": "22.4",
+          "expiry": "US 2028 · EU ~2026",
+          "ind": "Atrial fibrillation, VTE",
+          "mech": "apixaban · factor Xa"
+        },
+        {
+          "co": "AstraZeneca",
+          "p": "Farxiga/Forxiga",
+          "bn": "8.4",
+          "expiry": "US 2028 · EU ~2027-28",
+          "ind": "Type 2 diabetes, heart failure, CKD",
+          "mech": "dapagliflozin · SGLT2"
+        },
+        {
+          "co": "Pfizer",
+          "p": "Vyndaqel family",
+          "bn": "6.4",
+          "expiry": "US ~2028 · EU ~2026",
+          "ind": "ATTR cardiomyopathy",
+          "mech": "tafamidis · TTR stabiliser"
+        },
+        {
+          "co": "Eli Lilly",
+          "p": "Jardiance",
+          "bn": "3.4",
+          "expiry": "US 2028-29 · EU 2029",
+          "ind": "Type 2 diabetes, heart failure, CKD",
+          "mech": "empagliflozin · SGLT2"
+        },
+        {
+          "co": "Amgen",
+          "p": "Repatha",
+          "bn": "3.0",
+          "expiry": "~2029-30",
+          "ind": "Hypercholesterolaemia",
+          "mech": "evolocumab · PCSK9"
+        },
+        {
+          "co": "Johnson & Johnson",
+          "p": "Xarelto (US) · Opsumit",
+          "bn": "2.6 · 2.3",
+          "expiry": "2025-27",
+          "ind": "Anticoagulation · pulmonary hypertension",
+          "mech": "rivaroxaban · factor Xa; macitentan · endothelin receptor"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Attruby (acoramidis)",
+          "co": "BridgeBio",
+          "mech": "TTR stabiliser",
+          "threat": "High",
+          "note": "Approved in November 2024: stabilises 90% of TTR. It ended Pfizer's monopoly in amyloid cardiomyopathy."
+        },
+        {
+          "name": "Amvuttra (vutrisiran)",
+          "co": "Alnylam",
+          "mech": "anti-TTR siRNA",
+          "threat": "High",
+          "note": "siRNA: 28% reduction in mortality and cardiovascular events. A different mechanism from the stabiliser, given quarterly."
+        },
+        {
+          "name": "Wainua (eplontersen)",
+          "co": "AstraZeneca · Ionis",
+          "mech": "anti-TTR antisense oligonucleotide",
+          "threat": "Medium",
+          "note": "CARDIO-TTRansform Phase 3 in 1,400 patients: a third mechanism on the same target."
+        },
+        {
+          "name": "Asundexian",
+          "co": "Bayer",
+          "mech": "factor XI inhibitor",
+          "threat": "Medium",
+          "note": "Factor XI inhibitor: after an early stumble it hit Phase 3 on stroke reduction, with filing planned for 2026."
+        },
+        {
+          "name": "Apixaban, dapagliflozin and empagliflozin generics",
+          "co": "—",
+          "mech": "factor Xa and SGLT2",
+          "threat": "High",
+          "note": "The real replacement. The factor XI successors have failed (milvexian in Phase 3 in 2025, abelacimab against Eliquis in cancer-associated thrombosis): the value goes to generics, not to a new class."
+        }
+      ],
+      "viMeaning": "this is the area where successors fail most often and where Vi is present only with devices, no drugs. Amyloidosis shows three different mechanisms coexisting on one target: that is where an early-stage platform can still enter."
+    },
+    {
+      "k": "Immunology & dermatology",
+      "bnLabel": "$43.0bn",
+      "sub": "2025 revenue expiring 2026-2031",
+      "color": "#1baf7a",
+      "incumbents": [
+        {
+          "co": "Sanofi",
+          "p": "Dupixent",
+          "bn": "17.8",
+          "expiry": "US 2031 · EU ~2031-33",
+          "ind": "Atopic dermatitis, asthma, COPD, EoE, urticaria",
+          "mech": "dupilumab · IL-4Rα"
+        },
+        {
+          "co": "Novartis",
+          "p": "Cosentyx",
+          "bn": "6.7",
+          "expiry": "US 2029 · EU 2030",
+          "ind": "Psoriasis, PsA, spondyloarthritis, HS",
+          "mech": "secukinumab · IL-17A"
+        },
+        {
+          "co": "Johnson & Johnson",
+          "p": "Tremfya",
+          "bn": "5.2",
+          "expiry": "US ~2031 · EU ~2032",
+          "ind": "Psoriasis, PsA, ulcerative colitis, Crohn's",
+          "mech": "guselkumab · IL-23"
+        },
+        {
+          "co": "Eli Lilly",
+          "p": "Taltz",
+          "bn": "3.6",
+          "expiry": "US 2030 · EU 2031",
+          "ind": "Psoriasis, PsA, spondyloarthritis",
+          "mech": "ixekizumab · IL-17A"
+        },
+        {
+          "co": "GSK",
+          "p": "Benlysta",
+          "bn": "2.3",
+          "expiry": "~2027-28",
+          "ind": "Lupus and lupus nephritis",
+          "mech": "belimumab · BLyS"
+        },
+        {
+          "co": "Amgen",
+          "p": "Otezla · Enbrel",
+          "bn": "2.3 · 2.2",
+          "expiry": "2028-29",
+          "ind": "Psoriasis, PsA, Behçet's · rheumatoid arthritis",
+          "mech": "apremilast · PDE4; etanercept · TNF"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Icotyde (icotrokinra)",
+          "co": "Johnson & Johnson",
+          "mech": "oral anti-IL-23 peptide",
+          "threat": "High",
+          "note": "The first targeted oral anti-IL-23 peptide, FDA approved in 2026 for first-line systemic use in psoriasis. It moves the market from injectable to oral."
+        },
+        {
+          "name": "Bimzelx (bimekizumab)",
+          "co": "UCB",
+          "mech": "anti-IL-17A and IL-17F",
+          "threat": "High",
+          "note": "Dual IL-17A and IL-17F blockade: deeper responses than Cosentyx and Taltz, expanding across indications."
+        },
+        {
+          "name": "Amlitelimab",
+          "co": "Sanofi",
+          "mech": "anti-OX40L",
+          "threat": "Medium",
+          "note": "Anti-OX40L, COAST and SHORE Phase 3 complete and filing under way: Sanofi preparing its own successor to Dupixent, with quarterly dosing and no conjunctivitis."
+        },
+        {
+          "name": "Rocatinlimab",
+          "co": "Amgen · Kyowa Kirin",
+          "mech": "anti-OX40",
+          "threat": "Medium",
+          "note": "Anti-OX40, the same immune axis but with tolerability signals (fever, aphthous ulcers) that slow it down."
+        },
+        {
+          "name": "Ebglyss · Nemluvio",
+          "co": "Eli Lilly · Galderma",
+          "mech": "anti-IL-13 · anti-IL-31",
+          "threat": "Medium",
+          "note": "Anti-IL-13 and anti-IL-31: eroding atopic dermatitis from below, in less severe patients."
+        }
+      ],
+      "viMeaning": "the shift from injectable to oral is the discontinuity. It holds for oral peptides and for degraders, two of the modalities the plan focuses its scouting on. Vi is present only in Switzerland, with AB2 Bio and Somagenetix."
+    },
+    {
+      "k": "Diabetes & obesity",
+      "bnLabel": "$42.9bn",
+      "sub": "2025 revenue expiring 2026-2031",
+      "color": "#c98a0b",
+      "incumbents": [
+        {
+          "co": "Novo Nordisk",
+          "p": "Ozempic",
+          "bn": "19.2",
+          "expiry": "US 2031-32 · EU 2031",
+          "ind": "Type 2 diabetes",
+          "mech": "semaglutide · GLP-1 receptor"
+        },
+        {
+          "co": "Novo Nordisk",
+          "p": "Wegovy",
+          "bn": "12.0",
+          "expiry": "US 2031-32 · EU 2031",
+          "ind": "Obesity and cardiovascular risk",
+          "mech": "semaglutide · GLP-1 receptor"
+        },
+        {
+          "co": "Eli Lilly",
+          "p": "Trulicity",
+          "bn": "4.3",
+          "expiry": "US 2027 · EU 2029",
+          "ind": "Type 2 diabetes",
+          "mech": "dulaglutide · GLP-1 receptor"
+        },
+        {
+          "co": "Novo Nordisk",
+          "p": "Rybelsus",
+          "bn": "3.3",
+          "expiry": "US 2031-32 · EU 2031",
+          "ind": "Type 2 diabetes",
+          "mech": "oral semaglutide · GLP-1 receptor"
+        },
+        {
+          "co": "MSD",
+          "p": "Januvia/Janumet",
+          "bn": "2.5",
+          "expiry": "US 2026 · EU expired",
+          "ind": "Type 2 diabetes",
+          "mech": "sitagliptin · DPP-4"
+        },
+        {
+          "co": "Sanofi",
+          "p": "Toujeo",
+          "bn": "1.5",
+          "expiry": "~2027-28",
+          "ind": "Diabetes",
+          "mech": "insulin glargine · insulin receptor"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Foundayo (orforglipron)",
+          "co": "Eli Lilly",
+          "mech": "small-molecule oral GLP-1 agonist",
+          "threat": "High",
+          "note": "Small-molecule oral GLP-1, FDA approved on 1 April 2026: 11.2% weight loss at the top dose and no food or water restriction. It hits Rybelsus exactly where it is weak."
+        },
+        {
+          "name": "Mounjaro · Zepbound",
+          "co": "Eli Lilly",
+          "mech": "tirzepatide · GIP and GLP-1",
+          "threat": "High",
+          "note": "GIP/GLP-1 dual agonist: already taking share from Ozempic and Wegovy, years before patent expiry."
+        },
+        {
+          "name": "Retatrutide",
+          "co": "Eli Lilly",
+          "mech": "GLP-1, GIP and glucagon",
+          "threat": "Medium",
+          "note": "GLP-1/GIP/glucagon triple agonist: the next generation, with deeper weight loss."
+        },
+        {
+          "name": "MariTide",
+          "co": "Amgen",
+          "mech": "GLP-1 agonist and GIP antagonist",
+          "threat": "Medium",
+          "note": "Monthly dosing: competing on convenience rather than efficacy."
+        },
+        {
+          "name": "Semaglutide generics",
+          "co": "various",
+          "mech": "GLP-1 receptor",
+          "threat": "Medium",
+          "note": "From 2026 in some markets outside the US and Europe: early price erosion."
+        }
+      ],
+      "viMeaning": "the field is closed between two companies with enormous resources. It only makes sense as an adjacency: muscle-mass targets, weight maintenance, or the metabolism-neurodegeneration link."
+    },
+    {
+      "k": "Neuroscience & psychiatry",
+      "bnLabel": "$22.5bn",
+      "sub": "2025 revenue expiring 2026-2031",
+      "color": "#7c3aed",
+      "incumbents": [
+        {
+          "co": "Roche",
+          "p": "Ocrevus (+Zunovo)",
+          "bn": "8.4",
+          "expiry": "~2029",
+          "ind": "Relapsing and primary progressive MS",
+          "mech": "ocrelizumab · CD20"
+        },
+        {
+          "co": "Novartis",
+          "p": "Kesimpta",
+          "bn": "4.4",
+          "expiry": "US ~2030 · EU ~2031",
+          "ind": "Relapsing multiple sclerosis",
+          "mech": "ofatumumab · CD20"
+        },
+        {
+          "co": "Johnson & Johnson",
+          "p": "Invega Sustenna/Trinza",
+          "bn": "3.8",
+          "expiry": "~2031",
+          "ind": "Schizophrenia",
+          "mech": "paliperidone · D2 and 5-HT2A"
+        },
+        {
+          "co": "AbbVie",
+          "p": "Vraylar",
+          "bn": "3.6",
+          "expiry": "US 2029",
+          "ind": "Schizophrenia, bipolar, major depression",
+          "mech": "cariprazine · partial D3/D2"
+        },
+        {
+          "co": "Merck KGaA",
+          "p": "Mavenclad",
+          "bn": "1.3",
+          "expiry": "US 2026",
+          "ind": "Relapsing multiple sclerosis",
+          "mech": "cladribine · B and T lymphocytes"
+        },
+        {
+          "co": "Takeda",
+          "p": "Trintellix",
+          "bn": "0.8",
+          "expiry": "~2026-27",
+          "ind": "Major depression",
+          "mech": "vortioxetine · serotonin transporter"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Fenebrutinib",
+          "co": "Roche",
+          "mech": "non-covalent BTK",
+          "threat": "High",
+          "note": "Non-covalent BTK inhibitor that crosses the blood-brain barrier. FDA filing accepted under priority review on 30 September 2026, for both relapsing and primary progressive disease: relapses cut by 51-58% versus teriflunomide and non-inferiority against Ocrevus. Roche is replacing Ocrevus with a drug of its own."
+        },
+        {
+          "name": "Cenrifki (tolebrutinib)",
+          "co": "Sanofi",
+          "mech": "covalent BTK",
+          "threat": "High",
+          "note": "The first BTK approved in multiple sclerosis: it opens the high-efficacy oral class in progressive forms."
+        },
+        {
+          "name": "Ocrelizumab biosimilars",
+          "co": "various",
+          "mech": "CD20",
+          "threat": "Medium",
+          "note": "From 2029-30: the anti-CD20 franchise loses value both to class competition and to biosimilars."
+        },
+        {
+          "name": "Cobenfy",
+          "co": "Bristol Myers Squibb",
+          "mech": "M1/M4 muscarinic agonist",
+          "threat": "Medium",
+          "note": "Muscarinic agonist in schizophrenia: the first new mechanism in decades, attacking Invega and Vraylar from outside the dopaminergic class."
+        },
+        {
+          "name": "Cladribine generics",
+          "co": "various",
+          "mech": "B and T lymphocytes",
+          "threat": "Medium",
+          "note": "From March 2026 in the US: Mavenclad loses protection before the others."
+        }
+      ],
+      "viMeaning": "this is the area with the nearest expiry and the strand of the plan. Fenebrutinib shows that value moves to what crosses the barrier: the same thesis as privosegtor at Oculis."
+    },
+    {
+      "k": "Alzheimer & neurodegeneration",
+      "bnLabel": "$7.0bn",
+      "sub": "labelled / near-term neurodegenerative franchise (DMT + symptomatic)",
+      "color": "#0e7490",
+      "incumbents": [
+        {
+          "co": "Eisai · Biogen",
+          "p": "Leqembi (lecanemab)",
+          "bn": "2.4",
+          "expiry": "US ~2037+",
+          "ind": "Early Alzheimer's disease (MCI / mild dementia due to AD)",
+          "mech": "lecanemab · anti-Aβ protofibril mAb"
+        },
+        {
+          "co": "Eli Lilly",
+          "p": "Kisunla (donanemab)",
+          "bn": "1.6",
+          "expiry": "US ~2038+",
+          "ind": "Early Alzheimer's disease (amyloid-confirmed)",
+          "mech": "donanemab · anti-pyroglutamate Aβ mAb"
+        },
+        {
+          "co": "various (generics)",
+          "p": "Donepezil / rivastigmine / galantamine / memantine",
+          "bn": "0.8",
+          "expiry": "already generic",
+          "ind": "Symptomatic AD (AChEI / NMDA)",
+          "mech": "cholinesterase inhibition · NMDA antagonism"
+        }
+      ],
+      "challengers": [
+        {
+          "name": "Trontinemab (Brainshuttle)",
+          "co": "Roche",
+          "mech": "anti-Aβ · TfR1 brainshuttle",
+          "threat": "High",
+          "note": "Transferrin-receptor shuttle aims for deeper CNS exposure at lower peripheral dose — next-gen anti-amyloid format."
+        },
+        {
+          "name": "Remternetug",
+          "co": "Eli Lilly",
+          "mech": "anti-Aβ mAb (next)",
+          "threat": "High",
+          "note": "Lilly follow-on anti-amyloid programme behind Kisunla."
+        },
+        {
+          "name": "Anti-tau mAbs / ASOs",
+          "co": "various (Eisai, Biogen, Roche…)",
+          "mech": "tau clearance / silencing",
+          "threat": "Medium",
+          "note": "Parallel axis to amyloid — extracellular tau mAbs and intron-targeted ASOs in Ph1–2."
+        },
+        {
+          "name": "TREM2 / microglia modulators",
+          "co": "various",
+          "mech": "microglial state",
+          "threat": "Watch",
+          "note": "Innate-immune angle on AD pathogenesis; earlier clinical."
+        }
+      ],
+      "viMeaning": "Alzheimer is not a classic near-term LOE cliff — it is the next large CNS franchise being built now. Value sits in anti-amyloid incumbents, next-gen brain delivery, tau and microglia programmes, and UK/IT academic pipelines."
+    }
+  ],
+  "totalBn": 273.5
+}

@@ -1,7 +1,8 @@
 /**
  * Public SuperNova landing — presentation desk.
- * Header switches Biotech/Medtech (violet) ↔ High-tech/AI coming soon (light aqua #0efdc8).
- * Hero + proof → Why → What it offers → Investor Insight → How it works → Methodology → Pricing → FAQ → Footer.
+ * Domains (never mixed):
+ *   Nasdaq  → sessions Biotech/Medtech | Technology/AI (soon)
+ *   VC      → Opportunity scouting UK & Italy (own access gate, no Nasdaq)
  * Auth panels preserved.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -16,6 +17,9 @@ import {
 } from "./hitechAccent";
 
 type LandingPanel = "main" | "request" | "signin" | "pending" | "contact";
+/** Top-level desk: Nasdaq catalysts vs VC UK/IT scouting — mutually exclusive. */
+type LandingSession = "nasdaq" | "vc";
+/** Product line inside the Nasdaq session only. */
 type LandingVertical = "biotech" | "tech";
 
 export type AccessRequestPayload = {
@@ -24,7 +28,7 @@ export type AccessRequestPayload = {
   firstName: string;
   lastName: string;
   birthYear: number;
-  edition: "biotech" | "tech" | "both";
+  edition: "biotech" | "tech" | "both" | "vc";
   otherSpaces: string;
 };
 
@@ -41,7 +45,13 @@ type Props = {
   onEnter?: () => void;
 };
 
-function StarField({ vertical = "biotech" }: { vertical?: LandingVertical }) {
+function StarField({
+  session = "nasdaq",
+  vertical = "biotech",
+}: {
+  session?: LandingSession;
+  vertical?: LandingVertical;
+}) {
   const dots = useMemo(() => {
     const out: Array<{ left: string; top: string; size: number; opacity: number }> = [];
     for (let i = 0; i < 90; i += 1) {
@@ -55,7 +65,8 @@ function StarField({ vertical = "biotech" }: { vertical?: LandingVertical }) {
     }
     return out;
   }, []);
-  const tech = vertical === "tech";
+  const tech = session === "nasdaq" && vertical === "tech";
+  const vc = session === "vc";
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       {dots.map((d, i) => (
@@ -72,7 +83,12 @@ function StarField({ vertical = "biotech" }: { vertical?: LandingVertical }) {
           }}
         />
       ))}
-      {tech ? (
+      {vc ? (
+        <>
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_58%_36%,rgba(235,104,52,0.22),transparent_58%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_42%_at_42%_48%,rgba(124,108,243,0.18),transparent_55%)]" />
+        </>
+      ) : tech ? (
         <>
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_58%_36%,rgba(124,108,243,0.26),transparent_58%)]" />
           <div
@@ -99,44 +115,83 @@ function StarField({ vertical = "biotech" }: { vertical?: LandingVertical }) {
   );
 }
 
-function VerticalSwitch({
+/**
+ * Header domain/session control.
+ * Left pill group = Nasdaq domain sessions (Biotech | Tech).
+ * Right pill = VC domain (separate access, never Nasdaq).
+ */
+function DomainSessionSwitch({
+  session,
   vertical,
-  onSelect,
+  onNasdaqSession,
+  onVcDomain,
 }: {
+  session: LandingSession;
   vertical: LandingVertical;
-  onSelect: (v: LandingVertical) => void;
+  onNasdaqSession: (v: LandingVertical) => void;
+  onVcDomain: () => void;
 }) {
+  const nasdaqActive = session === "nasdaq";
   return (
-    <div className="flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1">
-      <button
-        type="button"
-        aria-pressed={vertical === "biotech"}
-        onClick={() => onSelect("biotech")}
-        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
-          vertical === "biotech"
-            ? "bg-[rgba(155,140,255,0.18)] text-[#C4B8FF]"
-            : "text-white/55 hover:text-white/80"
-        }`}
+    <div className="flex flex-wrap items-center gap-2">
+      <div
+        className="flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.03] p-1"
+        role="tablist"
+        aria-label="Nasdaq domain sessions"
       >
-        Biotech/Medtech
-      </button>
-      <button
-        type="button"
-        aria-pressed={vertical === "tech"}
-        onClick={() => onSelect("tech")}
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
-          vertical === "tech"
-            ? "bg-[rgba(14,253,200,0.12)]"
-            : "text-white/45 hover:text-white/70"
-        }`}
-        style={vertical === "tech" ? { color: HITECH_GREEN } : undefined}
-        title="Technology/AI — coming soon"
+        <button
+          type="button"
+          role="tab"
+          aria-selected={nasdaqActive && vertical === "biotech"}
+          onClick={() => onNasdaqSession("biotech")}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
+            nasdaqActive && vertical === "biotech"
+              ? "bg-[rgba(155,140,255,0.18)] text-[#C4B8FF]"
+              : "text-white/55 hover:text-white/80"
+          }`}
+          title="Nasdaq domain · Biotech/Medtech session"
+        >
+          Biotech/Medtech
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={nasdaqActive && vertical === "tech"}
+          onClick={() => onNasdaqSession("tech")}
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
+            nasdaqActive && vertical === "tech"
+              ? "bg-[rgba(14,253,200,0.12)]"
+              : "text-white/45 hover:text-white/70"
+          }`}
+          style={nasdaqActive && vertical === "tech" ? { color: HITECH_GREEN } : undefined}
+          title="Nasdaq domain · Technology/AI session (soon)"
+        >
+          Technology/AI
+          <span className="rounded-full border border-white/12 bg-white/[0.06] px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white/50">
+            Soon
+          </span>
+        </button>
+      </div>
+      <div
+        className="flex items-center rounded-full border border-white/[0.10] bg-white/[0.04] p-1"
+        role="tablist"
+        aria-label="VC domain"
       >
-        Technology/AI
-        <span className="rounded-full border border-white/12 bg-white/[0.06] px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-white/50">
-          Soon
-        </span>
-      </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={session === "vc"}
+          onClick={onVcDomain}
+          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-wide transition-colors ${
+            session === "vc"
+              ? "bg-[rgba(235,104,52,0.22)] text-[#FFB089]"
+              : "text-white/55 hover:text-white/80"
+          }`}
+          title="VC domain · Opportunity scouting UK & Italy (separate from Nasdaq)"
+        >
+          VC · UK/IT Scout
+        </button>
+      </div>
     </div>
   );
 }
@@ -658,6 +713,7 @@ function FieldShell({ children }: { children: ReactNode }) {
   return <div className="sn-landing-field-shell">{children}</div>;
 }
 
+/** Nasdaq session only — never maps free text to VC. */
 function inferEdition(raw: string): "biotech" | "tech" | "both" {
   const s = raw.toLowerCase();
   const bio = /biotech|medtech|pharma|clinical|drug/.test(s);
@@ -709,6 +765,7 @@ export function SupernovaLandingPage({
   const [waitlistOk, setWaitlistOk] = useState(false);
   const [waitlistAlready, setWaitlistAlready] = useState(false);
   const [waitlistPosition, setWaitlistPosition] = useState<number | null>(null);
+  const [session, setSession] = useState<LandingSession>("nasdaq");
   const [vertical, setVertical] = useState<LandingVertical>("biotech");
   const [contactEmail, setContactEmail] = useState(tester?.email ?? "");
   const [contactFirst, setContactFirst] = useState("");
@@ -779,6 +836,13 @@ export function SupernovaLandingPage({
       onEnter();
       return;
     }
+    if (session === "vc") {
+      setInterestSpaces(
+        "VC · Opportunity scouting UK & Italy (patent cliff, institutes, next-gen)",
+      );
+      setPanel("request");
+      return;
+    }
     if (vertical === "tech" && !interestSpaces.trim()) {
       setInterestSpaces("High-tech, AI, Information technology");
     }
@@ -843,7 +907,7 @@ export function SupernovaLandingPage({
 
   return (
     <div className="sn-landing relative min-h-screen bg-[#07080F] text-[#F3F5FA]">
-      <StarField vertical={vertical} />
+      <StarField session={session} vertical={vertical} />
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 pb-12 pt-5 sm:px-8 lg:px-10">
         {hideChrome ? (
           <header className="sn-landing-bar relative z-20 flex items-center">
@@ -860,11 +924,12 @@ export function SupernovaLandingPage({
           </header>
         ) : (
           <header className="sn-landing-bar flex flex-wrap items-center justify-between gap-3 sm:gap-4">
-            <div className="flex items-center gap-3 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               <button
                 type="button"
                 className="flex items-center gap-2.5"
                 onClick={() => {
+                  setSession("nasdaq");
                   setVertical("biotech");
                   setPanel("main");
                 }}
@@ -874,16 +939,22 @@ export function SupernovaLandingPage({
                   SUPERNOVA
                 </span>
               </button>
-              <VerticalSwitch
+              <DomainSessionSwitch
+                session={session}
                 vertical={vertical}
-                onSelect={(v) => {
+                onNasdaqSession={(v) => {
+                  setSession("nasdaq");
                   setVertical(v);
+                  setPanel("main");
+                }}
+                onVcDomain={() => {
+                  setSession("vc");
                   setPanel("main");
                 }}
               />
             </div>
             <nav className="flex items-center gap-3 sm:gap-5 text-[13px]">
-              {showMain && vertical === "biotech" ? (
+              {showMain && session === "nasdaq" && vertical === "biotech" ? (
                 <>
                   <ScrollTo id="product" />
                   <ScrollTo id="pricing" />
@@ -917,12 +988,14 @@ export function SupernovaLandingPage({
               <button
                 type="button"
                 className={`rounded-lg border px-3.5 py-1.5 text-[12px] font-semibold transition-colors ${
-                  vertical === "tech"
-                    ? ""
-                    : "border-white/15 bg-white/[0.06] text-white hover:bg-white/10"
+                  session === "vc"
+                    ? "border-[#EB6834]/40 bg-[rgba(235,104,52,0.14)] text-[#FFB089] hover:brightness-110"
+                    : vertical === "tech"
+                      ? ""
+                      : "border-white/15 bg-white/[0.06] text-white hover:bg-white/10"
                 }`}
                 style={
-                  vertical === "tech"
+                  session === "nasdaq" && vertical === "tech"
                     ? {
                         borderColor: `rgba(${HITECH_GREEN_RGB},0.35)`,
                         backgroundColor: `rgba(${HITECH_GREEN_RGB},0.12)`,
@@ -932,7 +1005,7 @@ export function SupernovaLandingPage({
                 }
                 onClick={goGetStarted}
               >
-                Get started
+                {session === "vc" ? "Request VC access" : "Get started"}
               </button>
             </nav>
           </header>
@@ -1000,8 +1073,161 @@ export function SupernovaLandingPage({
             </section>
           ) : null}
 
-          {showMain && vertical === "tech" ? (
+          {showMain && session === "nasdaq" && vertical === "tech" ? (
             <HighTechComingSoonView onBackBiotech={() => setVertical("biotech")} />
+          ) : null}
+
+          {showMain && session === "vc" ? (
+            <div className="space-y-16 sm:space-y-20 sn-landing-fade-up">
+              <section className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(280px,0.95fr)] lg:gap-12">
+                <div className="space-y-6">
+                  <p className="inline-flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FFB089]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#EB6834]" />
+                    VC · Opportunity scouting · UK &amp; Italy
+                  </p>
+                  <h1 className="text-[2.1rem] font-semibold leading-[1.08] tracking-tight sm:text-[2.7rem]">
+                    Find the next generation where exclusivity expires —{" "}
+                    <span className="text-[#FFB089]">institutes, founders, platforms</span>.
+                  </h1>
+                  <p className="max-w-xl text-[15px] leading-relaxed text-[#97A2BA] sm:text-[16px]">
+                    Patent cliff → who is attacking → UK/Italy supply map → Next Gen Scout
+                    (protein eng, payload chemistry, multi-Ab, multi-target SM, AI redesign).
+                    This desk is separate from Nasdaq catalysts and stock simulation.
+                  </p>
+                  <ul className="space-y-2 text-[14px] text-[#C5CDDC]">
+                    {[
+                      "Patent Cliff & Top 5 expiry / challenger maps",
+                      "UK & Italy institute leadership + Founders / KOL",
+                      "Next Gen Scout: platforms, modality, new targets, AI tools",
+                    ].map((line) => (
+                      <li key={line} className="flex items-start gap-2">
+                        <CheckIcon tone="gold" />
+                        <span>{line}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-[13px] text-[#5B6580]">
+                    Access is VC-desk only — approved emails never see the Nasdaq / catalyst
+                    workspace.
+                  </p>
+                </div>
+
+                <aside className="sn-landing-card w-full">
+                  <h2 className="text-lg font-semibold text-white">Request VC access</h2>
+                  <p className="mt-1 text-[12px] text-white/55">
+                    Enter your email to request access to Opportunity scouting UK &amp; Italy
+                    only.
+                  </p>
+                  <div className="mt-5 space-y-3">
+                    <label className="block space-y-2">
+                      <span className="text-[13px] font-medium text-[#F3F5FA]">Email</span>
+                      <FieldShell>
+                        <input
+                          type="email"
+                          className="sn-landing-field"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          autoComplete="email"
+                          placeholder="you@firm.com"
+                          required
+                        />
+                      </FieldShell>
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="block space-y-2">
+                        <span className="text-[13px] font-medium text-[#F3F5FA]">First name</span>
+                        <FieldShell>
+                          <input
+                            type="text"
+                            className="sn-landing-field"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            autoComplete="given-name"
+                            required
+                          />
+                        </FieldShell>
+                      </label>
+                      <label className="block space-y-2">
+                        <span className="text-[13px] font-medium text-[#F3F5FA]">Last name</span>
+                        <FieldShell>
+                          <input
+                            type="text"
+                            className="sn-landing-field"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            autoComplete="family-name"
+                            required
+                          />
+                        </FieldShell>
+                      </label>
+                    </div>
+                    <label className="block space-y-2">
+                      <span className="text-[13px] font-medium text-[#F3F5FA]">Year of birth</span>
+                      <FieldShell>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          className="sn-landing-field"
+                          value={birthYear}
+                          onChange={(e) =>
+                            setBirthYear(e.target.value.replace(/\D/g, "").slice(0, 4))
+                          }
+                          autoComplete="bday-year"
+                          placeholder="1990"
+                          maxLength={4}
+                          required
+                        />
+                      </FieldShell>
+                    </label>
+                    {errLabel ? <p className="text-[12px] text-[#F87185]">{errLabel}</p> : null}
+                    <button
+                      type="button"
+                      disabled={
+                        authBusy ||
+                        !email.trim().includes("@") ||
+                        firstName.trim().length < 1 ||
+                        lastName.trim().length < 1 ||
+                        !/^(19|20)\d{2}$/.test(birthYear.trim())
+                      }
+                      className="mt-1 w-full rounded-xl bg-[#EB6834] px-4 py-3 text-[15px] font-semibold text-white shadow-[0_10px_32px_rgba(235,104,52,0.35)] transition-colors hover:brightness-110 disabled:opacity-45"
+                      onClick={() => {
+                        const em = email.trim();
+                        const fn = firstName.trim();
+                        const ln = lastName.trim();
+                        const year = Number.parseInt(birthYear.trim(), 10);
+                        const yMax = new Date().getFullYear() - 16;
+                        const yMin = 1920;
+                        if (
+                          !em.includes("@") ||
+                          !fn ||
+                          !ln ||
+                          !Number.isFinite(year) ||
+                          year < yMin ||
+                          year > yMax
+                        ) {
+                          return;
+                        }
+                        onRequestAccess({
+                          email: em,
+                          displayName: `${fn} ${ln}`,
+                          firstName: fn,
+                          lastName: ln,
+                          birthYear: year,
+                          edition: "vc",
+                          otherSpaces:
+                            "VC · Opportunity scouting UK & Italy (patent cliff, institutes, next-gen)",
+                        });
+                      }}
+                    >
+                      {authBusy ? "…" : "Request VC access"}
+                    </button>
+                    <p className="pt-0.5 text-center text-[12px] leading-snug text-[#5B6580]">
+                      Operator approval required. You will only see the VC desk — not Nasdaq.
+                    </p>
+                  </div>
+                </aside>
+              </section>
+            </div>
           ) : null}
 
           {showContact ? (
@@ -1148,7 +1374,7 @@ export function SupernovaLandingPage({
             </section>
           ) : null}
 
-          {showMain && vertical === "biotech" ? (
+          {showMain && session === "nasdaq" && vertical === "biotech" ? (
             <div className="space-y-24 sm:space-y-28">
               {/* ── Hero ── */}
               <section className="relative sn-landing-fade-up">
@@ -1607,32 +1833,42 @@ export function SupernovaLandingPage({
             <section className="relative mx-auto w-full max-w-lg space-y-6 py-4">
               <div>
                 <h1 className="text-[2rem] font-semibold tracking-tight text-[#F3F5FA]">
-                  Request access
+                  {session === "vc" ? "Request VC access" : "Request access"}
                 </h1>
                 <p
                   className="mt-3 inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em]"
                   style={
-                    vertical === "tech"
+                    session === "vc"
                       ? {
-                          borderColor: `rgba(${HITECH_GREEN_RGB},0.35)`,
-                          backgroundColor: `rgba(${HITECH_GREEN_RGB},0.12)`,
-                          color: HITECH_GREEN_SOFT,
+                          borderColor: "rgba(235,104,52,0.4)",
+                          backgroundColor: "rgba(235,104,52,0.14)",
+                          color: "#FFB089",
                         }
-                      : {
-                          borderColor: "rgba(255,255,255,0.2)",
-                          backgroundColor: "rgba(255,255,255,0.06)",
-                          color: "#C5CDDC",
-                        }
+                      : vertical === "tech"
+                        ? {
+                            borderColor: `rgba(${HITECH_GREEN_RGB},0.35)`,
+                            backgroundColor: `rgba(${HITECH_GREEN_RGB},0.12)`,
+                            color: HITECH_GREEN_SOFT,
+                          }
+                        : {
+                            borderColor: "rgba(255,255,255,0.2)",
+                            backgroundColor: "rgba(255,255,255,0.06)",
+                            color: "#C5CDDC",
+                          }
                   }
                 >
-                  {vertical === "tech"
-                    ? "High-tech waitlist · Coming soon"
-                    : "Basic membership · Free"}
+                  {session === "vc"
+                    ? "Domain VC · UK/IT Opportunity scouting"
+                    : vertical === "tech"
+                      ? "Nasdaq · Technology/AI waitlist · Coming soon"
+                      : "Nasdaq · Biotech/Medtech · Basic · Free"}
                 </p>
                 <p className="mt-2 text-[15px] leading-snug text-[#97A2BA]">
-                  {vertical === "tech"
-                    ? "Leave your email for the Technology / AI desk. We’ll notify you when SuperNova High-tech opens — Biotech & Medtech is live today if you want to start there."
-                    : "Submit your email to join the Basic (Free) beta. Access stays pending until the operator approves you — then you get an email and can Sign in. You get company & product intelligence, Daily News (including FDA briefings), and near-term inflection points."}
+                  {session === "vc"
+                    ? "This request is for the VC session only (Patent Cliff, institutes, Founders, Next Gen Scout). After approval you will not see the Nasdaq session."
+                    : vertical === "tech"
+                      ? "Leave your email for the Technology / AI desk. We’ll notify you when SuperNova High-tech opens — Biotech & Medtech is live today if you want to start there."
+                      : "Submit your email to join the Nasdaq / Biotech Basic (Free) beta. Access stays pending until the operator approves you — then you get an email and can Sign in."}
                 </p>
               </div>
               <aside className="sn-landing-card w-full">
@@ -1699,20 +1935,27 @@ export function SupernovaLandingPage({
                       />
                     </FieldShell>
                   </label>
-                  <label className="block space-y-2">
-                    <span className="text-[13px] font-medium text-[#F3F5FA]">
-                      Investment spaces of interest
-                    </span>
-                    <FieldShell>
-                      <textarea
-                        className="sn-landing-field min-h-[4.75rem] resize-none"
-                        value={interestSpaces}
-                        onChange={(e) => setInterestSpaces(e.target.value)}
-                        placeholder="e.g. Biotech, Medtech, AI…"
-                        required
-                      />
-                    </FieldShell>
-                  </label>
+                  {session === "nasdaq" ? (
+                    <label className="block space-y-2">
+                      <span className="text-[13px] font-medium text-[#F3F5FA]">
+                        Investment spaces of interest
+                      </span>
+                      <FieldShell>
+                        <textarea
+                          className="sn-landing-field min-h-[4.75rem] resize-none"
+                          value={interestSpaces}
+                          onChange={(e) => setInterestSpaces(e.target.value)}
+                          placeholder="e.g. Biotech, Medtech, AI…"
+                          required
+                        />
+                      </FieldShell>
+                    </label>
+                  ) : (
+                    <p className="rounded-lg border border-[#EB6834]/25 bg-[rgba(235,104,52,0.08)] px-3 py-2.5 text-[12px] leading-snug text-[#FFB089]">
+                      Access scope locked to VC · Opportunity scouting UK &amp; Italy — Nasdaq stays
+                      off.
+                    </p>
+                  )}
                   {errLabel ? <p className="text-[12px] text-[#F87185]">{errLabel}</p> : null}
                   <button
                     type="button"
@@ -1722,9 +1965,13 @@ export function SupernovaLandingPage({
                       firstName.trim().length < 1 ||
                       lastName.trim().length < 1 ||
                       !/^(19|20)\d{2}$/.test(birthYear.trim()) ||
-                      interestSpaces.trim().length < 2
+                      (session === "nasdaq" && interestSpaces.trim().length < 2)
                     }
-                    className="mt-1 w-full rounded-xl bg-[#7C6CF3] px-4 py-3 text-[15px] font-semibold text-white shadow-[0_10px_32px_rgba(124,108,243,0.38)] transition-colors hover:bg-[#8B7CFF] disabled:opacity-45"
+                    className={`mt-1 w-full rounded-xl px-4 py-3 text-[15px] font-semibold text-white transition-colors disabled:opacity-45 ${
+                      session === "vc"
+                        ? "bg-[#EB6834] shadow-[0_10px_32px_rgba(235,104,52,0.35)] hover:brightness-110"
+                        : "bg-[#7C6CF3] shadow-[0_10px_32px_rgba(124,108,243,0.38)] hover:bg-[#8B7CFF]"
+                    }`}
                     onClick={() => {
                       const em = email.trim();
                       const fn = firstName.trim();
@@ -1739,23 +1986,26 @@ export function SupernovaLandingPage({
                         !ln ||
                         !Number.isFinite(year) ||
                         year < yMin ||
-                        year > yMax ||
-                        spaces.length < 2
+                        year > yMax
                       ) {
                         return;
                       }
+                      if (session === "nasdaq" && spaces.length < 2) return;
                       onRequestAccess({
                         email: em,
                         displayName: `${fn} ${ln}`,
                         firstName: fn,
                         lastName: ln,
                         birthYear: year,
-                        edition: inferEdition(spaces),
-                        otherSpaces: spaces,
+                        edition: session === "vc" ? "vc" : inferEdition(spaces),
+                        otherSpaces:
+                          session === "vc"
+                            ? "VC · Opportunity scouting UK & Italy (patent cliff, institutes, next-gen)"
+                            : spaces,
                       });
                     }}
                   >
-                    {authBusy ? "…" : "Request Access"}
+                    {authBusy ? "…" : session === "vc" ? "Request VC access" : "Request Access"}
                   </button>
                   <p className="pt-0.5 text-center text-[12px] leading-snug text-[#5B6580]">
                     Tutti i campi sono obbligatori per richiedere l&apos;accesso.

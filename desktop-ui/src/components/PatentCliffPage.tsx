@@ -12,15 +12,21 @@ import {
   PATENT_CLIFF_GROUP_COLOR,
   PATENT_CLIFF_GROUP_LABEL,
   PATENT_CLIFF_GROUP_ORDER,
+  PATENT_CLIFF_SEG_LABEL,
+  PATENT_CLIFF_SEG_ORDER,
   type PatentCliffBucket,
   type PatentCliffDataset,
   type PatentCliffGroup,
   type PatentCliffProduct,
+  type PatentCliffSeg,
   type PatentCliffVcArea,
 } from "../sheet/patentCliffMeta";
 import { DeskPageScroll } from "./DeskPageScroll";
 
 const D = rawDataset as PatentCliffDataset;
+const CO_BY_NAME = new Map(D.co.map((c) => [c.name, c]));
+const N_CO = D.co.length;
+const N_PR = D.pr.length;
 
 type SortKey =
   | "co"
@@ -36,12 +42,14 @@ type SortKey =
 
 type Filters = {
   co: string;
+  seg: PatentCliffSeg | "";
   ta: string;
   bk: PatentCliffBucket | "";
   q: string;
 };
 
-const FILTER_LS = "pc-filters-v1";
+const FILTER_LS = "pc-filters-v2";
+const EMPTY_FILTERS: Filters = { co: "", seg: "", ta: "", bk: "", q: "" };
 
 function fmtBn(v: number | null | undefined, digits = 1): string {
   if (v == null || !Number.isFinite(v)) return "–";
@@ -70,6 +78,81 @@ function cagr(u0: number, u2: number): number | null {
 
 function sum(arr: number[]): number {
   return arr.reduce((s, x) => s + (x || 0), 0);
+}
+
+/** Product lookup key used to align VC mols with the sticky filter set. */
+function productKey(co: string, p: string): string {
+  return `${co}||${p}`;
+}
+
+/**
+ * Rebuild indication-area bubbles from the currently filtered products so the
+ * map + ranking table follow Segment / Company / TA / LOE / search.
+ */
+function filterVcAreas(
+  areas: PatentCliffVcArea[],
+  filteredProducts: PatentCliffProduct[],
+  filters: Filters,
+): PatentCliffVcArea[] {
+  const byKey = new Map(
+    filteredProducts.map((p) => [productKey(p.co, p.p), p]),
+  );
+  const hasProductScope = Boolean(
+    filters.co || filters.seg || filters.bk || filters.q.trim(),
+  );
+
+  const out: PatentCliffVcArea[] = [];
+  for (const area of areas) {
+    if (filters.ta && area.ta && area.ta !== filters.ta) continue;
+
+    let mols = area.mols;
+    let u0 = area.u0;
+    let u2 = area.u2;
+
+    if (hasProductScope || filters.ta) {
+      const kept = area.mols
+        .map((m) => {
+          const hit =
+            byKey.get(productKey(m.co, m.n)) ??
+            filteredProducts.find(
+              (p) =>
+                p.co === m.co &&
+                (p.p === m.n ||
+                  p.p.toLowerCase().includes(m.n.toLowerCase()) ||
+                  m.n.toLowerCase().includes(p.p.toLowerCase())),
+            );
+          return hit ? { mol: m, pr: hit } : null;
+        })
+        .filter((x): x is { mol: (typeof area.mols)[number]; pr: PatentCliffProduct } =>
+          Boolean(x),
+        );
+
+      // TA-only filter with no mol↔product hits: keep the area as-is (precomputed).
+      if (!kept.length) {
+        if (hasProductScope) continue;
+        out.push(area);
+        continue;
+      }
+
+      mols = kept.map((x) => x.mol);
+      u0 = sum(kept.map((x) => x.pr.u[0] || 0));
+      u2 = sum(kept.map((x) => x.pr.u[2] || 0));
+    }
+
+    const risk = sum(mols.map((m) => m.v || 0));
+    if (!(risk > 0) && hasProductScope) continue;
+
+    out.push({
+      ...area,
+      mols,
+      u0,
+      u2,
+      risk: risk || area.risk,
+      n: mols.length,
+      bb: mols.filter((m) => (m.v || 0) >= 1000).length,
+    });
+  }
+  return out;
 }
 
 function productVal(p: PatentCliffProduct, k: SortKey): number | string | null {
@@ -291,6 +374,81 @@ function TaChart({ rows, it }: { rows: PatentCliffProduct[]; it: boolean }) {
   );
 }
 
+type BubblePt = { k: string; cx: number; cy: number; r: number; risk: number; g: PatentCliffGroup; growth: number | null; a: PatentCliffVcArea };
+type LabelBox = { x1: number; x2: number; y1: number; y2: number };
+type PlacedLabel = { k: string; tx: number; ty: number; anchor: "start" | "end" | "middle"; name: string; cx: number; cy: number; r: number };
+
+function shortVcName(k: string): string {
+  const bare = k.replace(/ \(.*\)/, "");
+  if (bare.length <= 28) return bare;
+  return `${bare.slice(0, 26)}…`;
+}
+
+function estimateLabelWidth(name: string): number {
+  return Math.max(28, name.length * 6.1);
+}
+
+/** Place up to ~10 labels with Vi26-style collision avoidance; rest rely on hover. */
+function placeVcLabels(pts: BubblePt[], plot: { L: number; R: number; T: number; B: number; W: number; H: number }): PlacedLabel[] {
+  const { L, R, T, B, W, H } = plot;
+  const placed: LabelBox[] = [
+    { x1: W - R - 360, x2: W - R, y1: T, y2: T + 18 },
+    { x1: W - R - 330, x2: W - R, y1: H - B - 20, y2: H - B },
+    { x1: L, x2: L + 120, y1: T, y2: T + 18 },
+  ];
+  const hits = (b: LabelBox) =>
+    placed.some((p) => !(b.x2 < p.x1 || b.x1 > p.x2 || b.y2 < p.y1 || b.y1 > p.y2)) ||
+    pts.some(
+      (c) =>
+        c.cx > b.x1 - c.r + 2 &&
+        c.cx < b.x2 + c.r - 2 &&
+        c.cy > b.y1 - c.r + 2 &&
+        c.cy < b.y2 + c.r - 2,
+    ) ||
+    b.x1 < L ||
+    b.x2 > W - R ||
+    b.y1 < T ||
+    b.y2 > H - B;
+
+  // Prefer largest risk / growth outliers; cap labels so the map stays readable.
+  const candidates = [...pts]
+    .filter((p) => p.risk >= 6000 || ((p.growth ?? 0) >= 0.25 && p.risk >= 3500) || p.r >= 14)
+    .sort((a, b) => b.risk - a.risk)
+    .slice(0, 12);
+
+  const out: PlacedLabel[] = [];
+  for (const p of candidates) {
+    const name = shortVcName(p.k);
+    const w = estimateLabelWidth(name);
+    const h = 13;
+    const { cx, cy, r } = p;
+    const slots: [number, number, "start" | "end" | "middle"][] = [
+      [cx + r + 6, cy + 4, "start"],
+      [cx - r - 6, cy + 4, "end"],
+      [cx, cy - r - 6, "middle"],
+      [cx, cy + r + 12, "middle"],
+      [cx + r + 6, cy - 10, "start"],
+      [cx + r + 6, cy + 16, "start"],
+      [cx - r - 6, cy - 10, "end"],
+      [cx - r - 6, cy + 16, "end"],
+      [cx, cy - r - 20, "middle"],
+      [cx, cy + r + 26, "middle"],
+      [cx + r + 18, cy + 4, "start"],
+      [cx - r - 18, cy + 4, "end"],
+    ];
+    for (const [tx, ty, an] of slots) {
+      const x1 = an === "start" ? tx : an === "end" ? tx - w : tx - w / 2;
+      const box: LabelBox = { x1, x2: x1 + w, y1: ty - 10, y2: ty + 3 };
+      if (!hits(box)) {
+        placed.push(box);
+        out.push({ k: p.k, tx, ty, anchor: an, name, cx, cy, r });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 function VcBubbleMap({
   areas,
   sel,
@@ -302,16 +460,22 @@ function VcBubbleMap({
   onSelect: (k: string | null) => void;
   it: boolean;
 }) {
+  const [hover, setHover] = useState<{
+    a: PatentCliffVcArea;
+    x: number;
+    y: number;
+  } | null>(null);
+
   const W = 760;
   const H = 440;
   const L = 54;
   const R = 24;
   const T = 20;
   const B = 46;
-  const xmax = Math.ceil(Math.max(1, ...areas.map((a) => a.risk)) / 10000) * 10;
+  const xmax = Math.ceil(Math.max(1, ...areas.map((a) => a.risk), 1) / 10000) * 10;
   const ys = areas.map((a) => (cagr(a.u0, a.u2) ?? 0) * 100);
-  const ymin = Math.floor(Math.min(-10, ...ys) / 10) * 10;
-  const ymax = Math.ceil((Math.max(...ys) + 8) / 10) * 10;
+  const ymin = Math.floor(Math.min(-10, ...(ys.length ? ys : [0])) / 10) * 10;
+  const ymax = Math.ceil((Math.max(...(ys.length ? ys : [0]), 0) + 8) / 10) * 10;
   const X = (v: number) => L + ((W - L - R) * v) / xmax;
   const Y = (v: number) => T + (H - T - B) * (1 - (v - ymin) / (ymax - ymin));
   const rad = (n: number) => 5 + Math.sqrt(n) * 6;
@@ -321,149 +485,274 @@ function VcBubbleMap({
   for (let g = ymin; g <= ymax; g += 10) yTicks.push(g);
   const xTicks: number[] = [];
   for (let v = 0; v <= xmax; v += 10) xTicks.push(v);
-  const order = [...areas].sort((a, b) => b.bb - a.bb);
-  const lbl = new Set(
-    areas
-      .filter((a) => a.risk >= 8000 || ((cagr(a.u0, a.u2) ?? 0) >= 0.3 && a.risk >= 5000))
-      .map((a) => a.k),
+
+  const pts: BubblePt[] = useMemo(
+    () =>
+      areas.map((a) => ({
+        k: a.k,
+        a,
+        risk: a.risk,
+        growth: cagr(a.u0, a.u2),
+        cx: X(a.risk / 1000),
+        cy: Y((cagr(a.u0, a.u2) ?? 0) * 100),
+        r: rad(a.bb),
+        g: (a.g || "oth") as PatentCliffGroup,
+      })),
+    // scales depend on areas extents; recompute when area set changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [areas, xmax, ymin, ymax],
   );
 
+  const order = useMemo(() => [...pts].sort((a, b) => b.r - a.r), [pts]);
+  const labels = useMemo(
+    () => placeVcLabels(pts, { L, R, T, B, W, H }),
+    [pts],
+  );
+  const labelByK = useMemo(() => new Map(labels.map((l) => [l.k, l])), [labels]);
+
+  // Always surface the selected bubble label even if collision dropped it.
+  const selLabel = useMemo(() => {
+    if (!sel) return null;
+    if (labelByK.has(sel)) return null;
+    const p = pts.find((x) => x.k === sel);
+    if (!p) return null;
+    return {
+      k: p.k,
+      tx: p.cx,
+      ty: p.cy - p.r - 8,
+      anchor: "middle" as const,
+      name: shortVcName(p.k),
+      cx: p.cx,
+      cy: p.cy,
+      r: p.r,
+    };
+  }, [sel, labelByK, pts]);
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-w-full" role="img" aria-label="Indication map">
-      <rect
-        x={qx}
-        y={T}
-        width={W - R - qx}
-        height={Math.max(0, qy - T)}
-        fill="rgb(var(--accent) / 0.12)"
-      />
-      {yTicks.map((g) => (
-        <g key={`y${g}`}>
-          <line x1={L} x2={W - R} y1={Y(g)} y2={Y(g)} stroke="rgb(var(--border))" />
+    <div className="relative w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-w-full" role="img" aria-label="Indication map">
+        <rect
+          x={qx}
+          y={T}
+          width={W - R - qx}
+          height={Math.max(0, qy - T)}
+          fill="rgb(var(--accent) / 0.12)"
+        />
+        {yTicks.map((g) => (
+          <g key={`y${g}`}>
+            <line x1={L} x2={W - R} y1={Y(g)} y2={Y(g)} stroke="rgb(var(--border))" />
+            <text
+              x={L - 6}
+              y={Y(g) + 3.5}
+              textAnchor="end"
+              className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
+            >
+              {g > 0 ? "+" : ""}
+              {g}%
+            </text>
+          </g>
+        ))}
+        {xTicks.map((v) => (
           <text
-            x={L - 6}
-            y={Y(g) + 3.5}
-            textAnchor="end"
+            key={`x${v}`}
+            x={X(v)}
+            y={H - B + 16}
+            textAnchor="middle"
             className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
           >
-            {g > 0 ? "+" : ""}
-            {g}%
+            {v}
           </text>
-        </g>
-      ))}
-      {xTicks.map((v) => (
+        ))}
+        <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke="rgb(var(--ink-muted))" />
+        <line
+          x1={qx}
+          x2={qx}
+          y1={T}
+          y2={H - B}
+          stroke="rgb(var(--ink-muted))"
+          strokeDasharray="3 3"
+        />
+        <line
+          x1={L}
+          x2={W - R}
+          y1={qy}
+          y2={qy}
+          stroke="rgb(var(--ink-muted))"
+          strokeDasharray="3 3"
+        />
         <text
-          key={`x${v}`}
-          x={X(v)}
-          y={H - B + 16}
-          textAnchor="middle"
-          className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
+          x={W - R - 6}
+          y={T + 14}
+          textAnchor="end"
+          className="fill-[rgb(var(--ink-muted))] text-[11px] italic"
         >
-          {v}
+          {it
+            ? "Gap grande + mercato in crescita: domanda pharma più forte"
+            : "Large gap + growing market: strongest pharma demand"}
         </text>
-      ))}
-      <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke="rgb(var(--ink-muted))" />
-      <line
-        x1={qx}
-        x2={qx}
-        y1={T}
-        y2={H - B}
-        stroke="rgb(var(--ink-muted))"
-        strokeDasharray="3 3"
-      />
-      <line
-        x1={L}
-        x2={W - R}
-        y1={qy}
-        y2={qy}
-        stroke="rgb(var(--ink-muted))"
-        strokeDasharray="3 3"
-      />
-      <text
-        x={W - R - 6}
-        y={T + 14}
-        textAnchor="end"
-        className="fill-[rgb(var(--ink-muted))] text-[11px] italic"
-      >
-        {it
-          ? "Gap grande + mercato in crescita: domanda pharma più forte"
-          : "Large gap + growing market: strongest pharma demand"}
-      </text>
-      <text
-        x={W - R - 6}
-        y={H - B - 8}
-        textAnchor="end"
-        className="fill-[rgb(var(--ink-muted))] text-[11px] italic"
-      >
-        {it
-          ? "Gap grande, mercato maturo: serve innovazione dirompente"
-          : "Large gap, mature market: disruptive innovation needed"}
-      </text>
-      <text x={L + 6} y={T + 14} className="fill-[rgb(var(--ink-muted))] text-[11px] italic">
-        {it ? "Nicchie in crescita" : "Growing niches"}
-      </text>
-      <text
-        x={L + (W - L - R) / 2}
-        y={H - 8}
-        textAnchor="middle"
-        className="fill-[rgb(var(--ink-muted))] text-[11px]"
-      >
-        {it
-          ? "Revenue 2025 in scadenza 2026-2032 (USD bn)"
-          : "2025 revenue expiring 2026-2032 (USD bn)"}
-      </text>
-      <text
-        transform={`translate(12 ${T + (H - T - B) / 2}) rotate(-90)`}
-        textAnchor="middle"
-        className="fill-[rgb(var(--ink-muted))] text-[11px]"
-      >
-        {it ? "Crescita annua 2023-25" : "Annual growth 2023-25"}
-      </text>
-      {order.map((a) => {
-        const cx = X(a.risk / 1000);
-        const cy = Y((cagr(a.u0, a.u2) ?? 0) * 100);
-        const r = rad(a.bb);
-        const g = (a.g || "oth") as PatentCliffGroup;
-        const on = sel === a.k;
-        return (
-          <g
-            key={a.k}
-            className="cursor-pointer"
-            onClick={() => onSelect(on ? null : a.k)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onSelect(on ? null : a.k);
-              }
-            }}
-          >
-            <title>
-              {`${a.k}\n${fmtBn(a.risk)}bn · ${a.bb}/${a.n} BB · ${fmtPct(cagr(a.u0, a.u2))}/yr`}
-            </title>
-            <circle
-              cx={cx}
-              cy={cy}
-              r={r}
-              fill={PATENT_CLIFF_GROUP_COLOR[g]}
-              fillOpacity={on ? 1 : 0.82}
-              stroke={on ? "rgb(var(--ink))" : "rgb(var(--bg-deep))"}
-              strokeWidth={on ? 2 : 2}
+        <text
+          x={W - R - 6}
+          y={H - B - 8}
+          textAnchor="end"
+          className="fill-[rgb(var(--ink-muted))] text-[11px] italic"
+        >
+          {it
+            ? "Gap grande, mercato maturo: serve innovazione dirompente"
+            : "Large gap, mature market: disruptive innovation needed"}
+        </text>
+        <text x={L + 6} y={T + 14} className="fill-[rgb(var(--ink-muted))] text-[11px] italic">
+          {it ? "Nicchie in crescita" : "Growing niches"}
+        </text>
+        <text
+          x={L + (W - L - R) / 2}
+          y={H - 8}
+          textAnchor="middle"
+          className="fill-[rgb(var(--ink-muted))] text-[11px]"
+        >
+          {it
+            ? "Revenue 2025 in scadenza 2026-2032 (USD bn)"
+            : "2025 revenue expiring 2026-2032 (USD bn)"}
+        </text>
+        <text
+          transform={`translate(12 ${T + (H - T - B) / 2}) rotate(-90)`}
+          textAnchor="middle"
+          className="fill-[rgb(var(--ink-muted))] text-[11px]"
+        >
+          {it ? "Crescita annua 2023-25" : "Annual growth 2023-25"}
+        </text>
+
+        {order.map((p) => {
+          const on = sel === p.k;
+          return (
+            <g
+              key={p.k}
+              className="cursor-pointer"
+              onClick={() => onSelect(on ? null : p.k)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelect(on ? null : p.k);
+                }
+              }}
+              onMouseEnter={(e) => {
+                const rect = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect();
+                const parent = (e.currentTarget.ownerSVGElement as SVGSVGElement).parentElement?.getBoundingClientRect();
+                const box = parent ?? rect;
+                setHover({
+                  a: p.a,
+                  x: e.clientX - box.left + 12,
+                  y: e.clientY - box.top + 12,
+                });
+              }}
+              onMouseMove={(e) => {
+                const parent = (e.currentTarget.ownerSVGElement as SVGSVGElement).parentElement?.getBoundingClientRect();
+                if (!parent) return;
+                setHover({
+                  a: p.a,
+                  x: e.clientX - parent.left + 12,
+                  y: e.clientY - parent.top + 12,
+                });
+              }}
+              onMouseLeave={() => setHover(null)}
+            >
+              <circle
+                cx={p.cx}
+                cy={p.cy}
+                r={p.r + 10}
+                fill="transparent"
+              />
+              <circle
+                cx={p.cx}
+                cy={p.cy}
+                r={p.r}
+                fill={PATENT_CLIFF_GROUP_COLOR[p.g]}
+                fillOpacity={on ? 1 : 0.82}
+                stroke={on ? "rgb(var(--ink))" : "rgb(var(--bg-deep))"}
+                strokeWidth={on ? 2.5 : 2}
+              />
+            </g>
+          );
+        })}
+
+        {[...labels, ...(selLabel ? [selLabel] : [])].map((l) => (
+          <g key={`lbl-${l.k}`} className="pointer-events-none">
+            <line
+              x1={l.cx}
+              y1={l.cy}
+              x2={l.tx}
+              y2={l.ty - 2}
+              stroke="rgb(var(--ink-muted))"
+              strokeOpacity={0.45}
+              strokeWidth={0.8}
             />
-            {lbl.has(a.k) ? (
-              <text
-                x={cx + r + 5}
-                y={cy + 4}
-                className="fill-ink text-[12px] pointer-events-none"
-              >
-                {a.k.replace(/ \(.*\)/, "")}
-              </text>
-            ) : null}
+            <rect
+              x={
+                l.anchor === "start"
+                  ? l.tx - 3
+                  : l.anchor === "end"
+                    ? l.tx - estimateLabelWidth(l.name) - 3
+                    : l.tx - estimateLabelWidth(l.name) / 2 - 3
+              }
+              y={l.ty - 11}
+              width={estimateLabelWidth(l.name) + 6}
+              height={15}
+              rx={3}
+              fill="rgb(var(--panel-lab-card-bg))"
+              fillOpacity={0.88}
+            />
+            <text
+              x={l.tx}
+              y={l.ty}
+              textAnchor={l.anchor}
+              className="fill-ink text-[11px] font-medium"
+            >
+              {l.name}
+            </text>
           </g>
-        );
-      })}
-    </svg>
+        ))}
+      </svg>
+
+      {hover ? (
+        <div
+          className="pointer-events-none absolute z-10 max-w-[280px] rounded-lg border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] px-3 py-2 text-[12.5px] shadow-lg"
+          style={{
+            left: Math.min(hover.x, 420),
+            top: Math.min(hover.y, 320),
+          }}
+        >
+          <b className="block text-[13px] text-ink mb-1">{hover.a.k}</b>
+          <div className="flex justify-between gap-3 font-mono text-[11.5px] text-ink-muted">
+            <span>{it ? "In scadenza 26-32" : "Expiring 2026-32"}</span>
+            <span className="text-ink">{fmtBn(hover.a.risk)}bn</span>
+          </div>
+          <div className="flex justify-between gap-3 font-mono text-[11.5px] text-ink-muted">
+            <span>Blockbusters</span>
+            <span className="text-ink">
+              {hover.a.bb} / {hover.a.n}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3 font-mono text-[11.5px] text-ink-muted">
+            <span>{it ? "Crescita 23-25" : "Growth 2023-25"}</span>
+            <span className="text-ink">{fmtPct(cagr(hover.a.u0, hover.a.u2))}/yr</span>
+          </div>
+          {hover.a.mols.length ? (
+            <div className="mt-1.5 text-[12px] text-ink leading-snug">
+              {hover.a.mols
+                .slice(0, 4)
+                .map((m) => `${m.n} (${m.ly})`)
+                .join(", ")}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <p className="text-[11px] text-ink-muted mt-1.5 mb-0">
+        {it
+          ? "Etichette solo sulle aree principali (senza sovrapposizioni). Passa il mouse su una bolle per il dettaglio."
+          : "Labels only on the main areas (no overlaps). Hover a bubble for details."}
+      </p>
+    </div>
   );
 }
 
@@ -475,6 +764,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
         const s = JSON.parse(raw) as Partial<Filters>;
         return {
           co: s.co || "",
+          seg: (s.seg as PatentCliffSeg | "") || "",
           ta: s.ta || "",
           bk: (s.bk as PatentCliffBucket | "") || "",
           q: s.q || "",
@@ -483,7 +773,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     } catch {
       /* ignore */
     }
-    return { co: "", ta: "", bk: "", q: "" };
+    return { ...EMPTY_FILTERS };
   });
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({
     k: "u2",
@@ -504,15 +794,24 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     [],
   );
 
+  const companiesForFilter = useMemo(() => {
+    if (!filters.seg) return D.co;
+    return D.co.filter((c) => c.seg === filters.seg);
+  }, [filters.seg]);
+
   const filtered = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
-    return D.pr.filter(
-      (p) =>
-        (!filters.co || p.co === filters.co) &&
-        (!filters.ta || p.ta === filters.ta) &&
-        (!filters.bk || p.bk === filters.bk) &&
-        (!q || `${p.p} ${p.m} ${p.ind}`.toLowerCase().includes(q)),
-    );
+    return D.pr.filter((p) => {
+      if (filters.co && p.co !== filters.co) return false;
+      if (filters.seg) {
+        const seg = CO_BY_NAME.get(p.co)?.seg;
+        if (seg !== filters.seg) return false;
+      }
+      if (filters.ta && p.ta !== filters.ta) return false;
+      if (filters.bk && p.bk !== filters.bk) return false;
+      if (q && !`${p.p} ${p.m} ${p.ind}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
   }, [filters]);
 
   const sortedProducts = useMemo(() => {
@@ -530,7 +829,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
   }, [filtered, sort]);
 
   const companyRows = useMemo(() => {
-    return D.co.map((c) => {
+    return companiesForFilter.map((c) => {
       const pr = D.pr.filter((p) => p.co === c.name);
       const b = {} as Record<PatentCliffBucket, number>;
       PATENT_CLIFF_BUCKET_ORDER.forEach((k) => {
@@ -538,12 +837,12 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
       });
       return { ...c, top: sum(pr.map((p) => p.u[2] || 0)), b };
     });
-  }, []);
+  }, [companiesForFilter]);
 
   const kpis = useMemo(() => {
-    const cos = filters.co
-      ? D.co.filter((c) => c.name === filters.co)
-      : D.co;
+    let cos = D.co;
+    if (filters.co) cos = D.co.filter((c) => c.name === filters.co);
+    else if (filters.seg) cos = D.co.filter((c) => c.seg === filters.seg);
     const mc = sum(cos.map((c) => c.mcap));
     const rev = sum(cos.map((c) => c.rev));
     const u25 = sum(filtered.map((p) => p.u[2] || 0));
@@ -555,7 +854,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     );
     const r1 = sum(filtered.filter((p) => p.bk === "b1").map((p) => p.u[2] || 0));
     return { mc, rev, u25, u23, risk, r1, n: filtered.length };
-  }, [filters.co, filtered]);
+  }, [filters.co, filters.seg, filtered]);
 
   const naBn = useMemo(
     () => fmtBn(sum(filtered.filter((p) => p.bk === "na").map((p) => p.u[2] || 0))),
@@ -574,7 +873,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     }));
   };
 
-  const reset = () => setFilters({ co: "", ta: "", bk: "", q: "" });
+  const reset = () => setFilters({ ...EMPTY_FILTERS });
 
   const pickCompany = (name: string) => {
     setFilters((f) => ({ ...f, co: f.co === name ? "" : name }));
@@ -586,24 +885,31 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
       : `${kpis.mc.toLocaleString("en-US", { maximumFractionDigits: 0 })}bn`;
 
   const lang = it ? "it" : "en";
-  const vcAreas = D.vc.cl;
+  const vcAreas = useMemo(
+    () => filterVcAreas(D.vc.cl, filtered, filters),
+    [filtered, filters],
+  );
   const vcRanked = useMemo(
     () => [...vcAreas].sort((a, b) => b.risk - a.risk),
     [vcAreas],
   );
   const vcMax = vcRanked[0]?.risk || 1;
 
+  useEffect(() => {
+    if (vcSel && !vcAreas.some((a) => a.k === vcSel)) setVcSel(null);
+  }, [vcAreas, vcSel]);
+
   return (
     <DeskPageScroll data-page="patentCliff" className="bg-[rgb(var(--bg-deep))]">
       <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-5 py-5 pb-12 flex flex-col gap-5">
         <header>
           <h1 className="text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight m-0 text-ink">
-            {it ? "Patent cliff Big Pharma" : "Big Pharma Patent Cliff"}
+            {it ? "Patent cliff pharma & biotech" : "Pharma & Biotech Patent Cliff"}
           </h1>
           <p className="mt-1.5 mb-0 text-[13px] text-ink-muted max-w-[75ch] leading-relaxed">
             {it
-              ? `Le 20 maggiori innovative pharma per market cap: revenue dei prodotti principali 2023-2025, aree terapeutiche e anno di loss of exclusivity (LOE). Valori in USD al cambio medio annuo; market cap al ${D.asof}.`
-              : `The 20 largest innovative pharma companies by market cap: revenue of the main products 2023-2025, therapeutic areas and year of loss of exclusivity (LOE). Values in USD at the average annual exchange rate; market cap as of ${D.asof}.`}
+              ? `${N_CO} società (Big Pharma, altre grandi, biotech e mid-tier) · ${N_PR} prodotti: revenue 2023-2025, aree terapeutiche e anno di loss of exclusivity (LOE). Valori in USD al cambio medio annuo; market cap al ${D.asof}. Mid-tier spesso a confidenza Low.`
+              : `${N_CO} companies (Big Pharma, other large, biotech and mid-tier) · ${N_PR} products: 2023-2025 revenue, therapeutic areas and year of loss of exclusivity (LOE). Values in USD at average annual FX; market cap as of ${D.asof}. Mid-tier often Low confidence.`}
           </p>
         </header>
 
@@ -612,14 +918,39 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
           role="search"
         >
           <label className="flex flex-col gap-0.5 text-[11px] uppercase tracking-wide text-ink-muted">
+            {it ? "Segmento" : "Segment"}
+            <select
+              className="text-[13px] text-ink bg-[rgb(var(--panel-lab-card-bg))] border border-[rgb(var(--border))] rounded-md px-2 py-1.5 min-w-[140px]"
+              value={filters.seg}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  seg: e.target.value as PatentCliffSeg | "",
+                  co: "",
+                }))
+              }
+            >
+              <option value="">{it ? "Tutti" : "All"}</option>
+              {PATENT_CLIFF_SEG_ORDER.map((s) => (
+                <option key={s} value={s}>
+                  {PATENT_CLIFF_SEG_LABEL[s][lang]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-0.5 text-[11px] uppercase tracking-wide text-ink-muted">
             {it ? "Azienda" : "Company"}
             <select
               className="text-[13px] text-ink bg-[rgb(var(--panel-lab-card-bg))] border border-[rgb(var(--border))] rounded-md px-2 py-1.5 min-w-[140px]"
               value={filters.co}
               onChange={(e) => setFilters((f) => ({ ...f, co: e.target.value }))}
             >
-              <option value="">{it ? "Tutte (20)" : "All (20)"}</option>
-              {D.co.map((c) => (
+              <option value="">
+                {it
+                  ? `Tutte (${companiesForFilter.length})`
+                  : `All (${companiesForFilter.length})`}
+              </option>
+              {companiesForFilter.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
                 </option>
@@ -830,10 +1161,18 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                         <b className="text-ink">{r.name}</b>
                         <div className="text-[12px] text-ink-muted">
                           {r.ctry} · {r.t}
+                          {r.seg ? (
+                            <>
+                              {" · "}
+                              {PATENT_CLIFF_SEG_LABEL[r.seg][lang]}
+                            </>
+                          ) : null}
                         </div>
                       </td>
                       <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                        {r.mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })}
+                        {r.mcap > 0
+                          ? r.mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })
+                          : "—"}
                       </td>
                       <td className="px-2 py-1.5 font-mono tabular-nums text-right">
                         {fmtBn(r.rev)}
@@ -1007,18 +1346,26 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                 : "Bubble size = number of expiring blockbusters"}
             </span>
           </div>
-          <div className="overflow-x-auto">
-            <VcBubbleMap
-              areas={vcAreas}
-              sel={vcSel}
-              onSelect={setVcSel}
-              it={it}
-            />
-          </div>
+          {vcAreas.length ? (
+            <div className="overflow-x-auto">
+              <VcBubbleMap
+                areas={vcAreas}
+                sel={vcSel}
+                onSelect={setVcSel}
+                it={it}
+              />
+            </div>
+          ) : (
+            <p className="text-[13px] text-ink-muted py-8 text-center m-0">
+              {it
+                ? "Nessuna area di indicazione con i filtri attuali."
+                : "No indication areas match the current filters."}
+            </p>
+          )}
           <p className="text-[12px] text-ink-muted mt-2 mb-3">
             {it
-              ? "I farmaci co-commercializzati contano una sola volta (es. Eliquis BMS+Pfizer). Clicca una bolle per evidenziare la riga in tabella."
-              : "Co-marketed drugs are counted once (e.g. Eliquis BMS+Pfizer). Click a bubble to highlight the table row."}
+              ? "I farmaci co-commercializzati contano una sola volta (es. Eliquis BMS+Pfizer). Clicca una bolle per evidenziare la riga in tabella. Il grafico e la tabella seguono i filtri sopra."
+              : "Co-marketed drugs are counted once (e.g. Eliquis BMS+Pfizer). Click a bubble to highlight the table row. Chart and table follow the filters above."}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">

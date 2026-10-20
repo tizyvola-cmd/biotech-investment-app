@@ -9274,8 +9274,79 @@
                       ]
                     }
                   ],
-                  "inventorPatents": [],
-                  "patents": null
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS FOR SPATIAL GENOMIC, EPIGENOMIC AND MULTI-OMIC PROFILING USING TRANSPOSASES AND LIGHT-ACTIVATED SPATIAL BARCODING",
+                      "year": 2023,
+                      "number": "WO2016130704",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016130704",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr",
+                        "it": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr"
+                      }
+                    },
+                    {
+                      "title": "BIOMARKERS",
+                      "year": 2023,
+                      "number": "WO2014075067",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2014075067",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient.",
+                        "it": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient."
+                      }
+                    },
+                    {
+                      "title": "SPATIAL BARCODING",
+                      "year": 2021,
+                      "number": "WO2015128272",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015128272",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+3)",
+                      "applicants": [
+                        "CANCER RESEARCH TECH LTD [GB]",
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CANCER RESEARCH TECHNOLOGY LIMITED",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels.",
+                        "it": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels."
+                      }
+                    },
+                    {
+                      "title": "NOVEL LINKER COMPOUNDS",
+                      "year": 2021,
+                      "number": "JPS4714744",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DJPS4714744",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention.",
+                        "it": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention."
+                      }
+                    }
+                  ],
+                  "patents": 4
                 },
                 {
                   "name": "Carlos Caldas",
@@ -59005,8 +59076,79 @@
                       ]
                     }
                   ],
-                  "inventorPatents": [],
-                  "patents": null
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS FOR SPATIAL GENOMIC, EPIGENOMIC AND MULTI-OMIC PROFILING USING TRANSPOSASES AND LIGHT-ACTIVATED SPATIAL BARCODING",
+                      "year": 2023,
+                      "number": "WO2016130704",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016130704",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr",
+                        "it": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr"
+                      }
+                    },
+                    {
+                      "title": "BIOMARKERS",
+                      "year": 2023,
+                      "number": "WO2014075067",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2014075067",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient.",
+                        "it": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient."
+                      }
+                    },
+                    {
+                      "title": "SPATIAL BARCODING",
+                      "year": 2021,
+                      "number": "WO2015128272",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015128272",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+3)",
+                      "applicants": [
+                        "CANCER RESEARCH TECH LTD [GB]",
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CANCER RESEARCH TECHNOLOGY LIMITED",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels.",
+                        "it": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels."
+                      }
+                    },
+                    {
+                      "title": "NOVEL LINKER COMPOUNDS",
+                      "year": 2021,
+                      "number": "JPS4714744",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DJPS4714744",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention.",
+                        "it": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention."
+                      }
+                    }
+                  ],
+                  "patents": 4
                 },
                 {
                   "name": "Carlos Caldas",
@@ -60950,8 +61092,79 @@
                       ]
                     }
                   ],
-                  "inventorPatents": [],
-                  "patents": null
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS FOR SPATIAL GENOMIC, EPIGENOMIC AND MULTI-OMIC PROFILING USING TRANSPOSASES AND LIGHT-ACTIVATED SPATIAL BARCODING",
+                      "year": 2023,
+                      "number": "WO2016130704",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016130704",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr",
+                        "it": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr"
+                      }
+                    },
+                    {
+                      "title": "BIOMARKERS",
+                      "year": 2023,
+                      "number": "WO2014075067",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2014075067",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient.",
+                        "it": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient."
+                      }
+                    },
+                    {
+                      "title": "SPATIAL BARCODING",
+                      "year": 2021,
+                      "number": "WO2015128272",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015128272",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+3)",
+                      "applicants": [
+                        "CANCER RESEARCH TECH LTD [GB]",
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CANCER RESEARCH TECHNOLOGY LIMITED",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels.",
+                        "it": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels."
+                      }
+                    },
+                    {
+                      "title": "NOVEL LINKER COMPOUNDS",
+                      "year": 2021,
+                      "number": "JPS4714744",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DJPS4714744",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention.",
+                        "it": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention."
+                      }
+                    }
+                  ],
+                  "patents": 4
                 },
                 {
                   "name": "Carlos Caldas",
@@ -89553,8 +89766,79 @@
                       ]
                     }
                   ],
-                  "inventorPatents": [],
-                  "patents": null
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS FOR SPATIAL GENOMIC, EPIGENOMIC AND MULTI-OMIC PROFILING USING TRANSPOSASES AND LIGHT-ACTIVATED SPATIAL BARCODING",
+                      "year": 2023,
+                      "number": "WO2016130704",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016130704",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr",
+                        "it": "La présente invention concerne un procédé de codage à barres spatial d'une ou plusieurs molécules biologiques situées sur ou dans un substrat selon l'utilisation d'un complexe de transposase pour marquer la molécule biologique d'intérêt avec une sonde détectable qui peut alors donner lieu à un code à barres spatial. Cette analyse peut consister à déterminer le profil spatial d'une ou de plusieurs molécules biologiques, plus particulièrement l'analyse spatiale de l'ADN, de la chromatine ouverte, des caractéristiques de la chromatine, des protéines et/ou de l'ARN qui peuvent être codés spatialement par les procédés de l'invention, soit seuls, soit dans diverses combinaisons. L'invention concerne également un complexe de transposases destiné à être utilisé pour le codage à barres spatial d'une ou de plusieurs molécules biologiques, ainsi que des kits de réactifs permettant d'exécuter ces pr"
+                      }
+                    },
+                    {
+                      "title": "BIOMARKERS",
+                      "year": 2023,
+                      "number": "WO2014075067",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2014075067",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient.",
+                        "it": "La présente invention concerne des biomarqueurs et des méthodes utiles pour le dépistage du risque de progression vers un carcinome canalaire invasif (IDC) chez un patient."
+                      }
+                    },
+                    {
+                      "title": "SPATIAL BARCODING",
+                      "year": 2021,
+                      "number": "WO2015128272",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015128272",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+3)",
+                      "applicants": [
+                        "CANCER RESEARCH TECH LTD [GB]",
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CANCER RESEARCH TECHNOLOGY LIMITED",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels.",
+                        "it": "La présente invention concerne un procédé de codage par code-barres spatial d'un emplacement donné sur un substrat, ainsi que des sondes de détection de codage par code-barres spatial présentes dans un échantillon tel qu'un échantillon de tissu biologique pour les besoins d'une analyse des caractéristiques moléculaires présentes dans le tissu. Une telle analyse peut comprendre : i) l'expression spatiale d'une ou de plusieurs molécules biologiques, plus particulièrement ; ii) l'analyse spatiale du transcriptome et/ou iii) l'analyse spatiale du protéome, comprenant des modifications protéiques post-traductionnelles. L'invention concerne en outre divers produits constitutifs pour mettre en œuvre de tels procédés qui comprennent des kits de réactifs, des instruments et des logiciels."
+                      }
+                    },
+                    {
+                      "title": "NOVEL LINKER COMPOUNDS",
+                      "year": 2021,
+                      "number": "JPS4714744",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DJPS4714744",
+                      "by": "Greg Hannon",
+                      "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)",
+                      "applicants": [
+                        "CAMBRIDGE ENTPR LTD [GB]",
+                        "CAMBRIDGE ENTERPRISE LIMITED"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention.",
+                        "it": "La présente invention concerne un nouveau composé de liaison de formule (I) décrit dans la description. L'invention concerne également des conjugués d'anticorps. L'invention concerne également des méthodes qui utilisent les composés et les conjugués de l'invention."
+                      }
+                    }
+                  ],
+                  "patents": 4
                 },
                 {
                   "name": "Carlos Caldas",

@@ -549,7 +549,15 @@ function patentMatchKey(raw: string): string {
 }
 
 function isPatentStub(pat: NextGenEvidencePatent): boolean {
-  return /google patents inventor search|inventor portfolio/i.test(pat.title || "");
+  return /google patents|espacenet search|inventor portfolio|filings reported/i.test(
+    `${pat.title || ""} ${pat.note || ""} ${pat.number || ""}`,
+  );
+}
+
+/** Working Espacenet inventor search when we only have a desk stub. */
+function espacenetInventorHref(personName: string): string {
+  const q = encodeURIComponent(`inventor="${personName}"`);
+  return `https://worldwide.espacenet.com/patent/search?q=${q}`;
 }
 
 /** Patents explicitly cited on the product, else title/abstract overlap with product fields. */
@@ -948,12 +956,18 @@ function ResearcherTechCard({
       .filter((p) => matchByAuthor(p.by, person.name))
       .filter((p) => p.title && !isPatentStub(p));
     if (fromEvidence.length) return fromEvidence;
-    // Portfolio / Google Patents stubs — still show on the product card when
-    // Patents metric comes from the founders desk and OPS filings are missing.
+    // Portfolio stubs — only as last resort, with a working Espacenet href.
     const stubs = [
       ...fromPerson.filter(isPatentStub),
       ...(mergedFounders?.patentList ?? []).filter((p) => p.title?.trim()),
-    ];
+    ].map((p) => ({
+      ...p,
+      href:
+        p.href && !/espacenet\.com\/patent\/search\?q=$/i.test(p.href)
+          ? p.href
+          : espacenetInventorHref(person.name),
+      note: p.note || "Espacenet inventor search (verify filings)",
+    }));
     const seen = new Set<string>();
     return stubs.filter((p) => {
       const k = `${p.href || ""}|${p.title || ""}`;

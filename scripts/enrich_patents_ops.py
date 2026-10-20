@@ -53,9 +53,36 @@ ACADEMIC_APPLICANT_RE = re.compile(
     r"manchester|birmingham|cardiff|nottingham|southampton|newcastle|"
     r"torino|milan|milano|bologna|padova|padua|roma|rome|napoli|naples|"
     r"brescia|genova|genoa|pisa|firenze|florence|pavia|verona|catania|"
-    r"netval|infn|enea\b|iss\b)\b",
+    r"netval|infn|enea\b|iss\b|cambridge.?entpr|cambridge.?enterprise|"
+    r"cancer.?research.?tech|cruk\b|cancer.?research.?uk|"
+    r"medical.?research.?council|\bmrc\b|wellcome|sanger|babraham|"
+    r"francis.?crick|max.?planck|cnrs\b|inserm)\b",
     re.I,
 )
+
+# Desk often uses nicknames; EPO inventor fields use legal given names.
+_GIVEN_NAME_EXPAND: dict[str, list[str]] = {
+    "greg": ["gregory"],
+    "alex": ["alexander", "alexandra"],
+    "chris": ["christopher", "christine"],
+    "dan": ["daniel"],
+    "dave": ["david"],
+    "ed": ["edward", "edmund"],
+    "jim": ["james"],
+    "joe": ["joseph"],
+    "matt": ["matthew"],
+    "mike": ["michael"],
+    "nick": ["nicholas"],
+    "phil": ["philip", "phillip"],
+    "rick": ["richard"],
+    "rob": ["robert"],
+    "sam": ["samuel", "samantha"],
+    "steve": ["stephen", "steven"],
+    "tom": ["thomas"],
+    "tony": ["anthony"],
+    "will": ["william"],
+    "bill": ["william"],
+}
 
 
 def log(msg: str) -> None:
@@ -133,7 +160,7 @@ _NAME_PARTICLES = {
 
 
 def inventor_cql_variants(full_name: str) -> list[str]:
-    """Build a few CQL inventor queries (Last First / Last Initial)."""
+    """Build a few CQL inventor queries (Last First / Last Initial / nickname expand)."""
     parts = [p for p in re.split(r"\s+", (full_name or "").strip()) if p.lower() not in {"sir", "dr", "prof"}]
     if not parts:
         return []
@@ -146,12 +173,25 @@ def inventor_cql_variants(full_name: str) -> list[str]:
     last_a = last.encode("ascii", "ignore").decode("ascii") or last
     first_a = first.encode("ascii", "ignore").decode("ascii") or first
     last_compact = parts[-1].encode("ascii", "ignore").decode("ascii") or parts[-1]
-    variants = [
-        f'inventor="{last_a} {first_a}"',
-        f'inventor="{last_a} {first_a[0]}"',
-        f'inventor="{last_compact} {first_a}"',
-        f"inventor={last_compact}",
-    ]
+    first_forms = [first_a]
+    for alt in _GIVEN_NAME_EXPAND.get(first_a.lower(), []):
+        if alt not in {f.lower() for f in first_forms}:
+            first_forms.append(alt)
+    variants: list[str] = []
+    # Prefer expanded legal given name first (Greg → Gregory) to avoid homonyms
+    for fa in reversed(first_forms) if len(first_forms) > 1 else first_forms:
+        # reversed so Gregory is tried before Greg when both exist
+        pass
+    ordered_first = []
+    for fa in first_forms:
+        if fa.lower() != first_a.lower():
+            ordered_first.append(fa)
+    ordered_first.append(first_a)
+    for fa in ordered_first:
+        variants.append(f'inventor="{last_a} {fa}"')
+        variants.append(f'inventor="{last_compact} {fa}"')
+    variants.append(f'inventor="{last_a} {first_a[0]}"')
+    variants.append(f"inventor={last_compact}")
     out: list[str] = []
     for v in variants:
         if v not in out:
@@ -560,20 +600,25 @@ def inventor_name_matches(inventors: list[str], full_name: str) -> bool:
     first = parts[0] if parts else ""
     if not last or len(last) < 3:
         return False
+    first_forms = {first}
+    for alt in _GIVEN_NAME_EXPAND.get(first, []):
+        first_forms.add(alt)
+    # Also accept nickname if desk used full form
+    for nick, alts in _GIVEN_NAME_EXPAND.items():
+        if first in alts:
+            first_forms.add(nick)
     for inv in inventors:
         ni = norm_name(inv)
-        toks = ni.split()
+        toks = set(ni.split())
         if last not in toks and last not in ni:
             continue
-        # Prefer first-name / initial confirmation when available
-        if first and len(first) >= 2:
-            if first in toks or (first[0] in toks) or any(t.startswith(first[0]) for t in toks if len(t) == 1):
-                return True
-            # EPO often "McGonagle Dennis" — last+first both present
-            if first in ni:
-                return True
-            continue
-        return True
+        if not first or len(first) < 2:
+            return True
+        if any(f in toks or f in ni for f in first_forms if len(f) >= 2):
+            return True
+        # Initial only (Hannon G)
+        if first[0] in toks or any(t == first[0] for t in toks):
+            return True
     return False
 
 
@@ -656,13 +701,24 @@ def enrich_person_patents(
 
     hits: list[dict] = []
     seen_num: set[str] = set()
-    # Single CQL + single OPS call per person (free-tier robot budget).
-    variants = inventor_cql_variants(name)[:1]
+    # Try legal given-name first (Greg→Gregory), then nickname; stop early if
+    # we already have institute/academic hits (free-tier robot budget).
+    variants = inventor_cql_variants(name)[:3]
     biblios: list[dict] = []
     for cql in variants:
-        biblios = client.search_biblio(cql, range_end=max(6, min(max_patents, 8)))
-        log(f"    OPS biblio '{cql}' → {len(biblios)} hits")
-        if biblios:
+        batch = client.search_biblio(cql, range_end=max(8, min(max_patents, 12)))
+        log(f"    OPS biblio '{cql}' → {len(batch)} hits")
+        if not batch:
+            continue
+        biblios.extend(batch)
+        # Peek: any academic/institute hit with this query?
+        peek_ok = False
+        for b in batch:
+            apps = b.get("applicants") or []
+            if applicant_matches_institute(apps, institute) or applicant_is_academic(apps):
+                peek_ok = True
+                break
+        if peek_ok:
             break
 
     for biblio in biblios:

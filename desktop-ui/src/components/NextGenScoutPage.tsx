@@ -850,7 +850,7 @@ function ProductCard({
             {it ? "Brevetti di riferimento" : "Reference patents"}
           </div>
           {linkedPatents.length ? (
-            <ul className="m-0 p-0 list-none space-y-1">
+            <ul className="m-0 p-0 list-none space-y-1.5">
               {linkedPatents.map((pat) => (
                 <li
                   key={`${pat.number ?? pat.href ?? pat.title}`}
@@ -874,6 +874,9 @@ function ProductCard({
                   )}
                   {pat.number ? (
                     <span className="text-ink-muted text-[11px]"> · {pat.number}</span>
+                  ) : null}
+                  {pat.note ? (
+                    <div className="text-[10.5px] text-ink-muted mt-0.5">{pat.note}</div>
                   ) : null}
                 </li>
               ))}

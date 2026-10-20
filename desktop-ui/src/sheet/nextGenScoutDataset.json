@@ -47044,9 +47044,34 @@
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Google Patents inventor search — Dennis McGonagle",
-                      "href": "https://patents.google.com/?inventor=Dennis%20McGonagle",
-                      "note": "OpenAlex has no patent graph — verify filings on Google Patents / Espacenet."
+                      "title": "ORTHOPAEDIC MEDICAL DEVICE",
+                      "year": 2016,
+                      "number": "SU1175456",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DSU1175456",
+                      "by": "Dennis McGonagle",
+                      "note": "Assignee: UNIV LEEDS [GB] (+1)",
+                      "applicants": [
+                        "UNIV LEEDS [GB]",
+                        "UNIVERSITY OF LEEDS"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne un dispositif médical orthopédique, en particulier une prothèse arthroscopique, permettant de stimuler la libération de cellules et/ou de favoriser la migration de cellules vers un site chirurgical ou un site de lésion. L'invention comprend des procédés permettant d'augmenter une population de cellules au niveau d'un site chirurgical ou d'une lésion, un procédé d'amélioration du résultat chirurgical de procédures d'articulation synoviale et des procédés de distribution de cellules minimalement manipulées peropératoires à une articulation synoviale.",
+                        "it": "L'invention concerne un dispositif médical orthopédique, en particulier une prothèse arthroscopique, permettant de stimuler la libération de cellules et/ou de favoriser la migration de cellules vers un site chirurgical ou un site de lésion. L'invention comprend des procédés permettant d'augmenter une population de cellules au niveau d'un site chirurgical ou d'une lésion, un procédé d'amélioration du résultat chirurgical de procédures d'articulation synoviale et des procédés de distribution de cellules minimalement manipulées peropératoires à une articulation synoviale."
+                      }
+                    },
+                    {
+                      "title": "Enrichment of cells",
+                      "year": 2007,
+                      "number": "WO2007GB00107",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2007GB00107",
+                      "by": "Dennis McGonagle",
+                      "note": "Assignee: UNIV LEEDS (+1)",
+                      "applicants": [
+                        "UNIV LEEDS",
+                        "UNIVERSITY OF LEEDS"
+                      ],
+                      "source": "epo_ops"
                     }
                   ],
                   "cvSummary": {
@@ -47069,7 +47094,8 @@
                     "openalex",
                     "pubmed",
                     "html"
-                  ]
+                  ],
+                  "patents": 2
                 },
                 {
                   "name": "M. Elaine Husni",
@@ -286849,9 +286875,34 @@
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Google Patents inventor search — Dennis McGonagle",
-                      "href": "https://patents.google.com/?inventor=Dennis%20McGonagle",
-                      "note": "OpenAlex has no patent graph — verify filings on Google Patents / Espacenet."
+                      "title": "ORTHOPAEDIC MEDICAL DEVICE",
+                      "year": 2016,
+                      "number": "SU1175456",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DSU1175456",
+                      "by": "Dennis McGonagle",
+                      "note": "Assignee: UNIV LEEDS [GB] (+1)",
+                      "applicants": [
+                        "UNIV LEEDS [GB]",
+                        "UNIVERSITY OF LEEDS"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne un dispositif médical orthopédique, en particulier une prothèse arthroscopique, permettant de stimuler la libération de cellules et/ou de favoriser la migration de cellules vers un site chirurgical ou un site de lésion. L'invention comprend des procédés permettant d'augmenter une population de cellules au niveau d'un site chirurgical ou d'une lésion, un procédé d'amélioration du résultat chirurgical de procédures d'articulation synoviale et des procédés de distribution de cellules minimalement manipulées peropératoires à une articulation synoviale.",
+                        "it": "L'invention concerne un dispositif médical orthopédique, en particulier une prothèse arthroscopique, permettant de stimuler la libération de cellules et/ou de favoriser la migration de cellules vers un site chirurgical ou un site de lésion. L'invention comprend des procédés permettant d'augmenter une population de cellules au niveau d'un site chirurgical ou d'une lésion, un procédé d'amélioration du résultat chirurgical de procédures d'articulation synoviale et des procédés de distribution de cellules minimalement manipulées peropératoires à une articulation synoviale."
+                      }
+                    },
+                    {
+                      "title": "Enrichment of cells",
+                      "year": 2007,
+                      "number": "WO2007GB00107",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2007GB00107",
+                      "by": "Dennis McGonagle",
+                      "note": "Assignee: UNIV LEEDS (+1)",
+                      "applicants": [
+                        "UNIV LEEDS",
+                        "UNIVERSITY OF LEEDS"
+                      ],
+                      "source": "epo_ops"
                     }
                   ],
                   "cvSummary": {
@@ -286874,7 +286925,8 @@
                     "openalex",
                     "pubmed",
                     "html"
-                  ]
+                  ],
+                  "patents": 2
                 },
                 {
                   "name": "Helena Marzo‐Ortega",

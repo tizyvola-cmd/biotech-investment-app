@@ -495,16 +495,85 @@ def applicant_is_academic(applicants: list[str]) -> bool:
     return bool(ACADEMIC_APPLICANT_RE.search(blob))
 
 
+_INST_STOP = {
+    "university",
+    "universita",
+    "università",
+    "college",
+    "institute",
+    "istituto",
+    "hospital",
+    "ospedale",
+    "school",
+    "faculty",
+    "centre",
+    "center",
+    "research",
+    "ricerca",
+    "national",
+    "nazionale",
+    "foundation",
+    "trust",
+    "dept",
+    "department",
+    "of",
+    "the",
+    "and",
+    "di",
+    "del",
+    "della",
+    "degli",
+    "delle",
+}
+
+
+def institute_tokens(institute: str) -> list[str]:
+    """Distinctive tokens from the desk institute for assignee cross-check."""
+    parts = re.split(r"[^a-zA-Z0-9]+", institute or "")
+    out: list[str] = []
+    for tok in parts:
+        t = tok.lower().strip()
+        if len(t) < 4 or t in _INST_STOP:
+            continue
+        if t not in out:
+            out.append(t)
+    return out
+
+
+def applicant_matches_institute(applicants: list[str], institute: str) -> bool:
+    """True when Current Assignee / applicants overlap the researcher's university."""
+    if not applicants or not institute:
+        return False
+    blob = " ".join(applicants).lower()
+    toks = institute_tokens(institute)
+    if not toks:
+        return False
+    # Require at least one distinctive institute token in assignee text
+    return any(tok in blob for tok in toks)
+
+
 def inventor_name_matches(inventors: list[str], full_name: str) -> bool:
-    last = norm_name(full_name).split()[-1] if norm_name(full_name) else ""
+    parts = norm_name(full_name).split()
+    if not parts:
+        return False
+    last = parts[-1]
+    first = parts[0] if parts else ""
     if not last or len(last) < 3:
         return False
     for inv in inventors:
         ni = norm_name(inv)
-        if last in ni.split():
-            return True
-        if last in ni:
-            return True
+        toks = ni.split()
+        if last not in toks and last not in ni:
+            continue
+        # Prefer first-name / initial confirmation when available
+        if first and len(first) >= 2:
+            if first in toks or (first[0] in toks) or any(t.startswith(first[0]) for t in toks if len(t) == 1):
+                return True
+            # EPO often "McGonagle Dennis" — last+first both present
+            if first in ni:
+                return True
+            continue
+        return True
     return False
 
 
@@ -515,7 +584,9 @@ def to_desk_patent(biblio: dict, full_name: str) -> dict:
     apps = biblio.get("applicants") or []
     note = ""
     if apps:
-        note = f"Applicant: {apps[0][:120]}"
+        note = f"Assignee: {apps[0][:140]}"
+        if len(apps) > 1:
+            note += f" (+{len(apps) - 1})"
     row: dict = {
         "title": (biblio.get("title") or number or "Patent")[:240],
         "year": biblio.get("year"),
@@ -523,6 +594,7 @@ def to_desk_patent(biblio: dict, full_name: str) -> dict:
         "href": href,
         "by": full_name,
         "note": note,
+        "applicants": apps[:6],
         "source": "epo_ops",
     }
     if abs_txt:
@@ -598,29 +670,35 @@ def enrich_person_patents(
         if not num or num in seen_num:
             continue
         seen_num.add(num)
-        if not inventor_name_matches(biblio.get("inventors") or [], name):
-            if biblio.get("inventors"):
-                continue
+        inventors = biblio.get("inventors") or []
+        # Cross-check: inventor must match desk researcher when inventors are listed
+        if inventors and not inventor_name_matches(inventors, name):
+            continue
         apps = biblio.get("applicants") or []
         academic = applicant_is_academic(apps)
-        inst_hit = bool(institute) and any(
-            tok and tok.lower() in " ".join(apps).lower()
-            for tok in re.split(r"[^a-zA-Z]+", institute)
-            if len(tok) >= 5
-        )
+        # Cross-check: Current Assignee ↔ researcher's university / institute
+        inst_hit = applicant_matches_institute(apps, institute)
         score = 0
+        if inst_hit:
+            score += 5  # strongest signal
         if academic:
             score += 3
-        if inst_hit:
-            score += 4
         if prefer_academic and not academic and not inst_hit:
-            score -= 2
+            score -= 3
         hits.append((score, biblio))
 
     hits.sort(key=lambda x: (-x[0], -(x[1].get("year") or 0)))
-    # Prefer academic/institute matches (score>=3). When prefer_academic, do NOT
+    # Prefer assignee=institute or academic. When prefer_academic, do NOT
     # fall back to unrelated industry filings (homonym trap).
     kept = [b for s, b in hits if s >= 3][:max_patents]
+    # If institute match exists, prefer those first even among kept
+    inst_kept = [
+        b
+        for s, b in hits
+        if s >= 5 and applicant_matches_institute(b.get("applicants") or [], institute)
+    ][:max_patents]
+    if inst_kept:
+        kept = inst_kept
     if not kept and not prefer_academic:
         kept = [b for _, b in hits[:max_patents]]
 
@@ -722,10 +800,25 @@ def main() -> None:
                         continue
                     # skip already processed (incl. empty inventorPatents) unless force/names
                     if not args.force and not name_filter:
-                        if "inventorPatents" in person:
+                        ips = person.get("inventorPatents")
+                        # Treat Google Patents stubs as unprocessed — re-queue for OPS
+                        only_stub = (
+                            isinstance(ips, list)
+                            and len(ips) > 0
+                            and all(
+                                re.search(
+                                    r"google patents|inventor portfolio",
+                                    (x.get("title") or ""),
+                                    re.I,
+                                )
+                                for x in ips
+                                if isinstance(x, dict)
+                            )
+                        )
+                        if "inventorPatents" in person and not only_stub:
                             continue
                         cached = cache.get(keyn) or {}
-                        if cached.get("inventorPatents") is not None:
+                        if cached.get("inventorPatents") is not None and not only_stub:
                             person["inventorPatents"] = cached.get("inventorPatents") or []
                             if cached.get("patents") is not None:
                                 person["patents"] = cached["patents"]

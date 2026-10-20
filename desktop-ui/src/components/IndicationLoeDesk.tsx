@@ -967,15 +967,10 @@ export function IndicationLoeDesk({
   const lang = it ? "it" : "en";
   const rootRef = useRef<HTMLElement>(null);
   const [openInst, setOpenInst] = useState<string | null>(null);
-  const [openTargetId, setOpenTargetId] = useState<string | null>(null);
-  const [expandedSummaryKeys, setExpandedSummaryKeys] = useState<Set<string>>(
-    () => new Set(),
-  );
 
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setOpenInst(null);
-    setOpenTargetId(null);
   }, [indicationName]);
 
   const indicationTargets = TARGET_MAP.byIndication[indicationName]?.targets ?? [];
@@ -1427,17 +1422,17 @@ export function IndicationLoeDesk({
         )}
       </div>
 
-      {/* A2 — Targets used & in development */}
+      {/* A2 — Target coverage pies (SoC + pipeline); click slice → researcher cards */}
       <div>
         <h3 className="text-[14px] font-semibold m-0 text-ink mb-1">
           {it
-            ? "A2 · Target usati e in sviluppo — OpenAlex UK/IT (summary + ricercatori)"
-            : "A2 · Targets used & in development — OpenAlex UK/IT (summary + researchers)"}
+            ? "A2 · Target SoC e in pipeline — copertura UK/IT"
+            : "A2 · SoC & pipeline targets — UK/IT coverage"}
         </h3>
         <p className="text-[12px] text-ink-muted mt-0 mb-3 leading-relaxed">
           {it
-            ? "In uso = SoC labelled. In sviluppo = target pipeline arricchiti da OpenAlex (sintesi paper UK/IT + nomi ricercatori) → deep dive."
-            : "Used = labelled SoC. In development = pipeline targets enriched from OpenAlex (UK/IT paper synthesis + researcher names) → deep dive."}
+            ? "Clicca una fetta per istituti e ricercatori (prodotto, approach vs SoC, VP, brevetti) → deep dive."
+            : "Click a slice for institutes and researchers (product, approach vs SoC, VP, patents) → deep dive."}
         </p>
         {targetsWithPeople.length ? (
           <div className="flex flex-col gap-3">
@@ -1454,219 +1449,6 @@ export function IndicationLoeDesk({
                 )
               }
             />
-            {(
-              [
-                {
-                  key: "used" as const,
-                  title: it ? "In uso (SoC labelled)" : "Used (labelled SoC)",
-                  rows: targetsWithPeople.filter((t) => t.status === "used"),
-                },
-                {
-                  key: "in_development" as const,
-                  title: it
-                    ? "In sviluppo — sintesi OpenAlex UK/IT"
-                    : "In development — OpenAlex UK/IT synthesis",
-                  rows: targetsWithPeople.filter((t) => t.status === "in_development"),
-                },
-              ] as const
-            ).map((section) =>
-              section.rows.length ? (
-                <div
-                  key={section.key}
-                  className={`overflow-x-auto rounded-lg border ${
-                    section.key === "in_development"
-                      ? "border-[rgb(var(--accent))]/35 bg-[rgb(var(--accent))]/4"
-                      : "border-[rgb(var(--border))]/60"
-                  }`}
-                >
-                  <div className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink border-b border-[rgb(var(--border))]/40">
-                    {section.title}
-                    <span className="ml-2 font-mono font-normal text-ink-muted normal-case">
-                      {section.rows.length}
-                    </span>
-                  </div>
-                  <table className="w-full text-left text-[12px] border-collapse min-w-[920px]">
-                    <thead>
-                      <tr className="text-[10px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/40">
-                        <th className="px-2.5 py-1.5 font-medium">Target</th>
-                        <th className="px-2.5 py-1.5 font-medium">
-                          {it ? "Pathway" : "Pathway"}
-                        </th>
-                        <th className="px-2.5 py-1.5 font-medium">
-                          {it ? "Stadio" : "Stage"}
-                        </th>
-                        <th className="px-2.5 py-1.5 font-medium">
-                          {it ? "Istituti / ricercatori" : "Institutes / researchers"}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {section.rows.map((t) => {
-                        const rowKey = `${t.id}::${t.name}`;
-                        const open = openTargetId === rowKey;
-                        const stageLab =
-                          TARGET_MAP.stageLabels[t.stage]?.[lang] || t.stage;
-                        const pathway = (t.pathway || "").trim();
-                        const note = (t.summary || t.note || "").trim();
-                        // One body: prefer the longer OpenAlex note; avoid duplicating pathway
-                        // when the summary already starts with it.
-                        const mergedBody = (() => {
-                          if (!note) return pathway || "—";
-                          if (!pathway) return note;
-                          const noteLower = note.toLowerCase();
-                          const pathLower = pathway.toLowerCase();
-                          if (
-                            noteLower.startsWith(pathLower) ||
-                            noteLower.includes(pathLower)
-                          ) {
-                            return note;
-                          }
-                          return `${pathway}. ${note}`;
-                        })();
-                        const summaryLong = mergedBody.length > 320;
-                        const summaryOpen = expandedSummaryKeys.has(rowKey);
-                        return (
-                          <tr
-                            key={rowKey}
-                            className="border-b border-[rgb(var(--border))]/25 last:border-0 align-top"
-                          >
-                            <td className="px-2.5 py-2 min-w-[160px]">
-                              <div className="font-semibold text-ink">{t.name}</div>
-                              {t.source === "openalex" || section.key === "in_development" ? (
-                                <div className="text-[10px] font-semibold uppercase tracking-wide text-[rgb(var(--accent))] mt-0.5">
-                                  OpenAlex
-                                </div>
-                              ) : null}
-                            </td>
-                            <td className="px-2.5 py-2 text-ink leading-snug max-w-[520px]">
-                              <div
-                                className={
-                                  summaryOpen
-                                    ? "whitespace-pre-wrap max-h-[420px] overflow-y-auto pr-1 text-[12px]"
-                                    : "text-[12px]"
-                                }
-                              >
-                                {summaryLong && !summaryOpen
-                                  ? `${mergedBody.slice(0, 320)}…`
-                                  : mergedBody}
-                              </div>
-                              {summaryLong ? (
-                                <button
-                                  type="button"
-                                  className="mt-1 text-[11px] font-semibold text-[rgb(var(--accent))] hover:underline"
-                                  onClick={() =>
-                                    setExpandedSummaryKeys((prev) => {
-                                      const next = new Set(prev);
-                                      if (next.has(rowKey)) next.delete(rowKey);
-                                      else next.add(rowKey);
-                                      return next;
-                                    })
-                                  }
-                                  aria-expanded={summaryOpen}
-                                >
-                                  {summaryOpen
-                                    ? it
-                                      ? "Chiudi ▲"
-                                      : "Collapse ▲"
-                                    : it
-                                      ? "Apri e leggi tutto ▼"
-                                      : "Open and read all ▼"}
-                                </button>
-                              ) : null}
-                            </td>
-                            <td className="px-2.5 py-2">
-                              <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[rgb(var(--accent))]/15 text-black">
-                                {stageLab}
-                              </span>
-                            </td>
-                            <td className="px-2.5 py-2">
-                              <button
-                                type="button"
-                                className="text-[11.5px] font-semibold rounded-md border border-[rgb(var(--accent))]/45 bg-[rgb(var(--accent))]/8 text-ink px-2 py-1 hover:bg-[rgb(var(--accent))]/15"
-                                onClick={() => setOpenTargetId(open ? null : rowKey)}
-                                aria-expanded={open}
-                              >
-                                {t.institutes.length} {it ? "ist" : "inst"} · {t.links.length}{" "}
-                                {it ? "ric" : "res"}
-                                <span className="ml-1 text-ink-muted">{open ? "▲" : "▼"}</span>
-                              </button>
-                              {open ? (
-                                t.links.length ? (
-                                  <ul className="m-0 mt-2 p-0 list-none space-y-1.5 max-h-[260px] overflow-y-auto">
-                                    {t.links.map((l) => {
-                                      const laneId = laneCtx?.laneId ?? lanes[0]?.id ?? "";
-                                      const chrome = ukItCountryChrome(l.country);
-                                      return (
-                                        <li
-                                          key={`${rowKey}-${l.institute}-${l.person.name}`}
-                                          className={`flex items-start justify-between gap-2 flex-wrap rounded-md border px-2 py-1.5 ${chrome.card}`}
-                                        >
-                                          <div className="min-w-0 text-[11.5px] leading-snug">
-                                            <div className="font-medium text-ink">{l.person.name}</div>
-                                            <div className="text-ink-muted">
-                                              <span
-                                                className={`inline-block rounded px-1 py-0 text-[10px] font-semibold mr-1 ${chrome.badge}`}
-                                              >
-                                                {l.country.toUpperCase()}
-                                              </span>
-                                              {l.institute}
-                                            </div>
-                                            <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
-                                              <span className="rounded px-1 py-0.5 font-semibold bg-[#2a78d618] text-[#1e4f8c]">
-                                                {l.person.modality || "—"}
-                                              </span>
-                                              <span className="rounded px-1 py-0.5 font-semibold bg-[rgb(var(--accent))]/15 text-ink">
-                                                {deskStageLabel(
-                                                  l.person.devStage || mapToDeskStage(t.stage),
-                                                  it,
-                                                )}
-                                              </span>
-                                            </div>
-                                            <ResearcherAssetLines
-                                              person={{
-                                                ...l.person,
-                                                devStage:
-                                                  l.person.devStage || mapToDeskStage(t.stage),
-                                              }}
-                                              fallbackTarget={t.name}
-                                              it={it}
-                                            />
-                                          </div>
-                                          <button
-                                            type="button"
-                                            className="shrink-0 text-[11px] font-semibold rounded-md border border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))] px-2 py-0.5"
-                                            onClick={() =>
-                                              openScout(
-                                                laneId,
-                                                l.institute,
-                                                l.person.name,
-                                                l.person.platformId,
-                                              )
-                                            }
-                                          >
-                                            Deep dive →
-                                          </button>
-                                        </li>
-                                      );
-                                    })}
-                                  </ul>
-                                ) : (
-                                  <p className="text-[11px] text-ink-muted m-0 mt-1.5">
-                                    {it
-                                      ? "Nessun ricercatore UK/IT linkato a questo target."
-                                      : "No UK/IT researcher linked to this target."}
-                                  </p>
-                                )
-                              ) : null}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null,
-            )}
             <p className="text-[10.5px] text-ink-muted m-0 leading-snug">
               {TARGET_MAP.disclaimer[lang]}
             </p>

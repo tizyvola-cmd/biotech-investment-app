@@ -361,53 +361,43 @@ function ResearcherAssetLines({
   const stage = deskStageLabel(person.devStage, it);
   const hasPatents = person.patentCount != null && person.patentCount > 0;
 
+  // Stage lives in the modality/stage pills above — do not repeat it here.
+  void stage;
   return (
-    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] leading-snug text-ink">
+    <div className="mt-1.5 flex flex-col gap-0.5 text-[11px] leading-snug text-ink">
       <div className="min-w-0">
-        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
-          {it ? "Prodotto" : "Product"}
+        <span className="font-semibold text-ink">
+          {product || (it ? "Prodotto n/d" : "Product n/a")}
         </span>
-        <div className="truncate" title={product || undefined}>
-          {product || "—"}
+        {target ? (
+          <span className="text-ink-muted"> · {target}</span>
+        ) : fallbackTarget ? (
+          <span className="text-ink-muted"> · {fallbackTarget}</span>
+        ) : null}
+      </div>
+      {moa ? (
+        <div className="min-w-0 text-ink-muted">
+          <span className="font-semibold uppercase tracking-wide text-[9.5px] text-ink-muted/80">
+            MoA{" "}
+          </span>
+          {moa}
         </div>
-      </div>
+      ) : null}
       <div className="min-w-0">
-        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
-          {it ? "Stadio" : "Stage"}
-        </span>
-        <div>{stage}</div>
-      </div>
-      <div className="min-w-0">
-        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
-          Target
-        </span>
-        <div className="truncate" title={target || undefined}>
-          {target || "—"}
-        </div>
-      </div>
-      <div className="min-w-0">
-        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
-          MoA
-        </span>
-        <div className="truncate" title={moa || undefined}>
-          {moa || "—"}
-        </div>
-      </div>
-      <div className="min-w-0 sm:col-span-2">
         <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
           {it ? "Brevetti" : "Patents"}
+          {hasPatents ? (
+            <span className="normal-case font-medium text-ink tabular-nums">
+              {" "}
+              · {person.patentCount}
+            </span>
+          ) : null}
         </span>
         <div className="text-ink">
           {hasPatents ? (
-            <>
-              <span className="font-medium tabular-nums">{person.patentCount}</span>
-              {person.patentTitles.length ? (
-                <span className="text-ink-muted">
-                  {" "}
-                  · {person.patentTitles.join(" · ")}
-                </span>
-              ) : null}
-            </>
+            person.patentTitles.length ? (
+              <span className="text-ink-muted">{person.patentTitles.join(" · ")}</span>
+            ) : null
           ) : person.patentCount === 0 ? (
             <span className="text-ink-muted">{it ? "Nessuno mappato" : "None mapped"}</span>
           ) : (
@@ -1438,7 +1428,7 @@ export function IndicationLoeDesk({
                       <tr className="text-[10px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/40">
                         <th className="px-2.5 py-1.5 font-medium">Target</th>
                         <th className="px-2.5 py-1.5 font-medium">
-                          {it ? "Pathway / summary" : "Pathway / summary"}
+                          {it ? "Pathway" : "Pathway"}
                         </th>
                         <th className="px-2.5 py-1.5 font-medium">
                           {it ? "Stadio" : "Stage"}
@@ -1454,8 +1444,24 @@ export function IndicationLoeDesk({
                         const open = openTargetId === rowKey;
                         const stageLab =
                           TARGET_MAP.stageLabels[t.stage]?.[lang] || t.stage;
-                        const fullSummary = (t.summary || t.note || "").trim();
-                        const summaryLong = fullSummary.length > 320;
+                        const pathway = (t.pathway || "").trim();
+                        const note = (t.summary || t.note || "").trim();
+                        // One body: prefer the longer OpenAlex note; avoid duplicating pathway
+                        // when the summary already starts with it.
+                        const mergedBody = (() => {
+                          if (!note) return pathway || "—";
+                          if (!pathway) return note;
+                          const noteLower = note.toLowerCase();
+                          const pathLower = pathway.toLowerCase();
+                          if (
+                            noteLower.startsWith(pathLower) ||
+                            noteLower.includes(pathLower)
+                          ) {
+                            return note;
+                          }
+                          return `${pathway}. ${note}`;
+                        })();
+                        const summaryLong = mergedBody.length > 320;
                         const summaryOpen = expandedSummaryKeys.has(rowKey);
                         return (
                           <tr
@@ -1470,48 +1476,40 @@ export function IndicationLoeDesk({
                                 </div>
                               ) : null}
                             </td>
-                            <td className="px-2.5 py-2 text-ink-muted leading-snug max-w-[520px]">
-                              <div className="text-ink">{t.pathway || "—"}</div>
-                              {fullSummary ? (
-                                <div className="text-[11px] text-ink mt-1.5 leading-snug">
-                                  <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px] block mb-0.5">
-                                    Summary
-                                  </span>
-                                  <div
-                                    className={
-                                      summaryOpen
-                                        ? "whitespace-pre-wrap max-h-[420px] overflow-y-auto pr-1"
-                                        : ""
-                                    }
-                                  >
-                                    {summaryLong && !summaryOpen
-                                      ? `${fullSummary.slice(0, 320)}…`
-                                      : fullSummary}
-                                  </div>
-                                  {summaryLong ? (
-                                    <button
-                                      type="button"
-                                      className="mt-1 text-[11px] font-semibold text-[rgb(var(--accent))] hover:underline"
-                                      onClick={() =>
-                                        setExpandedSummaryKeys((prev) => {
-                                          const next = new Set(prev);
-                                          if (next.has(rowKey)) next.delete(rowKey);
-                                          else next.add(rowKey);
-                                          return next;
-                                        })
-                                      }
-                                      aria-expanded={summaryOpen}
-                                    >
-                                      {summaryOpen
-                                        ? it
-                                          ? "Chiudi summary ▲"
-                                          : "Collapse summary ▲"
-                                        : it
-                                          ? "Apri e leggi tutto ▼"
-                                          : "Open and read all ▼"}
-                                    </button>
-                                  ) : null}
-                                </div>
+                            <td className="px-2.5 py-2 text-ink leading-snug max-w-[520px]">
+                              <div
+                                className={
+                                  summaryOpen
+                                    ? "whitespace-pre-wrap max-h-[420px] overflow-y-auto pr-1 text-[12px]"
+                                    : "text-[12px]"
+                                }
+                              >
+                                {summaryLong && !summaryOpen
+                                  ? `${mergedBody.slice(0, 320)}…`
+                                  : mergedBody}
+                              </div>
+                              {summaryLong ? (
+                                <button
+                                  type="button"
+                                  className="mt-1 text-[11px] font-semibold text-[rgb(var(--accent))] hover:underline"
+                                  onClick={() =>
+                                    setExpandedSummaryKeys((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(rowKey)) next.delete(rowKey);
+                                      else next.add(rowKey);
+                                      return next;
+                                    })
+                                  }
+                                  aria-expanded={summaryOpen}
+                                >
+                                  {summaryOpen
+                                    ? it
+                                      ? "Chiudi ▲"
+                                      : "Collapse ▲"
+                                    : it
+                                      ? "Apri e leggi tutto ▼"
+                                      : "Open and read all ▼"}
+                                </button>
                               ) : null}
                             </td>
                             <td className="px-2.5 py-2">

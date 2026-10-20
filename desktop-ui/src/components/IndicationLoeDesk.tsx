@@ -16,10 +16,18 @@ import foundersRaw from "../sheet/vi26FoundersDataset.json";
 import {
   NEXT_GEN_PLATFORM_COLOR,
   ukItCountryChrome,
+  type NextGenApproachKind,
   type NextGenPlatformId,
   type NextGenScoutDataset,
 } from "../sheet/nextGenScoutMeta";
-import { personFitsLaneDesk, type LaneTopicContext } from "../sheet/nextGenAssetSignal";
+import {
+  approachKindColor,
+  approachKindLabel,
+  classifyProductApproach,
+  personFitsLaneDesk,
+  productValueProposition,
+  type LaneTopicContext,
+} from "../sheet/nextGenAssetSignal";
 import {
   resolveInstituteInSupply,
   stashNextGenScoutFocus,
@@ -77,6 +85,10 @@ type DeskPerson = {
   patentCount: number | null;
   /** Short patent titles for the card (max a few). */
   patentTitles: string[];
+  /** Importance / value proposition of the lead product. */
+  valueProposition: string;
+  /** Approach vs SoC / market tech. */
+  approachKind: NextGenApproachKind | null;
 };
 
 type TargetWithPeople = IndicationTarget & {
@@ -312,12 +324,26 @@ function productFieldsFromPerson(
       moa?: { en?: string; it?: string } | string;
       targetProtein?: { en?: string; it?: string } | string;
       pathway?: { en?: string; it?: string } | string;
+      technology?: { en?: string; it?: string } | string;
+      indication?: { en?: string; it?: string } | string;
+      biologicalProcess?: { en?: string; it?: string } | string;
+      valueProposition?: { en?: string; it?: string } | string;
+      approachKind?: NextGenApproachKind;
     }>;
     inventorPatents?: Array<{ title?: string; number?: string }>;
   },
   lang: "en" | "it",
   foundersPatents?: number | null,
-): Pick<DeskPerson, "productName" | "moa" | "targetProtein" | "patentCount" | "patentTitles"> {
+): Pick<
+  DeskPerson,
+  | "productName"
+  | "moa"
+  | "targetProtein"
+  | "patentCount"
+  | "patentTitles"
+  | "valueProposition"
+  | "approachKind"
+> {
   const prod = person.products?.[0];
   const productName = (prod?.name || "").trim();
   const moa = langField(prod?.moa, lang);
@@ -336,12 +362,23 @@ function productFieldsFromPerson(
   if (realPatents.length > 0) patentCount = realPatents.length;
   else if (foundersPatents != null && foundersPatents > 0) patentCount = foundersPatents;
   else if (person.inventorPatents != null) patentCount = 0;
+
+  let valueProposition = "";
+  let approachKind: NextGenApproachKind | null = null;
+  if (prod?.name) {
+    const asProduct = prod as Parameters<typeof productValueProposition>[0];
+    valueProposition = productValueProposition(asProduct, lang);
+    approachKind = classifyProductApproach(asProduct);
+  }
+
   return {
     productName,
     moa,
     targetProtein,
     patentCount,
     patentTitles,
+    valueProposition,
+    approachKind,
   };
 }
 
@@ -360,6 +397,9 @@ function ResearcherAssetLines({
   const moa = person.moa || "";
   const stage = deskStageLabel(person.devStage, it);
   const hasPatents = person.patentCount != null && person.patentCount > 0;
+  const vp = (person.valueProposition || "").trim();
+  const approach = person.approachKind;
+  const lang = it ? "it" : "en";
 
   // Stage lives in the modality/stage pills above — do not repeat it here.
   void stage;
@@ -375,12 +415,32 @@ function ResearcherAssetLines({
           <span className="text-ink-muted"> · {fallbackTarget}</span>
         ) : null}
       </div>
-      {moa ? (
+      {approach ? (
+        <div className="min-w-0">
+          <span
+            className="inline-flex rounded px-1.5 py-0.5 text-[10px] font-semibold"
+            style={{
+              background: `${approachKindColor(approach)}22`,
+              color: approachKindColor(approach),
+            }}
+          >
+            {approachKindLabel(approach, lang)}
+          </span>
+        </div>
+      ) : null}
+      {vp ? (
+        <div className="min-w-0 text-ink-muted">
+          <span className="font-semibold uppercase tracking-wide text-[9.5px] text-ink-muted/80">
+            {it ? "Importance / VP " : "Importance / VP "}
+          </span>
+          {vp.length > 280 ? `${vp.slice(0, 277)}…` : vp}
+        </div>
+      ) : moa ? (
         <div className="min-w-0 text-ink-muted">
           <span className="font-semibold uppercase tracking-wide text-[9.5px] text-ink-muted/80">
             MoA{" "}
           </span>
-          {moa}
+          {moa.length > 220 ? `${moa.slice(0, 217)}…` : moa}
         </div>
       ) : null}
       <div className="min-w-0">
@@ -1264,6 +1324,8 @@ export function IndicationLoeDesk({
             targetProtein: t.name,
             patentCount: null,
             patentTitles: [],
+            valueProposition: "",
+            approachKind: null,
           },
         });
       }

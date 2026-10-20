@@ -141,6 +141,19 @@ export type NextGenPlatformDef = {
   blurb: LangText;
 };
 
+/**
+ * How the product relates to current standard of care / market tech.
+ * - innovative: new modality / first-in-class / new target class
+ * - improving: next-gen improvement of an existing marketed approach
+ * - soc_combination: combination of established SoC modalities
+ * - soc_repositioning: known SoC agent studied in a new indication / setting
+ */
+export type NextGenApproachKind =
+  | "innovative"
+  | "improving"
+  | "soc_combination"
+  | "soc_repositioning";
+
 /** Product / asset identified from corresponding-author papers and/or patents. */
 export type NextGenEvidenceProduct = {
   name: string;
@@ -156,6 +169,10 @@ export type NextGenEvidenceProduct = {
   pathway: LangText;
   /** Broader biological process. */
   biologicalProcess: LangText;
+  /** Why the approach matters (importance / value proposition). */
+  valueProposition?: LangText;
+  /** Explicit approach typology vs SoC / market (optional — UI can also infer). */
+  approachKind?: NextGenApproachKind;
   /** Stage if known. */
   stage?: NextGenEvidenceStage;
   /** Source paper PMIDs and/or patent numbers that describe this product. */

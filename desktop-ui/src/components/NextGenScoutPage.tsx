@@ -34,11 +34,15 @@ import {
   type NextGenScoutFocus,
 } from "../sheet/nextGenScoutFocus";
 import {
+  approachKindColor,
+  approachKindLabel,
+  classifyProductApproach,
   isProductLinkedPaper,
   paperDescribesDiseaseTarget,
   papersForDeepDive,
   personFitsLaneDesk,
   personHasAssetSignal,
+  productValueProposition,
   type LaneTopicContext,
 } from "../sheet/nextGenAssetSignal";
 import { DeskPageScroll } from "./DeskPageScroll";
@@ -752,10 +756,28 @@ function ProductCard({
   const indication = langText(product.indication);
   const target = langText(product.targetProtein);
   const pathway = langText(product.pathway);
+  const approach = classifyProductApproach(product);
+  const approachColor = approachKindColor(approach);
+  const vp = productValueProposition(product, lang);
 
   return (
     <div className="rounded-lg border border-[rgb(var(--border))]/70 bg-[rgb(var(--panel-lab-card-bg))] px-3.5 py-3 flex flex-col gap-2.5">
-      <div className="text-[14px] font-semibold text-ink leading-snug">{product.name}</div>
+      <div className="flex items-start justify-between gap-2 flex-wrap">
+        <div className="text-[14px] font-semibold text-ink leading-snug min-w-0">
+          {product.name}
+        </div>
+        <span
+          className="inline-flex rounded-md px-2 py-1 text-[10.5px] font-semibold shrink-0"
+          style={{ background: `${approachColor}22`, color: approachColor }}
+          title={
+            it
+              ? "Tipologia vs SoC / tech di mercato"
+              : "Approach vs SoC / marketed tech"
+          }
+        >
+          {approachKindLabel(approach, lang)}
+        </span>
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
         <Pill
@@ -770,6 +792,15 @@ function ProductCard({
           color={stageColor}
         />
       </div>
+
+      {vp ? (
+        <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
+          <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
+            {it ? "Importance / value proposition" : "Importance / value proposition"}
+          </div>
+          <div className="text-ink">{vp}</div>
+        </div>
+      ) : null}
 
       {(indication || target || pathway) && (
         <div className="flex flex-col gap-1 text-[12px] leading-snug">

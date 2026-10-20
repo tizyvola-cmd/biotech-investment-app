@@ -6,10 +6,131 @@
  *   disease-target therapeutic papers.
  */
 import type {
+  NextGenApproachKind,
   NextGenEvidencePaper,
   NextGenEvidencePerson,
   NextGenEvidenceProduct,
 } from "./nextGenScoutMeta";
+
+function langPick(
+  v: { en?: string; it?: string } | string | undefined,
+  lang: "en" | "it",
+): string {
+  if (!v) return "";
+  if (typeof v === "string") return v.trim();
+  return (v[lang] || v.en || "").trim();
+}
+
+function productBlob(product: NextGenEvidenceProduct): string {
+  return [
+    product.name,
+    langPick(product.technology, "en"),
+    langPick(product.indication, "en"),
+    langPick(product.moa, "en"),
+    langPick(product.targetProtein, "en"),
+    langPick(product.pathway, "en"),
+    langPick(product.biologicalProcess, "en"),
+    langPick(product.valueProposition, "en"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+const REPOSITION_RE =
+  /\b(reposition|repurpos|off[- ]label|approved for|already approved|known drug|established agent|soc\b|standard of care|label expans|new indication for)\b/i;
+const COMBO_RE =
+  /\b(combin(e|ation|ed)|combo\b|plus\b|\+\s*(anti|pd-|ctla|chemo|radio)|dual[- ]|with (nivolumab|ipilimumab|pembrolizumab|chemotherapy)|co[- ]administrat)\b/i;
+const IMPROVE_RE =
+  /\b(next[- ]gen|improved|enhanc(ed|e)|optimis|optimiz|fc[- ]engineer|glycomodif|half[- ]life|better than|superior to|vs\.?\s*(mab|antibody)|second[- ]generation|best[- ]in[- ]class)\b/i;
+const INNOVATE_RE =
+  /\b(first[- ]in[- ]class|novel|new (modality|class|platform)|synnotch|car-?t|car-?nk|gene edit|crispr|base edit|protac|molecular glue|bispecific|trispecific|adc\b|in vivo (barcod|sequenc)|spatial (barcod|omics)|logic[- ]gated|off[- ]the[- ]shelf)\b/i;
+
+/** Classify product vs SoC / market (explicit field wins, else heuristics). */
+export function classifyProductApproach(
+  product: NextGenEvidenceProduct,
+): NextGenApproachKind {
+  if (product.approachKind) return product.approachKind;
+  const text = productBlob(product);
+  if (REPOSITION_RE.test(text) && !INNOVATE_RE.test(text)) return "soc_repositioning";
+  if (COMBO_RE.test(text)) return "soc_combination";
+  if (IMPROVE_RE.test(text)) return "improving";
+  if (INNOVATE_RE.test(text)) return "innovative";
+  // Named clinical SoC drugs in product name → often combo or repositioning trials
+  if (
+    /\b(nivolumab|ipilimumab|pembrolizumab|atezolizumab|durvalumab|tralokinumab|dupilumab|guselkumab|bimekizumab)\b/i.test(
+      text,
+    )
+  ) {
+    return COMBO_RE.test(text) ? "soc_combination" : "soc_repositioning";
+  }
+  // Generic academic "X programme" stubs → improving / translational default
+  if (/programme$/i.test(product.name || "")) return "improving";
+  return "innovative";
+}
+
+export function approachKindLabel(
+  kind: NextGenApproachKind,
+  lang: "en" | "it",
+): string {
+  const map: Record<NextGenApproachKind, { en: string; it: string }> = {
+    innovative: {
+      en: "Innovative / new modality",
+      it: "Innovativo / nuova modality",
+    },
+    improving: {
+      en: "Improves marketed tech",
+      it: "Migliora tech di mercato",
+    },
+    soc_combination: {
+      en: "SoC combination",
+      it: "Combinazione di SoC",
+    },
+    soc_repositioning: {
+      en: "SoC repositioning",
+      it: "Repositioning della SoC",
+    },
+  };
+  return map[kind][lang];
+}
+
+export function approachKindColor(kind: NextGenApproachKind): string {
+  switch (kind) {
+    case "innovative":
+      return "#0d9488";
+    case "improving":
+      return "#2a78d6";
+    case "soc_combination":
+      return "#7c5cbf";
+    case "soc_repositioning":
+      return "#c98a0b";
+  }
+}
+
+/**
+ * Importance / value proposition for the product.
+ * Prefers explicit valueProposition; else builds a short why-it-matters from fields.
+ */
+export function productValueProposition(
+  product: NextGenEvidenceProduct,
+  lang: "en" | "it",
+): string {
+  const explicit = langPick(product.valueProposition, lang);
+  if (explicit) return explicit;
+  const indication = langPick(product.indication, lang);
+  const moa = langPick(product.moa, lang);
+  const tech = langPick(product.technology, lang);
+  const bio = langPick(product.biologicalProcess, lang);
+  const bits: string[] = [];
+  if (indication) bits.push(indication);
+  if (moa && moa.length <= 220) bits.push(moa);
+  else if (tech) bits.push(tech);
+  if (bio && !bits.some((b) => b.toLowerCase().includes(bio.toLowerCase().slice(0, 24)))) {
+    bits.push(bio);
+  }
+  const joined = bits.filter(Boolean).join(" — ");
+  if (joined.length > 420) return `${joined.slice(0, 417)}…`;
+  return joined;
+}
 
 const DISEASE_RE =
   /\b(cancer|tumou?r|oncolog|melanoma|leukemia|leukaemia|lymphoma|myeloma|nsclc|breast cancer|diabetes|obesit|lupus|arthritis|psoriasis|asthma|copd|multiple sclerosis|\bms\b|depression|schizophrenia|bipolar|parkinson|alzheimer|amyloid|hypertension|atrial fibrillation|vte|thrombosis|heart failure|ckd|kidney|renal|cardio|atherosclerosis|inflammation|autoimmune|fibrosis|ibd|crohn|colitis)\b/i;

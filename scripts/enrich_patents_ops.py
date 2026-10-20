@@ -646,6 +646,11 @@ def main() -> None:
     _bootstrap_env()
     ap = argparse.ArgumentParser()
     ap.add_argument("--names", nargs="*")
+    ap.add_argument(
+        "--names-file",
+        default="",
+        help="Text file with one researcher name per line (comments with #)",
+    )
     ap.add_argument("--lane", default="")
     ap.add_argument("--limit", type=int, default=40)
     ap.add_argument("--max-patents", type=int, default=8)
@@ -680,7 +685,16 @@ def main() -> None:
     scout = json.loads(SCOUT.read_text(encoding="utf-8"))
     cache = load_cache()
     problem_names = load_problem_names() if args.problems_only else set()
-    name_filter = {norm_name(n) for n in (args.names or []) if n}
+    names_from_args = [n for n in (args.names or []) if n]
+    if args.names_file:
+        nf = Path(args.names_file)
+        if nf.is_file():
+            for line in nf.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                names_from_args.append(line)
+    name_filter = {norm_name(n) for n in names_from_args if n}
 
     seen: set[str] = set()
     targets: list[tuple[str, str, dict]] = []

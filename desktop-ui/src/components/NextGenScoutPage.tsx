@@ -558,7 +558,11 @@ function resolveProductPatents(
   inventorPatents: NextGenEvidencePatent[],
 ): NextGenEvidencePatent[] {
   const real = inventorPatents.filter((p) => p.title && !isPatentStub(p));
-  if (!real.length) return [];
+  const stubs = inventorPatents.filter((p) => isPatentStub(p) && (p.href || p.title));
+  if (!real.length) {
+    // Show Google Patents / portfolio row rather than an empty "No linked patent".
+    return stubs.slice(0, 2);
+  }
   const cited = product.sourcePatents ?? [];
   if (cited.length) {
     const keys = cited.map(patentMatchKey).filter(Boolean);
@@ -934,13 +938,26 @@ function ResearcherTechCard({
   const mergedFounders =
     foundersExpert ?? resolveFoundersExpert(person.name) ?? null;
   const inventorPatents = (() => {
-    if (person.inventorPatents?.length) return person.inventorPatents;
-    const fromEvidence = patents.filter((p) => matchByAuthor(p.by, person.name));
+    const fromPerson = person.inventorPatents ?? [];
+    const realPerson = fromPerson.filter((p) => p.title && !isPatentStub(p));
+    if (realPerson.length) return realPerson;
+    const fromEvidence = patents
+      .filter((p) => matchByAuthor(p.by, person.name))
+      .filter((p) => p.title && !isPatentStub(p));
     if (fromEvidence.length) return fromEvidence;
-    const fromFounders = (mergedFounders?.patentList ?? []).filter(
-      (p) => p.title?.trim(),
-    );
-    return fromFounders;
+    // Portfolio / Google Patents stubs — still show on the product card when
+    // Patents metric comes from the founders desk and OPS filings are missing.
+    const stubs = [
+      ...fromPerson.filter(isPatentStub),
+      ...(mergedFounders?.patentList ?? []).filter((p) => p.title?.trim()),
+    ];
+    const seen = new Set<string>();
+    return stubs.filter((p) => {
+      const k = `${p.href || ""}|${p.title || ""}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   })();
   const products = person.products ?? [];
   const corresponding = (() => {

@@ -56873,7 +56873,49 @@
                         "41128663"
                       ]
                     }
-                  ]
+                  ],
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
+                    }
+                  ],
+                  "patents": 3
                 },
                 {
                   "name": "Chris Lord",
@@ -73519,7 +73561,49 @@
                         "41128663"
                       ]
                     }
-                  ]
+                  ],
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
+                    }
+                  ],
+                  "patents": 3
                 },
                 {
                   "name": "Chris Lord",
@@ -84127,7 +84211,49 @@
                         "41128663"
                       ]
                     }
-                  ]
+                  ],
+                  "inventorPatents": [
+                    {
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
+                    }
+                  ],
+                  "patents": 3
                 },
                 {
                   "name": "Chris Lord",
@@ -299773,7 +299899,7 @@
                   },
                   "hIndex": 85,
                   "publications": 280,
-                  "patents": 8,
+                  "patents": 3,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Andrew%20Tutt%22",
                   "correspondingPapers": [
                     {
@@ -299793,11 +299919,43 @@
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Andrew Tutt",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Andrew%20Tutt",
-                      "note": "Google Patents inventor search"
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
                     }
                   ],
                   "products": [
@@ -302642,7 +302800,7 @@
                   },
                   "hIndex": 85,
                   "publications": 280,
-                  "patents": 8,
+                  "patents": 3,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Andrew%20Tutt%22",
                   "correspondingPapers": [
                     {
@@ -302662,11 +302820,43 @@
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Andrew Tutt",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Andrew%20Tutt",
-                      "note": "Google Patents inventor search"
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
                     }
                   ],
                   "products": [
@@ -305462,7 +305652,7 @@
                   },
                   "hIndex": 85,
                   "publications": 280,
-                  "patents": 8,
+                  "patents": 3,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Andrew%20Tutt%22",
                   "correspondingPapers": [
                     {
@@ -305482,11 +305672,43 @@
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Andrew Tutt",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Andrew%20Tutt",
-                      "note": "Google Patents inventor search"
+                      "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+                      "year": 2023,
+                      "number": "LU20220102932",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN.",
+                        "it": "Agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN pour une utilisation dans une méthode de traitement d'un patient atteint d'un cancer. Le traitement consiste : à déterminer si le cancer exprime HORMAD1 ; et, si tel est le cas, à administrer audit patient un agent qui génère un stress de réplication de l'ADN et/ou inhibe les voies impliquées dans la tolérance au stress de réplication de l'ADN."
+                      }
+                    },
+                    {
+                      "title": "HORMAD1 THERAPEUTICS",
+                      "year": 2022,
+                      "number": "US2011177079",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: THE INSTITUTE OF CANCER RES [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants.",
+                        "it": "La présente invention concerne le traitement du cancer et, en particulier le traitement de patients dont le cancer exprime HORMAD1 avec un agent qui module les processus mitotiques, et des procédés de diagnostic de correspondants."
+                      }
+                    },
+                    {
+                      "title": "BREAST CANCER TREATMENT WITH TAXANE THERAPY",
+                      "year": 2016,
+                      "number": "US2011145176",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011145176",
+                      "by": "Andrew Tutt",
+                      "note": "Applicant: KING S COLLEGE LONDON [GB]",
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective.",
+                        "it": "The application describes methods for screening subjects with breast cancer to determine if the breast cancer will be responsive to a breast cancer therapy including a taxane or a taxane derivative. The application also describes methods for treating subjects with breast cancer by screening them for the likelihood of the effectiveness of treating the cancer with a therapy including a taxane or a taxane derivative and administering the therapy in subjects when it is found that a taxane or a taxane derivative is likely to be effective."
+                      }
                     }
                   ],
                   "products": [

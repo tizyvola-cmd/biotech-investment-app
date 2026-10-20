@@ -70,6 +70,8 @@ type FoundersExpert = {
   publications: number | null;
   patents: number | null;
   startups?: FoundersStartup[];
+  /** Optional inventor filings / Google Patents portfolio row from founders desk. */
+  patentList?: NextGenEvidencePatent[];
   profileHref?: string;
   pubmedHref?: string;
 };
@@ -546,33 +548,58 @@ function patentMatchKey(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 }
 
+function isPatentStub(pat: NextGenEvidencePatent): boolean {
+  return /google patents inventor search|inventor portfolio/i.test(pat.title || "");
+}
+
 /** Patents explicitly cited on the product, else title/abstract overlap with product fields. */
 function resolveProductPatents(
   product: NextGenEvidenceProduct,
   inventorPatents: NextGenEvidencePatent[],
 ): NextGenEvidencePatent[] {
+  const real = inventorPatents.filter((p) => p.title && !isPatentStub(p));
+  if (!real.length) return [];
   const cited = product.sourcePatents ?? [];
   if (cited.length) {
     const keys = cited.map(patentMatchKey).filter(Boolean);
-    return inventorPatents.filter((pat) => {
+    const hit = real.filter((pat) => {
       const num = patentMatchKey(pat.number || "");
       const title = patentMatchKey(pat.title || "");
-      return keys.some((k) => (num && (num.includes(k) || k.includes(num))) || (title && title.includes(k)));
+      return keys.some(
+        (k) =>
+          (num && (num.includes(k) || k.includes(num))) ||
+          (title && title.includes(k)),
+      );
     });
+    if (hit.length) return hit;
   }
   const needles = [
     product.name,
     product.targetProtein?.en,
     product.technology?.en,
+    product.moa?.en,
+    product.indication?.en,
   ]
     .flatMap((s) => (s || "").toLowerCase().split(/[^a-z0-9+/.-]+/i))
     .map((t) => t.trim())
-    .filter((t) => t.length >= 5);
-  if (!needles.length) return [];
-  return inventorPatents.filter((pat) => {
-    const hay = `${pat.title || ""} ${pat.abstract?.en || ""} ${pat.abstractSummary?.en || ""}`.toLowerCase();
-    return needles.some((n) => hay.includes(n));
-  });
+    .filter(
+      (t) =>
+        t.length >= 5 &&
+        !/^(programme|program|academic|translational|therapy|disease|cancer|treatment|antibody)$/.test(
+          t,
+        ),
+    );
+  if (needles.length) {
+    const hit = real.filter((pat) => {
+      const hay =
+        `${pat.title || ""} ${pat.abstract?.en || ""} ${pat.abstractSummary?.en || ""}`.toLowerCase();
+      return needles.some((n) => hay.includes(n));
+    });
+    if (hit.length) return hit.slice(0, 6);
+  }
+  // Same rule as papers: if the researcher has filings, show them on the product
+  // card even when the product name (e.g. FRα mAb) does not lexical-match titles.
+  return real.slice(0, 6);
 }
 
 const STAGE_PILL_COLOR: Record<string, string> = {
@@ -904,10 +931,17 @@ function ResearcherTechCard({
     person.cvSummary?.[lang] ||
     `${person.role}${person.focus ? ` — ${person.focus}` : ""}`;
 
-  const inventorPatents =
-    person.inventorPatents?.length
-      ? person.inventorPatents
-      : patents.filter((p) => matchByAuthor(p.by, person.name));
+  const mergedFounders =
+    foundersExpert ?? resolveFoundersExpert(person.name) ?? null;
+  const inventorPatents = (() => {
+    if (person.inventorPatents?.length) return person.inventorPatents;
+    const fromEvidence = patents.filter((p) => matchByAuthor(p.by, person.name));
+    if (fromEvidence.length) return fromEvidence;
+    const fromFounders = (mergedFounders?.patentList ?? []).filter(
+      (p) => p.title?.trim(),
+    );
+    return fromFounders;
+  })();
   const products = person.products ?? [];
   const corresponding = (() => {
     const fromPerson = papersForDeepDive(person);
@@ -919,8 +953,6 @@ function ResearcherTechCard({
     return fallback.filter(paperDescribesDiseaseTarget);
   })();
 
-  const mergedFounders =
-    foundersExpert ?? resolveFoundersExpert(person.name) ?? null;
   const hIndex = mergedFounders?.hIndex ?? person.hIndex ?? null;
   const pubs =
     mergedFounders?.publications ??
@@ -928,13 +960,13 @@ function ResearcherTechCard({
     (person.correspondingPapers?.length
       ? person.correspondingPapers.length
       : null);
+  const realInventorCount = inventorPatents.filter((p) => !isPatentStub(p)).length;
   const patentCount =
-    mergedFounders?.patents ??
-    person.patents ??
-    (inventorPatents.length > 0 &&
-    !inventorPatents.every((p) => /google patents|espacenet/i.test(p.title || ""))
-      ? inventorPatents.length
-      : null);
+    realInventorCount > 0
+      ? realInventorCount
+      : mergedFounders?.patents ??
+        person.patents ??
+        (inventorPatents.length > 0 ? inventorPatents.length : null);
   const startups = (
     mergedFounders?.startups ??
     person.startups ??

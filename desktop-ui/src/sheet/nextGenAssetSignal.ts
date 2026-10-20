@@ -50,11 +50,22 @@ export function isProductLinkedPaper(
   if (!products.length) return false;
   const { pmids } = productSourceKeys(products);
   if (paper.pmid && pmids.has(String(paper.pmid))) return true;
-  // Loose: product name appears in title (named asset papers)
-  const title = (paper.title || "").toLowerCase();
+  // Loose: product name / target / MoA tokens appear in title or abstract
+  const hay = paperText(paper).toLowerCase();
   for (const prod of products) {
     const n = (prod.name || "").trim().toLowerCase();
-    if (n.length >= 4 && title.includes(n.split("(")[0]!.trim())) return true;
+    const head = n.split("(")[0]!.trim();
+    if (head.length >= 4 && hay.includes(head)) return true;
+    const extra = [
+      prod.targetProtein?.en,
+      prod.targetProtein?.it,
+      prod.moa?.en,
+      prod.indication?.en,
+    ]
+      .flatMap((s) => (s || "").toLowerCase().split(/[^a-z0-9]+/i))
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 4 && !/^(programme|program|academic|translational|therapy|disease)$/.test(t));
+    if (extra.some((t) => hay.includes(t))) return true;
   }
   return false;
 }
@@ -76,7 +87,13 @@ export function papersForDeepDive(person: NextGenEvidencePerson): NextGenEvidenc
   const papers = person.correspondingPapers ?? [];
   if (!papers.length) return [];
   if (products.length) {
-    return papers.filter((p) => isProductLinkedPaper(p, products));
+    const linked = papers.filter((p) => isProductLinkedPaper(p, products));
+    if (linked.length) return linked;
+    // Products exist but no PMID/name hit yet — still show disease-target papers
+    // so Reference papers is not empty while PUBS > 0.
+    const therapeutic = papers.filter(paperDescribesDiseaseTarget);
+    if (therapeutic.length) return therapeutic;
+    return papers.filter((p) => Boolean(p.title || p.pmid || p.href)).slice(0, 6);
   }
   return papers.filter(paperDescribesDiseaseTarget);
 }

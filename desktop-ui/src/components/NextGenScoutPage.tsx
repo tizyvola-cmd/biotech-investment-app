@@ -686,21 +686,12 @@ function ProductCard({
       journal: hit?.journal,
     };
   });
-  // Fallback: any deep-dive papers for this researcher when product has no sourcePmids yet
-  const nameNeedles = product.name
-    .toLowerCase()
-    .split(/[^a-z0-9]+/i)
-    .filter((t) => t.length >= 4);
+  // Fallback: papers prop is already deep-dive filtered for this researcher.
+  // Do NOT re-filter by product-name tokens (e.g. "programme" / "CD274") — that
+  // hid real titles like "PD-L1 immunohistochemistry…" when PUBS > 0.
   const extraPapers =
     linkedPapers.length === 0
-      ? papers.filter((p) => {
-          if (p.pmid || p.href || p.title) {
-            if (!nameNeedles.length) return Boolean(p.pmid || p.href);
-            const hay = `${p.title || ""}`.toLowerCase();
-            return nameNeedles.some((n) => hay.includes(n)) || Boolean(p.pmid || p.href);
-          }
-          return false;
-        }).slice(0, 6)
+      ? papers.filter((p) => Boolean(p.pmid || p.href || p.title)).slice(0, 6)
       : [];
   const linkedPatents = resolveProductPatents(product, patents);
   const modality = modalityFromProduct(product, lang);

@@ -69,6 +69,14 @@ type DeskPerson = {
   modality: string;
   /** Normalised development stage for the pie panel. */
   devStage: DeskDevStage;
+  /** Lead product / programme name for target list cards. */
+  productName: string;
+  moa: string;
+  targetProtein: string;
+  /** Count of inventor patents (real filings); null = unknown. */
+  patentCount: number | null;
+  /** Short patent titles for the card (max a few). */
+  patentTitles: string[];
 };
 
 type TargetWithPeople = IndicationTarget & {
@@ -263,6 +271,15 @@ const FOUNDERS = (
 ).institutes;
 const FOUNDERS_BY = new Map(FOUNDERS.map((i) => [i.name, i]));
 
+function langField(
+  v: { en?: string; it?: string } | string | undefined,
+  lang: "en" | "it",
+): string {
+  if (!v) return "";
+  if (typeof v === "string") return v.trim();
+  return (v[lang] || v.en || "").trim();
+}
+
 function modalityFromPerson(
   person: {
     products?: Array<{
@@ -286,6 +303,120 @@ function modalityFromPerson(
   const modality = tech.trim() || platLab || "Academic / translational";
   const stageId = prod?.stage?.id || prod?.stage?.label?.en || fallbackStage || "";
   return { modality, devStage: mapToDeskStage(stageId, fallbackStage) };
+}
+
+function productFieldsFromPerson(
+  person: {
+    products?: Array<{
+      name?: string;
+      moa?: { en?: string; it?: string } | string;
+      targetProtein?: { en?: string; it?: string } | string;
+      pathway?: { en?: string; it?: string } | string;
+    }>;
+    inventorPatents?: Array<{ title?: string; number?: string }>;
+  },
+  lang: "en" | "it",
+  foundersPatents?: number | null,
+): Pick<DeskPerson, "productName" | "moa" | "targetProtein" | "patentCount" | "patentTitles"> {
+  const prod = person.products?.[0];
+  const productName = (prod?.name || "").trim();
+  const moa = langField(prod?.moa, lang);
+  const targetProtein =
+    langField(prod?.targetProtein, lang) || langField(prod?.pathway, lang);
+  const realPatents = (person.inventorPatents ?? []).filter((p) => {
+    const title = p.title || "";
+    if (/google patents inventor search/i.test(title)) return false;
+    return Boolean(title || p.number);
+  });
+  const patentTitles = realPatents
+    .slice(0, 2)
+    .map((p) => (p.number ? `${p.number} · ${p.title || ""}` : p.title || "").trim())
+    .filter(Boolean);
+  let patentCount: number | null = null;
+  if (realPatents.length > 0) patentCount = realPatents.length;
+  else if (foundersPatents != null && foundersPatents > 0) patentCount = foundersPatents;
+  else if (person.inventorPatents != null) patentCount = 0;
+  return {
+    productName,
+    moa,
+    targetProtein,
+    patentCount,
+    patentTitles,
+  };
+}
+
+function ResearcherAssetLines({
+  person,
+  fallbackTarget,
+  it,
+}: {
+  person: DeskPerson;
+  /** Pie / table target name when the person record has no product target yet. */
+  fallbackTarget?: string;
+  it: boolean;
+}) {
+  const product = person.productName || person.productNames[0] || "";
+  const target = person.targetProtein || fallbackTarget || "";
+  const moa = person.moa || "";
+  const stage = deskStageLabel(person.devStage, it);
+  const hasPatents = person.patentCount != null && person.patentCount > 0;
+
+  return (
+    <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] leading-snug text-ink">
+      <div className="min-w-0">
+        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
+          {it ? "Prodotto" : "Product"}
+        </span>
+        <div className="truncate" title={product || undefined}>
+          {product || "—"}
+        </div>
+      </div>
+      <div className="min-w-0">
+        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
+          {it ? "Stadio" : "Stage"}
+        </span>
+        <div>{stage}</div>
+      </div>
+      <div className="min-w-0">
+        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
+          Target
+        </span>
+        <div className="truncate" title={target || undefined}>
+          {target || "—"}
+        </div>
+      </div>
+      <div className="min-w-0">
+        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
+          MoA
+        </span>
+        <div className="truncate" title={moa || undefined}>
+          {moa || "—"}
+        </div>
+      </div>
+      <div className="min-w-0 sm:col-span-2">
+        <span className="font-semibold uppercase tracking-wide text-ink-muted text-[9.5px]">
+          {it ? "Brevetti" : "Patents"}
+        </span>
+        <div className="text-ink">
+          {hasPatents ? (
+            <>
+              <span className="font-medium tabular-nums">{person.patentCount}</span>
+              {person.patentTitles.length ? (
+                <span className="text-ink-muted">
+                  {" "}
+                  · {person.patentTitles.join(" · ")}
+                </span>
+              ) : null}
+            </>
+          ) : person.patentCount === 0 ? (
+            <span className="text-ink-muted">{it ? "Nessuno mappato" : "None mapped"}</span>
+          ) : (
+            <span className="text-ink-muted">—</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function lookupDetail(name: string): ProductDetail | null {
@@ -662,6 +793,11 @@ function TargetCoveragePies({
                         {deskStageLabel(l.person.devStage, it)}
                       </span>
                     </div>
+                    <ResearcherAssetLines
+                      person={l.person}
+                      fallbackTarget={selected.name}
+                      it={it}
+                    />
                   </div>
                   <button
                     type="button"
@@ -1044,6 +1180,7 @@ export function IndicationLoeDesk({
               .filter(Boolean)
               .join(" · ");
             const { modality, devStage } = modalityFromPerson(person, platId, lang);
+            const asset = productFieldsFromPerson(person, lang, fe?.patents ?? null);
             block.people.push({
               name: person.name,
               role: person.role || fe?.title || "",
@@ -1054,6 +1191,7 @@ export function IndicationLoeDesk({
               topicBlob,
               modality,
               devStage,
+              ...asset,
             });
           }
         }
@@ -1072,6 +1210,7 @@ export function IndicationLoeDesk({
           if (!personFitsLaneDesk(stub, ctx, fe)) continue;
           const focus = fe.focus || "";
           const { modality, devStage } = modalityFromPerson(stub, defaultPlat, lang);
+          const asset = productFieldsFromPerson(stub, lang, fe.patents ?? null);
           block.people.push({
             name: fe.name,
             role: fe.title || "",
@@ -1082,6 +1221,7 @@ export function IndicationLoeDesk({
             topicBlob: `${focus} · ${fe.title || ""}`,
             modality,
             devStage,
+            ...asset,
           });
         }
         block.people.sort((a, b) => (b.hIndex ?? -1) - (a.hIndex ?? -1));
@@ -1129,6 +1269,11 @@ export function IndicationLoeDesk({
             topicBlob: `${dl.focus || ""} · ${t.name} · ${(t.keywords || []).join(" ")}`,
             modality: platLab,
             devStage: mapToDeskStage(t.stage),
+            productName: "",
+            moa: "",
+            targetProtein: t.name,
+            patentCount: null,
+            patentTitles: [],
           },
         });
       }
@@ -1417,6 +1562,15 @@ export function IndicationLoeDesk({
                                                 )}
                                               </span>
                                             </div>
+                                            <ResearcherAssetLines
+                                              person={{
+                                                ...l.person,
+                                                devStage:
+                                                  l.person.devStage || mapToDeskStage(t.stage),
+                                              }}
+                                              fallbackTarget={t.name}
+                                              it={it}
+                                            />
                                           </div>
                                           <button
                                             type="button"

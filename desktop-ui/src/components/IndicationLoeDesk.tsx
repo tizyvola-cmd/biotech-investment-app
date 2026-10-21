@@ -1082,7 +1082,6 @@ export function IndicationLoeDesk({
 }) {
   const lang = it ? "it" : "en";
   const rootRef = useRef<HTMLElement>(null);
-  const [openInst, setOpenInst] = useState<string | null>(null);
   const [ctgovTrials, setCtgovTrials] = useState<LoeIndicationTrial[]>([]);
   const [ctgovMeta, setCtgovMeta] = useState<{
     loading: boolean;
@@ -1093,7 +1092,6 @@ export function IndicationLoeDesk({
 
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    setOpenInst(null);
   }, [indicationName]);
 
   useEffect(() => {
@@ -1791,121 +1789,6 @@ export function IndicationLoeDesk({
           it={it}
           empty={it ? "Nessun asset Ph I / preclinico mappato." : "No Ph I / preclinical asset mapped."}
         />
-      </div>
-
-      {/* C — Institutes & researchers */}
-      <div>
-        <h3 className="text-[14px] font-semibold m-0 text-ink mb-1">
-          {it
-            ? "C · Istituti UK/IT e ricercatori sulla stessa indicazione / target / tecnologia"
-            : "C · UK/IT institutes and researchers on the same indication / target / technology"}
-        </h3>
-        <p className="text-[12px] text-ink-muted mt-0 mb-3">
-          {it
-            ? "Solo ricercatori on-topic (non H-index generico dell'istituto). Deep dive → prodotti, papers asset-linked, brevetti."
-            : "On-topic researchers only (not generic institute H-index). Deep dive → products, asset-linked papers, patents."}
-        </p>
-        {instituteBlocks.length ? (
-          <div className="flex flex-col gap-2">
-            {instituteBlocks.map((inst) => {
-              const key = inst.institute;
-              const open = openInst === key;
-              const chrome = ukItCountryChrome(inst.country);
-              return (
-                <div
-                  key={key}
-                  className={`rounded-lg border overflow-hidden ${chrome.card}`}
-                >
-                  <button
-                    type="button"
-                    className={`w-full text-left px-3 py-2.5 flex items-start justify-between gap-2 ${
-                      open ? chrome.headerOpen : chrome.header
-                    }`}
-                    onClick={() => setOpenInst(open ? null : key)}
-                    aria-expanded={open}
-                  >
-                    <span className="min-w-0">
-                      <span className="text-[13px] font-semibold text-ink block">
-                        {inst.institute}
-                      </span>
-                      <span className="text-[11.5px] text-ink-muted">
-                        <span
-                          className={`inline-block rounded px-1.5 py-0 text-[10px] font-semibold mr-1 ${chrome.badge}`}
-                        >
-                          {inst.country.toUpperCase()}
-                        </span>
-                        {inst.why ? ` · ${inst.why}` : ""}
-                      </span>
-                    </span>
-                    <span className="text-[11px] font-mono text-ink-muted shrink-0 pt-0.5">
-                      {inst.people.length} {it ? "ricercatori" : "researchers"}
-                    </span>
-                  </button>
-                  {open ? (
-                    <ul className="m-0 p-0 list-none border-t border-[rgb(var(--border))]/40">
-                      {inst.people.map((row) => {
-                        const color = NEXT_GEN_PLATFORM_COLOR[row.platformId];
-                        const laneId = laneCtx?.laneId ?? lanes[0]?.id ?? "";
-                        return (
-                          <li
-                            key={row.name}
-                            className="px-3 py-2 border-b border-[rgb(var(--border))]/20 last:border-0 flex items-start justify-between gap-2 flex-wrap"
-                          >
-                            <div className="min-w-0">
-                              <div className="text-[13px] font-semibold text-ink">
-                                {row.name}
-                                {row.hIndex != null ? (
-                                  <span className="text-[11px] font-mono font-normal text-ink-muted ml-1.5">
-                                    H {row.hIndex}
-                                  </span>
-                                ) : null}
-                              </div>
-                              <div className="text-[11.5px] text-ink-muted mt-0.5">
-                                {row.role}
-                                {row.focus ? ` — ${row.focus}` : ""}
-                              </div>
-                              <div className="mt-1 flex flex-wrap gap-1">
-                                <span
-                                  className="inline-flex rounded px-1.5 py-0.5 text-[10.5px] font-medium"
-                                  style={{ background: `${color}22`, color }}
-                                >
-                                  {row.platformId}
-                                </span>
-                                {row.productNames.slice(0, 3).map((n) => (
-                                  <span
-                                    key={n}
-                                    className="inline-block rounded px-1.5 py-0.5 text-[10.5px] bg-[rgb(var(--bg-deep))]/40"
-                                  >
-                                    {n}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              className="shrink-0 text-[11.5px] font-semibold rounded-md border border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))] px-2.5 py-1"
-                              onClick={() =>
-                                openScout(laneId, inst.institute, row.name, row.platformId)
-                              }
-                            >
-                              {it ? "Deep dive →" : "Deep dive →"}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <p className="text-[13px] text-ink-muted m-0">
-            {it
-              ? "Nessun ricercatore on-topic mappato per questa indicazione nel desk UK/IT."
-              : "No on-topic researchers mapped for this indication in the UK/IT desk."}
-          </p>
-        )}
       </div>
 
       <p className="text-[11px] text-ink-muted/80 m-0 leading-relaxed">

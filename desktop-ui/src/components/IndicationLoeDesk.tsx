@@ -32,6 +32,15 @@ import {
   resolveInstituteInSupply,
   stashNextGenScoutFocus,
 } from "../sheet/nextGenScoutFocus";
+import {
+  fetchLoeIndicationTrials,
+  type LoeIndicationTrial,
+} from "../api/supernova";
+import {
+  bestTrialForAsset,
+  completionBeforeLoe,
+  earliestLoeYear,
+} from "../sheet/loeIndicationCtgov";
 
 type TargetStage = "discovery" | "in_vivo" | "clinical_human";
 type TargetDeskLink = {
@@ -163,6 +172,15 @@ type CompDeskRow = {
   safety: string;
   indications: string[];
   note: string;
+  nctId?: string;
+  strategySummary?: string;
+  enrollment?: number | null;
+  centers?: number | null;
+  readouts?: string;
+  completionDate?: string | null;
+  completionBeforeLoe?: boolean;
+  href?: string;
+  fromCtgov?: boolean;
 };
 
 type PhaseBucket = "ph3" | "ph2" | "ph1";
@@ -913,7 +931,7 @@ function CompetitionPhaseTable({
     <div>
       <h3 className="text-[14px] font-semibold m-0 text-ink mb-1">{title}</h3>
       <div className="overflow-x-auto rounded-lg border border-[rgb(var(--border))]/60">
-        <table className="w-full text-left text-[12px] border-collapse min-w-[980px]">
+        <table className="w-full text-left text-[12px] border-collapse min-w-[1280px]">
           <thead>
             <tr className="text-[10px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/40">
               <th className="px-2.5 py-1.5 font-medium">Asset</th>
@@ -921,6 +939,16 @@ function CompetitionPhaseTable({
               <th className="px-2.5 py-1.5 font-medium">Modality</th>
               <th className="px-2.5 py-1.5 font-medium">Target/s</th>
               <th className="px-2.5 py-1.5 font-medium">MoA</th>
+              <th className="px-2.5 py-1.5 font-medium">
+                {it ? "Strategia clinica" : "Clinical strategy"}
+              </th>
+              <th className="px-2.5 py-1.5 font-medium">
+                {it ? "Grandezza studio" : "Study size"}
+              </th>
+              <th className="px-2.5 py-1.5 font-medium">Readouts</th>
+              <th className="px-2.5 py-1.5 font-medium">
+                {it ? "Completion" : "Completion"}
+              </th>
               <th className="px-2.5 py-1.5 font-medium">
                 {it ? "Efficacia" : "Efficacy"}
               </th>
@@ -932,35 +960,100 @@ function CompetitionPhaseTable({
           </thead>
           <tbody>
             {rows.length ? (
-              rows.map((r) => (
-                <tr
-                  key={`${r.name}-${r.co}-${r.phase}`}
-                  className="border-b border-[rgb(var(--border))]/25 last:border-0 align-top"
-                >
-                  <td className="px-2.5 py-2 font-medium text-ink">
-                    {r.name}
-                    <div className="mt-0.5">
-                      <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[rgb(var(--accent))]/15 text-black">
-                        {r.phase}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-2.5 py-2 text-ink-muted whitespace-nowrap">{r.co}</td>
-                  <td className="px-2.5 py-2 text-ink-muted">{r.modality}</td>
-                  <td className="px-2.5 py-2 text-ink-muted">{r.target}</td>
-                  <td className="px-2.5 py-2 text-ink-muted leading-snug">{r.moa}</td>
-                  <td className="px-2.5 py-2 text-ink-muted leading-snug">
-                    {r.efficacy || r.note || "—"}
-                  </td>
-                  <td className="px-2.5 py-2 text-ink-muted leading-snug">{r.safety || "—"}</td>
-                  <td className="px-2.5 py-2 text-ink-muted leading-snug">
-                    {r.indications.length ? r.indications.join(" · ") : "—"}
-                  </td>
-                </tr>
-              ))
+              rows.map((r) => {
+                const sizeBits: string[] = [];
+                if (r.enrollment != null && r.enrollment > 0) {
+                  sizeBits.push(`N=${r.enrollment.toLocaleString("en-US")}`);
+                }
+                if (r.centers != null && r.centers > 0) {
+                  sizeBits.push(
+                    `${r.centers} ${it ? "centri" : "centers"}`,
+                  );
+                }
+                const completionLabel = r.completionDate || "—";
+                const completionEl =
+                  r.href && r.completionDate ? (
+                    <a
+                      href={r.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={
+                        r.completionBeforeLoe
+                          ? "font-bold text-[#c2410c] hover:underline"
+                          : "text-[rgb(var(--accent))] hover:underline"
+                      }
+                      title={
+                        r.completionBeforeLoe
+                          ? it
+                            ? "Completion prima della LOE cliff"
+                            : "Completion before cliff LOE"
+                          : r.nctId || undefined
+                      }
+                    >
+                      {completionLabel}
+                    </a>
+                  ) : (
+                    <span
+                      className={
+                        r.completionBeforeLoe
+                          ? "font-bold text-[#c2410c]"
+                          : undefined
+                      }
+                    >
+                      {completionLabel}
+                    </span>
+                  );
+                return (
+                  <tr
+                    key={`${r.name}-${r.co}-${r.phase}-${r.nctId || ""}`}
+                    className="border-b border-[rgb(var(--border))]/25 last:border-0 align-top"
+                  >
+                    <td className="px-2.5 py-2 font-medium text-ink min-w-[140px]">
+                      {r.name}
+                      <div className="mt-0.5 flex flex-wrap gap-1">
+                        <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[rgb(var(--accent))]/15 text-black">
+                          {r.phase}
+                        </span>
+                        {r.fromCtgov ? (
+                          <span className="inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold bg-[#7c3aed22] text-[#5b21b6]">
+                            CT.gov
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted whitespace-nowrap">
+                      {r.co}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted">{r.modality}</td>
+                    <td className="px-2.5 py-2 text-ink-muted">{r.target}</td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug">
+                      {r.moa}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug min-w-[160px]">
+                      {r.strategySummary || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted whitespace-nowrap">
+                      {sizeBits.length ? sizeBits.join(" · ") : "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug min-w-[140px]">
+                      {r.readouts || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 whitespace-nowrap">{completionEl}</td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug">
+                      {r.efficacy || r.note || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug">
+                      {r.safety || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted leading-snug">
+                      {r.indications.length ? r.indications.join(" · ") : "—"}
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
-                <td colSpan={8} className="px-2.5 py-3 text-ink-muted">
+                <td colSpan={12} className="px-2.5 py-3 text-ink-muted">
                   {empty}
                 </td>
               </tr>
@@ -990,10 +1083,47 @@ export function IndicationLoeDesk({
   const lang = it ? "it" : "en";
   const rootRef = useRef<HTMLElement>(null);
   const [openInst, setOpenInst] = useState<string | null>(null);
+  const [ctgovTrials, setCtgovTrials] = useState<LoeIndicationTrial[]>([]);
+  const [ctgovMeta, setCtgovMeta] = useState<{
+    loading: boolean;
+    count: number;
+    cached: boolean;
+    error: string | null;
+  }>({ loading: true, count: 0, cached: false, error: null });
 
   useEffect(() => {
     rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     setOpenInst(null);
+  }, [indicationName]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCtgovMeta({ loading: true, count: 0, cached: false, error: null });
+    setCtgovTrials([]);
+    fetchLoeIndicationTrials(indicationName)
+      .then((payload) => {
+        if (cancelled) return;
+        setCtgovTrials(payload.trials ?? []);
+        setCtgovMeta({
+          loading: false,
+          count: payload.count ?? payload.trials?.length ?? 0,
+          cached: Boolean(payload.cached),
+          error: payload.error || null,
+        });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setCtgovTrials([]);
+        setCtgovMeta({
+          loading: false,
+          count: 0,
+          cached: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [indicationName]);
 
   const indicationTargets = TARGET_MAP.byIndication[indicationName]?.targets ?? [];
@@ -1069,15 +1199,54 @@ export function IndicationLoeDesk({
     };
   }, [indicationName, loeDrugs, it]);
 
+  const cliffLoeYear = useMemo(() => {
+    const expiryBits = loeDrugs.flatMap((d) => [
+      d.row?.expiry,
+      ...(d.detail?.indications?.map(() => d.row?.expiry) ?? []),
+    ]);
+    return earliestLoeYear(expiryBits);
+  }, [loeDrugs]);
+
   const competitionByPhase = useMemo(() => {
     const buckets: Record<PhaseBucket, CompDeskRow[]> = { ph3: [], ph2: [], ph1: [] };
     const seen = new Set<string>();
+    const usedNcts = new Set<string>();
+
+    const attachTrial = (
+      row: CompDeskRow,
+      trial: LoeIndicationTrial | null,
+    ): CompDeskRow => {
+      if (!trial) return row;
+      usedNcts.add(trial.nctId);
+      const completion =
+        trial.primaryCompletion || trial.completion || null;
+      return {
+        ...row,
+        nctId: trial.nctId,
+        href: trial.href,
+        strategySummary: trial.strategySummary || row.strategySummary,
+        enrollment: trial.enrollment,
+        centers: trial.facilityCount,
+        readouts: trial.primaryOutcomes?.length
+          ? trial.primaryOutcomes.join(" · ")
+          : row.readouts,
+        completionDate: completion,
+        completionBeforeLoe: completionBeforeLoe(completion, cliffLoeYear),
+        co:
+          row.co && row.co !== "—"
+            ? row.co
+            : trial.leadSponsor || row.co,
+        phase: trial.phase || row.phase,
+      };
+    };
 
     const pushRow = (row: CompDeskRow) => {
       const key = normName(row.name);
       if (seen.has(key)) return;
       seen.add(key);
-      buckets[phaseBucket(row.phase)].push(row);
+      const trial = bestTrialForAsset(row.name, row.co, ctgovTrials);
+      const enriched = attachTrial(row, trial);
+      buckets[phaseBucket(enriched.phase)].push(enriched);
     };
 
     const fromParts = (opts: {
@@ -1175,8 +1344,47 @@ export function IndicationLoeDesk({
       }
     }
 
+    // Append unmatched INDUSTRY CT.gov interventions as extra pipeline rows
+    const industryExtras = ctgovTrials
+      .filter(
+        (t) =>
+          !usedNcts.has(t.nctId) &&
+          (t.leadSponsorClass === "INDUSTRY" || (t.enrollment || 0) >= 80),
+      )
+      .slice(0, 24);
+    for (const t of industryExtras) {
+      const drug = t.interventions[0] || t.briefTitle;
+      const key = normName(drug);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      usedNcts.add(t.nctId);
+      const completion = t.primaryCompletion || t.completion || null;
+      const row: CompDeskRow = {
+        name: drug,
+        co: t.leadSponsor || "—",
+        phase: t.phase || t.phaseBucket.toUpperCase(),
+        modality: "—",
+        moa: t.briefTitle.slice(0, 120),
+        target: "—",
+        efficacy: "",
+        safety: "",
+        indications: [indicationName],
+        note: t.briefTitle,
+        nctId: t.nctId,
+        href: t.href,
+        strategySummary: t.strategySummary,
+        enrollment: t.enrollment,
+        centers: t.facilityCount,
+        readouts: t.primaryOutcomes?.join(" · ") || "",
+        completionDate: completion,
+        completionBeforeLoe: completionBeforeLoe(completion, cliffLoeYear),
+        fromCtgov: true,
+      };
+      buckets[t.phaseBucket].push(row);
+    }
+
     return buckets;
-  }, [map.challengers, area, loeDrugs, indicationName]);
+  }, [map.challengers, area, loeDrugs, indicationName, ctgovTrials, cliffLoeYear]);
 
   const laneIds = LANE_MAP[indicationName] ?? [];
   const lanes = SCOUT.lanes.filter((l) => laneIds.includes(l.id));
@@ -1546,8 +1754,23 @@ export function IndicationLoeDesk({
           </h3>
           <p className="text-[12px] text-ink-muted mt-0 mb-0 leading-relaxed">
             {it
-              ? "Stesso framework della torta: modality, target, MoA, efficacia e safety disponibili, indicazioni in cui l'asset è valutato."
-              : "Same framework as the pie: modality, target, MoA, available efficacy and safety, indications under evaluation."}
+              ? "Challenger curati + CT.gov per disease (strategia, N/centri, readouts, completion). Completion in rosso grassetto se prima della LOE cliff."
+              : "Curated challengers + CT.gov by disease (strategy, N/sites, readouts, completion). Completion in bold red if before cliff LOE."}
+          </p>
+          <p className="text-[11px] text-ink-muted m-0 mt-1 font-mono">
+            {ctgovMeta.loading
+              ? it
+                ? "CT.gov · caricamento…"
+                : "CT.gov · loading…"
+              : ctgovMeta.error
+                ? `CT.gov · error: ${ctgovMeta.error}`
+                : `CT.gov · ${ctgovMeta.count} trials${
+                    ctgovMeta.cached ? " · cached" : ""
+                  }${
+                    cliffLoeYear != null
+                      ? ` · cliff LOE ≤${cliffLoeYear}`
+                      : ""
+                  }`}
           </p>
         </div>
         <CompetitionPhaseTable

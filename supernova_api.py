@@ -1368,6 +1368,19 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(get_protocol_meta(nct_id, company=company))
 
+    @application.get("/api/loe/indication-trials")
+    def loe_indication_trials(
+        indication: str = Query(..., min_length=2),
+        force: bool = Query(False),
+    ) -> dict[str, Any]:
+        """
+        CT.gov disease search for LOE indication desk (pipeline competition B).
+        Cached ~24h under data/cache/loe_indication_trials/.
+        """
+        from loe_indication_trials import fetch_indication_trials
+
+        return _json_safe(fetch_indication_trials(indication, force=bool(force)))
+
     @application.post("/api/refresh/run")
     def run_refresh_fast(profile: str = Query("daily")) -> dict[str, str]:
         """

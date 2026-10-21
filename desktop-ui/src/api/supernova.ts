@@ -2485,6 +2485,43 @@ export async function fetchClinicalStudyMeta(nct_id: string, company = "") {
  *   2. scripts/investment_decision_cohort.py     (cohort storica del Decision Lab)
  * ETA tipica: 5–8 min. Da chiamare dopo refresh fast + export snapshot.
  */
+/** LOE desk B — CT.gov disease search (Ph1–3), cached ~24h on server. */
+export type LoeIndicationTrial = {
+  nctId: string;
+  briefTitle: string;
+  phase: string;
+  phaseBucket: "ph3" | "ph2" | "ph1";
+  status: string;
+  interventions: string[];
+  leadSponsor: string;
+  leadSponsorClass?: string;
+  collaborators?: string[];
+  enrollment: number | null;
+  facilityCount: number | null;
+  primaryOutcomes: string[];
+  primaryCompletion: string | null;
+  completion: string | null;
+  strategySummary: string;
+  href: string;
+};
+
+export type LoeIndicationTrialsPayload = {
+  indication: string;
+  cond?: string;
+  term?: string;
+  fetchedAt?: string;
+  count: number;
+  trials: LoeIndicationTrial[];
+  cached?: boolean;
+  error?: string | null;
+};
+
+export function fetchLoeIndicationTrials(indication: string, force = false) {
+  const q = new URLSearchParams({ indication });
+  if (force) q.set("force", "true");
+  return api<LoeIndicationTrialsPayload>(`/api/loe/indication-trials?${q}`);
+}
+
 export function runPostRefreshPipeline() {
   return api<{
     started?: boolean;

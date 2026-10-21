@@ -47,7 +47,8 @@ type IndicationTarget = {
   name: string;
   pathway: string;
   stage: TargetStage;
-  status: "used" | "in_development";
+  /** used = SoC; in_development = named pipeline; novel = other proteins/targets. */
+  status: "used" | "in_development" | "novel";
   note?: string;
   /** OpenAlex UK/IT literature synthesis for pipeline targets. */
   summary?: string;
@@ -655,9 +656,13 @@ function TargetCoveragePies({
       name: t.name,
       value,
       pct,
-      fill: PIE_COLORS[i % PIE_COLORS.length]!,
+      fill:
+        t.status === "novel"
+          ? "#7c3aed"
+          : PIE_COLORS[i % PIE_COLORS.length]!,
       stage: t.stage,
       status: t.status,
+      note: t.note || t.pathway || "",
       links: t.links,
       institutes: t.institutes,
     };
@@ -785,7 +790,13 @@ function TargetCoveragePies({
                   </span>
                   <span className="block text-[10.5px] text-black/55 mt-0.5">
                     {deskStageLabel(mapToDeskStage(t.stage), it)}
-                    {t.status === "used" ? " · SoC" : " · pipeline"}
+                    {t.status === "used"
+                      ? " · SoC"
+                      : t.status === "novel"
+                        ? it
+                          ? " · novel targets"
+                          : " · novel targets"
+                        : " · pipeline"}
                   </span>
                 </span>
               </button>
@@ -806,7 +817,19 @@ function TargetCoveragePies({
                 {selected.institutes.length} {it ? "istituti" : "institutes"} ·{" "}
                 {selected.links.length} {it ? "ricercatori" : "researchers"} ·{" "}
                 {deskStageLabel(mapToDeskStage(selected.stage), it)}
+                {selected.status === "novel"
+                  ? it
+                    ? " · novel"
+                    : " · novel"
+                  : selected.status === "used"
+                    ? " · SoC"
+                    : " · pipeline"}
               </p>
+              {selected.note ? (
+                <p className="text-[11.5px] text-ink-muted m-0 mt-1 leading-snug">
+                  {selected.note}
+                </p>
+              ) : null}
             </div>
             <button
               type="button"
@@ -1279,7 +1302,7 @@ export function IndicationLoeDesk({
 
   const targetsWithPeople = useMemo(() => {
     const defaultPlat = "protein_eng" as NextGenPlatformId;
-    return indicationTargets.map((t) => {
+    const mapped: TargetWithPeople[] = indicationTargets.map((t) => {
       const links: { institute: string; country: string; person: DeskPerson }[] = [];
       const seen = new Set<string>();
 
@@ -1344,7 +1367,58 @@ export function IndicationLoeDesk({
       const institutes = [...new Set(links.map((l) => l.institute))];
       return { ...t, links, institutes };
     });
-  }, [indicationTargets, instituteBlocks]);
+
+    // 3) Novel targets — on-topic researchers whose product/target is not one of
+    // the named SoC / pipeline proteins (catch-all for other approaches).
+    const claimed = new Set<string>();
+    for (const t of mapped) {
+      for (const l of t.links) {
+        claimed.add(`${normName(l.person.name)}::${normName(l.institute)}`);
+      }
+    }
+    const novelLinks: { institute: string; country: string; person: DeskPerson }[] = [];
+    const novelSeen = new Set<string>();
+    for (const inst of instituteBlocks) {
+      for (const person of inst.people) {
+        const key = `${normName(person.name)}::${normName(inst.institute)}`;
+        if (claimed.has(key) || novelSeen.has(key)) continue;
+        // Prefer assets that name a different protein / product / MoA.
+        const hasDistinctTarget = Boolean(
+          (person.targetProtein || "").trim() ||
+            (person.productName || "").trim() ||
+            person.productNames.length > 0 ||
+            (person.moa || "").trim() ||
+            person.approachKind === "innovative",
+        );
+        if (!hasDistinctTarget && !(person.focus || "").trim()) continue;
+        novelSeen.add(key);
+        novelLinks.push({ institute: inst.institute, country: inst.country, person });
+      }
+    }
+    novelLinks.sort(
+      (a, b) =>
+        (b.person.hIndex ?? -1) - (a.person.hIndex ?? -1) ||
+        a.institute.localeCompare(b.institute),
+    );
+    if (novelLinks.length === 0) return mapped;
+
+    const novelTarget: TargetWithPeople = {
+      id: "novel-targets",
+      name: it ? "Novel targets" : "Novel targets",
+      pathway: it
+        ? "Altre proteine / modality oltre SoC e pipeline nominata"
+        : "Other proteins / modalities beyond named SoC & pipeline",
+      stage: "discovery",
+      status: "novel",
+      note: it
+        ? "Catch-all: approcci UK/IT sull'indicazione che targettano proteine diverse da quelle nelle fette SoC/pipeline."
+        : "Catch-all: UK/IT approaches on this indication that target proteins other than the named SoC/pipeline slices.",
+      keywords: [],
+      links: novelLinks,
+      institutes: [...new Set(novelLinks.map((l) => l.institute))],
+    };
+    return [...mapped, novelTarget];
+  }, [indicationTargets, instituteBlocks, it]);
 
   const openScout = (
     laneId: string,
@@ -1426,13 +1500,13 @@ export function IndicationLoeDesk({
       <div>
         <h3 className="text-[14px] font-semibold m-0 text-ink mb-1">
           {it
-            ? "A2 · Target SoC e in pipeline — copertura UK/IT"
-            : "A2 · SoC & pipeline targets — UK/IT coverage"}
+            ? "A2 · Target SoC, pipeline e novel — copertura UK/IT"
+            : "A2 · SoC, pipeline & novel targets — UK/IT coverage"}
         </h3>
         <p className="text-[12px] text-ink-muted mt-0 mb-3 leading-relaxed">
           {it
-            ? "Clicca una fetta per istituti e ricercatori (prodotto, approach vs SoC, VP, brevetti) → deep dive."
-            : "Click a slice for institutes and researchers (product, approach vs SoC, VP, patents) → deep dive."}
+            ? "SoC e pipeline nominata + fetta Novel targets (altre proteine/approcci). Clicca una fetta per istituti e ricercatori → deep dive."
+            : "Named SoC & pipeline plus a Novel targets slice (other proteins/approaches). Click a slice for institutes and researchers → deep dive."}
         </p>
         {targetsWithPeople.length ? (
           <div className="flex flex-col gap-3">

@@ -716,7 +716,6 @@ export function Vi26FoundersPage({ it = false }: { it?: boolean }) {
               onChange={(e) => {
                 setArea(e.target.value);
                 setSelectedId(null);
-                setOpenExpertId(null);
               }}
             >
               <option value="">{it ? "Tutte" : "All"}</option>
@@ -735,7 +734,6 @@ export function Vi26FoundersPage({ it = false }: { it?: boolean }) {
               onChange={(e) => {
                 setCountry(e.target.value as "all" | Country);
                 setSelectedId(null);
-                setOpenExpertId(null);
               }}
             >
               <option value="all">{it ? "Tutti" : "All"}</option>

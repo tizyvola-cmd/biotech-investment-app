@@ -21,6 +21,7 @@ import {
   type NextGenEvidencePatent,
   type NextGenEvidencePerson,
   type NextGenEvidenceProduct,
+  type NextGenModalityId,
   type NextGenPlatformEvidence,
   type NextGenPlatformId,
   type NextGenScoutDataset,
@@ -420,156 +421,9 @@ function kindLabel(kind: string, it: boolean): string {
   return it ? "Licenza / programma" : "License / programme";
 }
 
-function FieldRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="text-[12.5px] leading-snug">
-      <span className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mr-1.5">
-        {label}
-      </span>
-      <span className="text-ink">{children}</span>
-    </div>
-  );
-}
-
 function matchByAuthor(by: string | undefined, personName: string): boolean {
   if (!by) return false;
   return normName(by) === normName(personName) || normName(by).includes(normName(personName));
-}
-
-function paperAbstractText(
-  p: NextGenEvidencePaper,
-  lang: "en" | "it",
-): string | undefined {
-  return p.abstract?.[lang] || p.abstractSummary?.[lang] || undefined;
-}
-
-function patentAbstractText(
-  p: NextGenEvidencePatent,
-  lang: "en" | "it",
-): string | undefined {
-  return p.abstract?.[lang] || p.abstractSummary?.[lang] || undefined;
-}
-
-function PaperOrPatentItem({
-  kind,
-  title,
-  year,
-  href,
-  note,
-  number,
-  journal,
-  authorRole,
-  pmid,
-  abstractText,
-  relatedProducts,
-  it,
-}: {
-  kind: "paper" | "patent";
-  title: string;
-  year?: number | null;
-  href?: string;
-  note?: string;
-  number?: string;
-  journal?: string;
-  authorRole?: string;
-  pmid?: string;
-  abstractText?: string;
-  /** Products this source describes — shown before the abstract summary. */
-  relatedProducts?: string[];
-  it: boolean;
-}) {
-  const roleLabel =
-    authorRole === "first"
-      ? it
-        ? "primo autore"
-        : "first author"
-      : authorRole === "last3"
-        ? it
-          ? "ultimi 3 autori"
-          : "last 3 authors"
-        : authorRole === "first_last3"
-          ? it
-            ? "primo / ultimi 3"
-            : "first / last 3"
-          : authorRole === "both" || authorRole === "corresponding"
-            ? it
-              ? "corresponding"
-              : "corresponding"
-            : authorRole === "last"
-              ? it
-                ? "ultimo autore"
-                : "last author"
-              : null;
-  return (
-    <li className="rounded-md border border-[rgb(var(--border))]/40 px-2.5 py-2">
-      <div className="text-[12px] leading-snug">
-        {href ? (
-          <ExternalRef
-            href={href}
-            className="text-[rgb(var(--accent))] hover:underline font-medium"
-          >
-            {year ? `${year} · ` : ""}
-            {title}
-          </ExternalRef>
-        ) : (
-          <span className="text-ink font-medium">
-            {year ? `${year} · ` : ""}
-            {title}
-          </span>
-        )}
-        {journal ? (
-          <span className="text-ink-muted text-[11px]"> · {journal}</span>
-        ) : null}
-        {number ? (
-          <span className="text-ink-muted text-[11px]"> · {number}</span>
-        ) : null}
-        {pmid ? (
-          <span className="text-ink-muted text-[11px]"> · PMID {pmid}</span>
-        ) : null}
-        {roleLabel ? (
-          <span className="text-ink-muted text-[11px]"> · {roleLabel}</span>
-        ) : null}
-        {note ? (
-          <span className="text-ink-muted text-[11px]"> · {note}</span>
-        ) : null}
-      </div>
-      {relatedProducts?.length ? (
-        <div className="mt-1.5 flex flex-wrap gap-1">
-          <span className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted self-center">
-            {it ? "Prodotto:" : "Product:"}
-          </span>
-          {relatedProducts.map((name) => (
-            <span
-              key={name}
-              className="inline-block rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-[rgb(var(--accent))]/15 text-[rgb(var(--accent))]"
-            >
-              {name}
-            </span>
-          ))}
-        </div>
-      ) : null}
-      {abstractText ? (
-        <p className="text-[11.5px] text-ink m-0 mt-1.5 leading-relaxed">
-          <span className="font-semibold text-ink-muted">
-            {kind === "patent"
-              ? it
-                ? "Abstract brevetto: "
-                : "Patent abstract: "
-              : it
-                ? "Abstract PubMed: "
-                : "PubMed abstract: "}
-          </span>
-          {abstractText}
-        </p>
-      ) : null}
-    </li>
-  );
 }
 
 function pubmedHref(pmid: string | undefined, fallback?: string): string | undefined {
@@ -713,10 +567,7 @@ function modalityFromProduct(
   lang: "en" | "it",
 ): { label: string; color: string } {
   const techField = product.technology;
-  const techStr =
-    typeof techField === "string"
-      ? techField
-      : `${techField?.en || ""} ${techField?.it || ""}`;
+  const techStr = `${techField?.en || ""} ${techField?.it || ""}`;
   const tech = `${techStr} ${product.name}`.toLowerCase();
   if (/\bfusion protein\b/i.test(tech)) {
     return {
@@ -769,10 +620,7 @@ function modalityFromProduct(
       return { label: NEXT_GEN_MODALITY_LABEL[id][lang], color: NEXT_GEN_MODALITY_COLOR[id] };
     }
   }
-  const raw =
-    typeof techField === "string"
-      ? techField.trim()
-      : (techField?.[lang] || techField?.en || "").trim();
+  const raw = (techField?.[lang] || techField?.en || "").trim();
   if (!raw) {
     return {
       label: lang === "it" ? "Modality n/d" : "Modality n/a",
@@ -833,11 +681,10 @@ function Pill({
 
 function PatentLinkList({
   patents,
-  it,
   emptyLabel,
 }: {
   patents: NextGenEvidencePatent[];
-  it: boolean;
+  it?: boolean;
   emptyLabel: string;
 }) {
   if (!patents.length) {

@@ -42610,29 +42610,84 @@
                     {
                       "name": "5'-(R)-CH3-FdUMP (Me-FdUMP)",
                       "technology": {
-                        "en": "5'-substituted fluoropyrimidine analog",
-                        "it": "Analogo della fluoropirimidina sostituito in 5'"
+                        "en": "5'-substituted fluoropyrimidine nucleoside monophosphate (and prodrugs)",
+                        "it": "Monofosfato nucleosidico fluoropirimidinico 5'-sostituito (e prodrug)"
                       },
                       "indication": {
-                        "en": "Colorectal cancer",
-                        "it": "Cancro colorettale"
+                        "en": "Colorectal cancer (late-stage / metastatic fluoropyrimidine setting)",
+                        "it": "Cancro colorettale (setting fluoropirimidinico metastatico / tardivo)"
                       },
                       "moa": {
-                        "en": "Thymidylate synthase (TYMS) inhibition with resistance to metabolic degradation by phosphatases and kinases",
-                        "it": "Inibizione della timidilato sintasi (TYMS) con resistenza alla degradazione metabolica da parte di fosfatasi e chinasi"
+                        "en": "Direct thymidylate synthase (TYMS) inhibition as a metabolically stabilized FdUMP analog that resists phosphatase/kinase clearance and lowers systemic 5-FU exposure",
+                        "it": "Inibizione diretta della timidilato sintasi (TYMS) come analogo FdUMP metabolicamente stabilizzato che resiste a fosfatasi/chinasi e riduce l'esposizione sistemica a 5-FU"
                       },
                       "targetProtein": {
                         "en": "Thymidylate synthase (TYMS)",
                         "it": "Timidilato sintasi (TYMS)"
                       },
                       "pathway": {
-                        "en": "Nucleotide metabolism/DNA synthesis",
-                        "it": "Metabolismo dei nucleotidi/sintesi del DNA"
+                        "en": "Nucleotide metabolism / DNA synthesis (fluoropyrimidine)",
+                        "it": "Metabolismo dei nucleotidi / sintesi del DNA (fluoropirimidine)"
                       },
                       "biologicalProcess": {
-                        "en": "Tumor cell proliferation inhibition",
-                        "it": "Inibizione della proliferazione delle cellule tumorali"
+                        "en": "Tumor-cell proliferation block with reduced off-target 5-FU toxicity",
+                        "it": "Blocco della proliferazione tumorale con minore tossicità off-target da 5-FU"
                       },
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "5'-(R)-methyl-5-fluoro-2'-deoxyuridine monophosphate (Me-FdUMP)",
+                          "it": "5'-(R)-metil-5-fluoro-2'-deossiuridina monofosfato (Me-FdUMP)"
+                        },
+                        "chemicalFormula": "C10H14FN2O8P",
+                        "description": {
+                          "en": "Composition of matter: a 5'-(R)-CH3-substituted FdUMP nucleoside monophosphate (and related 5'-substituted 5-FU / 5-fluorothiouracil monophosphates and oral prodrugs) as claimed in US20240043467 — the 5' substituent blocks enzymatic removal of the phosphate that normally dumps toxic 5-FU metabolites.",
+                          "it": "Composizione di materia: monofosfato nucleosidico FdUMP 5'-(R)-CH3-sostituito (e correlati monofosfati 5-FU / 5-fluorotiouracile e prodrug orali) come in US20240043467 — il sostituente in 5' blocca la rimozione enzimatica del fosfato che normalmente libera metaboliti tossici di 5-FU."
+                        }
+                      },
+                      "valueProposition": {
+                        "en": "Invention advancement vs 60 years of 5-FU/FdUMP practice: keep on-target TYMS inhibition and xenograft antitumor efficacy while resisting phosphatase/kinase metabolism, cutting 5-FU exposure in heart and bone marrow — the two main clinical toxicity sinks of fluoropyrimidines (JPET 2026; US20240043467).",
+                        "it": "Avanzamento rispetto a 60 anni di pratica 5-FU/FdUMP: mantiene inibizione TYMS on-target ed efficacia antitumorale in xenograft, ma resiste al metabolismo da fosfatasi/chinasi e taglia l'esposizione a 5-FU in cuore e midollo — i due sink di tossicità clinica delle fluoropirimidine (JPET 2026; US20240043467)."
+                      },
+                      "cliffPosition": {
+                        "en": "Competes in the CRC fluoropyrimidine backbone that is already largely generic (IV 5-FU, oral capecitabine/Xeloda). Live exclusivity still in CRC combinations includes Erbitux (Merck KGaA; ~$1.3B) and broader IO (Keytruda/Opdivo LOE ~2028). Me-FdUMP is a safer TYMS payload to displace generic 5-FU exposure, not a new IO franchise.",
+                        "it": "Compete nel backbone fluoropirimidinico CRC già in gran parte generico (5-FU EV, capecitabina/Xeloda orale). Esclusive ancora vive nelle combo CRC: Erbitux (Merck KGaA; ~$1,3B) e IO più ampio (Keytruda/Opdivo LOE ~2028). Me-FdUMP è un payload TYMS più sicuro per spostare l'esposizione generica a 5-FU, non una nuova franchise IO."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "5-FU (fluorouracil)",
+                          "company": "Multiple (generic)",
+                          "indication": "Colorectal and other solid tumours",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Already generic since decades — residual branded formulations only"
+                        },
+                        {
+                          "brand": "Xeloda (capecitabine)",
+                          "company": "Roche / generics",
+                          "indication": "Colorectal, breast",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Oral 5-FU prodrug — US/EU LOE largely complete; generics dominate"
+                        },
+                        {
+                          "brand": "Erbitux (cetuximab)",
+                          "company": "Merck KGaA",
+                          "indication": "Colorectal, head and neck",
+                          "loeYear": null,
+                          "revenueUsdM": 1330,
+                          "note": "EGFR mAb used with fluoropyrimidine backbones in mCRC"
+                        },
+                        {
+                          "brand": "Keytruda (+Qlex)",
+                          "company": "Merck & Co. (MSD)",
+                          "indication": "Oncology incl. MSI-H CRC",
+                          "loeYear": 2028,
+                          "revenueUsdM": 31680,
+                          "note": "IO exclusivity — adjacent CRC setting, not a TYMS competitor"
+                        }
+                      ],
+                      "approachKind": "improving",
                       "stage": {
                         "id": "preclinical",
                         "label": {
@@ -42642,10 +42697,24 @@
                       },
                       "sourcePmids": [
                         "41352320"
+                      ],
+                      "sourcePatents": [
+                        "US20240043467"
                       ]
                     }
                   ],
                   "inventorPatents": [
+                    {
+                      "title": "5'-Substituted nucleoside monophosphates, prodrugs thereof, and uses related thereto",
+                      "year": 2024,
+                      "number": "US20240043467",
+                      "href": "https://patents.google.com/patent/US20240043467A1/en",
+                      "note": "Emory University — 5'-substituted FdUMP / fluoropyrimidine monophosphates (Me-FdUMP class)",
+                      "abstract": {
+                        "en": "5'-substituted nucleoside monophosphates containing 5-fluorouracil or 5-fluorothiouracil as the nucleobase. They inhibit human thymidylate synthase and the 5'-substitution prevents metabolic cleavage of the monophosphate by 5'-nucleotidases and related enzymes, improving metabolic profiles, target specificity and reducing side effects versus unsubstituted analogs. Also covers prodrugs that release the 5'-substituted monophosphate after administration, including oral dosing, for cancer therapy.",
+                        "it": "Monofosfati nucleosidici 5'-sostituiti con 5-fluorouracile o 5-fluorotiouracile. Inibiscono la timidilato sintasi umana; la sostituzione in 5' impedisce il cleavage metabolico del monofosfato da 5'-nucleotidasi e enzimi correlati, migliorando profilo metabolico, specificità e riducendo gli effetti collaterali rispetto agli analoghi non sostituiti. Copre anche prodrug orali."
+                      }
+                    },
                     {
                       "title": "AGONISTS OF TOLL LIKE RECEPTOR FOR TREATING CARDIOVASUCLAR DISEASE AND OBESITY",
                       "year": 2012,
@@ -42660,7 +42729,7 @@
                       }
                     }
                   ],
-                  "patents": 1
+                  "patents": 2
                 }
               ],
               "papers": [],
@@ -57165,29 +57234,84 @@
                     {
                       "name": "5'-(R)-CH3-FdUMP (Me-FdUMP)",
                       "technology": {
-                        "en": "5'-substituted fluoropyrimidine analog",
-                        "it": "Analogo della fluoropirimidina sostituito in 5'"
+                        "en": "5'-substituted fluoropyrimidine nucleoside monophosphate (and prodrugs)",
+                        "it": "Monofosfato nucleosidico fluoropirimidinico 5'-sostituito (e prodrug)"
                       },
                       "indication": {
-                        "en": "Colorectal cancer",
-                        "it": "Cancro colorettale"
+                        "en": "Colorectal cancer (late-stage / metastatic fluoropyrimidine setting)",
+                        "it": "Cancro colorettale (setting fluoropirimidinico metastatico / tardivo)"
                       },
                       "moa": {
-                        "en": "Thymidylate synthase (TYMS) inhibition with resistance to metabolic degradation by phosphatases and kinases",
-                        "it": "Inibizione della timidilato sintasi (TYMS) con resistenza alla degradazione metabolica da parte di fosfatasi e chinasi"
+                        "en": "Direct thymidylate synthase (TYMS) inhibition as a metabolically stabilized FdUMP analog that resists phosphatase/kinase clearance and lowers systemic 5-FU exposure",
+                        "it": "Inibizione diretta della timidilato sintasi (TYMS) come analogo FdUMP metabolicamente stabilizzato che resiste a fosfatasi/chinasi e riduce l'esposizione sistemica a 5-FU"
                       },
                       "targetProtein": {
                         "en": "Thymidylate synthase (TYMS)",
                         "it": "Timidilato sintasi (TYMS)"
                       },
                       "pathway": {
-                        "en": "Nucleotide metabolism/DNA synthesis",
-                        "it": "Metabolismo dei nucleotidi/sintesi del DNA"
+                        "en": "Nucleotide metabolism / DNA synthesis (fluoropyrimidine)",
+                        "it": "Metabolismo dei nucleotidi / sintesi del DNA (fluoropirimidine)"
                       },
                       "biologicalProcess": {
-                        "en": "Tumor cell proliferation inhibition",
-                        "it": "Inibizione della proliferazione delle cellule tumorali"
+                        "en": "Tumor-cell proliferation block with reduced off-target 5-FU toxicity",
+                        "it": "Blocco della proliferazione tumorale con minore tossicità off-target da 5-FU"
                       },
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "5'-(R)-methyl-5-fluoro-2'-deoxyuridine monophosphate (Me-FdUMP)",
+                          "it": "5'-(R)-metil-5-fluoro-2'-deossiuridina monofosfato (Me-FdUMP)"
+                        },
+                        "chemicalFormula": "C10H14FN2O8P",
+                        "description": {
+                          "en": "Composition of matter: a 5'-(R)-CH3-substituted FdUMP nucleoside monophosphate (and related 5'-substituted 5-FU / 5-fluorothiouracil monophosphates and oral prodrugs) as claimed in US20240043467 — the 5' substituent blocks enzymatic removal of the phosphate that normally dumps toxic 5-FU metabolites.",
+                          "it": "Composizione di materia: monofosfato nucleosidico FdUMP 5'-(R)-CH3-sostituito (e correlati monofosfati 5-FU / 5-fluorotiouracile e prodrug orali) come in US20240043467 — il sostituente in 5' blocca la rimozione enzimatica del fosfato che normalmente libera metaboliti tossici di 5-FU."
+                        }
+                      },
+                      "valueProposition": {
+                        "en": "Invention advancement vs 60 years of 5-FU/FdUMP practice: keep on-target TYMS inhibition and xenograft antitumor efficacy while resisting phosphatase/kinase metabolism, cutting 5-FU exposure in heart and bone marrow — the two main clinical toxicity sinks of fluoropyrimidines (JPET 2026; US20240043467).",
+                        "it": "Avanzamento rispetto a 60 anni di pratica 5-FU/FdUMP: mantiene inibizione TYMS on-target ed efficacia antitumorale in xenograft, ma resiste al metabolismo da fosfatasi/chinasi e taglia l'esposizione a 5-FU in cuore e midollo — i due sink di tossicità clinica delle fluoropirimidine (JPET 2026; US20240043467)."
+                      },
+                      "cliffPosition": {
+                        "en": "Competes in the CRC fluoropyrimidine backbone that is already largely generic (IV 5-FU, oral capecitabine/Xeloda). Live exclusivity still in CRC combinations includes Erbitux (Merck KGaA; ~$1.3B) and broader IO (Keytruda/Opdivo LOE ~2028). Me-FdUMP is a safer TYMS payload to displace generic 5-FU exposure, not a new IO franchise.",
+                        "it": "Compete nel backbone fluoropirimidinico CRC già in gran parte generico (5-FU EV, capecitabina/Xeloda orale). Esclusive ancora vive nelle combo CRC: Erbitux (Merck KGaA; ~$1,3B) e IO più ampio (Keytruda/Opdivo LOE ~2028). Me-FdUMP è un payload TYMS più sicuro per spostare l'esposizione generica a 5-FU, non una nuova franchise IO."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "5-FU (fluorouracil)",
+                          "company": "Multiple (generic)",
+                          "indication": "Colorectal and other solid tumours",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Already generic since decades — residual branded formulations only"
+                        },
+                        {
+                          "brand": "Xeloda (capecitabine)",
+                          "company": "Roche / generics",
+                          "indication": "Colorectal, breast",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Oral 5-FU prodrug — US/EU LOE largely complete; generics dominate"
+                        },
+                        {
+                          "brand": "Erbitux (cetuximab)",
+                          "company": "Merck KGaA",
+                          "indication": "Colorectal, head and neck",
+                          "loeYear": null,
+                          "revenueUsdM": 1330,
+                          "note": "EGFR mAb used with fluoropyrimidine backbones in mCRC"
+                        },
+                        {
+                          "brand": "Keytruda (+Qlex)",
+                          "company": "Merck & Co. (MSD)",
+                          "indication": "Oncology incl. MSI-H CRC",
+                          "loeYear": 2028,
+                          "revenueUsdM": 31680,
+                          "note": "IO exclusivity — adjacent CRC setting, not a TYMS competitor"
+                        }
+                      ],
+                      "approachKind": "improving",
                       "stage": {
                         "id": "preclinical",
                         "label": {
@@ -57197,10 +57321,24 @@
                       },
                       "sourcePmids": [
                         "41352320"
+                      ],
+                      "sourcePatents": [
+                        "US20240043467"
                       ]
                     }
                   ],
                   "inventorPatents": [
+                    {
+                      "title": "5'-Substituted nucleoside monophosphates, prodrugs thereof, and uses related thereto",
+                      "year": 2024,
+                      "number": "US20240043467",
+                      "href": "https://patents.google.com/patent/US20240043467A1/en",
+                      "note": "Emory University — 5'-substituted FdUMP / fluoropyrimidine monophosphates (Me-FdUMP class)",
+                      "abstract": {
+                        "en": "5'-substituted nucleoside monophosphates containing 5-fluorouracil or 5-fluorothiouracil as the nucleobase. They inhibit human thymidylate synthase and the 5'-substitution prevents metabolic cleavage of the monophosphate by 5'-nucleotidases and related enzymes, improving metabolic profiles, target specificity and reducing side effects versus unsubstituted analogs. Also covers prodrugs that release the 5'-substituted monophosphate after administration, including oral dosing, for cancer therapy.",
+                        "it": "Monofosfati nucleosidici 5'-sostituiti con 5-fluorouracile o 5-fluorotiouracile. Inibiscono la timidilato sintasi umana; la sostituzione in 5' impedisce il cleavage metabolico del monofosfato da 5'-nucleotidasi e enzimi correlati, migliorando profilo metabolico, specificità e riducendo gli effetti collaterali rispetto agli analoghi non sostituiti. Copre anche prodrug orali."
+                      }
+                    },
                     {
                       "title": "AGONISTS OF TOLL LIKE RECEPTOR FOR TREATING CARDIOVASUCLAR DISEASE AND OBESITY",
                       "year": 2012,
@@ -57215,7 +57353,7 @@
                       }
                     }
                   ],
-                  "patents": 1
+                  "patents": 2
                 }
               ],
               "papers": [],

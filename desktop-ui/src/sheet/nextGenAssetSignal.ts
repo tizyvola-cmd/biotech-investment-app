@@ -172,34 +172,37 @@ export function productValueProposition(
   lang: "en" | "it",
 ): string {
   const explicit = langPick(product.valueProposition, lang);
-  if (explicit) return explicit;
-  const indication = langPick(product.indication, lang);
-  const moa = langPick(product.moa, lang);
-  const tech = langPick(product.technology, lang);
-  const bio = langPick(product.biologicalProcess, lang);
-  const target = langPick(product.targetProtein, lang);
-  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
-  const bits: string[] = [];
-  const pushUnique = (s: string) => {
-    const t = s.trim();
-    if (!t || t.length < 3) return;
-    if (bits.some((b) => norm(b) === norm(t) || norm(b).includes(norm(t)) || norm(t).includes(norm(b)))) {
-      return;
-    }
-    bits.push(t);
-  };
-  // Prefer a real technology sentence over repeating the indication label.
-  if (tech && tech.length >= 24 && !/^academic\s*\/\s*translational$/i.test(tech)) {
-    pushUnique(tech);
+  // Invention / advancement prose — reject tag-soup concatenations (tech — MoA — Target — ind).
+  if (explicit && !isTagSoupValueProposition(explicit, product, lang)) return explicit;
+  const fromComposition = langPick(product.composition?.description, lang);
+  if (fromComposition && fromComposition.length >= 40) return fromComposition;
+  // Do not invent a VP by joining modality / MoA / indication tags.
+  return "";
+}
+
+/** True when VP is just field tags glued with em dashes rather than invention prose. */
+export function isTagSoupValueProposition(
+  vp: string,
+  product: NextGenEvidenceProduct,
+  lang: "en" | "it",
+): boolean {
+  const parts = vp.split(/\s*[—–|-]\s*/).map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 3) return false;
+  const fields = [
+    langPick(product.technology, lang),
+    langPick(product.moa, lang),
+    langPick(product.indication, lang),
+    langPick(product.targetProtein, lang),
+    langPick(product.biologicalProcess, lang),
+  ]
+    .filter(Boolean)
+    .map((s) => s.toLowerCase());
+  let hits = 0;
+  for (const part of parts) {
+    const pl = part.toLowerCase().replace(/^target:\s*/, "");
+    if (fields.some((f) => f === pl || f.includes(pl) || pl.includes(f))) hits += 1;
   }
-  if (moa && moa.length >= 12 && norm(moa) !== norm(indication)) pushUnique(moa);
-  if (target) pushUnique(lang === "it" ? `Target: ${target}` : `Target: ${target}`);
-  if (indication) pushUnique(indication);
-  if (bio && bio.length >= 8) pushUnique(bio);
-  if (!bits.length && tech) pushUnique(tech);
-  const joined = bits.join(" — ");
-  if (joined.length > 420) return `${joined.slice(0, 417)}…`;
-  return joined;
+  return hits >= 3;
 }
 
 /** Technology / modality description for product cards (skips empty placeholders). */
@@ -290,22 +293,29 @@ export function isProductLinkedPaper(
   if (!products.length) return false;
   const { pmids } = productSourceKeys(products);
   if (paper.pmid && pmids.has(String(paper.pmid))) return true;
-  // Loose: product name / target / MoA tokens appear in title or abstract
+  // Papers that apply / test THIS product: name token + same indication space.
   const hay = paperText(paper).toLowerCase();
   for (const prod of products) {
     const n = (prod.name || "").trim().toLowerCase();
     const head = n.split("(")[0]!.trim();
-    if (head.length >= 4 && hay.includes(head)) return true;
-    const extra = [
-      prod.targetProtein?.en,
-      prod.targetProtein?.it,
-      prod.moa?.en,
-      prod.indication?.en,
-    ]
-      .flatMap((s) => (s || "").toLowerCase().split(/[^a-z0-9]+/i))
+    const nameHit =
+      (head.length >= 4 && hay.includes(head)) ||
+      n
+        .split(/[^a-z0-9]+/i)
+        .filter((t) => t.length >= 6)
+        .some((t) => hay.includes(t));
+    if (!nameHit) continue;
+    const indTokens = `${prod.indication?.en || ""} ${prod.indication?.it || ""}`
+      .toLowerCase()
+      .split(/[^a-z0-9]+/i)
       .map((t) => t.trim())
-      .filter((t) => t.length >= 4 && !/^(programme|program|academic|translational|therapy|disease)$/.test(t));
-    if (extra.some((t) => hay.includes(t))) return true;
+      .filter(
+        (t) =>
+          t.length >= 5 &&
+          !/^(disease|cancer|tumor|tumour|therapy|treatment|disorder)$/.test(t),
+      );
+    if (!indTokens.length) return true;
+    if (indTokens.some((t) => hay.includes(t))) return true;
   }
   return false;
 }

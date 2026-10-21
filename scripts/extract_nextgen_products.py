@@ -47,33 +47,50 @@ def _bootstrap_keys() -> None:
 _bootstrap_keys()
 import ai_provider  # noqa: E402
 
-SYSTEM = """You are a biotech VC analyst. From the researcher's patents and PubMed papers
-(last 2 years; first author or last three authors), extract concrete TECHNOLOGIES,
-therapeutic approaches, modalities and PRODUCTS.
-Do NOT invent lane-level boilerplate. Use only what the patent abstract or the paper abstract states.
-If a source is pure epidemiology, methods or a correction with no asset, skip it.
-For each product also extract:
-- indication (the disease the abstract actually names)
-- development stage: discovery (composition/use claim or in vitro only), preclinical (animal or ex vivo), or clinical (in patients)
-- value proposition: one or two sentences taken from the patent abstract or the paper abstract
-- patent-cliff position: which marketed drug or class this asset replaces, extends, or sits beside, and whether that exclusivity is already generic or still the live cliff
+SYSTEM = """You are a biotech VC analyst. Products must be identified primarily from PATENTS
+(composition of matter / use claims). Papers are evidence that the same asset is
+applied or tested — paper indication must match the patent indication.
+Do NOT invent lane-level boilerplate. Use only what the patent abstract/claims or
+the paper abstract states. Skip epidemiology / methods / corrections with no asset.
+
+For each product extract:
+- composition: what the invention *is* (chemical formula, protein/NA sequence, vector
+  when disclosed; otherwise a one-sentence composition-of-matter description)
+- indication (disease named in the patent; paper must be the same indication)
+- development stage: discovery | preclinical | clinical
+- valueProposition: advancement of the field / invention — 1–3 sentences from the
+  patent abstract or claims (or paper significance statement if no patent). NEVER
+  concatenate modality · MoA · indication tags.
+- cliffPosition + cliffAssets: which MARKETED products used in that indication will
+  lose exclusivity, LOE year when known, pharma company, and revenue at risk if known
 Return ONLY valid JSON (no markdown) with this schema:
 {
   "products": [
     {
-      "name": "string — asset / platform name",
-      "technology": {"en": "one sentence describing the technology", "it": "..."},
+      "name": "string — asset / INN / chemical name",
+      "technology": {"en": "modality sentence", "it": "..."},
       "indication": {"en": "...", "it": "..."},
       "moa": {"en": "...", "it": "..."},
       "targetProtein": {"en": "...", "it": "..."},
       "pathway": {"en": "...", "it": "..."},
       "biologicalProcess": {"en": "...", "it": "..."},
-      "valueProposition": {"en": "from the abstract", "it": "..."},
-      "cliffPosition": {"en": "vs named marketed brands / classes", "it": "..."},
+      "composition": {
+        "kind": "small_molecule|biologic|cell_gene|oligonucleotide|other",
+        "chemicalName": {"en": "...", "it": "..."},
+        "chemicalFormula": "optional empirical formula",
+        "sequence": "optional protein or nucleic-acid sequence",
+        "vector": {"en": "optional AAV / plasmid / cell backbone", "it": "..."},
+        "description": {"en": "composition of matter from the patent", "it": "..."}
+      },
+      "valueProposition": {"en": "invention / field advancement from patent", "it": "..."},
+      "cliffPosition": {"en": "narrative: brands, LOE years, pharma, revenue", "it": "..."},
+      "cliffAssets": [
+        {"brand": "Xeloda", "company": "Roche", "indication": "CRC", "loeYear": 2013, "revenueUsdM": null, "note": "already generic"}
+      ],
       "approachKind": "innovative|improving|soc_combination|soc_repositioning",
       "stage": {"id": "discovery|preclinical|clinical", "label": {"en": "Discovery|Preclinical|Clinical", "it": "Discovery|Preclinico|Clinico"}},
       "sourcePmids": ["123"],
-      "sourcePatents": ["WO2019213434"]
+      "sourcePatents": ["US20240043467"]
     }
   ]
 }
@@ -212,6 +229,16 @@ def parse_products(raw: str) -> list[dict]:
                 p[field] = {"en": val, "it": val}
             elif not isinstance(val, dict) or "en" not in val:
                 continue
+        comp = p.get("composition")
+        if isinstance(comp, dict):
+            for cf in ("chemicalName", "vector", "description"):
+                cv = comp.get(cf)
+                if isinstance(cv, str):
+                    comp[cf] = {"en": cv, "it": cv}
+            p["composition"] = comp
+        assets = p.get("cliffAssets")
+        if isinstance(assets, list):
+            p["cliffAssets"] = [a for a in assets if isinstance(a, dict) and a.get("brand")]
         cleaned.append(p)
     return cleaned
 

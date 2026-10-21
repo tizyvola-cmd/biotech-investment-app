@@ -154,6 +154,34 @@ export type NextGenApproachKind =
   | "soc_combination"
   | "soc_repositioning";
 
+/** Structural identity of the asset as disclosed in the patent (or paper if no patent). */
+export type NextGenProductComposition = {
+  /** small_molecule | biologic | cell_gene | oligonucleotide | other */
+  kind?: string;
+  /** IUPAC / INN / chemical name from the filing. */
+  chemicalName?: LangText;
+  /** Empirical / molecular formula when disclosed (e.g. C10H13FN2O8P). */
+  chemicalFormula?: string;
+  /** Protein or nucleic-acid sequence when the invention is a biologic / gene construct. */
+  sequence?: string;
+  /** Expression / delivery vector (AAV serotype, plasmid, cell backbone, …). */
+  vector?: LangText;
+  /** What the invention *is* — composition of matter in one sentence from the patent. */
+  description?: LangText;
+};
+
+/** Marketed brand in the same indication that the asset threatens / extends. */
+export type NextGenCliffAsset = {
+  brand: string;
+  company: string;
+  indication?: string;
+  /** Calendar year of LOE / exclusivity end when known. */
+  loeYear?: number | null;
+  /** Approximate product revenue at risk (USD millions). */
+  revenueUsdM?: number | null;
+  note?: string;
+};
+
 /** Product / asset identified from corresponding-author papers and/or patents. */
 export type NextGenEvidenceProduct = {
   name: string;
@@ -169,10 +197,21 @@ export type NextGenEvidenceProduct = {
   pathway: LangText;
   /** Broader biological process. */
   biologicalProcess: LangText;
-  /** Why the approach matters (importance / value proposition). */
+  /**
+   * Advancement of the field / invention — taken from the patent abstract/claims
+   * (or the paper significance statement when there is no covering patent yet).
+   * Must NOT be a concatenation of modality · MoA · indication tags.
+   */
   valueProposition?: LangText;
-  /** Where the asset sits versus marketed exclusivity / patent-cliff brands. */
+  /**
+   * Narrative cliff summary: which marketed products in this indication expire,
+   * when, which pharma, how much revenue is exposed.
+   */
   cliffPosition?: LangText;
+  /** Structured cliff rows (preferred for UI tables). */
+  cliffAssets?: NextGenCliffAsset[];
+  /** Composition of matter extracted from the patent (formula, sequence, vector). */
+  composition?: NextGenProductComposition;
   /** Explicit approach typology vs SoC / market (optional — UI can also infer). */
   approachKind?: NextGenApproachKind;
   /** Stage if known. */

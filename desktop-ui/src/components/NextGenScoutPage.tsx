@@ -17,6 +17,7 @@ import {
   NEXT_GEN_TARGET_COLOR,
   NEXT_GEN_TARGET_LABEL,
   ukItCountryChrome,
+  type NextGenCliffAsset,
   type NextGenEvidencePaper,
   type NextGenEvidencePatent,
   type NextGenEvidencePerson,
@@ -27,7 +28,11 @@ import {
   type NextGenScoutDataset,
   type NextGenSupplyNode,
 } from "../sheet/nextGenScoutMeta";
-import type { PatentCliffDataset, PatentCliffVcArea } from "../sheet/patentCliffMeta";
+import type {
+  PatentCliffDataset,
+  PatentCliffProduct,
+  PatentCliffVcArea,
+} from "../sheet/patentCliffMeta";
 import {
   clearNextGenScoutFocus,
   peekNextGenScoutFocus,
@@ -53,6 +58,51 @@ import { DeskPageScroll } from "./DeskPageScroll";
 
 const SCOUT = scoutRaw as NextGenScoutDataset;
 const CLIFF = cliffRaw as PatentCliffDataset;
+
+/** Match patent-cliff marketed brands whose indication overlaps the product indication. */
+function cliffAssetsForIndication(
+  indication: string,
+  cliff: PatentCliffDataset,
+): NextGenCliffAsset[] {
+  const ind = indication.toLowerCase().trim();
+  if (ind.length < 4) return [];
+  const tokens = ind
+    .split(/[^a-z0-9]+/i)
+    .map((t) => t.trim())
+    .filter(
+      (t) =>
+        t.length >= 5 &&
+        !/^(disease|cancer|tumor|tumour|therapy|treatment|disorder|solid|human)$/.test(t),
+    );
+  if (!tokens.length) return [];
+  const scored: Array<{ score: number; row: PatentCliffProduct }> = [];
+  for (const row of cliff.pr || []) {
+    const hay = `${row.ind || ""} ${row.ta || ""} ${row.p || ""}`.toLowerCase();
+    const score = tokens.reduce((n, t) => n + (hay.includes(t) ? 1 : 0), 0);
+    if (score <= 0) continue;
+    scored.push({ score, row });
+  }
+  scored.sort((a, b) => b.score - a.score || (a.row.ly ?? 9999) - (b.row.ly ?? 9999));
+  const out: NextGenCliffAsset[] = [];
+  const seen = new Set<string>();
+  for (const { row } of scored) {
+    const key = `${row.co}|${row.p}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const revSeries = (row.u || row.n || []).filter((x): x is number => typeof x === "number");
+    const revenueUsdM = revSeries.length ? revSeries[revSeries.length - 1]! : null;
+    out.push({
+      brand: row.p,
+      company: row.co,
+      indication: row.ind,
+      loeYear: row.ly,
+      revenueUsdM,
+      note: row.bk ? `LOE bucket ${row.bk}` : undefined,
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
 
 /** Open external refs even when the host webview blocks target=_blank. */
 function ExternalRef({
@@ -487,62 +537,63 @@ function espacenetInventorHref(personName: string): string {
   return `https://worldwide.espacenet.com/patent/search?q=${q}`;
 }
 
-/** Patents explicitly cited on the product, else title/abstract overlap with product fields. */
+/**
+ * Patents for THIS product only.
+ * Prefer explicit sourcePatents[]. Never dump the whole inventor portfolio
+ * (that mixed TLR/CV filings onto a CRC nucleoside card).
+ */
 function resolveProductPatents(
   product: NextGenEvidenceProduct,
   inventorPatents: NextGenEvidencePatent[],
 ): NextGenEvidencePatent[] {
   const real = inventorPatents.filter((p) => p.title && !isPatentStub(p));
-  const stubs = inventorPatents.filter((p) => isPatentStub(p) && (p.href || p.title));
-  if (!real.length) {
-    // Show Google Patents / portfolio row rather than an empty "No linked patent".
-    return stubs.slice(0, 2);
-  }
+  if (!real.length) return [];
+
+  // Explicit empty list = paper-only product (no covering patent linked yet).
   if (Array.isArray(product.sourcePatents) && product.sourcePatents.length === 0) {
     return [];
   }
-  const cited = product.sourcePatents ?? [];
+
+  const cited = (product.sourcePatents ?? []).map(patentMatchKey).filter(Boolean);
   if (cited.length) {
-    const keys = cited.map(patentMatchKey).filter(Boolean);
-    const hit = real.filter((pat) => {
+    return real.filter((pat) => {
       const num = patentMatchKey(pat.number || "");
       const title = patentMatchKey(pat.title || "");
-      return keys.some(
+      return cited.some(
         (k) =>
           (num && (num.includes(k) || k.includes(num))) ||
-          (title && title.includes(k)),
+          (title && (title.includes(k) || k.includes(title))),
       );
     });
-    if (hit.length) return hit;
   }
-  const needles = [
-    product.name,
-    product.targetProtein?.en,
-    product.technology?.en,
-    product.moa?.en,
-    product.indication?.en,
-  ]
-    .flatMap((s) => (s || "").toLowerCase().split(/[^a-z0-9+/.-]+/i))
+
+  // Strict fallback: product-name token (≥6 chars) must appear in patent title/abstract,
+  // AND indication tokens must overlap (same therapeutic space).
+  const nameTokens = (product.name || "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/i)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 6);
+  const indTokens = `${product.indication?.en || ""} ${product.indication?.it || ""}`
+    .toLowerCase()
+    .split(/[^a-z0-9]+/i)
     .map((t) => t.trim())
     .filter(
       (t) =>
         t.length >= 5 &&
-        !/^(programme|program|academic|translational|therapy|disease|cancer|treatment|antibody)$/.test(
-          t,
-        ),
+        !/^(disease|cancer|tumor|tumour|therapy|treatment|disorder|syndrome)$/.test(t),
     );
-  if (needles.length) {
-    const hit = real.filter((pat) => {
+  if (!nameTokens.length) return [];
+  return real
+    .filter((pat) => {
       const hay =
         `${pat.title || ""} ${pat.abstract?.en || ""} ${pat.abstractSummary?.en || ""}`.toLowerCase();
-      return needles.some((n) => hay.includes(n));
-    });
-    if (hit.length) return hit.slice(0, 12);
-  }
-  // Filings with no per-product citation still belong on the card.
-  // Search stubs are not appended once real publication links exist.
-  if (real.length) return real.slice(0, 12);
-  return stubs.slice(0, 2);
+      const nameHit = nameTokens.some((n) => hay.includes(n));
+      if (!nameHit) return false;
+      if (!indTokens.length) return true;
+      return indTokens.some((t) => hay.includes(t));
+    })
+    .slice(0, 8);
 }
 
 const STAGE_PILL_COLOR: Record<string, string> = {
@@ -830,6 +881,12 @@ function ProductCard({
   const vp = productValueProposition(product, lang);
   const techBlurb = productTechnologyBlurb(product, lang);
   const cliff = langText(product.cliffPosition);
+  const composition = product.composition;
+  const compositionDesc = langText(composition?.description);
+  const cliffRows: NextGenCliffAsset[] =
+    product.cliffAssets && product.cliffAssets.length
+      ? product.cliffAssets
+      : cliffAssetsForIndication(indication, CLIFF);
   const paperRows = [
     ...linkedPapers.map((p) => ({
       key: p.pmid,
@@ -861,6 +918,57 @@ function ProductCard({
           {approachKindLabel(approach, lang)}
         </span>
       </div>
+
+      {compositionDesc ||
+      composition?.chemicalFormula ||
+      composition?.sequence ||
+      composition?.vector ||
+      composition?.chemicalName ? (
+        <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2 flex flex-col gap-1">
+          <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted">
+            {it
+              ? "Composizione / invenzione (da brevetto o paper)"
+              : "Composition / invention (from patent or paper)"}
+          </div>
+          {compositionDesc ? <div className="text-ink">{compositionDesc}</div> : null}
+          {langText(composition?.chemicalName) ? (
+            <div>
+              <span className="text-ink-muted font-medium">
+                {it ? "Nome chimico: " : "Chemical name: "}
+              </span>
+              <span className="text-ink">{langText(composition?.chemicalName)}</span>
+            </div>
+          ) : null}
+          {composition?.chemicalFormula ? (
+            <div>
+              <span className="text-ink-muted font-medium">
+                {it ? "Formula: " : "Formula: "}
+              </span>
+              <span className="text-ink font-mono text-[11.5px]">
+                {composition.chemicalFormula}
+              </span>
+            </div>
+          ) : null}
+          {composition?.sequence ? (
+            <div>
+              <span className="text-ink-muted font-medium">
+                {it ? "Sequenza: " : "Sequence: "}
+              </span>
+              <span className="text-ink font-mono text-[11px] break-all">
+                {composition.sequence.length > 220
+                  ? `${composition.sequence.slice(0, 217)}…`
+                  : composition.sequence}
+              </span>
+            </div>
+          ) : null}
+          {langText(composition?.vector) ? (
+            <div>
+              <span className="text-ink-muted font-medium">Vector: </span>
+              <span className="text-ink">{langText(composition?.vector)}</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {techBlurb ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
@@ -905,26 +1013,66 @@ function ProductCard({
       {vp ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
-            Value proposition
+            {it
+              ? "Value proposition (avanzamento / invenzione)"
+              : "Value proposition (advancement / invention)"}
           </div>
           <div className="text-ink">{vp}</div>
-        </div>
-      ) : null}
-
-      {cliff ? (
-        <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--accent))]/25 bg-[rgb(var(--accent))]/5 px-2.5 py-2">
-          <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
-            {it ? "Posizione rispetto al patent cliff" : "Patent-cliff positioning"}
-          </div>
-          <div className="text-ink">{cliff}</div>
         </div>
       ) : (
         <p className="text-[11px] text-ink-muted m-0 italic">
           {it
-            ? "Posizione rispetto al patent cliff: non ancora estratta per questo asset."
-            : "Patent-cliff position: not yet extracted for this asset."}
+            ? "Value proposition: estrarre dall'abstract/claims del brevetto (o dal significance statement del paper) — non dai tag modality/MoA."
+            : "Value proposition: extract from the patent abstract/claims (or paper significance statement) — not from modality/MoA tags."}
         </p>
       )}
+
+      <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--accent))]/25 bg-[rgb(var(--accent))]/5 px-2.5 py-2 flex flex-col gap-1.5">
+        <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted">
+          {it
+            ? "Patent cliff — prodotti in indicazione che scadono"
+            : "Patent cliff — products in indication going off exclusivity"}
+        </div>
+        {cliff ? <div className="text-ink">{cliff}</div> : null}
+        {cliffRows.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11.5px] border-collapse">
+              <thead>
+                <tr className="text-left text-ink-muted">
+                  <th className="py-1 pr-2 font-semibold">{it ? "Brand" : "Brand"}</th>
+                  <th className="py-1 pr-2 font-semibold">{it ? "Farma" : "Pharma"}</th>
+                  <th className="py-1 pr-2 font-semibold">LOE</th>
+                  <th className="py-1 font-semibold">
+                    {it ? "Revenue a rischio" : "Revenue at risk"}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {cliffRows.map((r) => (
+                  <tr key={`${r.company}-${r.brand}`} className="border-t border-[rgb(var(--border))]/40">
+                    <td className="py-1 pr-2 text-ink font-medium">{r.brand}</td>
+                    <td className="py-1 pr-2 text-ink">{r.company}</td>
+                    <td className="py-1 pr-2 text-ink tabular-nums">
+                      {r.loeYear != null ? r.loeYear : it ? "n.d. / già generico" : "n/a / already generic"}
+                    </td>
+                    <td className="py-1 text-ink tabular-nums">
+                      {r.revenueUsdM != null
+                        ? `~$${Math.round(r.revenueUsdM).toLocaleString()}M`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : !cliff ? (
+          <p className="text-[11px] text-ink-muted m-0 italic">
+            {it
+              ? "Nessun brand LOE mappato per questa indicazione nel Patent Cliff desk — aggiungere cliffAssets o arricchire l'indicazione."
+              : "No LOE brands mapped for this indication on the Patent Cliff desk — add cliffAssets or enrich the indication."}
+          </p>
+        ) : null}
+      </div>
 
       <div className="border-t border-[rgb(var(--border))]/45 pt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div>
@@ -981,8 +1129,8 @@ function ProductCard({
             it={it}
             emptyLabel={
               it
-                ? "Nessun brevetto collegato a questo prodotto (vedi portafoglio inventore sopra)."
-                : "No patent linked to this product (see inventor portfolio above)."
+                ? "Nessun brevetto di composizione collegato a questo prodotto (stessa indicazione). Il portafoglio inventore sopra può contenere filing su altre indicazioni — non vengono mischiati qui."
+                : "No composition patent linked to this product (same indication). The inventor portfolio above may hold filings in other indications — they are not mixed onto this card."
             }
           />
         </div>

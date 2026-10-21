@@ -1098,6 +1098,8 @@ html[data-theme="supernova"] .sn-landing header,
   --panel-feed-toolbar: 255 255 255;
   --panel-feed-row-hover: 238 242 255;
   color-scheme: light;
+  /* Beat html[data-theme=supernova] #root { color:#f3f5fa } on white VC pages */
+  color: #0f172a !important;
   background-color: #ffffff !important;
   background-image: none !important;
 }
@@ -1122,6 +1124,7 @@ html[data-theme="supernova"] .app-shell[data-workspace="vc"] .platform-rail,
 .app-shell[data-workspace="vc"] .platform-rail {
   background-color: #ffffff !important;
   background-image: none !important;
+  color: #0f172a !important;
 }
 
 /* Beat html[data-theme=supernova] .app-main > header { background:#0b0d17 } */

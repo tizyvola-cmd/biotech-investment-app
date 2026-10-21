@@ -1743,7 +1743,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                   ).map(([kk, label, num]) => (
                     <th
                       key={kk}
-                      className={`text-[11px] uppercase tracking-wide text-ink-muted font-semibold px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap ${
+                      className={`text-[11px] uppercase tracking-wide text-ink font-semibold px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap ${
                         num ? "text-right" : "text-left"
                       } ${kk !== "tr" ? "cursor-pointer select-none" : ""}`}
                       onClick={kk === "tr" ? undefined : () => toggleSort(kk)}
@@ -1765,26 +1765,26 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                 {sortedProducts.map((p) => (
                   <tr
                     key={`${p.co}|${p.p}`}
-                    className="border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 align-top"
+                    className="border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 align-top text-ink"
                   >
-                    <td className="px-2 py-1.5">{p.co}</td>
+                    <td className="px-2 py-1.5 text-ink">{p.co}</td>
                     <td className="px-2 py-1.5">
                       <b className="text-ink">{p.p}</b>
-                      <small className="block text-[11.5px] text-ink-muted">
+                      <small className="block text-[11.5px] text-ink">
                         {p.m} · {p.ind}
                       </small>
                     </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink-muted">{p.ta}</td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                    <td className="px-2 py-1.5 text-[12px] text-ink">{p.ta}</td>
+                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                       {fmtMn(p.u[0])}
                     </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                       {fmtMn(p.u[1])}
                     </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                       <b>{fmtMn(p.u[2])}</b>
                     </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                       {fmtPct(p.u[1] ? (p.u[2] ?? 0) / p.u[1] - 1 : null)}
                     </td>
                     <td className="px-2 py-1.5">
@@ -1793,7 +1793,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                     <td className="px-2 py-1.5 text-right">
                       <LoePill bk={p.bk} ly={p.ly} />
                     </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink-muted">
+                    <td className="px-2 py-1.5 text-[12px] text-ink">
                       {p.lus}
                       <br />
                       {p.leu}
@@ -1804,7 +1804,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                         </>
                       ) : null}
                     </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink-muted">{p.cf}</td>
+                    <td className="px-2 py-1.5 text-[12px] text-ink">{p.cf}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1875,7 +1875,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                   ].map((h, i) => (
                     <th
                       key={i}
-                      className={`text-[11px] uppercase tracking-wide text-ink-muted font-semibold px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap ${
+                      className={`text-[11px] uppercase tracking-wide text-ink font-semibold px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap ${
                         i === 1 || i === 4 ? "text-right" : "text-left"
                       }`}
                     >
@@ -1890,18 +1890,18 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                   return (
                     <tr
                       key={a.k}
-                      className={`border-b border-[rgb(var(--border))]/60 align-middle ${
+                      className={`border-b border-[rgb(var(--border))]/60 align-middle text-ink ${
                         vcSel === a.k ? "bg-[rgb(var(--accent))]/12" : ""
                       }`}
                     >
-                      <td className="px-2 py-1.5">
+                      <td className="px-2 py-1.5 text-ink">
                         <span
                           className="inline-block w-2 h-2 rounded-full mr-1.5 align-middle"
                           style={{ background: PATENT_CLIFF_GROUP_COLOR[g] }}
                         />
-                        <b>{a.k}</b>
+                        <b className="text-ink">{a.k}</b>
                       </td>
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                      <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                         {fmtBn(a.risk)}
                       </td>
                       <td className="px-2 py-1.5 min-w-[100px]">
@@ -1931,19 +1931,19 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                           ))}
                         </div>
                       </td>
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                      <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
                         {fmtPct(cagr(a.u0, a.u2))}
                       </td>
-                      <td className="px-2 py-1.5 text-[12px]">
+                      <td className="px-2 py-1.5 text-[12px] text-ink">
                         {a.mols.map((m, i) => (
                           <span key={m.n}>
                             {i > 0 ? ", " : ""}
                             {m.n}{" "}
-                            <span className="text-ink-muted">{m.ly}</span>
+                            <span className="text-ink">{m.ly}</span>
                           </span>
                         ))}
                       </td>
-                      <td className="px-2 py-1.5 text-[12px] text-ink-muted min-w-[220px]">
+                      <td className="px-2 py-1.5 text-[12px] text-ink min-w-[220px]">
                         {a.next}
                       </td>
                     </tr>

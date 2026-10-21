@@ -110,18 +110,6 @@ function cliffProductClinical(p: PatentCliffProduct, companyRev: number) {
   return { indication, share, efficacy, safety, hasDossier: Boolean(det) };
 }
 
-type SortKey =
-  | "co"
-  | "p"
-  | "ta"
-  | "u0"
-  | "u1"
-  | "u2"
-  | "g"
-  | "ly"
-  | "lus"
-  | "cf";
-
 type Filters = {
   co: string;
   seg: PatentCliffSeg | "";
@@ -139,11 +127,6 @@ function fmtBn(v: number | null | undefined, digits = 1): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-}
-
-function fmtMn(v: number | null | undefined): string {
-  if (v == null || !Number.isFinite(v)) return "–";
-  return Math.round(v).toLocaleString("en-US");
 }
 
 function fmtPct(v: number | null | undefined): string {
@@ -235,51 +218,6 @@ function filterVcAreas(
     });
   }
   return out;
-}
-
-function productVal(p: PatentCliffProduct, k: SortKey): number | string | null {
-  if (k === "u0") return p.u[0];
-  if (k === "u1") return p.u[1];
-  if (k === "u2") return p.u[2];
-  if (k === "g") return p.u[1] ? (p.u[2] ?? 0) / p.u[1] - 1 : null;
-  if (k === "ly") return p.ly ?? 9999;
-  return p[k];
-}
-
-function LoePill({ bk, ly }: { bk: PatentCliffBucket; ly: number | null }) {
-  const color = PATENT_CLIFF_BUCKET_COLOR[bk];
-  const dark = bk === "b2" || bk === "na";
-  return (
-    <span
-      className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
-      style={{ background: color, color: dark ? "#1b1400" : "#fff" }}
-      title={PATENT_CLIFF_BUCKET_LABEL[bk].en}
-    >
-      {ly ?? "n.a."}
-    </span>
-  );
-}
-
-function Spark({ u }: { u: (number | null)[] }) {
-  const v = u.map((x) => x || 0);
-  const m = Math.max(1, ...v);
-  const w = 54;
-  const h = 18;
-  const pts = v
-    .map((x, i) => `${3 + (i * (w - 6)) / 2},${h - 2 - ((h - 4) * x) / m}`)
-    .join(" ");
-  const last = pts.split(" ")[2]?.split(",") ?? ["0", "0"];
-  return (
-    <svg width={w} height={h} aria-hidden>
-      <polyline
-        points={pts}
-        fill="none"
-        stroke="rgb(var(--accent))"
-        strokeWidth={1.5}
-      />
-      <circle cx={+last[0]} cy={+last[1]} r={2.2} fill="rgb(var(--accent))" />
-    </svg>
-  );
 }
 
 function CliffChart({ rows }: { rows: PatentCliffProduct[] }) {
@@ -1005,10 +943,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     }
     return { ...EMPTY_FILTERS };
   });
-  const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({
-    k: "u2",
-    dir: -1,
-  });
   const [vcSel, setVcSel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1043,20 +977,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
       return true;
     });
   }, [filters]);
-
-  const sortedProducts = useMemo(() => {
-    const rows = [...filtered];
-    const { k, dir } = sort;
-    rows.sort((a, b) => {
-      const x = productVal(a, k);
-      const y = productVal(b, k);
-      if (x == null) return 1;
-      if (y == null) return -1;
-      if (x === y) return 0;
-      return (x > y ? 1 : -1) * dir;
-    });
-    return rows;
-  }, [filtered, sort]);
 
   const companyRows = useMemo(() => {
     return companiesForFilter.map((c) => {
@@ -1154,18 +1074,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     () => fmtBn(sum(filtered.filter((p) => p.bk === "na").map((p) => p.u[2] || 0))),
     [filtered],
   );
-
-  const toggleSort = (k: SortKey) => {
-    setSort((prev) => ({
-      k,
-      dir:
-        prev.k === k
-          ? prev.dir === 1
-            ? -1
-            : 1
-          : (["co", "p", "ta", "lus", "cf"].includes(k) || k === "ly" ? 1 : -1),
-    }));
-  };
 
   const reset = () => setFilters({ ...EMPTY_FILTERS });
 
@@ -1706,107 +1614,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                     </Fragment>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-
-        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-          <h2 className="text-[18px] font-semibold m-0 text-ink">
-            {it ? "Prodotti" : "Products"}
-          </h2>
-          <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-            {sortedProducts.length}{" "}
-            {it
-              ? "prodotti · USD mn · clicca le intestazioni per ordinare · LOE = anno di loss of exclusivity nel mercato principale"
-              : "products · USD mn · click the headers to sort · LOE = year of loss of exclusivity in the main market"}
-          </p>
-          <div className="overflow-auto max-h-[640px]">
-            <table className="w-full border-collapse text-[13px]">
-              <thead className="sticky top-0 bg-[rgb(var(--panel-lab-card-bg))] z-[1]">
-                <tr>
-                  {(
-                    [
-                      ["co", it ? "Azienda" : "Company", false],
-                      ["p", it ? "Prodotto" : "Product", false],
-                      ["ta", it ? "Area" : "Therapeutic area", false],
-                      ["u0", "2023", true],
-                      ["u1", "2024", true],
-                      ["u2", "2025", true],
-                      ["g", it ? "Var. 25/24" : "Chg. 25/24", true],
-                      ["tr", it ? "Trend" : "Trend", false],
-                      ["ly", "LOE", true],
-                      ["lus", "US / EU", false],
-                      ["cf", it ? "Conf." : "Confid.", false],
-                    ] as [SortKey | "tr", string, boolean][]
-                  ).map(([kk, label, num]) => (
-                    <th
-                      key={kk}
-                      className={`text-[11px] uppercase tracking-wide text-ink font-semibold px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap ${
-                        num ? "text-right" : "text-left"
-                      } ${kk !== "tr" ? "cursor-pointer select-none" : ""}`}
-                      onClick={kk === "tr" ? undefined : () => toggleSort(kk)}
-                      aria-sort={
-                        sort.k === kk
-                          ? sort.dir > 0
-                            ? "ascending"
-                            : "descending"
-                          : undefined
-                      }
-                    >
-                      {label}
-                      {sort.k === kk ? (sort.dir > 0 ? " ▲" : " ▼") : ""}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {sortedProducts.map((p) => (
-                  <tr
-                    key={`${p.co}|${p.p}`}
-                    className="border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 align-top text-ink"
-                  >
-                    <td className="px-2 py-1.5 text-ink">{p.co}</td>
-                    <td className="px-2 py-1.5">
-                      <b className="text-ink">{p.p}</b>
-                      <small className="block text-[11.5px] text-ink">
-                        {p.m} · {p.ind}
-                      </small>
-                    </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink">{p.ta}</td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
-                      {fmtMn(p.u[0])}
-                    </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
-                      {fmtMn(p.u[1])}
-                    </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
-                      <b>{fmtMn(p.u[2])}</b>
-                    </td>
-                    <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink">
-                      {fmtPct(p.u[1] ? (p.u[2] ?? 0) / p.u[1] - 1 : null)}
-                    </td>
-                    <td className="px-2 py-1.5">
-                      <Spark u={p.u} />
-                    </td>
-                    <td className="px-2 py-1.5 text-right">
-                      <LoePill bk={p.bk} ly={p.ly} />
-                    </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink">
-                      {p.lus}
-                      <br />
-                      {p.leu}
-                      {p.note ? (
-                        <>
-                          <br />
-                          <i>{p.note}</i>
-                        </>
-                      ) : null}
-                    </td>
-                    <td className="px-2 py-1.5 text-[12px] text-ink">{p.cf}</td>
-                  </tr>
-                ))}
               </tbody>
             </table>
           </div>

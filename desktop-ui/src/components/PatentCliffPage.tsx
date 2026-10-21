@@ -1114,6 +1114,12 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     });
   }, [companyRows]);
 
+  /** Full roster only when Company filter is All; else only the selected row. */
+  const companyRowsVisible = useMemo(() => {
+    if (!filters.co) return companyRowsByRisk;
+    return companyRowsByRisk.filter((r) => r.name === filters.co);
+  }, [companyRowsByRisk, filters.co]);
+
   const selectedCoLoeProducts = useMemo(() => {
     if (!filters.co) return [] as PatentCliffProduct[];
     return D.pr
@@ -1398,6 +1404,50 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
               }
             />
           </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5 mt-5 pt-4 border-t border-[rgb(var(--border))]/70">
+          <div className="min-w-0">
+            <h2 className="text-[18px] font-semibold m-0 text-ink">
+              {it ? "Il patent cliff anno per anno" : "The patent cliff year by year"}
+            </h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
+              {it
+                ? "Revenue 2025 dei prodotti selezionati, per anno LOE nel mercato principale (USD bn)"
+                : "2025 revenue of the selected products, by LOE year in the main market (USD bn)"}
+            </p>
+            <div className="flex flex-wrap gap-3 text-[12px] text-ink-muted mb-2">
+              {(["exp", "b1", "b2", "b3"] as PatentCliffBucket[]).map((k) => (
+                <span key={k} className="inline-flex items-center gap-1.5">
+                  <i
+                    className="inline-block w-2.5 h-2.5 rounded-sm"
+                    style={{ background: PATENT_CLIFF_BUCKET_COLOR[k] }}
+                  />
+                  {PATENT_CLIFF_BUCKET_LABEL[k][lang]}
+                </span>
+              ))}
+              <span>
+                {it ? "Nessun LOE" : "No LOE"}: {naBn}bn
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <CliffChart rows={filtered} />
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <h2 className="text-[18px] font-semibold m-0 text-ink">
+              {it ? "Aree terapeutiche" : "Therapeutic areas"}
+            </h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
+              {it
+                ? "Revenue 2025 (USD bn), colorato per stato LOE; crescita 2023-25 a destra"
+                : "2025 revenue (USD bn), coloured by LOE status; 2023-25 growth on the right"}
+            </p>
+            <div className="overflow-x-auto">
+              <TaChart rows={filtered} it={it} />
+            </div>
+          </div>
+        </div>
         </section>
 
         <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
@@ -1409,9 +1459,23 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
           </h2>
           <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3 max-w-[80ch]">
             {it
-              ? "Ordinate per % fatturato a rischio 2026–2031. Seleziona una riga per aprire i prodotti in LOE: indicazione, quota pazienti / mkt share, efficacia dichiarata e safety."
-              : "Ranked by % of FY revenue at risk 2026–2031. Select a row to open LOE products: indication, patient / market share, labelled efficacy and safety."}
+              ? "Tabella completa solo con Company = All. Seleziona un'azienda (qui o in Tesi 1) per vedere solo quella riga e i prodotti LOE: indicazione, share, efficacia, safety."
+              : "Full table only when Company = All. Select a company (here or in Thesis 1) to show only that row and its LOE products: indication, share, efficacy, safety."}
           </p>
+          {filters.co ? (
+            <p className="text-[12px] text-ink-muted m-0 mb-2">
+              {it ? "Filtro attivo: " : "Active filter: "}
+              <b className="text-ink">{filters.co}</b>
+              {" · "}
+              <button
+                type="button"
+                className="text-[rgb(var(--accent))] hover:underline font-medium"
+                onClick={() => setFilters((f) => ({ ...f, co: "" }))}
+              >
+                {it ? "Mostra tutte (All)" : "Show all (All)"}
+              </button>
+            </p>
+          ) : null}
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[13px]">
               <thead>
@@ -1436,11 +1500,13 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                 </tr>
               </thead>
               <tbody>
-                {companyRowsByRisk.map((r, idx) => {
+                {companyRowsVisible.map((r) => {
                   const tot = Math.max(r.rev, 1);
                   let acc = 0;
                   const risk = (r.b.b1 + r.b.b2) / tot;
                   const sel = filters.co === r.name;
+                  const rank =
+                    companyRowsByRisk.findIndex((x) => x.name === r.name) + 1;
                   return (
                     <Fragment key={r.name}>
                       <tr
@@ -1454,7 +1520,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                         }}
                       >
                         <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink-muted">
-                          {idx + 1}
+                          {rank}
                         </td>
                         <td className="px-2 py-1.5">
                           <b className="text-ink">{r.name}</b>
@@ -1645,50 +1711,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
           </div>
         </section>
 
-
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
-          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-            <h2 className="text-[18px] font-semibold m-0 text-ink">
-              {it ? "Il patent cliff anno per anno" : "The patent cliff year by year"}
-            </h2>
-            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-              {it
-                ? "Revenue 2025 dei prodotti selezionati, per anno LOE nel mercato principale (USD bn)"
-                : "2025 revenue of the selected products, by LOE year in the main market (USD bn)"}
-            </p>
-            <div className="flex flex-wrap gap-3 text-[12px] text-ink-muted mb-2">
-              {(["exp", "b1", "b2", "b3"] as PatentCliffBucket[]).map((k) => (
-                <span key={k} className="inline-flex items-center gap-1.5">
-                  <i
-                    className="inline-block w-2.5 h-2.5 rounded-sm"
-                    style={{ background: PATENT_CLIFF_BUCKET_COLOR[k] }}
-                  />
-                  {PATENT_CLIFF_BUCKET_LABEL[k][lang]}
-                </span>
-              ))}
-              <span>
-                {it ? "Nessun LOE" : "No LOE"}: {naBn}bn
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <CliffChart rows={filtered} />
-            </div>
-          </section>
-
-          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-            <h2 className="text-[18px] font-semibold m-0 text-ink">
-              {it ? "Aree terapeutiche" : "Therapeutic areas"}
-            </h2>
-            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-              {it
-                ? "Revenue 2025 (USD bn), colorato per stato LOE; crescita 2023-25 a destra"
-                : "2025 revenue (USD bn), coloured by LOE status; 2023-25 growth on the right"}
-            </p>
-            <div className="overflow-x-auto">
-              <TaChart rows={filtered} it={it} />
-            </div>
-          </section>
-        </div>
 
         <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
           <h2 className="text-[18px] font-semibold m-0 text-ink">

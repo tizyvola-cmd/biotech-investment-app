@@ -355,7 +355,7 @@ function productFieldsFromPerson(
     return Boolean(title || p.number);
   });
   const patentTitles = realPatents
-    .slice(0, 2)
+    .slice(0, 4)
     .map((p) => (p.number ? `${p.number} · ${p.title || ""}` : p.title || "").trim())
     .filter(Boolean);
   let patentCount: number | null = null;

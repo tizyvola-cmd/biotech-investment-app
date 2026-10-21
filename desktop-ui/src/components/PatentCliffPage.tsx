@@ -1,7 +1,8 @@
 /**
  * Big Pharma Patent Cliff desk — Vi26 strategic-plan modality:
- * sticky filters, KPI strip, LOE-year cliff + TA stacked bars,
- * company / product tables, indication bubble map + ranking.
+ * sticky filters, KPI strip, thesis (% FY revenue at risk) →
+ * LOE-year cliff + TA stacked bars, company / product tables,
+ * indication bubble map + ranking.
  */
 import { useEffect, useMemo, useState } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
@@ -367,6 +368,154 @@ function TaChart({ rows, it }: { rows: PatentCliffProduct[]; it: boolean }) {
             >
               {fmtPct(cg)}
             </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+type RiskPctRow = {
+  key: string;
+  label: string;
+  sub?: string;
+  pct: number;
+  riskBn: number;
+  nearBn: number;
+  midBn: number;
+  baseBn: number;
+};
+
+/** Horizontal % bars — Big Pharma share of FY revenue exposed to LOE 2026–2031. */
+function RiskPctBarChart({
+  rows,
+  it,
+  selected,
+  onPick,
+  ariaLabel,
+}: {
+  rows: RiskPctRow[];
+  it: boolean;
+  selected?: string | null;
+  onPick?: (key: string) => void;
+  ariaLabel: string;
+}) {
+  const W = 720;
+  const rowH = 28;
+  const L = Math.min(168, W * 0.28);
+  const R = 72;
+  const H = Math.max(80, rows.length * rowH + 28);
+  const maxPct = Math.max(0.5, ...rows.map((r) => r.pct));
+  const top = Math.ceil(maxPct * 10) / 10;
+  const barW = W - L - R;
+  const sc = (p: number) => (barW * p) / top;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].filter((t) => t <= top + 1e-9);
+  if (ticks[ticks.length - 1] < top) ticks.push(top);
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      className="w-full h-auto max-w-full"
+      role="img"
+      aria-label={ariaLabel}
+    >
+      {ticks.map((t) => (
+        <g key={t}>
+          <line
+            x1={L + sc(t)}
+            x2={L + sc(t)}
+            y1={4}
+            y2={H - 22}
+            stroke="rgb(var(--border))"
+            strokeDasharray={t === 0 ? undefined : "3 3"}
+          />
+          <text
+            x={L + sc(t)}
+            y={H - 6}
+            textAnchor="middle"
+            className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
+          >
+            {Math.round(t * 100)}%
+          </text>
+        </g>
+      ))}
+      {rows.map((r, i) => {
+        const yy = i * rowH + 6;
+        const near = r.baseBn > 0 ? r.nearBn / r.baseBn : 0;
+        const mid = r.baseBn > 0 ? r.midBn / r.baseBn : 0;
+        const sel = selected === r.key;
+        const label =
+          r.label.length > 22 ? `${r.label.slice(0, 21)}…` : r.label;
+        return (
+          <g
+            key={r.key}
+            className={onPick ? "cursor-pointer" : undefined}
+            onClick={onPick ? () => onPick(r.key) : undefined}
+            role={onPick ? "button" : undefined}
+            tabIndex={onPick ? 0 : undefined}
+            onKeyDown={
+              onPick
+                ? (e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onPick(r.key);
+                    }
+                  }
+                : undefined
+            }
+          >
+            {sel ? (
+              <rect
+                x={0}
+                y={yy - 2}
+                width={W}
+                height={rowH - 2}
+                fill="rgb(var(--accent))"
+                opacity={0.08}
+              />
+            ) : null}
+            <text
+              x={L - 8}
+              y={yy + 14}
+              textAnchor="end"
+              className={`text-[12.5px] ${sel ? "fill-ink font-semibold" : "fill-ink"}`}
+            >
+              {label}
+            </text>
+            <rect
+              x={L}
+              y={yy + 4}
+              width={Math.max(sc(near), near > 0 ? 1.5 : 0)}
+              height={14}
+              fill={PATENT_CLIFF_BUCKET_COLOR.b1}
+            >
+              <title>
+                {`${r.label} — LOE 2026-2028: ${fmtBn(r.nearBn)}bn (${Math.round(near * 100)}%)`}
+              </title>
+            </rect>
+            <rect
+              x={L + sc(near)}
+              y={yy + 4}
+              width={Math.max(sc(mid), mid > 0 ? 1.5 : 0)}
+              height={14}
+              fill={PATENT_CLIFF_BUCKET_COLOR.b2}
+            >
+              <title>
+                {`${r.label} — LOE 2029-2031: ${fmtBn(r.midBn)}bn (${Math.round(mid * 100)}%)`}
+              </title>
+            </rect>
+            <text
+              x={L + sc(r.pct) + 6}
+              y={yy + 15}
+              className="fill-ink text-[12px] font-mono font-medium"
+            >
+              {Math.round(r.pct * 100)}%
+            </text>
+            <title>
+              {it
+                ? `${r.label}: ${Math.round(r.pct * 100)}% del fatturato FY a rischio LOE 2026-2031 (${fmtBn(r.riskBn)}bn)`
+                : `${r.label}: ${Math.round(r.pct * 100)}% of FY revenue at risk LOE 2026-2031 (${fmtBn(r.riskBn)}bn)`}
+            </title>
           </g>
         );
       })}
@@ -839,6 +988,70 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     });
   }, [companiesForFilter]);
 
+  /** Thesis chart: Big Pharma % of FY revenue at risk LOE 2026–2031. */
+  const bigPharmaRiskRows = useMemo((): RiskPctRow[] => {
+    const cos = D.co.filter((c) => {
+      if (c.seg !== "big") return false;
+      if (filters.co && c.name !== filters.co) return false;
+      return true;
+    });
+    return cos
+      .map((c) => {
+        const pr = D.pr.filter((p) => {
+          if (p.co !== c.name) return false;
+          if (filters.ta && p.ta !== filters.ta) return false;
+          if (filters.bk && p.bk !== filters.bk) return false;
+          const q = filters.q.trim().toLowerCase();
+          if (q && !`${p.p} ${p.m} ${p.ind}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+        const nearBn = sum(pr.filter((p) => p.bk === "b1").map((p) => p.u[2] || 0));
+        const midBn = sum(pr.filter((p) => p.bk === "b2").map((p) => p.u[2] || 0));
+        const riskBn = nearBn + midBn;
+        const baseBn = Math.max(c.rev, 1);
+        return {
+          key: c.name,
+          label: c.name.replace(/ \(MSD\)/, "").replace(/ & Co\./, ""),
+          sub: c.t,
+          pct: riskBn / baseBn,
+          riskBn,
+          nearBn,
+          midBn,
+          baseBn: c.rev,
+        };
+      })
+      .filter((r) => r.riskBn > 0 || !filters.co)
+      .sort((a, b) => b.pct - a.pct);
+  }, [filters.co, filters.ta, filters.bk, filters.q]);
+
+  /** Area exposure: % of each TA's tracked 2025 revenue with LOE 2026–2031. */
+  const taRiskRows = useMemo((): RiskPctRow[] => {
+    const g: Record<string, { near: number; mid: number; tot: number }> = {};
+    filtered.forEach((p) => {
+      const slot = (g[p.ta] ||= { near: 0, mid: 0, tot: 0 });
+      const v = p.u[2] || 0;
+      slot.tot += v;
+      if (p.bk === "b1") slot.near += v;
+      if (p.bk === "b2") slot.mid += v;
+    });
+    return Object.entries(g)
+      .map(([ta, o]) => {
+        const riskBn = o.near + o.mid;
+        const baseBn = Math.max(o.tot, 1);
+        return {
+          key: ta,
+          label: ta,
+          pct: riskBn / baseBn,
+          riskBn,
+          nearBn: o.near,
+          midBn: o.mid,
+          baseBn: o.tot,
+        };
+      })
+      .filter((r) => r.baseBn > 0)
+      .sort((a, b) => b.pct - a.pct);
+  }, [filtered]);
+
   const kpis = useMemo(() => {
     let cos = D.co;
     if (filters.co) cos = D.co.filter((c) => c.name === filters.co);
@@ -1061,6 +1274,165 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
             </div>
           ))}
         </section>
+
+        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.08em] text-[#c2410c] font-semibold m-0 mb-1">
+            {it ? "Tesi 1 — rischio di perdita" : "Thesis 1 — revenue at risk"}
+          </p>
+          <h2 className="text-[18px] font-semibold m-0 text-ink">
+            {it
+              ? "Quanto fatturato le Big Pharma stanno perdendo"
+              : "How much revenue Big Pharma is set to lose"}
+          </h2>
+          <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3 max-w-[72ch]">
+            {it
+              ? "Share del fatturato FY a rischio per LOE 2026–2031 (arancio 2026–28, oro 2029–31). Il cliff è vicino: serve una soluzione nel breve. Clicca un'azienda per filtrare."
+              : "Share of FY revenue exposed to LOE 2026–2031 (orange 2026–28, gold 2029–31). The cliff is near — a short-horizon fix is required. Click a company to filter."}
+          </p>
+          <div className="flex flex-wrap gap-3 text-[12px] text-ink-muted mb-2">
+            <span className="inline-flex items-center gap-1.5">
+              <i
+                className="inline-block w-2.5 h-2.5 rounded-sm"
+                style={{ background: PATENT_CLIFF_BUCKET_COLOR.b1 }}
+              />
+              {PATENT_CLIFF_BUCKET_LABEL.b1[lang]}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i
+                className="inline-block w-2.5 h-2.5 rounded-sm"
+                style={{ background: PATENT_CLIFF_BUCKET_COLOR.b2 }}
+              />
+              {PATENT_CLIFF_BUCKET_LABEL.b2[lang]}
+            </span>
+            <span className="text-ink-muted">
+              {it
+                ? `% = revenue prodotti LOE 26–31 / fatturato FY azienda`
+                : `% = LOE 26–31 product revenue / company FY revenue`}
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <RiskPctBarChart
+              rows={bigPharmaRiskRows}
+              it={it}
+              selected={filters.co || null}
+              onPick={pickCompany}
+              ariaLabel={
+                it
+                  ? "Percentuale di fatturato a rischio per Big Pharma"
+                  : "Percent of FY revenue at risk by Big Pharma"
+              }
+            />
+          </div>
+        </section>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
+            <p className="text-[11px] uppercase tracking-[0.08em] text-ink-muted font-semibold m-0 mb-1">
+              {it ? "Tesi 2 — dove colpisce" : "Thesis 2 — where it hits"}
+            </p>
+            <h2 className="text-[18px] font-semibold m-0 text-ink">
+              {it
+                ? "Aree terapeutiche: % revenue a rischio"
+                : "Therapeutic areas: % revenue at risk"}
+            </h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
+              {it
+                ? "Per area, quota dei prodotti selezionati con LOE 2026–2031. Clicca per filtrare l'area."
+                : "Per area, share of selected products with LOE 2026–2031. Click to filter the area."}
+            </p>
+            <div className="overflow-x-auto max-h-[420px]">
+              <RiskPctBarChart
+                rows={taRiskRows}
+                it={it}
+                selected={filters.ta || null}
+                onPick={(ta) =>
+                  setFilters((f) => ({ ...f, ta: f.ta === ta ? "" : ta }))
+                }
+                ariaLabel={
+                  it
+                    ? "Percentuale di revenue a rischio per area terapeutica"
+                    : "Percent of revenue at risk by therapeutic area"
+                }
+              />
+            </div>
+          </section>
+
+          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
+            <p className="text-[11px] uppercase tracking-[0.08em] text-ink-muted font-semibold m-0 mb-1">
+              {it ? "Pharma per pharma" : "Pharma by pharma"}
+            </p>
+            <h2 className="text-[18px] font-semibold m-0 text-ink">
+              {it
+                ? "Exposure LOE sul fatturato FY"
+                : "LOE exposure vs FY revenue"}
+            </h2>
+            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
+              {it
+                ? "Stesso ranking del grafico tesi, con importi assoluti. Clicca per filtrare."
+                : "Same ranking as the thesis chart, with absolute amounts. Click to filter."}
+            </p>
+            <div className="overflow-x-auto max-h-[420px]">
+              <table className="w-full border-collapse text-[13px]">
+                <thead>
+                  <tr>
+                    {(it
+                      ? ["#", "Azienda", "% a rischio", "bn 26–28", "bn 29–31", "FY rev"]
+                      : ["#", "Company", "% at risk", "bn 26–28", "bn 29–31", "FY rev"]
+                    ).map((h) => (
+                      <th
+                        key={h}
+                        className="text-[11px] uppercase tracking-wide text-ink-muted font-semibold text-left px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap sticky top-0 bg-[rgb(var(--panel-lab-card-bg))]"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bigPharmaRiskRows.map((r, i) => {
+                    const sel = filters.co === r.key;
+                    return (
+                      <tr
+                        key={r.key}
+                        className={`cursor-pointer border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 ${
+                          sel ? "bg-[rgb(var(--accent))]/12" : ""
+                        }`}
+                        onClick={() => pickCompany(r.key)}
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") pickCompany(r.key);
+                        }}
+                      >
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink-muted">
+                          {i + 1}
+                        </td>
+                        <td className="px-2 py-1.5">
+                          <b className="text-ink">{r.label}</b>
+                        </td>
+                        <td
+                          className={`px-2 py-1.5 font-mono tabular-nums text-right font-medium ${
+                            r.pct >= 0.4 ? "text-[#c2410c]" : "text-ink"
+                          }`}
+                        >
+                          {Math.round(r.pct * 100)}%
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                          {fmtBn(r.nearBn)}
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                          {fmtBn(r.midBn)}
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink-muted">
+                          {fmtBn(r.baseBn)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
           <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">

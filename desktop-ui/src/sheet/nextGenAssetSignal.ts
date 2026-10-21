@@ -63,7 +63,16 @@ export function classifyProductApproach(
   ) {
     return COMBO_RE.test(text) ? "soc_combination" : "soc_repositioning";
   }
-  // Generic academic "X programme" stubs → improving / translational default
+  // Genetics / biomarker programmes that refine marketed modalities
+  if (
+    /\b(genetics?|biomarker|companion|patient select|stratificat|risk (locus|loci|allele))\b/i.test(
+      text,
+    ) &&
+    /\b(alzheimer|amyloid|oncolog|immuno|antibody|mab|marketed|approved)\b/i.test(text)
+  ) {
+    return "improving";
+  }
+  // Thin "X programme" stubs without a clear novel modality → improving (translational)
   if (/programme$/i.test(product.name || "")) return "improving";
   return "innovative";
 }
@@ -93,6 +102,54 @@ export function approachKindLabel(
   return map[kind][lang];
 }
 
+/** Short plain-language why the approach badge was chosen. */
+export function approachKindReason(
+  product: NextGenEvidenceProduct,
+  lang: "en" | "it",
+): string {
+  const kind = classifyProductApproach(product);
+  const text = productBlob(product);
+  const explicit = langPick(product.valueProposition, lang);
+  if (kind === "improving") {
+    if (/\b(genetics?|biomarker|stratificat|patient select)\b/i.test(text)) {
+      return lang === "it"
+        ? "Perché: genetica / biomarcatori che affinano target o selezione pazienti per modality già in mercato o late-stage — non una nuova class di farmaco."
+        : "Why: genetics / biomarkers that refine targets or patient selection for marketed or late-stage modalities — not a new drug class.";
+    }
+    if (/programme$/i.test(product.name || "") && !INNOVATE_RE.test(text)) {
+      return lang === "it"
+        ? "Perché: programma traslazionale che migliora / estende tech già note, senza modality first-in-class esplicita nei campi prodotto."
+        : "Why: translational programme that upgrades / extends known tech, with no explicit first-in-class modality in the product fields.";
+    }
+    if (IMPROVE_RE.test(text)) {
+      return lang === "it"
+        ? "Perché: linguaggio di next-gen / enhanced / second-generation rispetto a una modality già usata."
+        : "Why: next-gen / enhanced / second-generation language vs an already used modality.";
+    }
+    return lang === "it"
+      ? "Perché: migliora una tech o pathway già sfruttati clinicamente, piuttosto che introdurre una modality nuova."
+      : "Why: upgrades tech or pathways already used clinically, rather than introducing a new modality.";
+  }
+  if (kind === "soc_combination") {
+    return lang === "it"
+      ? "Perché: combina agenti / SoC già noti (combo, dual, plus anti-PD-1, ecc.)."
+      : "Why: combines known agents / SoC (combo, dual, plus anti-PD-1, etc.).";
+  }
+  if (kind === "soc_repositioning") {
+    return lang === "it"
+      ? "Perché: riposiziona un farmaco / SoC già approvato verso una nuova indicazione."
+      : "Why: repositions an already approved drug / SoC into a new indication.";
+  }
+  if (INNOVATE_RE.test(text) || explicit) {
+    return lang === "it"
+      ? "Perché: modality o meccanismo first-in-class / novel rispetto allo standard di mercato."
+      : "Why: first-in-class / novel modality or mechanism vs market standard.";
+  }
+  return lang === "it"
+    ? "Perché: classificato come innovativo in assenza di segnali di miglioramento SoC / riposizionamento."
+    : "Why: classified innovative when no SoC-improvement / repositioning signals are present.";
+}
+
 export function approachKindColor(kind: NextGenApproachKind): string {
   switch (kind) {
     case "innovative":
@@ -120,16 +177,40 @@ export function productValueProposition(
   const moa = langPick(product.moa, lang);
   const tech = langPick(product.technology, lang);
   const bio = langPick(product.biologicalProcess, lang);
+  const target = langPick(product.targetProtein, lang);
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
   const bits: string[] = [];
-  if (indication) bits.push(indication);
-  if (moa && moa.length <= 220) bits.push(moa);
-  else if (tech) bits.push(tech);
-  if (bio && !bits.some((b) => b.toLowerCase().includes(bio.toLowerCase().slice(0, 24)))) {
-    bits.push(bio);
+  const pushUnique = (s: string) => {
+    const t = s.trim();
+    if (!t || t.length < 3) return;
+    if (bits.some((b) => norm(b) === norm(t) || norm(b).includes(norm(t)) || norm(t).includes(norm(b)))) {
+      return;
+    }
+    bits.push(t);
+  };
+  // Prefer a real technology sentence over repeating the indication label.
+  if (tech && tech.length >= 24 && !/^academic\s*\/\s*translational$/i.test(tech)) {
+    pushUnique(tech);
   }
-  const joined = bits.filter(Boolean).join(" — ");
+  if (moa && moa.length >= 12 && norm(moa) !== norm(indication)) pushUnique(moa);
+  if (target) pushUnique(lang === "it" ? `Target: ${target}` : `Target: ${target}`);
+  if (indication) pushUnique(indication);
+  if (bio && bio.length >= 8) pushUnique(bio);
+  if (!bits.length && tech) pushUnique(tech);
+  const joined = bits.join(" — ");
   if (joined.length > 420) return `${joined.slice(0, 417)}…`;
   return joined;
+}
+
+/** Technology / modality description for product cards (skips empty placeholders). */
+export function productTechnologyBlurb(
+  product: NextGenEvidenceProduct,
+  lang: "en" | "it",
+): string {
+  const tech = langPick(product.technology, lang);
+  if (!tech) return "";
+  if (/^academic\s*\/\s*translational$/i.test(tech)) return "";
+  return tech;
 }
 
 const DISEASE_RE =

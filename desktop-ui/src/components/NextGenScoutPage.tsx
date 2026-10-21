@@ -36,12 +36,14 @@ import {
 import {
   approachKindColor,
   approachKindLabel,
+  approachKindReason,
   classifyProductApproach,
   isProductLinkedPaper,
   paperDescribesDiseaseTarget,
   papersForDeepDive,
   personFitsLaneDesk,
   personHasAssetSignal,
+  productTechnologyBlurb,
   productValueProposition,
   type LaneTopicContext,
 } from "../sheet/nextGenAssetSignal";
@@ -49,6 +51,36 @@ import { DeskPageScroll } from "./DeskPageScroll";
 
 const SCOUT = scoutRaw as NextGenScoutDataset;
 const CLIFF = cliffRaw as PatentCliffDataset;
+
+/** Open external refs even when the host webview blocks target=_blank. */
+function ExternalRef({
+  href,
+  children,
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+      onClick={(e) => {
+        e.stopPropagation();
+        // Some embedded browsers ignore target=_blank — force a tab/window.
+        if (href.startsWith("http://") || href.startsWith("https://")) {
+          e.preventDefault();
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+      }}
+    >
+      {children}
+    </a>
+  );
+}
 
 type Top5Challenger = {
   name: string;
@@ -478,15 +510,13 @@ function PaperOrPatentItem({
     <li className="rounded-md border border-[rgb(var(--border))]/40 px-2.5 py-2">
       <div className="text-[12px] leading-snug">
         {href ? (
-          <a
+          <ExternalRef
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
             className="text-[rgb(var(--accent))] hover:underline font-medium"
           >
             {year ? `${year} · ` : ""}
             {title}
-          </a>
+          </ExternalRef>
         ) : (
           <span className="text-ink font-medium">
             {year ? `${year} · ` : ""}
@@ -558,6 +588,44 @@ function isPatentStub(pat: NextGenEvidencePatent): boolean {
   );
 }
 
+/** Cross-lane inventor filings index — fills stub-only person copies. */
+const INVENTOR_PATENTS_BY_NAME: Map<string, NextGenEvidencePatent[]> = (() => {
+  const by = new Map<string, NextGenEvidencePatent[]>();
+  const seen = new Map<string, Set<string>>();
+  const visit = (obj: unknown) => {
+    if (!obj || typeof obj !== "object") return;
+    if (Array.isArray(obj)) {
+      obj.forEach(visit);
+      return;
+    }
+    const rec = obj as Record<string, unknown>;
+    const name = typeof rec.name === "string" ? rec.name : "";
+    const patents = rec.inventorPatents;
+    if (name && Array.isArray(patents) && typeof rec.role === "string") {
+      const key = name.trim().toLowerCase();
+      const list = by.get(key) ?? [];
+      const keys = seen.get(key) ?? new Set<string>();
+      for (const raw of patents) {
+        const p = raw as NextGenEvidencePatent;
+        if (!p?.title || isPatentStub(p)) continue;
+        const k = `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`;
+        if (keys.has(k)) continue;
+        keys.add(k);
+        list.push(p);
+      }
+      by.set(key, list);
+      seen.set(key, keys);
+    }
+    Object.values(rec).forEach(visit);
+  };
+  visit(SCOUT);
+  return by;
+})();
+
+function patentsForInventorName(name: string): NextGenEvidencePatent[] {
+  return INVENTOR_PATENTS_BY_NAME.get(name.trim().toLowerCase()) ?? [];
+}
+
 /** Working Espacenet inventor search when we only have a desk stub. */
 function espacenetInventorHref(personName: string): string {
   const q = encodeURIComponent(`inventor="${personName}"`);
@@ -611,11 +679,14 @@ function resolveProductPatents(
         `${pat.title || ""} ${pat.abstract?.en || ""} ${pat.abstractSummary?.en || ""}`.toLowerCase();
       return needles.some((n) => hay.includes(n));
     });
-    if (hit.length) return hit.slice(0, 6);
+    if (hit.length) return hit.slice(0, 12);
   }
   // Same rule as papers: if the researcher has filings, show them on the product
   // card even when the product name (e.g. FRα mAb) does not lexical-match titles.
-  return real.slice(0, 6);
+  // Keep portfolio search stubs after the real list when desk claims more filings.
+  const listed = real.slice(0, 12);
+  const extraStubs = stubs.slice(0, 2);
+  return extraStubs.length ? [...listed, ...extraStubs] : listed;
 }
 
 const STAGE_PILL_COLOR: Record<string, string> = {
@@ -665,10 +736,32 @@ function modalityFromProduct(
     typeof techField === "string"
       ? techField.trim()
       : (techField?.[lang] || techField?.en || "").trim();
-  return {
-    label: raw || (lang === "it" ? "Modality n/d" : "Modality n/a"),
-    color: "#475569",
-  };
+  if (!raw) {
+    return {
+      label: lang === "it" ? "Modality n/d" : "Modality n/a",
+      color: "#475569",
+    };
+  }
+  // Long technology blurbs belong in the Technology block — keep the pill short.
+  if (raw.length > 56) {
+    if (/\bgenetics?\b/i.test(raw)) {
+      return {
+        label: lang === "it" ? "Genetica / traslazionale" : "Genetics / translational",
+        color: "#0d9488",
+      };
+    }
+    if (/\bbiomarker|diagnostic|assay\b/i.test(raw)) {
+      return {
+        label: lang === "it" ? "Biomarker / diagnostica" : "Biomarker / diagnostics",
+        color: "#475569",
+      };
+    }
+    return {
+      label: lang === "it" ? "Accademico / traslazionale" : "Academic / translational",
+      color: "#475569",
+    };
+  }
+  return { label: raw, color: "#475569" };
 }
 
 function Pill({
@@ -758,7 +851,9 @@ function ProductCard({
   const pathway = langText(product.pathway);
   const approach = classifyProductApproach(product);
   const approachColor = approachKindColor(approach);
+  const approachWhy = approachKindReason(product, lang);
   const vp = productValueProposition(product, lang);
+  const techBlurb = productTechnologyBlurb(product, lang);
 
   return (
     <div className="rounded-lg border border-[rgb(var(--border))]/70 bg-[rgb(var(--panel-lab-card-bg))] px-3.5 py-3 flex flex-col gap-2.5">
@@ -769,15 +864,20 @@ function ProductCard({
         <span
           className="inline-flex rounded-md px-2 py-1 text-[10.5px] font-semibold shrink-0"
           style={{ background: `${approachColor}22`, color: approachColor }}
-          title={
-            it
-              ? "Tipologia vs SoC / tech di mercato"
-              : "Approach vs SoC / marketed tech"
-          }
+          title={approachWhy}
         >
           {approachKindLabel(approach, lang)}
         </span>
       </div>
+
+      {techBlurb ? (
+        <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
+          <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
+            {it ? "Tecnologia" : "Technology"}
+          </div>
+          <div className="text-ink">{techBlurb}</div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
         <Pill
@@ -792,6 +892,16 @@ function ProductCard({
           color={stageColor}
         />
       </div>
+
+      {approachWhy ? (
+        <div className="text-[11.5px] leading-snug text-ink-muted">
+          <span className="font-semibold text-ink">
+            {approachKindLabel(approach, lang)}
+          </span>
+          {" — "}
+          {approachWhy.replace(/^Why:\s*/i, "").replace(/^Perché:\s*/i, "")}
+        </div>
+      ) : null}
 
       {vp ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
@@ -856,15 +966,13 @@ function ProductCard({
               ].map((p) => (
                 <li key={p.key} className="text-[12px] leading-snug">
                   {p.href ? (
-                    <a
+                    <ExternalRef
                       href={p.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
                       className="text-[rgb(var(--accent))] hover:underline font-medium"
                     >
                       {p.year ? `${p.year} · ` : ""}
                       {p.title}
-                    </a>
+                    </ExternalRef>
                   ) : (
                     <span className="text-ink font-medium">
                       {p.year ? `${p.year} · ` : ""}
@@ -887,38 +995,51 @@ function ProductCard({
         <div>
           <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
             {it ? "Brevetti di riferimento" : "Reference patents"}
+            {linkedPatents.filter((p) => !isPatentStub(p)).length > 0 ? (
+              <span className="normal-case font-medium text-ink tabular-nums ml-1">
+                · {linkedPatents.filter((p) => !isPatentStub(p)).length}
+                {linkedPatents.some(isPatentStub) ? "+" : ""}
+              </span>
+            ) : null}
           </div>
           {linkedPatents.length ? (
             <ul className="m-0 p-0 list-none space-y-1.5">
-              {linkedPatents.map((pat) => (
-                <li
-                  key={`${pat.number ?? pat.href ?? pat.title}`}
-                  className="text-[12px] leading-snug"
-                >
-                  {pat.href ? (
-                    <a
-                      href={pat.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[rgb(var(--accent))] hover:underline font-medium"
-                    >
-                      {pat.year ? `${pat.year} · ` : ""}
-                      {pat.title}
-                    </a>
-                  ) : (
-                    <span className="text-ink font-medium">
-                      {pat.year ? `${pat.year} · ` : ""}
-                      {pat.title}
-                    </span>
-                  )}
-                  {pat.number ? (
-                    <span className="text-ink-muted text-[11px]"> · {pat.number}</span>
-                  ) : null}
-                  {pat.note ? (
-                    <div className="text-[10.5px] text-ink-muted mt-0.5">{pat.note}</div>
-                  ) : null}
-                </li>
-              ))}
+              {linkedPatents.map((pat) => {
+                const href =
+                  pat.href &&
+                  !/espacenet\.com\/patent\/search\?q=$/i.test(pat.href)
+                    ? pat.href
+                    : pat.number
+                      ? `https://worldwide.espacenet.com/patent/search?q=pn%3D${encodeURIComponent(pat.number)}`
+                      : undefined;
+                return (
+                  <li
+                    key={`${pat.number ?? pat.href ?? pat.title}`}
+                    className="text-[12px] leading-snug"
+                  >
+                    {href ? (
+                      <ExternalRef
+                        href={href}
+                        className="text-[rgb(var(--accent))] hover:underline font-medium"
+                      >
+                        {pat.year ? `${pat.year} · ` : ""}
+                        {pat.title}
+                      </ExternalRef>
+                    ) : (
+                      <span className="text-ink font-medium">
+                        {pat.year ? `${pat.year} · ` : ""}
+                        {pat.title}
+                      </span>
+                    )}
+                    {pat.number && !isPatentStub(pat) ? (
+                      <span className="text-ink-muted text-[11px]"> · {pat.number}</span>
+                    ) : null}
+                    {pat.note ? (
+                      <div className="text-[10.5px] text-ink-muted mt-0.5">{pat.note}</div>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-[11.5px] text-ink-muted m-0">
@@ -981,12 +1102,42 @@ function ResearcherTechCard({
     foundersExpert ?? resolveFoundersExpert(person.name) ?? null;
   const inventorPatents = (() => {
     const fromPerson = person.inventorPatents ?? [];
-    const realPerson = fromPerson.filter((p) => p.title && !isPatentStub(p));
-    if (realPerson.length) return realPerson;
+    const fromIndex = patentsForInventorName(person.name);
     const fromEvidence = patents
       .filter((p) => matchByAuthor(p.by, person.name))
       .filter((p) => p.title && !isPatentStub(p));
-    if (fromEvidence.length) return fromEvidence;
+    const fromFoundersReal = (mergedFounders?.patentList ?? []).filter(
+      (p) => p.title?.trim() && !isPatentStub(p),
+    );
+    const mergedReal: NextGenEvidencePatent[] = [];
+    const seen = new Set<string>();
+    const push = (p: NextGenEvidencePatent) => {
+      if (!p.title || isPatentStub(p)) return;
+      const k = `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${p.title.toLowerCase()}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      mergedReal.push(p);
+    };
+    fromPerson.forEach(push);
+    fromIndex.forEach(push);
+    fromEvidence.forEach(push);
+    fromFoundersReal.forEach(push);
+    if (mergedReal.length) {
+      const stubs = [
+        ...fromPerson.filter(isPatentStub),
+        ...(mergedFounders?.patentList ?? []).filter(isPatentStub),
+      ]
+        .map((p) => ({
+          ...p,
+          href:
+            p.href && !/espacenet\.com\/patent\/search\?q=$/i.test(p.href)
+              ? p.href
+              : espacenetInventorHref(person.name),
+          note: p.note || "Espacenet inventor search (verify filings)",
+        }))
+        .slice(0, 2);
+      return [...mergedReal, ...stubs];
+    }
     // Portfolio stubs — only as last resort, with a working Espacenet href.
     const stubs = [
       ...fromPerson.filter(isPatentStub),
@@ -999,11 +1150,11 @@ function ResearcherTechCard({
           : espacenetInventorHref(person.name),
       note: p.note || "Espacenet inventor search (verify filings)",
     }));
-    const seen = new Set<string>();
+    const stubSeen = new Set<string>();
     return stubs.filter((p) => {
       const k = `${p.href || ""}|${p.title || ""}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
+      if (stubSeen.has(k)) return false;
+      stubSeen.add(k);
       return true;
     });
   })();
@@ -1026,12 +1177,10 @@ function ResearcherTechCard({
       ? person.correspondingPapers.length
       : null);
   const realInventorCount = inventorPatents.filter((p) => !isPatentStub(p)).length;
+  const deskPatentCount = mergedFounders?.patents ?? person.patents ?? null;
   const patentCount =
-    realInventorCount > 0
-      ? realInventorCount
-      : mergedFounders?.patents ??
-        person.patents ??
-        (inventorPatents.length > 0 ? inventorPatents.length : null);
+    Math.max(realInventorCount, deskPatentCount ?? 0) ||
+    (inventorPatents.length > 0 ? inventorPatents.length : null);
   const startups = (
     mergedFounders?.startups ??
     person.startups ??

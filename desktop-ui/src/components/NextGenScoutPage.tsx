@@ -40,6 +40,7 @@ import {
   approachKindReason,
   classifyProductApproach,
   isProductLinkedPaper,
+  isThinProgrammeStub,
   paperDescribesDiseaseTarget,
   papersForDeepDive,
   personFitsLaneDesk,
@@ -1081,7 +1082,7 @@ function ResearcherTechCard({
       return true;
     });
   })();
-  const products = person.products ?? [];
+  const products = (person.products ?? []).filter((p) => !isThinProgrammeStub(p));
   const corresponding = (() => {
     const fromPerson = papersForDeepDive(person);
     if (fromPerson.length) return fromPerson;
@@ -1258,10 +1259,10 @@ function ResearcherTechCard({
             ))}
           </div>
         ) : (
-          <p className="text-[12px] text-ink-muted m-0 rounded-xl border border-dashed border-[rgb(var(--border))] px-3 py-5 text-center">
+          <p className="text-[12px] text-ink-muted m-0 rounded-xl border border-dashed border-[rgb(var(--border))] px-3 py-5 text-center leading-relaxed">
             {it
-              ? "Nessun prodotto estratto da papers/brevetti per questo ricercatore."
-              : "No product extracted from papers/patents for this researcher."}
+              ? "Nessun prodotto curato da papers/brevetti. Gli stub «focus programme» non vengono mostrati — apri il portafoglio inventore sopra o arricchisci il dossier."
+              : "No curated product from papers/patents. Thin “focus programme” stubs are hidden — use the inventor portfolio above or enrich the dossier."}
           </p>
         )}
       </section>

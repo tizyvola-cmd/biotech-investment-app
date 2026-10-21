@@ -213,6 +213,44 @@ export function productTechnologyBlurb(
   return tech;
 }
 
+/**
+ * Desk / OpenAlex clone: "{focus} programme" with Academic/translational tech and
+ * the same focus string echoed into indication / MoA / VP — never show as a product card.
+ */
+export function isThinProgrammeStub(product: NextGenEvidenceProduct): boolean {
+  const name = (product.name || "").trim();
+  const tech = langPick(product.technology, "en");
+  const indication = langPick(product.indication, "en");
+  const moa = langPick(product.moa, "en");
+  const vp = langPick(product.valueProposition, "en");
+  const bio = langPick(product.biologicalProcess, "en");
+  const cliff = langPick(product.cliffPosition, "en");
+  const hasSources =
+    (product.sourcePmids?.length ?? 0) > 0 ||
+    (product.sourcePatents?.length ?? 0) > 0 ||
+    (product.sourcePaperTitles?.length ?? 0) > 0;
+  if (hasSources && cliff.length >= 40) return false;
+  const academicTech = /^academic\s*\/\s*translational$/i.test(tech);
+  const programmeName = /programme$/i.test(name);
+  const echo =
+    indication.length >= 8 &&
+    (normEq(indication, moa) ||
+      normEq(indication, name.replace(/\s*programme$/i, "")) ||
+      (vp.length > 0 &&
+        (normEq(vp, indication) ||
+          normEq(vp, `${indication} — Therapeutic targeting`) ||
+          normEq(vp, `${indication} — ${bio}`))));
+  if (programmeName && academicTech) return true;
+  if (programmeName && echo && !cliff) return true;
+  if (academicTech && echo && !cliff && !hasSources) return true;
+  return false;
+}
+
+function normEq(a: string, b: string): boolean {
+  const n = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  return n(a) === n(b);
+}
+
 const DISEASE_RE =
   /\b(cancer|tumou?r|oncolog|melanoma|leukemia|leukaemia|lymphoma|myeloma|nsclc|breast cancer|diabetes|obesit|lupus|arthritis|psoriasis|asthma|copd|multiple sclerosis|\bms\b|depression|schizophrenia|bipolar|parkinson|alzheimer|amyloid|hypertension|atrial fibrillation|vte|thrombosis|heart failure|ckd|kidney|renal|cardio|atherosclerosis|inflammation|autoimmune|fibrosis|ibd|crohn|colitis)\b/i;
 

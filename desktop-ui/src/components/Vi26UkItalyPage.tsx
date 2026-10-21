@@ -831,9 +831,11 @@ function CountryMapColumn({
 function LeadershipMap({
   it,
   filterArea,
+  onOpenScout,
 }: {
   it: boolean;
   filterArea: AreaCode | null;
+  onOpenScout?: () => void;
 }) {
   const lang = it ? "it" : "en";
   const [selIt, setSelIt] = useState<string | null>(null);
@@ -907,7 +909,11 @@ function LeadershipMap({
       </section>
 
       <div ref={foundersRef}>
-        <FoundersDetailPanel instituteName={selectedInstitute} it={it} />
+        <FoundersDetailPanel
+          instituteName={selectedInstitute}
+          it={it}
+          onOpenDeepDive={onOpenScout}
+        />
       </div>
     </div>
   );
@@ -973,7 +979,7 @@ export function Vi26UkItalyPage({
           </aside>
         </div>
 
-        <LeadershipMap it={it} filterArea={filterArea} />
+        <LeadershipMap it={it} filterArea={filterArea} onOpenScout={onOpenScout} />
 
         <IndicationCoveragePanel
           it={it}

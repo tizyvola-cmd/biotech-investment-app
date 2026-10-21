@@ -171,6 +171,8 @@ export type NextGenEvidenceProduct = {
   biologicalProcess: LangText;
   /** Why the approach matters (importance / value proposition). */
   valueProposition?: LangText;
+  /** Where the asset sits versus marketed exclusivity / patent-cliff brands. */
+  cliffPosition?: LangText;
   /** Explicit approach typology vs SoC / market (optional — UI can also infer). */
   approachKind?: NextGenApproachKind;
   /** Stage if known. */
@@ -178,6 +180,8 @@ export type NextGenEvidenceProduct = {
   /** Source paper PMIDs and/or patent numbers that describe this product. */
   sourcePmids?: string[];
   sourcePatents?: string[];
+  /** Paper titles when PMID is missing (OpenAlex / DOI-only rows). */
+  sourcePaperTitles?: string[];
 };
 
 export type NextGenEvidencePerson = {
@@ -208,7 +212,7 @@ export type NextGenEvidencePerson = {
   };
   startups?: Array<{ name: string; role?: string; href?: string; note?: string }>;
   /**
-   * Papers where this person is last / corresponding author (last ~5 years),
+   * Papers where this person is last / corresponding author (last 2 years),
    * with PubMed abstract from the article page.
    */
   correspondingPapers?: NextGenEvidencePaper[];

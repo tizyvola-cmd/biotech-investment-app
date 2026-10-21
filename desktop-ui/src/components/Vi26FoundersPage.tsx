@@ -1,11 +1,23 @@
 /**
  * Vi26 Founders desk — embedded under UK & Italy map.
- * University / Founders: strengths + TTO, then top 20 KOLs vs strengths.
+ * University / Founders: strengths + TTO, then top KOLs with a link to
+ * Next Gen Scout deep dive (products / patents / cliff) — no expandable cards.
  */
 import { useMemo, useState, type ReactNode } from "react";
 import raw from "../sheet/vi26FoundersDataset.json";
 import ukItRaw from "../sheet/vi26UkItalyDataset.json";
+import scoutRaw from "../sheet/nextGenScoutDataset.json";
+import type {
+  NextGenPlatformId,
+  NextGenScoutDataset,
+} from "../sheet/nextGenScoutMeta";
+import {
+  resolveInstituteInSupply,
+  stashNextGenScoutFocus,
+} from "../sheet/nextGenScoutFocus";
 import { DeskPageScroll } from "./DeskPageScroll";
+
+const SCOUT = scoutRaw as NextGenScoutDataset;
 
 type Country = "uk" | "it";
 
@@ -261,183 +273,170 @@ function expertsForArea(inst: Institute, areaName: string): Expert[] {
   return rankExperts(tagged).slice(0, TOP_N);
 }
 
+function normPerson(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Resolve Next Gen Scout lane + platform for a founders KOL at this institute. */
+function resolveScoutDeepDive(
+  instituteName: string,
+  personName: string,
+): { laneId: string; institute: string; platformId: NextGenPlatformId } | null {
+  const wantPerson = normPerson(personName);
+  if (!wantPerson) return null;
+
+  const tryNode = (
+    laneId: string,
+    node: { institute: string; evidence?: Record<string, { people?: { name?: string }[] }> },
+  ) => {
+    const evidence = node.evidence || {};
+    for (const [platId, block] of Object.entries(evidence)) {
+      const people = block?.people || [];
+      if (people.some((p) => normPerson(p.name || "") === wantPerson)) {
+        return {
+          laneId,
+          institute: node.institute,
+          platformId: platId as NextGenPlatformId,
+        };
+      }
+    }
+    return null;
+  };
+
+  // Prefer institute match first.
+  for (const lane of SCOUT.lanes || []) {
+    const supply = lane.supply || [];
+    const matched = resolveInstituteInSupply(instituteName, supply);
+    for (const node of supply) {
+      if (matched && node.institute !== matched) continue;
+      if (!matched) {
+        const a = normPerson(node.institute);
+        const b = normPerson(instituteName);
+        if (!(a === b || a.includes(b) || b.includes(a))) continue;
+      }
+      const hit = tryNode(lane.id, node);
+      if (hit) return hit;
+    }
+  }
+
+  // Fallback: person anywhere in scout (institute label may differ).
+  for (const lane of SCOUT.lanes || []) {
+    for (const node of lane.supply || []) {
+      const hit = tryNode(lane.id, node);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
 function ExpertPanel({
   expert,
+  instituteName,
   it,
-  open,
-  onToggle,
   rank,
   fitNote,
+  onOpenDeepDive,
 }: {
   expert: Expert;
+  instituteName: string;
   it: boolean;
-  open: boolean;
-  onToggle: () => void;
   rank: number;
   fitNote?: string;
+  onOpenDeepDive?: () => void;
 }) {
   const startups = normalizeStartups(expert.startups);
   const founders = startups.filter((s) => isFounderRole(s.role));
-  const otherSu = startups.filter((s) => !isFounderRole(s.role));
-  const patents = expert.patentList || [];
+  const dive = resolveScoutDeepDive(instituteName, expert.name);
+
+  const openDeepDive = () => {
+    if (!dive) return;
+    stashNextGenScoutFocus({
+      laneId: dive.laneId,
+      institute: dive.institute,
+      person: expert.name,
+      platformId: dive.platformId,
+    });
+    onOpenDeepDive?.();
+  };
 
   return (
-    <div className="rounded-lg border border-[rgb(var(--border))]/70 overflow-hidden bg-[rgb(var(--panel-lab-card-bg))]">
-      <button
-        type="button"
-        className="w-full text-left px-3.5 py-3 hover:bg-[rgb(var(--accent))]/8 transition-colors"
-        onClick={onToggle}
-        aria-expanded={open}
-      >
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="min-w-0 flex gap-2.5">
-            <span className="shrink-0 mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[rgb(var(--bg-deep))] border border-[rgb(var(--border))]/70 font-mono text-[11px] font-semibold text-ink-muted">
-              {rank}
-            </span>
-            <div className="min-w-0">
-              <div className="text-[14px] font-semibold text-ink">{expert.name}</div>
-              <div className="text-[12px] text-ink-muted mt-0.5">{expert.title}</div>
-              {expert.focus ? (
-                <div className="text-[11.5px] text-ink-muted/90 mt-1">{expert.focus}</div>
+    <div className="rounded-lg border border-[rgb(var(--border))]/70 bg-[rgb(var(--panel-lab-card-bg))] px-3.5 py-3">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0 flex gap-2.5 flex-1">
+          <span className="shrink-0 mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[rgb(var(--bg-deep))] border border-[rgb(var(--border))]/70 font-mono text-[11px] font-semibold text-ink-muted">
+            {rank}
+          </span>
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold text-ink">{expert.name}</div>
+            <div className="text-[12px] text-ink-muted mt-0.5">{expert.title}</div>
+            {expert.focus ? (
+              <div className="text-[11.5px] text-ink-muted/90 mt-1">{expert.focus}</div>
+            ) : null}
+            {fitNote ? (
+              <div className="mt-1.5 text-[11.5px] leading-snug text-[rgb(var(--accent))]">
+                {fitNote}
+              </div>
+            ) : null}
+            {founders.length ? (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {founders.map((s) => (
+                  <span
+                    key={s.name}
+                    className="inline-flex items-center rounded-full border border-emerald-600/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
+                  >
+                    {s.role}: {s.name}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <div className="mt-2 flex flex-wrap gap-3 text-[11.5px]">
+              {expert.profileHref ? (
+                <ExtLink href={expert.profileHref}>Google Scholar →</ExtLink>
               ) : null}
-              {fitNote ? (
-                <div className="mt-1.5 text-[11.5px] leading-snug text-[rgb(var(--accent))]">
-                  {fitNote}
-                </div>
-              ) : null}
-              {founders.length ? (
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {founders.map((s) => (
-                    <span
-                      key={s.name}
-                      className="inline-flex items-center rounded-full border border-emerald-600/35 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800"
-                    >
-                      {s.role}: {s.name}
-                    </span>
-                  ))}
-                </div>
+              {expert.pubmedHref ? (
+                <ExtLink href={expert.pubmedHref}>PubMed →</ExtLink>
               ) : null}
             </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+        </div>
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <div className="flex flex-wrap gap-1.5 justify-end">
             <Metric label="H-index" value={expert.hIndex} />
-            <Metric label={it ? "Pubblicazioni" : "Pubs"} value={expert.publications} />
+            <Metric label={it ? "Pubs" : "Pubs"} value={expert.publications} />
             <Metric label={it ? "Brevetti" : "Patents"} value={expert.patents} />
             <Metric label="Start-ups" value={startups.length} />
           </div>
+          {dive ? (
+            <button
+              type="button"
+              className="text-[11.5px] font-semibold rounded-md border border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))] px-2.5 py-1.5 hover:bg-[rgb(var(--accent))]/20"
+              onClick={openDeepDive}
+            >
+              {it
+                ? "Deep dive prodotti / brevetti →"
+                : "Products / patents deep dive →"}
+            </button>
+          ) : (
+            <span
+              className="text-[11px] text-ink-muted max-w-[16rem] text-right leading-snug"
+              title={
+                it
+                  ? "Nessun dossier Next Gen Scout ancora mappato per questo ricercatore."
+                  : "No Next Gen Scout dossier mapped yet for this researcher."
+              }
+            >
+              {it
+                ? "Deep dive non ancora mappato"
+                : "Deep dive not mapped yet"}
+            </span>
+          )}
         </div>
-        <div className="mt-2 text-[11px] text-[rgb(var(--accent))] pl-8">
-          {open
-            ? it
-              ? "Nascondi scheda (pubblicazioni, brevetti, start-up)"
-              : "Hide card (publications, patents, start-ups)"
-            : it
-              ? "Apri scheda: pubblicazioni, brevetti, start-up, achievement"
-              : "Open card: publications, patents, start-ups, achievements"}
-        </div>
-      </button>
-
-      {open ? (
-        <div className="px-3.5 pb-3.5 pt-1 border-t border-[rgb(var(--border))]/50 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-3 text-[11.5px]">
-            {expert.profileHref ? (
-              <ExtLink href={expert.profileHref}>
-                {it ? "Google Scholar →" : "Google Scholar →"}
-              </ExtLink>
-            ) : null}
-            {expert.pubmedHref ? (
-              <ExtLink href={expert.pubmedHref}>PubMed →</ExtLink>
-            ) : null}
-          </div>
-
-          {founders.length || otherSu.length ? (
-            <div>
-              <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0 mb-1">
-                Start-ups
-              </h4>
-              <ul className="m-0 p-0 list-none space-y-1.5">
-                {[...founders, ...otherSu].map((s) => (
-                  <li key={`${s.role}-${s.name}`} className="text-[12.5px] text-ink leading-snug">
-                    <span
-                      className={`inline-block mr-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
-                        isFounderRole(s.role)
-                          ? "bg-emerald-500/15 text-emerald-800"
-                          : "bg-[rgb(var(--bg-deep))] text-ink-muted"
-                      }`}
-                    >
-                      {s.role}
-                    </span>
-                    <ExtLink href={s.href}>{s.name}</ExtLink>
-                    {s.note && s.note !== s.name ? (
-                      <span className="text-ink-muted"> — {s.note}</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <div>
-            <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0 mb-1">
-              Achievements
-            </h4>
-            <ul className="m-0 p-0 list-none space-y-1">
-              {(expert.achievements || []).map((a) => (
-                <li key={a} className="text-[12.5px] text-ink leading-snug">
-                  · {a}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0 mb-1">
-              {it ? "Pubblicazioni recenti (con link)" : "Recent publications (linked)"}
-            </h4>
-            <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30">
-              {(expert.recentPublications || []).map((p) => (
-                <li key={`${p.year}-${p.title}`} className="py-2">
-                  <div className="text-[12.5px] text-ink font-medium leading-snug">
-                    <span className="font-mono text-ink-muted mr-1.5">{p.year}</span>
-                    <ExtLink href={p.href}>{p.title}</ExtLink>
-                  </div>
-                  <div className="text-[11.5px] text-ink-muted mt-0.5">
-                    {p.venue}
-                    {p.note ? ` · ${p.note}` : ""}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0 mb-1">
-              {it ? "Brevetti (con link)" : "Patents (linked)"}
-            </h4>
-            <ul className="m-0 p-0 list-none space-y-1.5">
-              {patents.map((p) => (
-                <li key={`${p.title}-${p.number || ""}`} className="text-[12.5px] text-ink leading-snug">
-                  {p.year ? (
-                    <span className="font-mono text-ink-muted mr-1.5">{p.year}</span>
-                  ) : null}
-                  <ExtLink href={p.href}>{p.title}</ExtLink>
-                  {p.number ? (
-                    <span className="text-ink-muted"> · {p.number}</span>
-                  ) : null}
-                  {p.note ? (
-                    <div className="text-[11px] text-ink-muted mt-0.5">{p.note}</div>
-                  ) : null}
-                </li>
-              ))}
-              {patents.length === 0 ? (
-                <li className="text-[12px] text-ink-muted">
-                  {it ? "Nessun brevetto mappato." : "No patents mapped."}
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+      </div>
     </div>
   );
 }
@@ -446,12 +445,13 @@ function ExpertPanel({
 export function FoundersDetailPanel({
   instituteName,
   it = false,
+  onOpenDeepDive,
 }: {
   instituteName: string | null;
   it?: boolean;
+  /** Navigate to Next Gen Scout after focus is stashed. */
+  onOpenDeepDive?: () => void;
 }) {
-  const [openExpertId, setOpenExpertId] = useState<string | null>(null);
-
   const selected = useMemo(
     () =>
       instituteName
@@ -623,9 +623,14 @@ export function FoundersDetailPanel({
               <h4 className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0">
                 {it ? "2. Top" : "2. Top"} {kols.length}{" "}
                 {it
-                  ? "ricercatori — come si posizionano rispetto alla strength"
-                  : "researchers — how they sit vs this strength"}
+                  ? "ricercatori — deep dive prodotti / brevetti"
+                  : "researchers — products / patents deep dive"}
               </h4>
+              <p className="text-[11.5px] text-ink-muted mt-1 mb-0 leading-snug">
+                {it
+                  ? "Niente scheda espandibile qui: apri il deep dive Next Gen Scout per tecnologia, modality, stadio, value proposition, patent cliff, papers e brevetti."
+                  : "No expandable card here: open the Next Gen Scout deep dive for technology, modality, stage, value proposition, patent cliff, papers and patents."}
+              </p>
             </div>
 
             <div className="p-2.5 flex flex-col gap-2">
@@ -633,15 +638,11 @@ export function FoundersDetailPanel({
                 <ExpertPanel
                   key={`${exc.area}-${ex.id}`}
                   expert={ex}
+                  instituteName={selected.name}
                   it={it}
                   rank={idx + 1}
                   fitNote={kolFitNote(ex, strengthText, mentions, short, it)}
-                  open={openExpertId === `${exc.area}:${ex.id}`}
-                  onToggle={() =>
-                    setOpenExpertId((cur) =>
-                      cur === `${exc.area}:${ex.id}` ? null : `${exc.area}:${ex.id}`,
-                    )
-                  }
+                  onOpenDeepDive={onOpenDeepDive}
                 />
               ))}
             </div>
@@ -663,7 +664,6 @@ export function Vi26FoundersPage({ it = false }: { it?: boolean }) {
   const [country, setCountry] = useState<"all" | Country>("all");
   const [q, setQ] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [openExpertId, setOpenExpertId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const qq = q.trim().toLowerCase();
@@ -788,10 +788,7 @@ export function Vi26FoundersPage({ it = false }: { it?: boolean }) {
                           ? "bg-[rgb(var(--accent))]/12"
                           : "hover:bg-[rgb(var(--accent))]/8"
                       }`}
-                      onClick={() => {
-                        setSelectedId(inst.id);
-                        setOpenExpertId(null);
-                      }}
+                      onClick={() => setSelectedId(inst.id)}
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <span className="text-[13px] font-semibold text-ink">{inst.name}</span>
@@ -882,14 +879,9 @@ export function Vi26FoundersPage({ it = false }: { it?: boolean }) {
                           <ExpertPanel
                             key={`${exc.area}-${ex.id}`}
                             expert={ex}
+                            instituteName={selected.name}
                             it={it}
                             rank={idx + 1}
-                            open={openExpertId === `${exc.area}:${ex.id}`}
-                            onToggle={() =>
-                              setOpenExpertId((cur) =>
-                                cur === `${exc.area}:${ex.id}` ? null : `${exc.area}:${ex.id}`,
-                              )
-                            }
                           />
                         ))}
                         {kols.length === 0 ? (

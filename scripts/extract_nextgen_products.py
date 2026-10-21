@@ -47,23 +47,33 @@ def _bootstrap_keys() -> None:
 _bootstrap_keys()
 import ai_provider  # noqa: E402
 
-SYSTEM = """You are a biotech VC analyst. From the researcher's PubMed papers (title + abstract),
-identify concrete PRODUCTS / platforms / therapeutic assets they are developing.
-Do NOT invent lane-level PD-1 boilerplate. Only extract what the papers actually describe.
-If a paper is pure clinical/epidemiology/methods with no asset, skip it.
+SYSTEM = """You are a biotech VC analyst. From the researcher's patents and PubMed papers
+(last 2 years; first author or last three authors), extract concrete TECHNOLOGIES,
+therapeutic approaches, modalities and PRODUCTS.
+Do NOT invent lane-level boilerplate. Use only what the patent abstract or the paper abstract states.
+If a source is pure epidemiology, methods or a correction with no asset, skip it.
+For each product also extract:
+- indication (the disease the abstract actually names)
+- development stage: discovery (composition/use claim or in vitro only), preclinical (animal or ex vivo), or clinical (in patients)
+- value proposition: one or two sentences taken from the patent abstract or the paper abstract
+- patent-cliff position: which marketed drug or class this asset replaces, extends, or sits beside, and whether that exclusivity is already generic or still the live cliff
 Return ONLY valid JSON (no markdown) with this schema:
 {
   "products": [
     {
       "name": "string — asset / platform name",
-      "technology": {"en": "...", "it": "..."},
+      "technology": {"en": "one sentence describing the technology", "it": "..."},
       "indication": {"en": "...", "it": "..."},
       "moa": {"en": "...", "it": "..."},
       "targetProtein": {"en": "...", "it": "..."},
       "pathway": {"en": "...", "it": "..."},
       "biologicalProcess": {"en": "...", "it": "..."},
-      "stage": {"id": "discovery|preclinical|translational|clinical|licensed", "label": {"en": "...", "it": "..."}},
-      "sourcePmids": ["123"]
+      "valueProposition": {"en": "from the abstract", "it": "..."},
+      "cliffPosition": {"en": "vs named marketed brands / classes", "it": "..."},
+      "approachKind": "innovative|improving|soc_combination|soc_repositioning",
+      "stage": {"id": "discovery|preclinical|clinical", "label": {"en": "Discovery|Preclinical|Clinical", "it": "Discovery|Preclinico|Clinico"}},
+      "sourcePmids": ["123"],
+      "sourcePatents": ["WO2019213434"]
     }
   ]
 }
@@ -90,7 +100,8 @@ def save_cache(cache: dict) -> None:
 
 
 def collect_people(data: dict) -> dict[str, dict]:
-    """name_key -> {name, papers[]} unique."""
+    """name_key -> {name, papers[], patents[]}. Papers kept are the last 2 years."""
+    cutoff = time.localtime().tm_year - 2
     out: dict[str, dict] = {}
     for lane in data.get("lanes") or []:
         for node in lane.get("supply") or []:
@@ -99,16 +110,57 @@ def collect_people(data: dict) -> dict[str, dict]:
                     key = norm_name(person.get("name") or "")
                     if not key:
                         continue
-                    papers = person.get("correspondingPapers") or []
+                    papers = [
+                        p
+                        for p in (person.get("correspondingPapers") or [])
+                        if not p.get("year") or int(p.get("year") or 0) >= cutoff
+                    ]
+                    patents = person.get("inventorPatents") or []
                     if key not in out:
-                        out[key] = {"name": person["name"], "papers": papers}
-                    elif len(papers) > len(out[key]["papers"]):
-                        out[key]["papers"] = papers
+                        out[key] = {
+                            "name": person["name"],
+                            "papers": papers,
+                            "patents": patents,
+                        }
+                    else:
+                        if len(papers) > len(out[key]["papers"]):
+                            out[key]["papers"] = papers
+                        if len(patents) > len(out[key]["patents"]):
+                            out[key]["patents"] = patents
     return out
 
 
-def papers_prompt(name: str, papers: list[dict]) -> str:
-    lines = [f"Researcher: {name}", "Papers (first author or last-3, last 5 years):", ""]
+def sources_prompt(name: str, papers: list[dict], patents: list[dict]) -> str:
+    lines = [
+        f"Researcher: {name}",
+        "Patents (inventor filings — use the abstract, not a search-page stub):",
+        "",
+    ]
+    real_patents = [
+        p
+        for p in patents
+        if p.get("number")
+        and not re.search(
+            r"inventor portfolio|espacenet search|google patents",
+            p.get("title") or "",
+            re.I,
+        )
+    ]
+    if not real_patents:
+        lines.append("(none with a publication number)")
+        lines.append("")
+    for i, p in enumerate(real_patents[:12], 1):
+        abs_en = ((p.get("abstract") or {}).get("en") or "")[:1200]
+        lines.append(f"P{i}. {p.get('number')} ({p.get('year')}) {p.get('title')}")
+        lines.append(
+            f"   Abstract: {abs_en or '(no abstract — do not invent a value proposition)'}"
+        )
+        lines.append("")
+    lines.append("Papers (first author or last-3, last 2 years):")
+    lines.append("")
+    if not papers:
+        lines.append("(none)")
+        lines.append("")
     for i, p in enumerate(papers[:12], 1):
         abs_en = ((p.get("abstract") or {}).get("en") or "")[:1800]
         lines.append(f"{i}. PMID {p.get('pmid')} ({p.get('year')}) [{p.get('authorRole')}]")
@@ -152,6 +204,8 @@ def parse_products(raw: str) -> list[dict]:
             "targetProtein",
             "pathway",
             "biologicalProcess",
+            "valueProposition",
+            "cliffPosition",
         ):
             val = p.get(field)
             if isinstance(val, str):
@@ -162,13 +216,21 @@ def parse_products(raw: str) -> list[dict]:
     return cleaned
 
 
-def extract_for_person(name: str, papers: list[dict], *, force: bool, cache: dict) -> list[dict]:
+def extract_for_person(
+    name: str,
+    papers: list[dict],
+    patents: list[dict],
+    *,
+    force: bool,
+    cache: dict,
+) -> list[dict]:
     key = norm_name(name)
     paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in papers[:12]]
-    cache_key = key + "|" + "|".join(paper_ids)
+    patent_ids = [str(p.get("number") or "") for p in (patents or [])[:12]]
+    cache_key = key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
     if not force and cache_key in cache:
         return cache[cache_key]
-    if not papers:
+    if not papers and not patents:
         cache[cache_key] = []
         return []
 
@@ -180,7 +242,7 @@ def extract_for_person(name: str, papers: list[dict], *, force: bool, cache: dic
             pass
 
     raw = ai_provider.call_ai(
-        papers_prompt(name, papers),
+        sources_prompt(name, papers, patents),
         system=SYSTEM,
         max_tokens=4096,
         task="summary",
@@ -249,12 +311,15 @@ def main() -> None:
             print(f"  [{i}/{len(names)}] {name}: not in dataset", flush=True)
             continue
         papers = info["papers"]
+        patents = info.get("patents") or []
         try:
-            products = extract_for_person(name, papers, force=args.force, cache=cache)
+            products = extract_for_person(
+                name, papers, patents, force=args.force, cache=cache
+            )
             products_by_name[key] = products
             consecutive_fail = 0
             print(
-                f"  [{i}/{len(names)}] {name}: {len(products)} products from {len(papers)} papers",
+                f"  [{i}/{len(names)}] {name}: {len(products)} products from {len(papers)} papers / {len(patents)} patents",
                 flush=True,
             )
         except Exception as e:
@@ -276,7 +341,8 @@ def main() -> None:
         if not info:
             continue
         paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in (info["papers"] or [])[:12]]
-        ck = key + "|" + "|".join(paper_ids)
+        patent_ids = [str(p.get("number") or "") for p in (info.get("patents") or [])[:12]]
+        ck = key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
         if ck in cache:
             products_by_name[key] = cache[ck]
 

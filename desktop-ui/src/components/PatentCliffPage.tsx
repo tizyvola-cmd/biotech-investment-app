@@ -1,11 +1,13 @@
 /**
  * Big Pharma Patent Cliff desk — Vi26 strategic-plan modality:
  * sticky filters, KPI strip, thesis (% FY revenue at risk) →
- * LOE-year cliff + TA stacked bars, company / product tables,
+ * LOE-year cliff + TA stacked bars, company drill-down (LOE products
+ * with indication / share / efficacy / safety), product tables,
  * indication bubble map + ranking.
  */
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
+import detailsRaw from "../sheet/vi26Top5ProductDetails.json";
 import {
   PATENT_CLIFF_BUCKET_COLOR,
   PATENT_CLIFF_BUCKET_LABEL,
@@ -28,6 +30,85 @@ const D = rawDataset as PatentCliffDataset;
 const CO_BY_NAME = new Map(D.co.map((c) => [c.name, c]));
 const N_CO = D.co.length;
 const N_PR = D.pr.length;
+
+type CliffIndicationDetail = {
+  name: string;
+  line: string;
+  eligiblePct: string;
+  efficacy: string;
+  sideEffects: string;
+};
+type CliffProductDetail = {
+  id: string;
+  brand: string;
+  inn: string;
+  summary?: string;
+  indications: CliffIndicationDetail[];
+};
+const DETAILS = detailsRaw as {
+  byId: Record<string, CliffProductDetail>;
+  nameToId: Record<string, string>;
+};
+
+function normCliffName(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Match cliff brand names to Top5 product dossiers (share / efficacy / safety). */
+function lookupCliffDetail(productName: string): CliffProductDetail | null {
+  const direct = DETAILS.nameToId[productName];
+  if (direct && DETAILS.byId[direct]) return DETAILS.byId[direct];
+  const pn = normCliffName(productName);
+  if (!pn) return null;
+  // Exact normalised key
+  for (const [name, id] of Object.entries(DETAILS.nameToId)) {
+    if (normCliffName(name) === pn && DETAILS.byId[id]) return DETAILS.byId[id];
+  }
+  // Brand head before · / (  — e.g. "Keytruda (+Qlex)" ↔ "Keytruda"
+  const head = pn.split(/\s+(?:x|\+|·)\s+/)[0]!.split("(")[0]!.trim();
+  let best: { id: string; score: number } | null = null;
+  for (const [name, id] of Object.entries(DETAILS.nameToId)) {
+    const nn = normCliffName(name);
+    const nh = nn.split(/\s+(?:x|\+|·)\s+/)[0]!.split("(")[0]!.trim();
+    if (!nh || nh.length < 4) continue;
+    if (pn === nn || pn.startsWith(nh) || nn.startsWith(head) || nh === head) {
+      const score = Math.min(pn.length, nh.length);
+      if (!best || score > best.score) best = { id, score };
+    }
+  }
+  return best ? DETAILS.byId[best.id] ?? null : null;
+}
+
+function cliffProductClinical(p: PatentCliffProduct, companyRev: number) {
+  const det = lookupCliffDetail(p.p);
+  const inds = det?.indications ?? [];
+  const indication =
+    inds.map((i) => i.name).filter(Boolean).join(" · ") || p.ind || "—";
+  const share =
+    inds
+      .map((i) => i.eligiblePct)
+      .filter(Boolean)
+      .join(" · ") ||
+    (companyRev > 0 && (p.u[2] || 0) > 0
+      ? `~${Math.round(((p.u[2] || 0) / companyRev) * 100)}% of co. FY rev`
+      : "—");
+  const efficacy =
+    inds
+      .map((i) => (i.efficacy ? `${i.name}: ${i.efficacy}` : ""))
+      .filter(Boolean)
+      .join(" · ") ||
+    det?.summary ||
+    "—";
+  const safety =
+    [...new Set(inds.map((i) => i.sideEffects).filter(Boolean))].join(" · ") ||
+    "—";
+  return { indication, share, efficacy, safety, hasDossier: Boolean(det) };
+}
 
 type SortKey =
   | "co"
@@ -1024,33 +1105,27 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
       .sort((a, b) => b.pct - a.pct);
   }, [filters.co, filters.ta, filters.bk, filters.q]);
 
-  /** Area exposure: % of each TA's tracked 2025 revenue with LOE 2026–2031. */
-  const taRiskRows = useMemo((): RiskPctRow[] => {
-    const g: Record<string, { near: number; mid: number; tot: number }> = {};
-    filtered.forEach((p) => {
-      const slot = (g[p.ta] ||= { near: 0, mid: 0, tot: 0 });
-      const v = p.u[2] || 0;
-      slot.tot += v;
-      if (p.bk === "b1") slot.near += v;
-      if (p.bk === "b2") slot.mid += v;
+  /** Companies ranked by LOE 2026–2031 exposure % (thesis priority). */
+  const companyRowsByRisk = useMemo(() => {
+    return [...companyRows].sort((a, b) => {
+      const ra = (a.b.b1 + a.b.b2) / Math.max(a.rev, 1);
+      const rb = (b.b.b1 + b.b.b2) / Math.max(b.rev, 1);
+      return rb - ra;
     });
-    return Object.entries(g)
-      .map(([ta, o]) => {
-        const riskBn = o.near + o.mid;
-        const baseBn = Math.max(o.tot, 1);
-        return {
-          key: ta,
-          label: ta,
-          pct: riskBn / baseBn,
-          riskBn,
-          nearBn: o.near,
-          midBn: o.mid,
-          baseBn: o.tot,
-        };
-      })
-      .filter((r) => r.baseBn > 0)
-      .sort((a, b) => b.pct - a.pct);
-  }, [filtered]);
+  }, [companyRows]);
+
+  const selectedCoLoeProducts = useMemo(() => {
+    if (!filters.co) return [] as PatentCliffProduct[];
+    return D.pr
+      .filter(
+        (p) =>
+          p.co === filters.co &&
+          (p.bk === "b1" || p.bk === "b2") &&
+          (!filters.ta || p.ta === filters.ta) &&
+          (!filters.bk || p.bk === filters.bk),
+      )
+      .sort((a, b) => (b.u[2] || 0) - (a.u[2] || 0));
+  }, [filters.co, filters.ta, filters.bk]);
 
   const kpis = useMemo(() => {
     let cos = D.co;
@@ -1325,114 +1400,251 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
           </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-ink-muted font-semibold m-0 mb-1">
-              {it ? "Tesi 2 — dove colpisce" : "Thesis 2 — where it hits"}
-            </p>
-            <h2 className="text-[18px] font-semibold m-0 text-ink">
-              {it
-                ? "Aree terapeutiche: % revenue a rischio"
-                : "Therapeutic areas: % revenue at risk"}
-            </h2>
-            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-              {it
-                ? "Per area, quota dei prodotti selezionati con LOE 2026–2031. Clicca per filtrare l'area."
-                : "Per area, share of selected products with LOE 2026–2031. Click to filter the area."}
-            </p>
-            <div className="overflow-x-auto max-h-[420px]">
-              <RiskPctBarChart
-                rows={taRiskRows}
-                it={it}
-                selected={filters.ta || null}
-                onPick={(ta) =>
-                  setFilters((f) => ({ ...f, ta: f.ta === ta ? "" : ta }))
-                }
-                ariaLabel={
-                  it
-                    ? "Percentuale di revenue a rischio per area terapeutica"
-                    : "Percent of revenue at risk by therapeutic area"
-                }
-              />
-            </div>
-          </section>
-
-          <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.08em] text-ink-muted font-semibold m-0 mb-1">
-              {it ? "Pharma per pharma" : "Pharma by pharma"}
-            </p>
-            <h2 className="text-[18px] font-semibold m-0 text-ink">
-              {it
-                ? "Exposure LOE sul fatturato FY"
-                : "LOE exposure vs FY revenue"}
-            </h2>
-            <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-              {it
-                ? "Stesso ranking del grafico tesi, con importi assoluti. Clicca per filtrare."
-                : "Same ranking as the thesis chart, with absolute amounts. Click to filter."}
-            </p>
-            <div className="overflow-x-auto max-h-[420px]">
-              <table className="w-full border-collapse text-[13px]">
-                <thead>
-                  <tr>
-                    {(it
-                      ? ["#", "Azienda", "% a rischio", "bn 26–28", "bn 29–31", "FY rev"]
-                      : ["#", "Company", "% at risk", "bn 26–28", "bn 29–31", "FY rev"]
-                    ).map((h) => (
-                      <th
-                        key={h}
-                        className="text-[11px] uppercase tracking-wide text-ink-muted font-semibold text-left px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap sticky top-0 bg-[rgb(var(--panel-lab-card-bg))]"
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {bigPharmaRiskRows.map((r, i) => {
-                    const sel = filters.co === r.key;
-                    return (
+        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.08em] text-[#c2410c] font-semibold m-0 mb-1">
+            {it ? "Tesi 2 — dove colpisce" : "Thesis 2 — where it hits"}
+          </p>
+          <h2 className="text-[18px] font-semibold m-0 text-ink">
+            {it ? "Aziende · prodotti in scadenza" : "Companies · products at LOE"}
+          </h2>
+          <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3 max-w-[80ch]">
+            {it
+              ? "Ordinate per % fatturato a rischio 2026–2031. Seleziona una riga per aprire i prodotti in LOE: indicazione, quota pazienti / mkt share, efficacia dichiarata e safety."
+              : "Ranked by % of FY revenue at risk 2026–2031. Select a row to open LOE products: indication, patient / market share, labelled efficacy and safety."}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[13px]">
+              <thead>
+                <tr>
+                  {[
+                    "#",
+                    it ? "Azienda" : "Company",
+                    "Mcap $bn",
+                    it ? "Revenue $bn" : "Revenue $bn",
+                    it ? "Top prodotti" : "Top products",
+                    "LOE exposure",
+                    it ? "A rischio 26-31" : "At risk 26-31",
+                    it ? "Pipeline chiave" : "Key pipeline",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="text-[11px] uppercase tracking-wide text-ink-muted font-semibold text-left px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {companyRowsByRisk.map((r, idx) => {
+                  const tot = Math.max(r.rev, 1);
+                  let acc = 0;
+                  const risk = (r.b.b1 + r.b.b2) / tot;
+                  const sel = filters.co === r.name;
+                  return (
+                    <Fragment key={r.name}>
                       <tr
-                        key={r.key}
                         className={`cursor-pointer border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 ${
                           sel ? "bg-[rgb(var(--accent))]/12" : ""
                         }`}
-                        onClick={() => pickCompany(r.key)}
+                        onClick={() => pickCompany(r.name)}
                         tabIndex={0}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") pickCompany(r.key);
+                          if (e.key === "Enter") pickCompany(r.name);
                         }}
                       >
                         <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink-muted">
-                          {i + 1}
+                          {idx + 1}
                         </td>
                         <td className="px-2 py-1.5">
-                          <b className="text-ink">{r.label}</b>
+                          <b className="text-ink">{r.name}</b>
+                          <div className="text-[12px] text-ink-muted">
+                            {r.ctry} · {r.t}
+                            {r.seg ? (
+                              <>
+                                {" · "}
+                                {PATENT_CLIFF_SEG_LABEL[r.seg][lang]}
+                              </>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                          {r.mcap > 0
+                            ? r.mcap.toLocaleString("en-US", {
+                                maximumFractionDigits: 0,
+                              })
+                            : "—"}
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                          {fmtBn(r.rev)}
+                        </td>
+                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
+                          {Math.round((r.top / tot) * 100)}%
+                        </td>
+                        <td className="px-2 py-1.5 min-w-[160px]">
+                          <div className="relative h-2 rounded-sm bg-[rgb(var(--border))] overflow-hidden">
+                            {(["exp", "b1", "b2", "b3"] as PatentCliffBucket[]).map(
+                              (k) => {
+                                const w = (r.b[k] / tot) * 100;
+                                if (w <= 0) return null;
+                                const left = acc;
+                                acc += w;
+                                return (
+                                  <i
+                                    key={k}
+                                    className="absolute inset-y-0 rounded-sm"
+                                    style={{
+                                      left: `${left}%`,
+                                      width: `${w}%`,
+                                      background: PATENT_CLIFF_BUCKET_COLOR[k],
+                                    }}
+                                    title={`${PATENT_CLIFF_BUCKET_LABEL[k][lang]}: ${fmtBn(r.b[k])}bn`}
+                                  />
+                                );
+                              },
+                            )}
+                          </div>
                         </td>
                         <td
-                          className={`px-2 py-1.5 font-mono tabular-nums text-right font-medium ${
-                            r.pct >= 0.4 ? "text-[#c2410c]" : "text-ink"
-                          }`}
+                          className="px-2 py-1.5 font-mono tabular-nums text-right font-medium"
+                          style={{ color: risk > 0.4 ? "#c2410c" : undefined }}
                         >
-                          {Math.round(r.pct * 100)}%
+                          {Math.round(risk * 100)}%
                         </td>
-                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                          {fmtBn(r.nearBn)}
-                        </td>
-                        <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                          {fmtBn(r.midBn)}
-                        </td>
-                        <td className="px-2 py-1.5 font-mono tabular-nums text-right text-ink-muted">
-                          {fmtBn(r.baseBn)}
+                        <td className="px-2 py-1.5 text-[12px] text-ink-muted min-w-[220px] leading-snug">
+                          {r.pipe}
                         </td>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
+                      {sel ? (
+                        <tr className="bg-[rgb(var(--accent))]/6">
+                          <td colSpan={8} className="px-3 py-3">
+                            <div className="text-[12px] font-semibold text-ink mb-2">
+                              {it
+                                ? `Prodotti LOE 2026–2031 · ${r.name} (${selectedCoLoeProducts.length})`
+                                : `LOE 2026–2031 products · ${r.name} (${selectedCoLoeProducts.length})`}
+                            </div>
+                            {selectedCoLoeProducts.length === 0 ? (
+                              <p className="text-[12.5px] text-ink-muted m-0">
+                                {it
+                                  ? "Nessun prodotto LOE 2026–2031 per i filtri attuali."
+                                  : "No LOE 2026–2031 products for the current filters."}
+                              </p>
+                            ) : (
+                              <div className="overflow-x-auto rounded-md border border-[rgb(var(--border))]/70">
+                                <table className="w-full border-collapse text-[12.5px]">
+                                  <thead>
+                                    <tr className="bg-[rgb(var(--panel-lab-card-bg))]">
+                                      {(it
+                                        ? [
+                                            "Prodotto",
+                                            "Indicazione",
+                                            "% pazienti / mkt share",
+                                            "Efficacia",
+                                            "Safety / AE",
+                                            "LOE",
+                                            "Rev ’25",
+                                            "% FY",
+                                          ]
+                                        : [
+                                            "Product",
+                                            "Indication",
+                                            "Patients / mkt share",
+                                            "Efficacy",
+                                            "Safety / AE",
+                                            "LOE",
+                                            "Rev ’25",
+                                            "% FY",
+                                          ]
+                                      ).map((h) => (
+                                        <th
+                                          key={h}
+                                          className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold text-left px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap"
+                                        >
+                                          {h}
+                                        </th>
+                                      ))}
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {selectedCoLoeProducts.map((p) => {
+                                      const clin = cliffProductClinical(p, r.rev);
+                                      const fyPct =
+                                        r.rev > 0
+                                          ? Math.round(((p.u[2] || 0) / r.rev) * 100)
+                                          : 0;
+                                      return (
+                                        <tr
+                                          key={`${p.co}|${p.p}`}
+                                          className="border-b border-[rgb(var(--border))]/50 align-top"
+                                        >
+                                          <td className="px-2 py-2 min-w-[140px]">
+                                            <b className="text-ink">{p.p}</b>
+                                            <div className="text-[11px] text-ink-muted">
+                                              {p.m}
+                                            </div>
+                                            <span
+                                              className="inline-block mt-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                                              style={{
+                                                background: `${PATENT_CLIFF_BUCKET_COLOR[p.bk]}22`,
+                                                color: PATENT_CLIFF_BUCKET_COLOR[p.bk],
+                                              }}
+                                            >
+                                              {PATENT_CLIFF_BUCKET_LABEL[p.bk][lang]}
+                                            </span>
+                                          </td>
+                                          <td className="px-2 py-2 text-ink leading-snug min-w-[140px]">
+                                            {clin.indication}
+                                          </td>
+                                          <td className="px-2 py-2 text-ink-muted leading-snug min-w-[150px]">
+                                            {clin.share}
+                                          </td>
+                                          <td className="px-2 py-2 text-ink leading-snug min-w-[200px]">
+                                            {clin.efficacy}
+                                          </td>
+                                          <td className="px-2 py-2 text-ink-muted leading-snug min-w-[180px]">
+                                            {clin.safety}
+                                          </td>
+                                          <td className="px-2 py-2 font-mono tabular-nums whitespace-nowrap">
+                                            {p.ly ?? "—"}
+                                            <div className="text-[10.5px] text-ink-muted">
+                                              {p.lus}
+                                              {p.leu ? ` / ${p.leu}` : ""}
+                                            </div>
+                                          </td>
+                                          <td className="px-2 py-2 font-mono tabular-nums text-right whitespace-nowrap">
+                                            {fmtBn(p.u[2] || 0)}bn
+                                          </td>
+                                          <td
+                                            className="px-2 py-2 font-mono tabular-nums text-right font-medium"
+                                            style={{
+                                              color: fyPct >= 15 ? "#c2410c" : undefined,
+                                            }}
+                                          >
+                                            {fyPct}%
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+                            <p className="text-[11px] text-ink-muted m-0 mt-2">
+                              {it
+                                ? "Share / efficacia / safety da dossier Top5 quando disponibile; altrimenti % sul fatturato FY come proxy di esposizione."
+                                : "Share / efficacy / safety from Top5 dossiers when available; otherwise % of FY revenue as exposure proxy."}
+                            </p>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
 
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
           <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
@@ -1477,119 +1689,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
             </div>
           </section>
         </div>
-
-        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
-          <h2 className="text-[18px] font-semibold m-0 text-ink">
-            {it ? "Aziende" : "Companies"}
-          </h2>
-          <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3">
-            {it
-              ? "Clicca una riga per filtrare i prodotti. Exposure = revenue 2025 dei prodotti elencati per stato LOE, in % del fatturato dell'ultimo FY."
-              : "Click a row to filter the products. Exposure = 2025 revenue of the listed products by LOE status, as a % of last fiscal year's revenue."}
-          </p>
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-[13px]">
-              <thead>
-                <tr>
-                  {[
-                    "#",
-                    it ? "Azienda" : "Company",
-                    "Mcap $bn",
-                    it ? "Revenue $bn" : "Revenue $bn",
-                    it ? "Top prodotti" : "Top products",
-                    "LOE exposure",
-                    it ? "A rischio 26-31" : "At risk 26-31",
-                    it ? "Pipeline chiave" : "Key pipeline",
-                  ].map((h) => (
-                    <th
-                      key={h}
-                      className="text-[11px] uppercase tracking-wide text-ink-muted font-semibold text-left px-2 py-2 border-b border-[rgb(var(--border))] whitespace-nowrap"
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {companyRows.map((r) => {
-                  const tot = Math.max(r.rev, 1);
-                  let acc = 0;
-                  const risk = (r.b.b1 + r.b.b2) / tot;
-                  const sel = filters.co === r.name;
-                  return (
-                    <tr
-                      key={r.name}
-                      className={`cursor-pointer border-b border-[rgb(var(--border))]/60 hover:bg-[rgb(var(--accent))]/8 ${
-                        sel ? "bg-[rgb(var(--accent))]/12" : ""
-                      }`}
-                      onClick={() => pickCompany(r.name)}
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") pickCompany(r.name);
-                      }}
-                    >
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">{r.rk}</td>
-                      <td className="px-2 py-1.5">
-                        <b className="text-ink">{r.name}</b>
-                        <div className="text-[12px] text-ink-muted">
-                          {r.ctry} · {r.t}
-                          {r.seg ? (
-                            <>
-                              {" · "}
-                              {PATENT_CLIFF_SEG_LABEL[r.seg][lang]}
-                            </>
-                          ) : null}
-                        </div>
-                      </td>
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                        {r.mcap > 0
-                          ? r.mcap.toLocaleString("en-US", { maximumFractionDigits: 0 })
-                          : "—"}
-                      </td>
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                        {fmtBn(r.rev)}
-                      </td>
-                      <td className="px-2 py-1.5 font-mono tabular-nums text-right">
-                        {Math.round((r.top / tot) * 100)}%
-                      </td>
-                      <td className="px-2 py-1.5 min-w-[160px]">
-                        <div className="relative h-2 rounded-sm bg-[rgb(var(--border))] overflow-hidden">
-                          {(["exp", "b1", "b2", "b3"] as PatentCliffBucket[]).map((k) => {
-                            const w = (r.b[k] / tot) * 100;
-                            if (w <= 0) return null;
-                            const left = acc;
-                            acc += w;
-                            return (
-                              <i
-                                key={k}
-                                className="absolute inset-y-0 rounded-sm"
-                                style={{
-                                  left: `${left}%`,
-                                  width: `${w}%`,
-                                  background: PATENT_CLIFF_BUCKET_COLOR[k],
-                                }}
-                                title={`${PATENT_CLIFF_BUCKET_LABEL[k][lang]}: ${fmtBn(r.b[k])}bn`}
-                              />
-                            );
-                          })}
-                        </div>
-                      </td>
-                      <td
-                        className="px-2 py-1.5 font-mono tabular-nums text-right"
-                        style={{ color: risk > 0.4 ? "#c2410c" : undefined }}
-                      >
-                        {Math.round(risk * 100)}%
-                      </td>
-                      <td className="px-2 py-1.5 text-[12px] text-ink-muted min-w-[220px] leading-snug">
-                        {r.pipe}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
 
         <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4 min-w-0">
           <h2 className="text-[18px] font-semibold m-0 text-ink">

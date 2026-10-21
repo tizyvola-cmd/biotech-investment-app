@@ -358618,69 +358618,305 @@
                   },
                   "hIndex": 90,
                   "publications": 250,
-                  "patents": 10,
+                  "patents": 1,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Marco%20Foiani%22",
                   "correspondingPapers": [
                     {
-                      "title": "Replication stress as a therapeutic window",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Replication%20stress%20as%20a%20therapeutic%20window",
-                      "journal": "Molecular Cell",
-                      "note": ""
+                      "pmid": "42094448",
+                      "year": 2026,
+                      "title": "Spatial Single-Cell Proteomics Reveals Molecular Trajectories Of Tangle-Bearing Neurons In Alzheimer's Disease.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42094448/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression.",
+                        "it": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression."
+                      }
                     },
                     {
-                      "title": "Genome instability signatures in tumours",
+                      "pmid": "42031697",
+                      "year": 2026,
+                      "title": "Nucleoporin TPR integrates MAPK signaling with mitogen-induced transcriptional programs.",
+                      "journal": "Cell death & disease",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42031697/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses.",
+                        "it": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses."
+                      }
+                    },
+                    {
+                      "pmid": "41726994",
+                      "year": 2026,
+                      "title": "Distinct mechanistic pathways of early tauopathy revealed by MAPT mutations.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41726994/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com .",
+                        "it": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com ."
+                      }
+                    },
+                    {
+                      "pmid": "41505090",
+                      "year": 2026,
+                      "title": "RNA polymerase II degradation triggered by DNA repair occurs in trans and independently of how the lesion is recognized.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41505090/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity.",
+                        "it": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity."
+                      }
+                    },
+                    {
+                      "pmid": "40105243",
+                      "year": 2025,
+                      "title": "DNA damage response regulator ATR licenses PINK1-mediated mitophagy.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/40105243/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions.",
+                        "it": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions."
+                      }
+                    },
+                    {
+                      "pmid": "39730498",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Genome%20instability%20signatures%20in%20tumours",
-                      "journal": "Nature Communications",
-                      "note": ""
+                      "title": "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells.",
+                      "journal": "Scientific reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39730498/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy.",
+                        "it": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy."
+                      }
+                    },
+                    {
+                      "pmid": "38990945",
+                      "year": 2024,
+                      "title": "Mechanical stress during confined migration causes aberrant mitoses and c-MYC amplification.",
+                      "journal": "Proceedings of the National Academy of Sciences of the United States of America",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38990945/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors.",
+                        "it": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors."
+                      }
+                    },
+                    {
+                      "pmid": "38805395",
+                      "year": 2024,
+                      "title": "Sch9S6K controls DNA repair and DNA damage response efficiency in aging cells.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38805395/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging.",
+                        "it": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging."
+                      }
+                    },
+                    {
+                      "pmid": "38593154",
+                      "year": 2024,
+                      "title": "Blocking lipid synthesis induces DNA damage in prostate cancer and increases cell death caused by PARP inhibition.",
+                      "journal": "Science signaling",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38593154/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC.",
+                        "it": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC."
+                      }
+                    },
+                    {
+                      "pmid": "38088930",
+                      "year": 2023,
+                      "title": "Cell stretching activates an ATM mechano-transduction pathway that remodels cytoskeleton and chromatin.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38088930/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions.",
+                        "it": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions."
+                      }
+                    },
+                    {
+                      "pmid": "37619290",
+                      "year": 2023,
+                      "title": "Mechanisms controlling the mechanical properties of the nuclei.",
+                      "journal": "Current opinion in cell biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37619290/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target.",
+                        "it": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target."
+                      }
+                    },
+                    {
+                      "pmid": "37405920",
+                      "year": 2023,
+                      "title": "Sen1 and Rrm3 ensure permissive topological conditions for replication termination.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37405920/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination.",
+                        "it": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination."
+                      }
+                    },
+                    {
+                      "pmid": "37289585",
+                      "year": 2023,
+                      "title": "Endogenous PP2A inhibitor CIP2A degradation by chaperone-mediated autophagy contributes to the antitumor effect of mitochondrial complex I inhibition.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37289585/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells.",
+                        "it": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Marco Foiani",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Marco%20Foiani",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Therapy and diagnosis of disease characterized by alterations in the DNA damage response",
+                      "year": 2018,
+                      "number": "WO2018211137",
+                      "href": "https://patents.google.com/patent/WO2018211137A1/en",
+                      "note": "Assignee: Università degli Studi di Milano / IEO / IFOM — inventors include Marco Foiani, Saverio Minucci et al.",
+                      "abstract": {
+                        "en": "At least one modulator of PP2A, or of a PP2A-like phosphatase, for use in treating a disease characterized by an alteration of the DNA damage response. Also covers combinations (including with metformin) and diagnostic methods that identify patients with PP2A pathway alterations for targeted DDR therapy.",
+                        "it": "Almeno un modulatore di PP2A, o di una fosfatasi di tipo PP2A, per il trattamento di una malattia caratterizzata da alterazione della risposta al danno al DNA. Copre anche combinazioni (incluso con metformina) e metodi diagnostici che identificano pazienti con alterazioni della via PP2A per una terapia DDR mirata."
+                      },
+                      "applicants": [
+                        "UNIVERSITÀ DEGLI STUDI DI MILANO",
+                        "ISTITUTO EUROPEO DI ONCOLOGIA S.R.L.",
+                        "IFOM - FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE"
+                      ]
                     }
                   ],
                   "products": [
                     {
-                      "name": "DNA damage response, genome instability programme",
+                      "name": "PP2A / PP2A-like modulators (+ metformin combinations)",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small-molecule or biologic modulators of protein phosphatase 2A (PP2A) or PP2A-like phosphatases, alone or combined with metformin, to restore control of the DNA-damage response.",
+                        "it": "Modulatori small-molecule o biologici della protein phosphatase 2A (PP2A) o di fosfatasi PP2A-like, da soli o in combinazione con metformina, per ripristinare il controllo della risposta al danno al DNA."
                       },
                       "indication": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "Cancers and other diseases driven by DNA-damage-response (DDR) pathway defects, with companion selection of PP2A-altered patients",
+                        "it": "Tumori e altre malattie guidate da difetti della via DNA-damage response (DDR), con selezione companion di pazienti con alterazioni PP2A"
                       },
                       "moa": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "PP2A modulates ATR/Mec1 signalling by integrating nutrient and metabolic pathways with the nuclear DDR; modulating PP2A changes DDR amplitude and genome-integrity checkpoints.",
+                        "it": "PP2A modula il signalling ATR/Mec1 integrando vie nutrizionali e metaboliche con il DDR nucleare; modulare PP2A cambia l'ampiezza del DDR e i checkpoint di integrità del genoma."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "PP2A / PP2A-like phosphatases",
+                        "it": "PP2A / fosfatasi PP2A-like"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "ATR–DDR checkpoint · TORC1–Tap42 / ceramide–PP2A metabolic axes",
+                        "it": "Checkpoint ATR–DDR · assi metabolici TORC1–Tap42 / ceramide–PP2A"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Genome integrity surveillance under replication and metabolic stress",
+                        "it": "Sorveglianza dell'integrità del genoma sotto stress replicativo e metabolico"
                       },
+                      "valueProposition": {
+                        "en": "WO2018211137 claims PP2A modulators and metformin combinations plus a diagnostic arm to pick PP2A-altered patients — a regulatory node beside, not inside, the PARP-inhibitor franchise.",
+                        "it": "WO2018211137 rivendica modulatori PP2A e combinazioni con metformina più un braccio diagnostico per selezionare pazienti PP2A-alterati — un nodo regolatorio a fianco, non dentro, la franchise degli inibitori PARP."
+                      },
+                      "cliffPosition": {
+                        "en": "Sits beside the live PARP exclusivity (Lynparza, Zejula, Rubraca, Talzenna) and ATR/CHK1 inhibitor programmes: those hit repair enzymes directly; PP2A modulation changes how hard the DDR is switched on, including metformin combinations claimed in the filing.",
+                        "it": "Sta accanto all'esclusiva PARP ancora viva (Lynparza, Zejula, Rubraca, Talzenna) e ai programmi ATR/CHK1: quelli colpiscono direttamente gli enzimi di riparo; la modulazione PP2A cambia quanto è acceso il DDR, incluse le combinazioni con metformina rivendicate nel filing."
+                      },
+                      "approachKind": "innovative",
                       "stage": {
-                        "id": "translational",
+                        "id": "discovery",
                         "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                          "en": "Discovery",
+                          "it": "Discovery"
                         }
-                      }
+                      },
+                      "sourcePmids": [
+                        "28648781"
+                      ],
+                      "sourcePatents": [
+                        "WO2018211137"
+                      ],
+                      "sourcePaperTitles": [
+                        "PP2A Controls Genome Integrity by Integrating Nutrient-Sensing and Metabolic Pathways with the DNA Damage Response"
+                      ]
+                    },
+                    {
+                      "name": "ATR nuclear-mechanics potentiators (FDA-approved SM screen)",
+                      "technology": {
+                        "en": "Multiparametric screen of FDA-approved small molecules that worsen nuclear envelope softness/collapse when ATR’s non-canonical nuclear-mechanics role is inhibited — a path to combination sensitizers.",
+                        "it": "Screen multiparametrico di small molecule già approvate FDA che peggiorano softeness/collasso dell'involucro nucleare quando è inibito il ruolo non canonico di ATR sulla meccanica nucleare — via a sensibilizzatori in combinazione."
+                      },
+                      "indication": {
+                        "en": "Solid tumours — sensitization to immunotherapy via nuclear-mechanics / cGAS–STING activation",
+                        "it": "Tumori solidi — sensibilizzazione all'immunoterapia via meccanica nucleare / attivazione cGAS–STING"
+                      },
+                      "moa": {
+                        "en": "ATR inhibition makes cancer nuclei mechanically vulnerable; selected approved drugs further potentiate envelope collapse and innate immune signalling (cGAS–STING).",
+                        "it": "L'inibizione di ATR rende i nuclei tumorali meccanicamente vulnerabili; farmaci approvati selezionati potenziano ulteriormente il collasso dell'involucro e il signalling immunitario innato (cGAS–STING)."
+                      },
+                      "targetProtein": {
+                        "en": "ATR (non-canonical nuclear mechanics) + screened FDA drugs",
+                        "it": "ATR (meccanica nucleare non canonica) + farmaci FDA selezionati"
+                      },
+                      "pathway": {
+                        "en": "ATR nuclear mechanics → cGAS–STING innate immune activation",
+                        "it": "Meccanica nucleare ATR → attivazione immunitaria innata cGAS–STING"
+                      },
+                      "biologicalProcess": {
+                        "en": "Nuclear envelope integrity and tumour-cell mechanical vulnerability",
+                        "it": "Integrità dell'involucro nucleare e vulnerabilità meccanica della cellula tumorale"
+                      },
+                      "valueProposition": {
+                        "en": "2024 screen (Foiani last-3) finds approved small molecules that potentiate ATR-linked nuclear mechano-dysfunction — a route to immuno-sensitizing combinations without inventing a new modality from scratch.",
+                        "it": "Lo screen 2024 (Foiani ultimi 3 autori) trova small molecule già approvate che potenziano la disfunzione meccanica nucleare legata ad ATR — una via a combinazioni immuno-sensibilizzanti senza inventare una modality da zero."
+                      },
+                      "cliffPosition": {
+                        "en": "Adjacent to clinical ATR inhibitor programmes (e.g. ceralasertib, berzosertib class) and to PD-1/PD-L1 exclusivity: the idea is to make ATR-weak tumours more visible to innate immunity, not to replace checkpoint antibodies.",
+                        "it": "Adiacente ai programmi clinici di inibitori ATR (classe ceralasertib, berzosertib) e all'esclusiva PD-1/PD-L1: l'idea è rendere i tumori ATR-deboli più visibili all'immunità innata, non sostituire gli anticorpi checkpoint."
+                      },
+                      "approachKind": "soc_combination",
+                      "stage": {
+                        "id": "discovery",
+                        "label": {
+                          "en": "Discovery",
+                          "it": "Discovery"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39730498"
+                      ],
+                      "sourcePatents": [],
+                      "sourcePaperTitles": [
+                        "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells"
+                      ]
                     }
-                  ]
+                  ],
+                  "screeningNote": {
+                    "en": "Screening: EPO OPS returns one inventor family for Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — the desk “~10 patents” figure was a stub estimate, not 10 linked filings. Products below are built from that patent abstract plus Foiani last-3 / first-author papers (PP2A–DDR biology; ATR nuclear-mechanics FDA-drug screen). Fields follow the deep-dive framework: technology, modality cues, indication, stage, value proposition, patent-cliff position, source papers/patents.",
+                    "it": "Screening: EPO OPS restituisce una sola famiglia da inventore per Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — il “~10 brevetti” del desk era una stima stub, non 10 filing collegati. I prodotti sotto nascono da quell'abstract di brevetto e dai paper in cui Foiani è primo o ultimi 3 autori (biologia PP2A–DDR; screen FDA su meccanica nucleare ATR). Campi del framework deep dive: tecnologia, modality, indicazione, stadio, value proposition, posizione sul patent cliff, paper/brevetti sorgente."
+                  }
                 },
                 {
                   "name": "Stefano Piccolo",
@@ -359396,69 +359632,305 @@
                   },
                   "hIndex": 90,
                   "publications": 250,
-                  "patents": 10,
+                  "patents": 1,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Marco%20Foiani%22",
                   "correspondingPapers": [
                     {
-                      "title": "Replication stress as a therapeutic window",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Replication%20stress%20as%20a%20therapeutic%20window",
-                      "journal": "Molecular Cell",
-                      "note": ""
+                      "pmid": "42094448",
+                      "year": 2026,
+                      "title": "Spatial Single-Cell Proteomics Reveals Molecular Trajectories Of Tangle-Bearing Neurons In Alzheimer's Disease.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42094448/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression.",
+                        "it": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression."
+                      }
                     },
                     {
-                      "title": "Genome instability signatures in tumours",
+                      "pmid": "42031697",
+                      "year": 2026,
+                      "title": "Nucleoporin TPR integrates MAPK signaling with mitogen-induced transcriptional programs.",
+                      "journal": "Cell death & disease",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42031697/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses.",
+                        "it": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses."
+                      }
+                    },
+                    {
+                      "pmid": "41726994",
+                      "year": 2026,
+                      "title": "Distinct mechanistic pathways of early tauopathy revealed by MAPT mutations.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41726994/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com .",
+                        "it": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com ."
+                      }
+                    },
+                    {
+                      "pmid": "41505090",
+                      "year": 2026,
+                      "title": "RNA polymerase II degradation triggered by DNA repair occurs in trans and independently of how the lesion is recognized.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41505090/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity.",
+                        "it": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity."
+                      }
+                    },
+                    {
+                      "pmid": "40105243",
+                      "year": 2025,
+                      "title": "DNA damage response regulator ATR licenses PINK1-mediated mitophagy.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/40105243/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions.",
+                        "it": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions."
+                      }
+                    },
+                    {
+                      "pmid": "39730498",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Genome%20instability%20signatures%20in%20tumours",
-                      "journal": "Nature Communications",
-                      "note": ""
+                      "title": "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells.",
+                      "journal": "Scientific reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39730498/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy.",
+                        "it": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy."
+                      }
+                    },
+                    {
+                      "pmid": "38990945",
+                      "year": 2024,
+                      "title": "Mechanical stress during confined migration causes aberrant mitoses and c-MYC amplification.",
+                      "journal": "Proceedings of the National Academy of Sciences of the United States of America",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38990945/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors.",
+                        "it": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors."
+                      }
+                    },
+                    {
+                      "pmid": "38805395",
+                      "year": 2024,
+                      "title": "Sch9S6K controls DNA repair and DNA damage response efficiency in aging cells.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38805395/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging.",
+                        "it": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging."
+                      }
+                    },
+                    {
+                      "pmid": "38593154",
+                      "year": 2024,
+                      "title": "Blocking lipid synthesis induces DNA damage in prostate cancer and increases cell death caused by PARP inhibition.",
+                      "journal": "Science signaling",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38593154/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC.",
+                        "it": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC."
+                      }
+                    },
+                    {
+                      "pmid": "38088930",
+                      "year": 2023,
+                      "title": "Cell stretching activates an ATM mechano-transduction pathway that remodels cytoskeleton and chromatin.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38088930/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions.",
+                        "it": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions."
+                      }
+                    },
+                    {
+                      "pmid": "37619290",
+                      "year": 2023,
+                      "title": "Mechanisms controlling the mechanical properties of the nuclei.",
+                      "journal": "Current opinion in cell biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37619290/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target.",
+                        "it": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target."
+                      }
+                    },
+                    {
+                      "pmid": "37405920",
+                      "year": 2023,
+                      "title": "Sen1 and Rrm3 ensure permissive topological conditions for replication termination.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37405920/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination.",
+                        "it": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination."
+                      }
+                    },
+                    {
+                      "pmid": "37289585",
+                      "year": 2023,
+                      "title": "Endogenous PP2A inhibitor CIP2A degradation by chaperone-mediated autophagy contributes to the antitumor effect of mitochondrial complex I inhibition.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37289585/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells.",
+                        "it": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Marco Foiani",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Marco%20Foiani",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Therapy and diagnosis of disease characterized by alterations in the DNA damage response",
+                      "year": 2018,
+                      "number": "WO2018211137",
+                      "href": "https://patents.google.com/patent/WO2018211137A1/en",
+                      "note": "Assignee: Università degli Studi di Milano / IEO / IFOM — inventors include Marco Foiani, Saverio Minucci et al.",
+                      "abstract": {
+                        "en": "At least one modulator of PP2A, or of a PP2A-like phosphatase, for use in treating a disease characterized by an alteration of the DNA damage response. Also covers combinations (including with metformin) and diagnostic methods that identify patients with PP2A pathway alterations for targeted DDR therapy.",
+                        "it": "Almeno un modulatore di PP2A, o di una fosfatasi di tipo PP2A, per il trattamento di una malattia caratterizzata da alterazione della risposta al danno al DNA. Copre anche combinazioni (incluso con metformina) e metodi diagnostici che identificano pazienti con alterazioni della via PP2A per una terapia DDR mirata."
+                      },
+                      "applicants": [
+                        "UNIVERSITÀ DEGLI STUDI DI MILANO",
+                        "ISTITUTO EUROPEO DI ONCOLOGIA S.R.L.",
+                        "IFOM - FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE"
+                      ]
                     }
                   ],
                   "products": [
                     {
-                      "name": "DNA damage response, genome instability programme",
+                      "name": "PP2A / PP2A-like modulators (+ metformin combinations)",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small-molecule or biologic modulators of protein phosphatase 2A (PP2A) or PP2A-like phosphatases, alone or combined with metformin, to restore control of the DNA-damage response.",
+                        "it": "Modulatori small-molecule o biologici della protein phosphatase 2A (PP2A) o di fosfatasi PP2A-like, da soli o in combinazione con metformina, per ripristinare il controllo della risposta al danno al DNA."
                       },
                       "indication": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "Cancers and other diseases driven by DNA-damage-response (DDR) pathway defects, with companion selection of PP2A-altered patients",
+                        "it": "Tumori e altre malattie guidate da difetti della via DNA-damage response (DDR), con selezione companion di pazienti con alterazioni PP2A"
                       },
                       "moa": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "PP2A modulates ATR/Mec1 signalling by integrating nutrient and metabolic pathways with the nuclear DDR; modulating PP2A changes DDR amplitude and genome-integrity checkpoints.",
+                        "it": "PP2A modula il signalling ATR/Mec1 integrando vie nutrizionali e metaboliche con il DDR nucleare; modulare PP2A cambia l'ampiezza del DDR e i checkpoint di integrità del genoma."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "PP2A / PP2A-like phosphatases",
+                        "it": "PP2A / fosfatasi PP2A-like"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "ATR–DDR checkpoint · TORC1–Tap42 / ceramide–PP2A metabolic axes",
+                        "it": "Checkpoint ATR–DDR · assi metabolici TORC1–Tap42 / ceramide–PP2A"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Genome integrity surveillance under replication and metabolic stress",
+                        "it": "Sorveglianza dell'integrità del genoma sotto stress replicativo e metabolico"
                       },
+                      "valueProposition": {
+                        "en": "WO2018211137 claims PP2A modulators and metformin combinations plus a diagnostic arm to pick PP2A-altered patients — a regulatory node beside, not inside, the PARP-inhibitor franchise.",
+                        "it": "WO2018211137 rivendica modulatori PP2A e combinazioni con metformina più un braccio diagnostico per selezionare pazienti PP2A-alterati — un nodo regolatorio a fianco, non dentro, la franchise degli inibitori PARP."
+                      },
+                      "cliffPosition": {
+                        "en": "Sits beside the live PARP exclusivity (Lynparza, Zejula, Rubraca, Talzenna) and ATR/CHK1 inhibitor programmes: those hit repair enzymes directly; PP2A modulation changes how hard the DDR is switched on, including metformin combinations claimed in the filing.",
+                        "it": "Sta accanto all'esclusiva PARP ancora viva (Lynparza, Zejula, Rubraca, Talzenna) e ai programmi ATR/CHK1: quelli colpiscono direttamente gli enzimi di riparo; la modulazione PP2A cambia quanto è acceso il DDR, incluse le combinazioni con metformina rivendicate nel filing."
+                      },
+                      "approachKind": "innovative",
                       "stage": {
-                        "id": "translational",
+                        "id": "discovery",
                         "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                          "en": "Discovery",
+                          "it": "Discovery"
                         }
-                      }
+                      },
+                      "sourcePmids": [
+                        "28648781"
+                      ],
+                      "sourcePatents": [
+                        "WO2018211137"
+                      ],
+                      "sourcePaperTitles": [
+                        "PP2A Controls Genome Integrity by Integrating Nutrient-Sensing and Metabolic Pathways with the DNA Damage Response"
+                      ]
+                    },
+                    {
+                      "name": "ATR nuclear-mechanics potentiators (FDA-approved SM screen)",
+                      "technology": {
+                        "en": "Multiparametric screen of FDA-approved small molecules that worsen nuclear envelope softness/collapse when ATR’s non-canonical nuclear-mechanics role is inhibited — a path to combination sensitizers.",
+                        "it": "Screen multiparametrico di small molecule già approvate FDA che peggiorano softeness/collasso dell'involucro nucleare quando è inibito il ruolo non canonico di ATR sulla meccanica nucleare — via a sensibilizzatori in combinazione."
+                      },
+                      "indication": {
+                        "en": "Solid tumours — sensitization to immunotherapy via nuclear-mechanics / cGAS–STING activation",
+                        "it": "Tumori solidi — sensibilizzazione all'immunoterapia via meccanica nucleare / attivazione cGAS–STING"
+                      },
+                      "moa": {
+                        "en": "ATR inhibition makes cancer nuclei mechanically vulnerable; selected approved drugs further potentiate envelope collapse and innate immune signalling (cGAS–STING).",
+                        "it": "L'inibizione di ATR rende i nuclei tumorali meccanicamente vulnerabili; farmaci approvati selezionati potenziano ulteriormente il collasso dell'involucro e il signalling immunitario innato (cGAS–STING)."
+                      },
+                      "targetProtein": {
+                        "en": "ATR (non-canonical nuclear mechanics) + screened FDA drugs",
+                        "it": "ATR (meccanica nucleare non canonica) + farmaci FDA selezionati"
+                      },
+                      "pathway": {
+                        "en": "ATR nuclear mechanics → cGAS–STING innate immune activation",
+                        "it": "Meccanica nucleare ATR → attivazione immunitaria innata cGAS–STING"
+                      },
+                      "biologicalProcess": {
+                        "en": "Nuclear envelope integrity and tumour-cell mechanical vulnerability",
+                        "it": "Integrità dell'involucro nucleare e vulnerabilità meccanica della cellula tumorale"
+                      },
+                      "valueProposition": {
+                        "en": "2024 screen (Foiani last-3) finds approved small molecules that potentiate ATR-linked nuclear mechano-dysfunction — a route to immuno-sensitizing combinations without inventing a new modality from scratch.",
+                        "it": "Lo screen 2024 (Foiani ultimi 3 autori) trova small molecule già approvate che potenziano la disfunzione meccanica nucleare legata ad ATR — una via a combinazioni immuno-sensibilizzanti senza inventare una modality da zero."
+                      },
+                      "cliffPosition": {
+                        "en": "Adjacent to clinical ATR inhibitor programmes (e.g. ceralasertib, berzosertib class) and to PD-1/PD-L1 exclusivity: the idea is to make ATR-weak tumours more visible to innate immunity, not to replace checkpoint antibodies.",
+                        "it": "Adiacente ai programmi clinici di inibitori ATR (classe ceralasertib, berzosertib) e all'esclusiva PD-1/PD-L1: l'idea è rendere i tumori ATR-deboli più visibili all'immunità innata, non sostituire gli anticorpi checkpoint."
+                      },
+                      "approachKind": "soc_combination",
+                      "stage": {
+                        "id": "discovery",
+                        "label": {
+                          "en": "Discovery",
+                          "it": "Discovery"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39730498"
+                      ],
+                      "sourcePatents": [],
+                      "sourcePaperTitles": [
+                        "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells"
+                      ]
                     }
-                  ]
+                  ],
+                  "screeningNote": {
+                    "en": "Screening: EPO OPS returns one inventor family for Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — the desk “~10 patents” figure was a stub estimate, not 10 linked filings. Products below are built from that patent abstract plus Foiani last-3 / first-author papers (PP2A–DDR biology; ATR nuclear-mechanics FDA-drug screen). Fields follow the deep-dive framework: technology, modality cues, indication, stage, value proposition, patent-cliff position, source papers/patents.",
+                    "it": "Screening: EPO OPS restituisce una sola famiglia da inventore per Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — il “~10 brevetti” del desk era una stima stub, non 10 filing collegati. I prodotti sotto nascono da quell'abstract di brevetto e dai paper in cui Foiani è primo o ultimi 3 autori (biologia PP2A–DDR; screen FDA su meccanica nucleare ATR). Campi del framework deep dive: tecnologia, modality, indicazione, stadio, value proposition, posizione sul patent cliff, paper/brevetti sorgente."
+                  }
                 },
                 {
                   "name": "Stefano Piccolo",
@@ -360174,69 +360646,305 @@
                   },
                   "hIndex": 90,
                   "publications": 250,
-                  "patents": 10,
+                  "patents": 1,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Marco%20Foiani%22",
                   "correspondingPapers": [
                     {
-                      "title": "Replication stress as a therapeutic window",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Replication%20stress%20as%20a%20therapeutic%20window",
-                      "journal": "Molecular Cell",
-                      "note": ""
+                      "pmid": "42094448",
+                      "year": 2026,
+                      "title": "Spatial Single-Cell Proteomics Reveals Molecular Trajectories Of Tangle-Bearing Neurons In Alzheimer's Disease.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42094448/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression.",
+                        "it": "Neurofibrillary tangles composed of hyperphosphorylated tau are a defining pathological hallmark of Alzheimer's disease (AD); however, the pathways and mechanisms associated with the transition from physiological tau to tangle pathology remain unclear. Here, we integrate laser microdissection of post-mortem, fixed human AD brain tissue labelled with an antibody recognizing tangle-associated phospho-tau (AT8) with mass spectrometry-based proteomics, applied to individual neurons and to small neuronal pools. This approach identified ~2,000 and ~5,000 proteins, respectively, and enabled direct detection of disease-associated tau phosphorylation sites without prior enrichment. A layered analysis of the proteome of tangle-positive and tangle-negative neurons revealed heterogeneous disease-associated states. Pseudotime analysis, combined with an AI-driven analytical framework, indicates that neurons do not segregate into discrete classes but instead organize along a continuum of proteomic changes that correlate with tau abundance. This organization enabled the construction of a trajectory of pathological neuronal responses that can be resolved within an individual brain. Early stages of this trajectory are characterized by coordinated remodeling of proteostasis networks, including reduced proteasome component abundance and increased lysosomal acidification machinery, followed by disruption of synaptic pathways. Notably, despite extensive proteomic remodeling, neurons bearing tangles show little evidence of activated cell-death programs, suggesting prolonged molecular adaptation rather than acute degeneration. Together, these findings establish a framework for single-cell-resolved proteome analysis of human brain disease in situ and define a continuum of neuronal states underlying tau pathogenesis, revealing early vulnerabilities and adaptive responses during AD progression."
+                      }
                     },
                     {
-                      "title": "Genome instability signatures in tumours",
+                      "pmid": "42031697",
+                      "year": 2026,
+                      "title": "Nucleoporin TPR integrates MAPK signaling with mitogen-induced transcriptional programs.",
+                      "journal": "Cell death & disease",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/42031697/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses.",
+                        "it": "The nuclear pore complex (NPC) component TPR has emerged as a multifunctional scaffold implicated in mitosis, chromatin organization, mRNA export, and genome stability. However, TPR's role in mitogenic signal transduction remains largely unexplored. Here, we investigate whether nucleoporin TPR functions as a MAPK-regulated nuclear component that modulates mitogenic signals initiated at the plasma membrane-including EGFR activation-and their transcriptional output. Transcriptomic profiling reveals that TPR depletion reshapes EGF-induced, MAPK-responsive gene expression, including altered expression of MAPK pathway components and enhanced induction of the immediate-early gene FOS. Functionally, TPR-depleted cells exhibit increased FOS induction upon EGF stimulation and altered EGF-driven cell-cycle progression. Using a novel phospho-specific monoclonal antibody, we show that TPR is phosphorylated at Ser2155 following EGFR activation via the canonical RAS-RAF-MEK-ERK MAPK cascade, placing TPR downstream of MAPK pathway activation. This phosphorylation is suppressed by clinically used EGFR and BRAF inhibitors and, conversely, is constitutively induced by oncogenic RAS and BRAF, indicating that Ser2155 phosphorylation reflects MAPK pathway activity. In vivo, CRISPR/Cas9-engineered Tpr haploinsufficient mice show changes in MAPK pathway regulatory gene expression in bulk spleen RNA-seq, consistent with findings in human cells, and enhanced Fos induction in splenocytes upon CD3/CD28 stimulation, together suggesting a conserved association between TPR levels and altered MAPK-related transcriptomic profiles. Finally, immunohistochemical analysis reveals elevated TPR phosphorylation in serous ovarian carcinoma and heterogeneous phosphorylation patterns in triple-negative breast cancer, two tumor types frequently characterized by MAPK pathway hyperactivation. Together, these findings uncover a previously unappreciated role for TPR as a MAPK-responsive nuclear factor and support a model in which NPC-associated components fine-tune mitogen-induced transcriptional responses."
+                      }
+                    },
+                    {
+                      "pmid": "41726994",
+                      "year": 2026,
+                      "title": "Distinct mechanistic pathways of early tauopathy revealed by MAPT mutations.",
+                      "journal": "bioRxiv : the preprint server for biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41726994/",
+                      "authorRole": "first",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com .",
+                        "it": "Tau pathology underlies a broad spectrum of neurodegenerative disorders, collectively termed tauopathies, yet these diseases exhibit striking heterogeneity in their biological mechanisms and clinical outcomes. The basis for this heterogeneity remains poorly understood. Here, we address this question using knock-in mouse models expressing two distinct frontotemporal dementia-associated tau mutations to define how different tau variants drive divergent pathogenic programs in vivo . We find that the two mutations give rise to fundamentally different trajectories of tau pathogenesis. One trajectory is marked by progressive tau hyperphosphorylation and cytoskeletal destabilization occurring in the absence of detectable tau seed formation. In contrast, an alternative trajectory is characterized by tau hypophosphorylation, early seed formation, and alterations in nucleotide metabolism and chromatin organization, without overt cytoskeletal disruption. With aging, tau in this latter pathway transitions to a hyperphosphorylated state and forms mature fibrillar aggregates. Genetic enhancement of β-amyloid selectively accelerates fibril formation, particularly in the model exhibiting early seeding. Together, these findings demonstrate that distinct tau mutations can engage separable pathogenic mechanisms, providing a biological framework for the heterogeneity observed across tauopathies, and highlighting the need for mechanism-informed therapeutic strategies and patient stratification. Schematic representation comparing two trajectories of tau pathology. The S305N mutation promotes a 4R isoform shift, cytoskeletal damage and synapse loss, and accumulation of soluble hyperphosphorylated tau. Tau remains soluble even at old ages. In contrast, the P301S mutation generates hypophosphorylated, seed-competent tau that forms fibrils. The effect of amyloid is slow in the S305N, but results in accelerated acceleration of pathology in the P301S. Figure made with Biorender.com ."
+                      }
+                    },
+                    {
+                      "pmid": "41505090",
+                      "year": 2026,
+                      "title": "RNA polymerase II degradation triggered by DNA repair occurs in trans and independently of how the lesion is recognized.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/41505090/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity.",
+                        "it": "In response to DNA damage, RPB1, the catalytic subunit of RNA Polymerase II (RNAPII), is degraded by the ubiquitin-proteasome system. Degradation models only consider transcriptionally engaged molecules, where a stalled RNAPII complex functions as a lesion-recognition factor, and its RPB1 subunit is proposed to be subsequently degraded to facilitate access of lesion-processing nucleotide excision repair (NER) factors. This transcription-coupled repair is complemented by the global genome repair (GG-NER) system, where lesions are recognized by the XPC and DDB2 factors. Here, we show that RPB1 degradation is controlled in trans by a pathway that depends on lesion processing by NER, irrespectively of whether the lesion is recognized by RNAPII itself or by XPC-DDB2. Incomplete repair due to absence of lesion-processing factors (XPA, XPB, XPD, XPF, or XPG) enhances RPB1 degradation, indicating that the signal controlling RPB1 abundance is started by lesion recognition and continues until DNA repair is completed. Consistent with an in trans mechanism, damage-induced RPB1 degradation is not restricted to active nor phosphorylated RPB1 molecules and depends on Cullin-RING ubiquitin ligases. These findings uncover a repair-dependent mechanism controlling RPB1 levels and provide a rationale for the control of gene expression under stress, where more damage implies more repair and less RPB1 levels, hence restricting RNAPII activity."
+                      }
+                    },
+                    {
+                      "pmid": "40105243",
+                      "year": 2025,
+                      "title": "DNA damage response regulator ATR licenses PINK1-mediated mitophagy.",
+                      "journal": "Nucleic acids research",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/40105243/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions.",
+                        "it": "Defective DNA damage response (DDR) and mitochondrial dysfunction are a major etiology of tissue impairment and aging. Mitochondrial autophagy (mitophagy) is a mitochondrial quality control (MQC) mechanism to selectively eliminate dysfunctional mitochondria. ATR (ataxia-telangiectasia and Rad3-related) is a key DDR regulator playing a pivotal role in DNA replication stress response and genomic stability. Paradoxically, the human Seckel syndrome caused by ATR mutations exhibits premature aging and neuropathies, suggesting a role of ATR in nonreplicating tissues. Here, we report a previously unknown yet direct role of ATR at mitochondria. We find that ATR and PINK1 (PTEN-induced kinase 1) dock at the mitochondrial translocase TOM/TIM complex, where ATR interacts directly with and thereby stabilizes PINK1. ATR deletion silences mitophagy initiation thereby altering oxidative phosphorylation functionality resulting in reactive oxygen species overproduction that attack cytosolic macromolecules, in both cells and brain tissues, prior to nuclear DNA. This study discloses ATR as an integrated component of the PINK1-mediated MQC program to ensure mitochondrial fitness. Together with its DDR function, ATR safeguards mitochondrial and genomic integrity under physiological and genotoxic conditions."
+                      }
+                    },
+                    {
+                      "pmid": "39730498",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Genome%20instability%20signatures%20in%20tumours",
-                      "journal": "Nature Communications",
-                      "note": ""
+                      "title": "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells.",
+                      "journal": "Scientific reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39730498/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy.",
+                        "it": "Targeting nuclear mechanics is emerging as a promising therapeutic strategy for sensitizing cancer cells to immunotherapy. Inhibition of the mechano-sensory kinase ATR leads to mechanical vulnerability of cancer cells, causing nuclear envelope softness and collapse and activation of the cGAS-STING-mediated innate immune response. Finding novel compounds that interfere with the non-canonical role of ATR in controlling nuclear mechanics presents an intriguing therapeutic opportunity. We carried out a multiparametric high-content screen to identify small molecules that affect nuclear envelope shape and to uncover novel players that could either ameliorate or further compromise the nuclear mechanical abnormalities of ATR-defective cells. The screen was performed in HeLa cells genetically depleted for ATR. Candidate hits were also tested in combination with the chemical inhibition of ATR by AZD6738, and their efficacy was further validated in the triple-negative breast cancer cell lines BT549 and HCC1937. We show that those compounds enhancing the abnormal nuclear shape of ATR-defective cells also synergize with AZD6738 to boost the expression of interferon-stimulated genes, highlighting the power of multiparametric screens to identify novel combined therapeutic interventions targeting nuclear mechanics for cancer immunotherapy."
+                      }
+                    },
+                    {
+                      "pmid": "38990945",
+                      "year": 2024,
+                      "title": "Mechanical stress during confined migration causes aberrant mitoses and c-MYC amplification.",
+                      "journal": "Proceedings of the National Academy of Sciences of the United States of America",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38990945/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors.",
+                        "it": "Confined cell migration hampers genome integrity and activates the ATR and ATM mechano-transduction pathways. We investigated whether the mechanical stress generated by metastatic interstitial migration contributes to the enhanced chromosomal instability observed in metastatic tumor cells. We employed live cell imaging, micro-fluidic approaches, and scRNA-seq to follow the fate of tumor cells experiencing confined migration. We found that, despite functional ATR, ATM, and spindle assembly checkpoint (SAC) pathways, tumor cells dividing across constriction frequently exhibited altered spindle pole organization, chromosome mis-segregations, micronuclei formation, chromosome fragility, high gene copy number variation, and transcriptional de-regulation and up-regulation of c-MYC oncogenic transcriptional signature via c-MYC locus amplifications. In vivo tumor settings showed that malignant cells populating metastatic foci or infiltrating the interstitial stroma gave rise to cells expressing high levels of c-MYC. Altogether, our data suggest that mechanical stress during metastatic migration contributes to override the checkpoint controls and boosts genotoxic and oncogenic events. Our findings may explain why cancer aneuploidy often does not correlate with mutations in SAC genes and why c-MYC amplification is strongly linked to metastatic tumors."
+                      }
+                    },
+                    {
+                      "pmid": "38805395",
+                      "year": 2024,
+                      "title": "Sch9S6K controls DNA repair and DNA damage response efficiency in aging cells.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38805395/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging.",
+                        "it": "Survival from UV-induced DNA lesions relies on nucleotide excision repair (NER) and the Mec1ATR DNA damage response (DDR). We study DDR and NER in aging cells and find that old cells struggle to repair DNA and activate Mec1ATR. We employ pharmacological and genetic approaches to rescue DDR and NER during aging. Conditions activating Snf1AMPK rescue DDR functionality, but not NER, while inhibition of the TORC1-Sch9S6K axis restores NER and enhances DDR by tuning PP2A activity, specifically in aging cells. Age-related repair deficiency depends on Snf1AMPK-mediated phosphorylation of Sch9S6K on Ser160 and Ser163. PP2A activity in old cells is detrimental for DDR and influences NER by modulating Snf1AMPK and Sch9S6K. Hence, the DDR and repair pathways in aging cells are influenced by the metabolic tuning of opposing AMPK and TORC1 networks and by PP2A activity. Specific Sch9S6K phospho-isoforms control DDR and NER efficiency, specifically during aging."
+                      }
+                    },
+                    {
+                      "pmid": "38593154",
+                      "year": 2024,
+                      "title": "Blocking lipid synthesis induces DNA damage in prostate cancer and increases cell death caused by PARP inhibition.",
+                      "journal": "Science signaling",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38593154/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC.",
+                        "it": "Androgen deprivation therapy (ADT) is the primary treatment for prostate cancer; however, resistance to ADT invariably develops, leading to castration-resistant prostate cancer (CRPC). Prostate cancer progression is marked by increased de novo synthesis of fatty acids due to overexpression of fatty acid synthase (FASN), making this enzyme a therapeutic target for prostate cancer. Inhibition of FASN results in increased intracellular amounts of ceramides and sphingomyelin, leading to DNA damage through the formation of DNA double-strand breaks and cell death. We found that combining a FASNi with the poly-ADP ribose polymerase (PARP) inhibitor olaparib, which induces cell death by blocking DNA damage repair, resulted in a more pronounced reduction in cell growth than that caused by either drug alone. Human CRPC organoids treated with a combination of PARP and FASNi were smaller, had decreased cell proliferation, and showed increased apoptosis and necrosis. Together, these data indicate that targeting FASN increases the therapeutic efficacy of PARP inhibitors by impairing DNA damage repair, suggesting that combination therapies should be explored for CRPC."
+                      }
+                    },
+                    {
+                      "pmid": "38088930",
+                      "year": 2023,
+                      "title": "Cell stretching activates an ATM mechano-transduction pathway that remodels cytoskeleton and chromatin.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38088930/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions.",
+                        "it": "Ataxia telangiectasia mutated (ATM) and ataxia telangiectasia and Rad3-related (ATR) DNA damage response (DDR) kinases contain elastic domains. ATM also responds to reactive oxygen species (ROS) and ATR to nuclear mechanical stress. Mre11 mediates ATM activation following DNA damage; ATM mutations cause ataxia telangiectasia (A-T). Here, using in vivo imaging, electron microscopy, proteomic, and mechano-biology approaches, we study how ATM responds to mechanical stress. We report that cytoskeleton and ROS, but not Mre11, mediate ATM activation following cell deformation. ATM deficiency causes hyper-stiffness, stress fiber accumulation, Yes-associated protein (YAP) nuclear enrichment, plasma and nuclear membrane alterations during interstitial migration, and H3 hyper-methylation. ATM locates to the actin cytoskeleton and, following cytoskeleton stress, promotes phosphorylation of key cytoskeleton and chromatin regulators. Our data contribute to explain some clinical features of patients with A-T and pinpoint the existence of an integrated mechano-response in which ATM and ATR have distinct roles unrelated to their canonical DDR functions."
+                      }
+                    },
+                    {
+                      "pmid": "37619290",
+                      "year": 2023,
+                      "title": "Mechanisms controlling the mechanical properties of the nuclei.",
+                      "journal": "Current opinion in cell biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37619290/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target.",
+                        "it": "The mechanical properties of the nucleus influence different cellular and nuclear functions and have relevant implications for several human diseases. The nucleus protects genetic information while acting as a mechano-sensory hub in response to internal and external forces. Cells have evolved mechano-transduction signaling to respond to physical cellular and nuclear perturbations and adopted a multitude of molecular pathways to maintain nuclear shape stability and prevent morphological abnormalities of the nucleus. Here we describe those key biological processes that control nuclear mechanics and discuss emerging perspectives on the mechanobiology of the nucleus as a diagnostic tool and clinical target."
+                      }
+                    },
+                    {
+                      "pmid": "37405920",
+                      "year": 2023,
+                      "title": "Sen1 and Rrm3 ensure permissive topological conditions for replication termination.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37405920/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination.",
+                        "it": "Replication forks terminate at TERs and telomeres. Forks that converge or encounter transcription generate topological stress. Combining genetics, genomics, and transmission electron microscopy, we find that Rrm3hPif1 and Sen1hSenataxin helicases assist termination at TERs; Sen1 specifically acts at telomeres. rrm3 and sen1 genetically interact and fail to terminate replication, exhibiting fragility at termination zones (TERs) and telomeres. sen1rrm3 accumulates RNA-DNA hybrids and X-shaped gapped or reversed converging forks at TERs; sen1, but not rrm3, builds up RNA polymerase II (RNPII) at TERs and telomeres. Rrm3 and Sen1 restrain Top1 and Top2 activities, preventing toxic accumulation of positive supercoil at TERs and telomeres. We suggest that Rrm3 and Sen1 coordinate the activities of Top1 and Top2 when forks encounter transcription head on or codirectionally, respectively, thus preventing the slowing down of DNA and RNA polymerases. Hence Rrm3 and Sen1 are indispensable to generate permissive topological conditions for replication termination."
+                      }
+                    },
+                    {
+                      "pmid": "37289585",
+                      "year": 2023,
+                      "title": "Endogenous PP2A inhibitor CIP2A degradation by chaperone-mediated autophagy contributes to the antitumor effect of mitochondrial complex I inhibition.",
+                      "journal": "Cell reports",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/37289585/",
+                      "authorRole": "last3",
+                      "by": "Marco Foiani",
+                      "abstract": {
+                        "en": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells.",
+                        "it": "Combined inhibition of oxidative phosphorylation (OXPHOS) and glycolysis has been shown to activate a PP2A-dependent signaling pathway, leading to tumor cell death. Here, we analyze highly selective mitochondrial complex I or III inhibitors in vitro and in vivo to elucidate the molecular mechanisms leading to cell death following OXPHOS inhibition. We show that IACS-010759 treatment (complex I inhibitor) induces a reactive oxygen species (ROS)-dependent dissociation of CIP2A from PP2A, leading to its destabilization and degradation through chaperone-mediated autophagy. Mitochondrial complex III inhibition has analogous effects. We establish that activation of the PP2A holoenzyme containing B56δ regulatory subunit selectively mediates tumor cell death, while the arrest in proliferation that is observed upon IACS-010759 treatment does not depend on the PP2A-B56δ complex. These studies provide a molecular characterization of the events subsequent to the alteration of critical bioenergetic pathways and help to refine clinical studies aimed to exploit metabolic vulnerabilities of tumor cells."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Marco Foiani",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Marco%20Foiani",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Therapy and diagnosis of disease characterized by alterations in the DNA damage response",
+                      "year": 2018,
+                      "number": "WO2018211137",
+                      "href": "https://patents.google.com/patent/WO2018211137A1/en",
+                      "note": "Assignee: Università degli Studi di Milano / IEO / IFOM — inventors include Marco Foiani, Saverio Minucci et al.",
+                      "abstract": {
+                        "en": "At least one modulator of PP2A, or of a PP2A-like phosphatase, for use in treating a disease characterized by an alteration of the DNA damage response. Also covers combinations (including with metformin) and diagnostic methods that identify patients with PP2A pathway alterations for targeted DDR therapy.",
+                        "it": "Almeno un modulatore di PP2A, o di una fosfatasi di tipo PP2A, per il trattamento di una malattia caratterizzata da alterazione della risposta al danno al DNA. Copre anche combinazioni (incluso con metformina) e metodi diagnostici che identificano pazienti con alterazioni della via PP2A per una terapia DDR mirata."
+                      },
+                      "applicants": [
+                        "UNIVERSITÀ DEGLI STUDI DI MILANO",
+                        "ISTITUTO EUROPEO DI ONCOLOGIA S.R.L.",
+                        "IFOM - FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE"
+                      ]
                     }
                   ],
                   "products": [
                     {
-                      "name": "DNA damage response, genome instability programme",
+                      "name": "PP2A / PP2A-like modulators (+ metformin combinations)",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small-molecule or biologic modulators of protein phosphatase 2A (PP2A) or PP2A-like phosphatases, alone or combined with metformin, to restore control of the DNA-damage response.",
+                        "it": "Modulatori small-molecule o biologici della protein phosphatase 2A (PP2A) o di fosfatasi PP2A-like, da soli o in combinazione con metformina, per ripristinare il controllo della risposta al danno al DNA."
                       },
                       "indication": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "Cancers and other diseases driven by DNA-damage-response (DDR) pathway defects, with companion selection of PP2A-altered patients",
+                        "it": "Tumori e altre malattie guidate da difetti della via DNA-damage response (DDR), con selezione companion di pazienti con alterazioni PP2A"
                       },
                       "moa": {
-                        "en": "DNA damage response, genome instability",
-                        "it": "DNA damage response, genome instability"
+                        "en": "PP2A modulates ATR/Mec1 signalling by integrating nutrient and metabolic pathways with the nuclear DDR; modulating PP2A changes DDR amplitude and genome-integrity checkpoints.",
+                        "it": "PP2A modula il signalling ATR/Mec1 integrando vie nutrizionali e metaboliche con il DDR nucleare; modulare PP2A cambia l'ampiezza del DDR e i checkpoint di integrità del genoma."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "PP2A / PP2A-like phosphatases",
+                        "it": "PP2A / fosfatasi PP2A-like"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "ATR–DDR checkpoint · TORC1–Tap42 / ceramide–PP2A metabolic axes",
+                        "it": "Checkpoint ATR–DDR · assi metabolici TORC1–Tap42 / ceramide–PP2A"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Genome integrity surveillance under replication and metabolic stress",
+                        "it": "Sorveglianza dell'integrità del genoma sotto stress replicativo e metabolico"
                       },
+                      "valueProposition": {
+                        "en": "WO2018211137 claims PP2A modulators and metformin combinations plus a diagnostic arm to pick PP2A-altered patients — a regulatory node beside, not inside, the PARP-inhibitor franchise.",
+                        "it": "WO2018211137 rivendica modulatori PP2A e combinazioni con metformina più un braccio diagnostico per selezionare pazienti PP2A-alterati — un nodo regolatorio a fianco, non dentro, la franchise degli inibitori PARP."
+                      },
+                      "cliffPosition": {
+                        "en": "Sits beside the live PARP exclusivity (Lynparza, Zejula, Rubraca, Talzenna) and ATR/CHK1 inhibitor programmes: those hit repair enzymes directly; PP2A modulation changes how hard the DDR is switched on, including metformin combinations claimed in the filing.",
+                        "it": "Sta accanto all'esclusiva PARP ancora viva (Lynparza, Zejula, Rubraca, Talzenna) e ai programmi ATR/CHK1: quelli colpiscono direttamente gli enzimi di riparo; la modulazione PP2A cambia quanto è acceso il DDR, incluse le combinazioni con metformina rivendicate nel filing."
+                      },
+                      "approachKind": "innovative",
                       "stage": {
-                        "id": "translational",
+                        "id": "discovery",
                         "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                          "en": "Discovery",
+                          "it": "Discovery"
                         }
-                      }
+                      },
+                      "sourcePmids": [
+                        "28648781"
+                      ],
+                      "sourcePatents": [
+                        "WO2018211137"
+                      ],
+                      "sourcePaperTitles": [
+                        "PP2A Controls Genome Integrity by Integrating Nutrient-Sensing and Metabolic Pathways with the DNA Damage Response"
+                      ]
+                    },
+                    {
+                      "name": "ATR nuclear-mechanics potentiators (FDA-approved SM screen)",
+                      "technology": {
+                        "en": "Multiparametric screen of FDA-approved small molecules that worsen nuclear envelope softness/collapse when ATR’s non-canonical nuclear-mechanics role is inhibited — a path to combination sensitizers.",
+                        "it": "Screen multiparametrico di small molecule già approvate FDA che peggiorano softeness/collasso dell'involucro nucleare quando è inibito il ruolo non canonico di ATR sulla meccanica nucleare — via a sensibilizzatori in combinazione."
+                      },
+                      "indication": {
+                        "en": "Solid tumours — sensitization to immunotherapy via nuclear-mechanics / cGAS–STING activation",
+                        "it": "Tumori solidi — sensibilizzazione all'immunoterapia via meccanica nucleare / attivazione cGAS–STING"
+                      },
+                      "moa": {
+                        "en": "ATR inhibition makes cancer nuclei mechanically vulnerable; selected approved drugs further potentiate envelope collapse and innate immune signalling (cGAS–STING).",
+                        "it": "L'inibizione di ATR rende i nuclei tumorali meccanicamente vulnerabili; farmaci approvati selezionati potenziano ulteriormente il collasso dell'involucro e il signalling immunitario innato (cGAS–STING)."
+                      },
+                      "targetProtein": {
+                        "en": "ATR (non-canonical nuclear mechanics) + screened FDA drugs",
+                        "it": "ATR (meccanica nucleare non canonica) + farmaci FDA selezionati"
+                      },
+                      "pathway": {
+                        "en": "ATR nuclear mechanics → cGAS–STING innate immune activation",
+                        "it": "Meccanica nucleare ATR → attivazione immunitaria innata cGAS–STING"
+                      },
+                      "biologicalProcess": {
+                        "en": "Nuclear envelope integrity and tumour-cell mechanical vulnerability",
+                        "it": "Integrità dell'involucro nucleare e vulnerabilità meccanica della cellula tumorale"
+                      },
+                      "valueProposition": {
+                        "en": "2024 screen (Foiani last-3) finds approved small molecules that potentiate ATR-linked nuclear mechano-dysfunction — a route to immuno-sensitizing combinations without inventing a new modality from scratch.",
+                        "it": "Lo screen 2024 (Foiani ultimi 3 autori) trova small molecule già approvate che potenziano la disfunzione meccanica nucleare legata ad ATR — una via a combinazioni immuno-sensibilizzanti senza inventare una modality da zero."
+                      },
+                      "cliffPosition": {
+                        "en": "Adjacent to clinical ATR inhibitor programmes (e.g. ceralasertib, berzosertib class) and to PD-1/PD-L1 exclusivity: the idea is to make ATR-weak tumours more visible to innate immunity, not to replace checkpoint antibodies.",
+                        "it": "Adiacente ai programmi clinici di inibitori ATR (classe ceralasertib, berzosertib) e all'esclusiva PD-1/PD-L1: l'idea è rendere i tumori ATR-deboli più visibili all'immunità innata, non sostituire gli anticorpi checkpoint."
+                      },
+                      "approachKind": "soc_combination",
+                      "stage": {
+                        "id": "discovery",
+                        "label": {
+                          "en": "Discovery",
+                          "it": "Discovery"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39730498"
+                      ],
+                      "sourcePatents": [],
+                      "sourcePaperTitles": [
+                        "A multiparametric screen uncovers FDA-approved small molecules that potentiate the nuclear mechano-dysfunctions in ATR-defective cells"
+                      ]
                     }
-                  ]
+                  ],
+                  "screeningNote": {
+                    "en": "Screening: EPO OPS returns one inventor family for Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — the desk “~10 patents” figure was a stub estimate, not 10 linked filings. Products below are built from that patent abstract plus Foiani last-3 / first-author papers (PP2A–DDR biology; ATR nuclear-mechanics FDA-drug screen). Fields follow the deep-dive framework: technology, modality cues, indication, stage, value proposition, patent-cliff position, source papers/patents.",
+                    "it": "Screening: EPO OPS restituisce una sola famiglia da inventore per Marco Foiani (WO2018211137, IFOM / Università di Milano / IEO) — il “~10 brevetti” del desk era una stima stub, non 10 filing collegati. I prodotti sotto nascono da quell'abstract di brevetto e dai paper in cui Foiani è primo o ultimi 3 autori (biologia PP2A–DDR; screen FDA su meccanica nucleare ATR). Campi del framework deep dive: tecnologia, modality, indicazione, stadio, value proposition, posizione sul patent cliff, paper/brevetti sorgente."
+                  }
                 },
                 {
                   "name": "Stefano Piccolo",

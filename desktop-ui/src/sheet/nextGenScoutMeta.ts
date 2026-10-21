@@ -229,6 +229,10 @@ export type NextGenEvidencePerson = {
   focus: string;
   /** Short CV / track-record blurb (facts only — no lane copy-paste). */
   cvSummary?: LangText;
+  /** Bullet achievements / why this PI matters (desk + curated). */
+  achievements?: LangText | string[];
+  /** Interest areas beyond the one-line focus string. */
+  focusAreas?: LangText | string[];
   /** OpenAlex / desk metrics when founders row is missing. */
   hIndex?: number | null;
   publications?: number | null;

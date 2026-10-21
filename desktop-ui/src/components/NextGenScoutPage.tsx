@@ -154,15 +154,33 @@ type FoundersExpert = {
   name: string;
   title: string;
   focus?: string;
+  areas?: string[];
   hIndex: number | null;
   publications: number | null;
   patents: number | null;
   startups?: FoundersStartup[];
+  achievements?: string[];
+  recentPublications?: Array<{
+    year?: number | null;
+    title: string;
+    venue?: string;
+    href?: string;
+  }>;
   /** Optional inventor filings / Google Patents portfolio row from founders desk. */
   patentList?: NextGenEvidencePatent[];
   profileHref?: string;
   pubmedHref?: string;
 };
+
+function langList(
+  v: { en?: string[]; it?: string[] } | string[] | undefined,
+  lang: "en" | "it",
+): string[] {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.map((s) => String(s).trim()).filter(Boolean);
+  const arr = (v[lang] || v.en || []) as string[];
+  return arr.map((s) => String(s).trim()).filter(Boolean);
+}
 type FoundersInstitute = {
   id: string;
   name: string;
@@ -1250,9 +1268,11 @@ function ResearcherTechCard({
       : null);
   const realInventorCount = inventorPatents.filter((p) => !isPatentStub(p)).length;
   const deskPatentCount = mergedFounders?.patents ?? person.patents ?? null;
+  // Prefer real OPS filings; do not inflate the metric with the desk stub "~10".
   const patentCount =
-    Math.max(realInventorCount, deskPatentCount ?? 0) ||
-    (inventorPatents.length > 0 ? inventorPatents.length : null);
+    realInventorCount > 0
+      ? realInventorCount
+      : deskPatentCount ?? (inventorPatents.length > 0 ? inventorPatents.length : null);
   const startups = (
     mergedFounders?.startups ??
     person.startups ??
@@ -1301,10 +1321,80 @@ function ResearcherTechCard({
 
         <p className="text-[12.5px] text-ink m-0 leading-relaxed">{cv}</p>
 
+        {(() => {
+          const areas = [
+            ...langList(person.focusAreas, lang),
+            ...(mergedFounders?.areas ?? []),
+            ...(person.focus
+              ? person.focus.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+              : []),
+            ...(mergedFounders?.focus
+              ? mergedFounders.focus.split(/[,;]/).map((s) => s.trim()).filter(Boolean)
+              : []),
+          ];
+          const seen = new Set<string>();
+          const uniq = areas.filter((a) => {
+            const k = a.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          if (!uniq.length) return null;
+          return (
+            <div>
+              <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
+                {it ? "Aree di interesse" : "Areas of interest"}
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {uniq.slice(0, 10).map((a) => (
+                  <span
+                    key={a}
+                    className="inline-flex rounded-md border border-[rgb(var(--border))]/60 bg-[rgb(var(--bg-deep))]/30 px-2 py-0.5 text-[11px] text-ink"
+                  >
+                    {a}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {(() => {
+          const ach = [
+            ...langList(person.achievements, lang),
+            ...(mergedFounders?.achievements ?? []),
+          ];
+          const seen = new Set<string>();
+          const uniq = ach.filter((a) => {
+            const k = a.toLowerCase();
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          if (!uniq.length) return null;
+          return (
+            <div>
+              <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
+                {it ? "Achievements / perché conta" : "Achievements / why it matters"}
+              </div>
+              <ul className="m-0 p-0 list-none space-y-1">
+                {uniq.slice(0, 6).map((a) => (
+                  <li key={a} className="text-[12px] text-ink leading-snug">
+                    · {a}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-wrap gap-1.5">
           <Metric label="H-index" value={hIndex} />
           <Metric label={it ? "Pubs" : "Pubs"} value={pubs} />
-          <Metric label={it ? "Brevetti" : "Patents"} value={patentCount} />
+          <Metric
+            label={it ? "Brevetti" : "Patents"}
+            value={hasRealPatents ? realInventorCount : patentCount}
+          />
           <Metric label={it ? "Start-up" : "Start-ups"} value={startups.length} />
           <Metric label={it ? "Prodotti" : "Products"} value={products.length || null} />
         </div>
@@ -1363,8 +1453,10 @@ function ResearcherTechCard({
             {it ? "Portafoglio brevetti dell'inventore" : "Inventor patent portfolio"}
             <span className="normal-case font-medium text-ink tabular-nums ml-1">
               · {hasRealPatents ? realPatents.length : inventorPatents.length}
-              {deskPatentCount && deskPatentCount > realPatents.length
-                ? ` / ${deskPatentCount}`
+              {!hasRealPatents &&
+              deskPatentCount &&
+              deskPatentCount > inventorPatents.length
+                ? ` / ${deskPatentCount} ${it ? "(stima desk)" : "(desk estimate)"}`
                 : ""}
             </span>
           </div>

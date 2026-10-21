@@ -2604,11 +2604,12 @@
           ],
           "hIndex": 100,
           "publications": 280,
-          "patents": 10,
+          "patents": 4,
           "startups": [],
           "achievements": [
-            "Endothelial barrier and tumour angiogenesis biology",
-            "Vascular targets adjacent to oncology programmes"
+            "Endothelial barrier and tumour angiogenesis biology (VE-cadherin / junction control)",
+            "Mechanisms of vessel permeability and abnormalisation in solid tumours",
+            "Vascular targets adjacent to oncology and immuno-oncology programmes"
           ],
           "recentPublications": [
             {
@@ -2628,18 +2629,32 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Elisabetta Dejana",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Elisabetta%20Dejana",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "Polycomb inhibitors and uses thereof",
+              "year": 2021,
+              "number": "WO2018025098",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2018025098",
+              "note": "Assignee: FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT] (+1)"
             },
             {
-              "title": "Espacenet search — Elisabetta Dejana",
-              "year": null,
-              "number": "~10 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Elisabetta%20Dejana%22",
-              "note": "Espacenet inventor search"
+              "title": "METHODS AND COMPOSITIONS FOR THE TREATMENT OF VASCULAR MALFORMATION",
+              "year": 2015,
+              "number": "WO2015EP57854",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015EP57854",
+              "note": "Assignee: IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT] (+3)"
+            },
+            {
+              "title": "IN VITRO MODEL FOR MODULATING THE BLOOD BRAIN BARRIER AND METHODS OF SCREENING",
+              "year": 2010,
+              "number": "US20080084492P",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20080084492P",
+              "note": "Assignee: FOND ISTITUTO FIRC DI ONCOLOGI [IT] (+7)"
+            },
+            {
+              "title": "METHODS AND AGENTS STIMULATING THE IMMUNE RESPONSE",
+              "year": 2006,
+              "number": "US20040588370P",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20040588370P",
+              "note": "Assignee: UNIV DEGLI STUDI MILANO [IT] (+6)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Elisabetta%20Dejana%22",

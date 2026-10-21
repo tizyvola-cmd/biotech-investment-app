@@ -359220,74 +359220,431 @@
                   "focus": "Vascular biology, angiogenesis, endothelial junctions",
                   "openalexId": null,
                   "cvSummary": {
-                    "en": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 publications (desk/OpenAlex).",
-                    "it": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 pubblicazioni (desk/OpenAlex)."
+                    "en": "Principal Investigator at IFOM (FIRC Institute of Molecular Oncology, Milan) and leading European vascular biologist. Her lab defined how endothelial adherens and tight junctions (VE-cadherin, claudins) control vascular permeability, angiogenesis and tumour vessel abnormalisation. Work spans basic junction biology to translational oncology — vascular targets adjacent to anti-angiogenic and immuno-oncology programmes. H-index ~100; ~280 publications (desk/OpenAlex).",
+                    "it": "Principal Investigator all'IFOM (Istituto FIRC di Oncologia Molecolare, Milano) e figura di riferimento europea in biologia vascolare. Il suo laboratorio ha definito come le giunzioni endoteliali adherens e tight (VE-caderina, claudine) controllano permeabilità, angiogenesi e anormalizzazione dei vasi tumorali. Dal basic alle applicazioni traslazionali in oncologia — target vascolari adiacenti a programmi anti-angiogenici e immuno-oncologici. H-index ~100; ~280 pubblicazioni (desk/OpenAlex)."
                   },
                   "hIndex": 100,
                   "publications": 280,
-                  "patents": 10,
+                  "patents": 4,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Elisabetta%20Dejana%22",
                   "correspondingPapers": [
                     {
-                      "title": "Endothelial junctions in tumour vessels",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Endothelial%20junctions%20in%20tumour%20vessels",
-                      "journal": "Nature Reviews Cancer",
-                      "note": ""
+                      "pmid": "39186529",
+                      "year": 2024,
+                      "title": "BMI1 Inhibition Improves Lesion Burden in Cerebral Cavernous Malformations.",
+                      "journal": "Circulation",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39186529/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
                     },
                     {
-                      "title": "Angiogenesis beyond VEGF",
+                      "pmid": "38289072",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Angiogenesis%20beyond%20VEGF",
-                      "journal": "Circulation Research",
-                      "note": ""
+                      "title": "Expression of Concern: Expression of junctional adhesion molecule-A prevents spontaneous and random motility.",
+                      "journal": "Journal of cell science",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38289072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "38113759",
+                      "year": 2024,
+                      "title": "Circulating biomarkers in familial cerebral cavernous malformation.",
+                      "journal": "EBioMedicine",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38113759/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council."
+                      }
+                    },
+                    {
+                      "pmid": "36961390",
+                      "year": 2023,
+                      "title": "CD93 maintains endothelial barrier function by limiting the phosphorylation and turnover of VE-cadherin.",
+                      "journal": "FASEB journal : official publication of the Federation of American Societies for Experimental Biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36961390/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability.",
+                        "it": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability."
+                      }
+                    },
+                    {
+                      "pmid": "36403580",
+                      "year": 2023,
+                      "title": "Safety and efficacy of propranolol for treatment of familial cerebral cavernous malformations (Treat_CCM): a randomised, open-label, blinded-endpoint, phase 2 pilot trial.",
+                      "journal": "The Lancet. Neurology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36403580/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health.",
+                        "it": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health."
+                      }
+                    },
+                    {
+                      "pmid": "35981497",
+                      "year": 2022,
+                      "title": "Immunothrombosis and vascular heterogeneity in cerebral cavernous malformation.",
+                      "journal": "Blood",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35981497/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM.",
+                        "it": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35767072",
+                      "year": 2022,
+                      "title": "Correction: Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35767072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "35712011",
+                      "year": 2022,
+                      "title": "Histological quantification of cerebral cavernous malformations in the murine brain.",
+                      "journal": "STAR protocols",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35712011/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022).",
+                        "it": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022)."
+                      }
+                    },
+                    {
+                      "pmid": "35661927",
+                      "year": 2022,
+                      "title": "Contact-dependent signaling triggers tumor-like proliferation of CCM3 knockout endothelial cells in co-culture with wild-type cells.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35661927/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development.",
+                        "it": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development."
+                      }
+                    },
+                    {
+                      "pmid": "35333979",
+                      "year": 2022,
+                      "title": "Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35333979/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35265815",
+                      "year": 2022,
+                      "title": "A murine model of cerebral cavernous malformations with acute hemorrhage.",
+                      "journal": "iScience",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35265815/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas.",
+                        "it": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Elisabetta Dejana",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Elisabetta%20Dejana",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Polycomb inhibitors and uses thereof",
+                      "year": 2021,
+                      "number": "WO2018025098",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2018025098",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT] (+1)",
+                      "applicants": [
+                        "FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE (IFOM)"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb.",
+                        "it": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND COMPOSITIONS FOR THE TREATMENT OF VASCULAR MALFORMATION",
+                      "year": 2015,
+                      "number": "WO2015EP57854",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015EP57854",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT] (+3)",
+                      "applicants": [
+                        "IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT]",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO [IT]",
+                        "IFOM FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment.",
+                        "it": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment."
+                      }
+                    },
+                    {
+                      "title": "IN VITRO MODEL FOR MODULATING THE BLOOD BRAIN BARRIER AND METHODS OF SCREENING",
+                      "year": 2010,
+                      "number": "US20080084492P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20080084492P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FOND ISTITUTO FIRC DI ONCOLOGI [IT] (+7)",
+                      "applicants": [
+                        "FOND ISTITUTO FIRC DI ONCOLOGI [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "LIEBNER STEFAN [DE]",
+                        "GERAGHTY ERIN [US]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGICA MOLECOLARE(IFOM)",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE.",
+                        "it": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND AGENTS STIMULATING THE IMMUNE RESPONSE",
+                      "year": 2006,
+                      "number": "US20040588370P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20040588370P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: UNIV DEGLI STUDI MILANO [IT] (+6)",
+                      "applicants": [
+                        "UNIV DEGLI STUDI MILANO [IT]",
+                        "MANTOVANI ALBERTO [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "UNIVERSITA DEGLI STUDI DI MILANO",
+                        "MANTOVI, ALBERTO",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants.",
+                        "it": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants."
+                      }
                     }
                   ],
                   "products": [
                     {
-                      "name": "Vascular biology, angiogenesis, endothelial junctions programme",
+                      "name": "Polycomb inhibitors",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small molecule or biological inhibitor of the polycomb repressive complex.",
+                        "it": "Inibitore a piccola molecola o biologico del complesso repressivo polycomb."
                       },
                       "indication": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Endothelial to mesenchymal transition (EndoMT) associated pathology",
+                        "it": "Patologia associata alla transizione endotelio-mesenchimale (EndoMT)"
                       },
                       "moa": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Inhibition of polycomb repressive complex activity to prevent endothelial-to-mesenchymal transition.",
+                        "it": "Inibizione dell'attività del complesso repressivo polycomb per prevenire la transizione endotelio-mesenchimale."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb repressive complex (e.g., BMI1)",
+                        "it": "Complesso repressivo polycomb (es. BMI1)"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb signaling pathway",
+                        "it": "Via di segnalazione Polycomb"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Endothelial to mesenchymal transition (EndoMT)",
+                        "it": "Transizione endotelio-mesenchimale (EndoMT)"
                       },
-                      "stage": {
-                        "id": "translational",
-                        "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Polycomb repressive complex inhibitors",
+                          "it": "Inibitori del complesso repressivo polycomb"
+                        },
+                        "description": {
+                          "en": "Inhibitors of at least one polycomb repressive complex for the treatment of EndoMT associated pathologies.",
+                          "it": "Inibitori di almeno un complesso repressivo polycomb per il trattamento di patologie associate a EndoMT."
                         }
-                      }
+                      },
+                      "valueProposition": {
+                        "en": "Provides a therapeutic approach for diseases characterized by pathological endothelial-to-mesenchymal transition, a key driver in vascular malformations.",
+                        "it": "Fornisce un approccio terapeutico per malattie caratterizzate dalla transizione patologica endotelio-mesenchimale, un fattore chiave nelle malformazioni vascolari."
+                      },
+                      "cliffPosition": {
+                        "en": "Currently no pharmacological SOC, but competitive with supportive care (e.g., beta-blockers like propranolol for CCM).",
+                        "it": "Attualmente non esiste uno standard di cura farmacologico, ma è competitivo con le cure di supporto (es. beta-bloccanti come il propranololo per CCM)."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39186529"
+                      ],
+                      "sourcePatents": [
+                        "WO2018025098"
+                      ]
+                    },
+                    {
+                      "name": "Wnt/beta-catenin signaling inhibitors",
+                      "technology": {
+                        "en": "Small molecule, protein, peptide, or antisense nucleic acid inhibitor.",
+                        "it": "Inibitore a piccola molecola, proteina, peptide o acido nucleico antisenso."
+                      },
+                      "indication": {
+                        "en": "Vascular malformation",
+                        "it": "Malformazione vascolare"
+                      },
+                      "moa": {
+                        "en": "Inhibition of Wnt/beta-catenin signaling to modulate vascular stability.",
+                        "it": "Inibizione della segnalazione Wnt/beta-catenina per modulare la stabilità vascolare."
+                      },
+                      "targetProtein": {
+                        "en": "Wnt / beta-catenin",
+                        "it": "Wnt / beta-catenina"
+                      },
+                      "pathway": {
+                        "en": "Wnt signaling",
+                        "it": "Segnalazione Wnt"
+                      },
+                      "biologicalProcess": {
+                        "en": "Angiogenesis and vascular maintenance",
+                        "it": "Angiogenesi e mantenimento vascolare"
+                      },
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Wnt/beta-catenin pathway inhibitors",
+                          "it": "Inibitori della via Wnt/beta-catenina"
+                        },
+                        "description": {
+                          "en": "Inhibitor of Wnt/beta-catenin signaling for use in the treatment of pathologies characterized by vascular malformation.",
+                          "it": "Inibitore della segnalazione Wnt/beta-catenina per l'uso nel trattamento di patologie caratterizzate da malformazioni vascolari."
+                        }
+                      },
+                      "valueProposition": {
+                        "en": "Targets the underlying molecular defect in vascular malformation, specifically inhibiting aberrant Wnt signaling linked to vessel instability.",
+                        "it": "Colpisce il difetto molecolare sottostante nelle malformazioni vascolari, inibendo specificamente la segnalazione aberrante di Wnt legata all'instabilità vascolare."
+                      },
+                      "cliffPosition": {
+                        "en": "Experimental approach; currently, there is no FDA-approved curative drug for CCM, with propranolol (off-label) as a supportive therapy.",
+                        "it": "Approccio sperimentale; attualmente non esiste un farmaco curativo approvato dalla FDA per CCM, con il propranololo (off-label) come terapia di supporto."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [],
+                      "sourcePatents": [
+                        "WO2015EP57854"
+                      ]
                     }
-                  ]
+                  ],
+                  "achievements": {
+                    "en": [
+                      "Endothelial barrier and tumour angiogenesis biology (VE-cadherin / junction control)",
+                      "Mechanisms of vessel permeability and abnormalisation in solid tumours",
+                      "Vascular targets adjacent to oncology and immuno-oncology programmes"
+                    ],
+                    "it": [
+                      "Biologia della barriera endoteliale e angiogenesi tumorale (VE-caderina / giunzioni)",
+                      "Meccanismi di permeabilità e anormalizzazione vascolare nei tumori solidi",
+                      "Target vascolari adiacenti a programmi oncologici e immuno-oncologici"
+                    ]
+                  },
+                  "focusAreas": {
+                    "en": [
+                      "Vascular biology",
+                      "Angiogenesis",
+                      "Endothelial junctions (VE-cadherin, tight junctions)",
+                      "Tumour vasculature / permeability"
+                    ],
+                    "it": [
+                      "Biologia vascolare",
+                      "Angiogenesi",
+                      "Giunzioni endoteliali (VE-caderina, tight junctions)",
+                      "Vasculatura tumorale / permeabilità"
+                    ]
+                  },
+                  "screeningNote": {
+                    "en": "Screening: 4 inventor filing(s) from EPO OPS; 11 PubMed papers (first / last-3). Products extracted from patent and paper abstracts with composition, invention VP and patent-cliff brands in indication.",
+                    "it": "Screening: 4 filing da inventore (EPO OPS); 11 paper PubMed (primo / ultimi 3). Prodotti estratti da abstract di brevetto e paper con composizione, VP di invenzione e brand patent-cliff in indicazione."
+                  }
                 },
                 {
                   "name": "Giorgio Scita",
@@ -360234,74 +360591,431 @@
                   "focus": "Vascular biology, angiogenesis, endothelial junctions",
                   "openalexId": null,
                   "cvSummary": {
-                    "en": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 publications (desk/OpenAlex).",
-                    "it": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 pubblicazioni (desk/OpenAlex)."
+                    "en": "Principal Investigator at IFOM (FIRC Institute of Molecular Oncology, Milan) and leading European vascular biologist. Her lab defined how endothelial adherens and tight junctions (VE-cadherin, claudins) control vascular permeability, angiogenesis and tumour vessel abnormalisation. Work spans basic junction biology to translational oncology — vascular targets adjacent to anti-angiogenic and immuno-oncology programmes. H-index ~100; ~280 publications (desk/OpenAlex).",
+                    "it": "Principal Investigator all'IFOM (Istituto FIRC di Oncologia Molecolare, Milano) e figura di riferimento europea in biologia vascolare. Il suo laboratorio ha definito come le giunzioni endoteliali adherens e tight (VE-caderina, claudine) controllano permeabilità, angiogenesi e anormalizzazione dei vasi tumorali. Dal basic alle applicazioni traslazionali in oncologia — target vascolari adiacenti a programmi anti-angiogenici e immuno-oncologici. H-index ~100; ~280 pubblicazioni (desk/OpenAlex)."
                   },
                   "hIndex": 100,
                   "publications": 280,
-                  "patents": 10,
+                  "patents": 4,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Elisabetta%20Dejana%22",
                   "correspondingPapers": [
                     {
-                      "title": "Endothelial junctions in tumour vessels",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Endothelial%20junctions%20in%20tumour%20vessels",
-                      "journal": "Nature Reviews Cancer",
-                      "note": ""
+                      "pmid": "39186529",
+                      "year": 2024,
+                      "title": "BMI1 Inhibition Improves Lesion Burden in Cerebral Cavernous Malformations.",
+                      "journal": "Circulation",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39186529/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
                     },
                     {
-                      "title": "Angiogenesis beyond VEGF",
+                      "pmid": "38289072",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Angiogenesis%20beyond%20VEGF",
-                      "journal": "Circulation Research",
-                      "note": ""
+                      "title": "Expression of Concern: Expression of junctional adhesion molecule-A prevents spontaneous and random motility.",
+                      "journal": "Journal of cell science",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38289072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "38113759",
+                      "year": 2024,
+                      "title": "Circulating biomarkers in familial cerebral cavernous malformation.",
+                      "journal": "EBioMedicine",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38113759/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council."
+                      }
+                    },
+                    {
+                      "pmid": "36961390",
+                      "year": 2023,
+                      "title": "CD93 maintains endothelial barrier function by limiting the phosphorylation and turnover of VE-cadherin.",
+                      "journal": "FASEB journal : official publication of the Federation of American Societies for Experimental Biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36961390/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability.",
+                        "it": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability."
+                      }
+                    },
+                    {
+                      "pmid": "36403580",
+                      "year": 2023,
+                      "title": "Safety and efficacy of propranolol for treatment of familial cerebral cavernous malformations (Treat_CCM): a randomised, open-label, blinded-endpoint, phase 2 pilot trial.",
+                      "journal": "The Lancet. Neurology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36403580/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health.",
+                        "it": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health."
+                      }
+                    },
+                    {
+                      "pmid": "35981497",
+                      "year": 2022,
+                      "title": "Immunothrombosis and vascular heterogeneity in cerebral cavernous malformation.",
+                      "journal": "Blood",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35981497/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM.",
+                        "it": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35767072",
+                      "year": 2022,
+                      "title": "Correction: Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35767072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "35712011",
+                      "year": 2022,
+                      "title": "Histological quantification of cerebral cavernous malformations in the murine brain.",
+                      "journal": "STAR protocols",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35712011/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022).",
+                        "it": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022)."
+                      }
+                    },
+                    {
+                      "pmid": "35661927",
+                      "year": 2022,
+                      "title": "Contact-dependent signaling triggers tumor-like proliferation of CCM3 knockout endothelial cells in co-culture with wild-type cells.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35661927/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development.",
+                        "it": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development."
+                      }
+                    },
+                    {
+                      "pmid": "35333979",
+                      "year": 2022,
+                      "title": "Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35333979/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35265815",
+                      "year": 2022,
+                      "title": "A murine model of cerebral cavernous malformations with acute hemorrhage.",
+                      "journal": "iScience",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35265815/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas.",
+                        "it": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Elisabetta Dejana",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Elisabetta%20Dejana",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Polycomb inhibitors and uses thereof",
+                      "year": 2021,
+                      "number": "WO2018025098",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2018025098",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT] (+1)",
+                      "applicants": [
+                        "FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE (IFOM)"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb.",
+                        "it": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND COMPOSITIONS FOR THE TREATMENT OF VASCULAR MALFORMATION",
+                      "year": 2015,
+                      "number": "WO2015EP57854",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015EP57854",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT] (+3)",
+                      "applicants": [
+                        "IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT]",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO [IT]",
+                        "IFOM FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment.",
+                        "it": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment."
+                      }
+                    },
+                    {
+                      "title": "IN VITRO MODEL FOR MODULATING THE BLOOD BRAIN BARRIER AND METHODS OF SCREENING",
+                      "year": 2010,
+                      "number": "US20080084492P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20080084492P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FOND ISTITUTO FIRC DI ONCOLOGI [IT] (+7)",
+                      "applicants": [
+                        "FOND ISTITUTO FIRC DI ONCOLOGI [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "LIEBNER STEFAN [DE]",
+                        "GERAGHTY ERIN [US]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGICA MOLECOLARE(IFOM)",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE.",
+                        "it": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND AGENTS STIMULATING THE IMMUNE RESPONSE",
+                      "year": 2006,
+                      "number": "US20040588370P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20040588370P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: UNIV DEGLI STUDI MILANO [IT] (+6)",
+                      "applicants": [
+                        "UNIV DEGLI STUDI MILANO [IT]",
+                        "MANTOVANI ALBERTO [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "UNIVERSITA DEGLI STUDI DI MILANO",
+                        "MANTOVI, ALBERTO",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants.",
+                        "it": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants."
+                      }
                     }
                   ],
                   "products": [
                     {
-                      "name": "Vascular biology, angiogenesis, endothelial junctions programme",
+                      "name": "Polycomb inhibitors",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small molecule or biological inhibitor of the polycomb repressive complex.",
+                        "it": "Inibitore a piccola molecola o biologico del complesso repressivo polycomb."
                       },
                       "indication": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Endothelial to mesenchymal transition (EndoMT) associated pathology",
+                        "it": "Patologia associata alla transizione endotelio-mesenchimale (EndoMT)"
                       },
                       "moa": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Inhibition of polycomb repressive complex activity to prevent endothelial-to-mesenchymal transition.",
+                        "it": "Inibizione dell'attività del complesso repressivo polycomb per prevenire la transizione endotelio-mesenchimale."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb repressive complex (e.g., BMI1)",
+                        "it": "Complesso repressivo polycomb (es. BMI1)"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb signaling pathway",
+                        "it": "Via di segnalazione Polycomb"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Endothelial to mesenchymal transition (EndoMT)",
+                        "it": "Transizione endotelio-mesenchimale (EndoMT)"
                       },
-                      "stage": {
-                        "id": "translational",
-                        "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Polycomb repressive complex inhibitors",
+                          "it": "Inibitori del complesso repressivo polycomb"
+                        },
+                        "description": {
+                          "en": "Inhibitors of at least one polycomb repressive complex for the treatment of EndoMT associated pathologies.",
+                          "it": "Inibitori di almeno un complesso repressivo polycomb per il trattamento di patologie associate a EndoMT."
                         }
-                      }
+                      },
+                      "valueProposition": {
+                        "en": "Provides a therapeutic approach for diseases characterized by pathological endothelial-to-mesenchymal transition, a key driver in vascular malformations.",
+                        "it": "Fornisce un approccio terapeutico per malattie caratterizzate dalla transizione patologica endotelio-mesenchimale, un fattore chiave nelle malformazioni vascolari."
+                      },
+                      "cliffPosition": {
+                        "en": "Currently no pharmacological SOC, but competitive with supportive care (e.g., beta-blockers like propranolol for CCM).",
+                        "it": "Attualmente non esiste uno standard di cura farmacologico, ma è competitivo con le cure di supporto (es. beta-bloccanti come il propranololo per CCM)."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39186529"
+                      ],
+                      "sourcePatents": [
+                        "WO2018025098"
+                      ]
+                    },
+                    {
+                      "name": "Wnt/beta-catenin signaling inhibitors",
+                      "technology": {
+                        "en": "Small molecule, protein, peptide, or antisense nucleic acid inhibitor.",
+                        "it": "Inibitore a piccola molecola, proteina, peptide o acido nucleico antisenso."
+                      },
+                      "indication": {
+                        "en": "Vascular malformation",
+                        "it": "Malformazione vascolare"
+                      },
+                      "moa": {
+                        "en": "Inhibition of Wnt/beta-catenin signaling to modulate vascular stability.",
+                        "it": "Inibizione della segnalazione Wnt/beta-catenina per modulare la stabilità vascolare."
+                      },
+                      "targetProtein": {
+                        "en": "Wnt / beta-catenin",
+                        "it": "Wnt / beta-catenina"
+                      },
+                      "pathway": {
+                        "en": "Wnt signaling",
+                        "it": "Segnalazione Wnt"
+                      },
+                      "biologicalProcess": {
+                        "en": "Angiogenesis and vascular maintenance",
+                        "it": "Angiogenesi e mantenimento vascolare"
+                      },
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Wnt/beta-catenin pathway inhibitors",
+                          "it": "Inibitori della via Wnt/beta-catenina"
+                        },
+                        "description": {
+                          "en": "Inhibitor of Wnt/beta-catenin signaling for use in the treatment of pathologies characterized by vascular malformation.",
+                          "it": "Inibitore della segnalazione Wnt/beta-catenina per l'uso nel trattamento di patologie caratterizzate da malformazioni vascolari."
+                        }
+                      },
+                      "valueProposition": {
+                        "en": "Targets the underlying molecular defect in vascular malformation, specifically inhibiting aberrant Wnt signaling linked to vessel instability.",
+                        "it": "Colpisce il difetto molecolare sottostante nelle malformazioni vascolari, inibendo specificamente la segnalazione aberrante di Wnt legata all'instabilità vascolare."
+                      },
+                      "cliffPosition": {
+                        "en": "Experimental approach; currently, there is no FDA-approved curative drug for CCM, with propranolol (off-label) as a supportive therapy.",
+                        "it": "Approccio sperimentale; attualmente non esiste un farmaco curativo approvato dalla FDA per CCM, con il propranololo (off-label) come terapia di supporto."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [],
+                      "sourcePatents": [
+                        "WO2015EP57854"
+                      ]
                     }
-                  ]
+                  ],
+                  "achievements": {
+                    "en": [
+                      "Endothelial barrier and tumour angiogenesis biology (VE-cadherin / junction control)",
+                      "Mechanisms of vessel permeability and abnormalisation in solid tumours",
+                      "Vascular targets adjacent to oncology and immuno-oncology programmes"
+                    ],
+                    "it": [
+                      "Biologia della barriera endoteliale e angiogenesi tumorale (VE-caderina / giunzioni)",
+                      "Meccanismi di permeabilità e anormalizzazione vascolare nei tumori solidi",
+                      "Target vascolari adiacenti a programmi oncologici e immuno-oncologici"
+                    ]
+                  },
+                  "focusAreas": {
+                    "en": [
+                      "Vascular biology",
+                      "Angiogenesis",
+                      "Endothelial junctions (VE-cadherin, tight junctions)",
+                      "Tumour vasculature / permeability"
+                    ],
+                    "it": [
+                      "Biologia vascolare",
+                      "Angiogenesi",
+                      "Giunzioni endoteliali (VE-caderina, tight junctions)",
+                      "Vasculatura tumorale / permeabilità"
+                    ]
+                  },
+                  "screeningNote": {
+                    "en": "Screening: 4 inventor filing(s) from EPO OPS; 11 PubMed papers (first / last-3). Products extracted from patent and paper abstracts with composition, invention VP and patent-cliff brands in indication.",
+                    "it": "Screening: 4 filing da inventore (EPO OPS); 11 paper PubMed (primo / ultimi 3). Prodotti estratti da abstract di brevetto e paper con composizione, VP di invenzione e brand patent-cliff in indicazione."
+                  }
                 },
                 {
                   "name": "Giorgio Scita",
@@ -361248,74 +361962,431 @@
                   "focus": "Vascular biology, angiogenesis, endothelial junctions",
                   "openalexId": null,
                   "cvSummary": {
-                    "en": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 publications (desk/OpenAlex).",
-                    "it": "Principal Investigator. Focus: Vascular biology, angiogenesis, endothelial junctions. H-index 100; ~280 pubblicazioni (desk/OpenAlex)."
+                    "en": "Principal Investigator at IFOM (FIRC Institute of Molecular Oncology, Milan) and leading European vascular biologist. Her lab defined how endothelial adherens and tight junctions (VE-cadherin, claudins) control vascular permeability, angiogenesis and tumour vessel abnormalisation. Work spans basic junction biology to translational oncology — vascular targets adjacent to anti-angiogenic and immuno-oncology programmes. H-index ~100; ~280 publications (desk/OpenAlex).",
+                    "it": "Principal Investigator all'IFOM (Istituto FIRC di Oncologia Molecolare, Milano) e figura di riferimento europea in biologia vascolare. Il suo laboratorio ha definito come le giunzioni endoteliali adherens e tight (VE-caderina, claudine) controllano permeabilità, angiogenesi e anormalizzazione dei vasi tumorali. Dal basic alle applicazioni traslazionali in oncologia — target vascolari adiacenti a programmi anti-angiogenici e immuno-oncologici. H-index ~100; ~280 pubblicazioni (desk/OpenAlex)."
                   },
                   "hIndex": 100,
                   "publications": 280,
-                  "patents": 10,
+                  "patents": 4,
                   "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Elisabetta%20Dejana%22",
                   "correspondingPapers": [
                     {
-                      "title": "Endothelial junctions in tumour vessels",
-                      "year": 2025,
-                      "href": "https://scholar.google.com/scholar?q=Endothelial%20junctions%20in%20tumour%20vessels",
-                      "journal": "Nature Reviews Cancer",
-                      "note": ""
+                      "pmid": "39186529",
+                      "year": 2024,
+                      "title": "BMI1 Inhibition Improves Lesion Burden in Cerebral Cavernous Malformations.",
+                      "journal": "Circulation",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/39186529/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
                     },
                     {
-                      "title": "Angiogenesis beyond VEGF",
+                      "pmid": "38289072",
                       "year": 2024,
-                      "href": "https://scholar.google.com/scholar?q=Angiogenesis%20beyond%20VEGF",
-                      "journal": "Circulation Research",
-                      "note": ""
+                      "title": "Expression of Concern: Expression of junctional adhesion molecule-A prevents spontaneous and random motility.",
+                      "journal": "Journal of cell science",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38289072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "38113759",
+                      "year": 2024,
+                      "title": "Circulating biomarkers in familial cerebral cavernous malformation.",
+                      "journal": "EBioMedicine",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/38113759/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a rare cerebrovascular disease, characterized by the presence of multiple vascular malformations that may result in intracerebral hemorrhages (ICHs), seizure(s), or focal neurological deficits (FND). Familial CCM (fCCM) is due to loss of function mutations in one of the three independent genes KRIT1 (CCM1), Malcavernin (CCM2), or Programmed Cell death 10 (PDCD10/CCM3). The aim of this study was to identify plasma protein biomarkers of fCCM to assess the severity of the disease and predict its progression. Here, we have investigated plasma samples derived from n = 71 symptomatic fCCM patients (40 female/31 male) and n = 17 healthy donors (HD) (9 female/8 male) of the Phase 1/2 Treat_CCM trial, using multiplexed protein profiling approaches. Biomarkers as sCD14 (p = 0.00409), LBP (p = 0.02911), CXCL4 (p = 0.038), ICAM-1 (p = 0.02013), ANG2 (p = 0.026), CCL5 (p = 0.00403), THBS1 (p = 0.0043), CRP (p = 0.0092), and HDL (p = 0.027), were significantly different in fCCM compared to HDs. Of note, sENG (p = 0.011), THBS1 (p = 0.011) and CXCL4 (p = 0.011), were correlated to CCM genotype. sROBO4 (p = 0.014), TM (p = 0.026) and CRP (p = 0.040) were able to predict incident adverse clinical events, such as ICH, FND or seizure. GDF-15, FLT3L, CXCL9, FGF-21 and CDCP1, were identified as predictors of the formation of new MRI-detectable lesions over 2-year follow-up. Furthermore, the functional relevance of ang2, thbs1, robo4 and cdcp1 markers was validated by zebrafish pre-clinical model of fCCM. Overall, our study identifies a set of biochemical parameters to predict CCM progression, suggesting biological interpretations and potential therapeutic approaches to CCM disease. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro (AIRC), ERC, Leducq Transatlantic Network of Excellence, Swedish Research Council."
+                      }
+                    },
+                    {
+                      "pmid": "36961390",
+                      "year": 2023,
+                      "title": "CD93 maintains endothelial barrier function by limiting the phosphorylation and turnover of VE-cadherin.",
+                      "journal": "FASEB journal : official publication of the Federation of American Societies for Experimental Biology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36961390/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability.",
+                        "it": "Regulation of vascular permeability to plasma is essential for tissue and organ homeostasis and is mediated by endothelial cell-to-cell junctions that tightly regulate the trafficking of molecules between blood and tissue. The single-pass transmembrane glycoprotein CD93 is upregulated in endothelial cells during angiogenesis and controls cytoskeletal dynamics. However, its role in maintaining homeostasis by regulating endothelial barrier function has not been elucidated yet. Here, we demonstrate that CD93 interacts with vascular endothelial (VE)-cadherin and limits its phosphorylation and turnover. CD93 deficiency in vitro and in vivo induces phosphorylation of VE-cadherin under basal conditions, displacing it from endothelial cell-cell contacts. Consistent with this, endothelial junctions are defective in CD93-/- mice, and the blood-brain barrier permeability is enhanced. Mechanistically, CD93 regulates VE-cadherin phosphorylation and turnover at endothelial junctions through the Rho/Rho kinase-dependent pathway. In conclusion, our results identify CD93 as a key regulator of VE-cadherin stability at endothelial junctions, opening up possibilities for therapeutic strategies directed to control vascular permeability."
+                      }
+                    },
+                    {
+                      "pmid": "36403580",
+                      "year": 2023,
+                      "title": "Safety and efficacy of propranolol for treatment of familial cerebral cavernous malformations (Treat_CCM): a randomised, open-label, blinded-endpoint, phase 2 pilot trial.",
+                      "journal": "The Lancet. Neurology",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/36403580/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health.",
+                        "it": "Observations in people with cerebral cavernous malformations, and in preclinical models of this disorder, suggest that the β-blocker propranolol might reduce the risk of intracerebral haemorrhage. We aimed to evaluate the safety and efficacy of prolonged treatment with propranolol to reduce the incidence of symptomatic intracerebral haemorrhage or focal neurological deficit in people with familial cerebral cavernous malformations. We conducted a randomised, open-label, blinded-endpoint, phase 2 pilot trial (Treat_CCM) at six national reference centres for rare diseases in Italy. People aged 18 years or older with symptomatic familial cerebral cavernous malformation were eligible for enrolment. Participants were randomly assigned (2:1) to receive either oral propranolol (20-320 mg daily) plus standard care (intervention group), or standard care alone (control group), for 24 months. Participants, caregivers, and investigators were aware of treatment group assignment. Participants had clinical assessments and 3 T brain MRI at baseline and at 12 and 24 months. The primary outcome was new occurrence of symptomatic intracerebral haemorrhage or focal neurological deficit attributable to cerebral cavernous malformation over 24 months. Outcome assessors were masked to treatment group assignment. The primary analysis was done in the intention-to-treat population. Because of the pilot study design, we chose a one-sided 80% CI, which could either exclude a clinically meaningful effect or show a signal of efficacy. This trial is registered with EudraCT, 2017-003595-30, and ClinicalTrials.gov, NCT03589014, and is closed to recruitment. Between April 11, 2018, and Dec 5, 2019, 95 people were assessed for eligibility and 83 were enrolled, of whom 57 were assigned to the propranolol plus standard care group and 26 to the standard care alone group. The mean age of participants was 46 years (SD 15); 48 (58%) were female and 35 (42%) were male. The incidence of symptomatic intracerebral haemorrhage or focal neurological deficit was 1·7 (95% CI 1·4-2·0) cases per 100 person-years (two [4%] of 57 participants) in the propranolol plus standard care group and 3·9 (3·1-4·7) per 100 person-years (two [8%] of 26) in the standard care alone group (univariable hazard ratio [HR] 0·43, 80% CI 0·18-0·98). The univariable HR showed a signal of efficacy, according to predefined criteria. The incidence of hospitalisation did not differ between groups (8·2 cases [95% CI 7·5-8·9] per 100 person-years in the propranolol plus standard care group vs 8·2 [95% CI 7·1-9·3] per 100 person-years in the standard care alone group). One participant in the standard care alone group died of sepsis. Three participants in the propranolol plus standard care group discontinued propranolol due to side-effects (two reported hypotension and one reported weakness). Propranolol was safe and well tolerated in this population. Propranolol might be beneficial for reducing the incidence of clinical events in people with symptomatic familial cerebral cavernous malformations, although this trial was not designed to be adequately powered to investigate efficacy. A definitive phase 3 trial of propranolol in people with symptomatic familial cerebral cavernous malformations is justified. Italian Medicines Agency, Associazione Italiana per la Ricerca sul Cancro, Swedish Science Council, Knut and Alice Wallenberg Foundation, CARIPLO Foundation, Italian Ministry of Health."
+                      }
+                    },
+                    {
+                      "pmid": "35981497",
+                      "year": 2022,
+                      "title": "Immunothrombosis and vascular heterogeneity in cerebral cavernous malformation.",
+                      "journal": "Blood",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35981497/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM.",
+                        "it": "Cerebral cavernous malformation (CCM) is a neurovascular disease that results in various neurological symptoms. Thrombi have been reported in surgically resected CCM patient biopsies, but the molecular signatures of these thrombi remain elusive. Here, we investigated the kinetics of thrombi formation in CCM and how thrombi affect the vasculature and contribute to cerebral hypoxia. We used RNA sequencing to investigate the transcriptome of mouse brain endothelial cells with an inducible endothelial-specific Ccm3 knock-out (Ccm3-iECKO). We found that Ccm3-deficient brain endothelial cells had a higher expression of genes related to the coagulation cascade and hypoxia when compared with wild-type brain endothelial cells. Immunofluorescent assays identified key molecular signatures of thrombi such as fibrin, von Willebrand factor, and activated platelets in Ccm3-iECKO mice and human CCM biopsies. Notably, we identified polyhedrocytes in Ccm3-iECKO mice and human CCM biopsies and report it for the first time. We also found that the parenchyma surrounding CCM lesions is hypoxic and that more thrombi correlate with higher levels of hypoxia. We created an in vitro model to study CCM pathology and found that human brain endothelial cells deficient for CCM3 expressed elevated levels of plasminogen activator inhibitor-1 and had a redistribution of von Willebrand factor. With transcriptomics, comprehensive imaging, and an in vitro CCM preclinical model, this study provides experimental evidence that genes and proteins related to the coagulation cascade affect the brain vasculature and promote neurological side effects such as hypoxia in CCMs. This study supports the concept that antithrombotic therapy may be beneficial for patients with CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35767072",
+                      "year": 2022,
+                      "title": "Correction: Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35767072/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {}
+                    },
+                    {
+                      "pmid": "35712011",
+                      "year": 2022,
+                      "title": "Histological quantification of cerebral cavernous malformations in the murine brain.",
+                      "journal": "STAR protocols",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35712011/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022).",
+                        "it": "In the study of cerebral cavernous malformations (CCMs), the quantification of lesion burden is the main parameter for evaluation of disease severity and efficacy of drugs. We describe a reliable and cost-effective protocol to evaluate the number and the size of vascular malformations in the murine brain. This approach is based on histology and confocal imaging and can be performed with standard laboratory equipment. We detail the preparation of brain sections followed by image acquisition and analysis. For complete details on the use and execution of this protocol, please refer to Maderna et al. (2022)."
+                      }
+                    },
+                    {
+                      "pmid": "35661927",
+                      "year": 2022,
+                      "title": "Contact-dependent signaling triggers tumor-like proliferation of CCM3 knockout endothelial cells in co-culture with wild-type cells.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35661927/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development.",
+                        "it": "Cerebral cavernous malformations (CCM) are low-flow vascular lesions prone to cause severe hemorrhage-associated neurological complications. Pathogenic germline variants in CCM1, CCM2, or CCM3 can be identified in nearly 100% of CCM patients with a positive family history. In line with the concept that tumor-like mechanisms are involved in CCM formation and growth, we here demonstrate an abnormally increased proliferation rate of CCM3-deficient endothelial cells in co-culture with wild-type cells and in mosaic human iPSC-derived vascular organoids. The observation that NSC59984, an anticancer drug, blocked the abnormal proliferation of mutant endothelial cells further supports this intriguing concept. Fluorescence-activated cell sorting and RNA sequencing revealed that co-culture induces upregulation of proangiogenic chemokine genes in wild-type endothelial cells. Furthermore, genes known to be significantly downregulated in CCM3-/- endothelial cell mono-cultures were upregulated back to normal levels in co-culture with wild-type cells. These results support the hypothesis that wild-type ECs facilitate the formation of a niche that promotes abnormal proliferation of mutant ECs. Thus, targeting the cancer-like features of CCMs is a promising new direction for drug development."
+                      }
+                    },
+                    {
+                      "pmid": "35333979",
+                      "year": 2022,
+                      "title": "Inflammation and neutrophil extracellular traps in cerebral cavernous malformation.",
+                      "journal": "Cellular and molecular life sciences : CMLS",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35333979/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM.",
+                        "it": "Cerebral Cavernous Malformation (CCM) is a brain vascular disease with various neurological symptoms. In this study, we describe the inflammatory profile in CCM and show for the first time the formation of neutrophil extracellular traps (NETs) in rodents and humans with CCM. Through RNA-seq analysis of cerebellum endothelial cells from wild-type mice and mice with an endothelial cell-specific ablation of the Ccm3 gene (Ccm3iECKO), we show that endothelial cells from Ccm3iECKO mice have an increased expression of inflammation-related genes. These genes encode proinflammatory cytokines and chemokines, as well as adhesion molecules, which promote recruitment of inflammatory and immune cells. Similarly, immunoassays showed elevated levels of these cytokines and chemokines in the cerebellum of the Ccm3iECKO mice. Consistently, both flow cytometry and immunofluorescence analysis showed infiltration of different subsets of leukocytes into the CCM lesions. Neutrophils, which are known to fight against infection through different strategies, including the formation of NETs, represented the leukocyte subset within the most pronounced increase in CCM. Here, we detected elevated levels of NETs in the blood and the deposition of NETs in the cerebral cavernomas of Ccm3iECKO mice. Degradation of NETs by DNase I treatment improved the vascular barrier. The deposition of NETs in the cavernomas  of patients with CCM confirms the clinical relevance of NETs in CCM."
+                      }
+                    },
+                    {
+                      "pmid": "35265815",
+                      "year": 2022,
+                      "title": "A murine model of cerebral cavernous malformations with acute hemorrhage.",
+                      "journal": "iScience",
+                      "href": "https://pubmed.ncbi.nlm.nih.gov/35265815/",
+                      "authorRole": "last3",
+                      "by": "Elisabetta Dejana",
+                      "abstract": {
+                        "en": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas.",
+                        "it": "Cavernomas are multi-lumen and blood-filled vascular malformations which form in the brain and the spinal cord. They lead to hemorrhage, epileptic seizures, neurological deficits, and paresthesia. An effective medical treatment is still lacking, and the available murine models for cavernomas have several limitations for preclinical studies. These include disease phenotypes that differ from human diseases, such as restriction of the lesions to the cerebellum, and absence of acute hemorrhage. Additional limitations of current murine models include rapid development of lesions, which are lethal before the first month of age. Here, we have characterized a murine model that recapitulates features of the human disease: lesions develop after weaning throughout the entire CNS, including the spinal cord, and undergo acute hemorrhage. This provides a preclinical model to develop new drugs for treatment of acute hemorrhage in the brain and spinal cord, as an unmet medical emergency for patients with cavernomas."
+                      }
                     }
                   ],
                   "inventorPatents": [
                     {
-                      "title": "Inventor portfolio — Elisabetta Dejana",
-                      "year": null,
-                      "number": "",
-                      "href": "https://patents.google.com/?inventor=Elisabetta%20Dejana",
-                      "note": "Google Patents inventor search (verify individual filings)"
+                      "title": "Polycomb inhibitors and uses thereof",
+                      "year": 2021,
+                      "number": "WO2018025098",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2018025098",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT] (+1)",
+                      "applicants": [
+                        "FONDAZIONE ST FIRC DI ONCOLOGIA MOLECOLARE IFOM [IT]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE (IFOM)"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb.",
+                        "it": "[0001]    An inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology is provided. Preferably, the inhibitor inhibits at least one polycomb repressive complex. The present invention also relates to a pharmaceutical composition having an inhibitor of polycomb for use in the treatment and/or prevention of an endothelial to mesenchymal transition associated pathology and to a method to identify an inhibitor of polycomb."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND COMPOSITIONS FOR THE TREATMENT OF VASCULAR MALFORMATION",
+                      "year": 2015,
+                      "number": "WO2015EP57854",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015EP57854",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT] (+3)",
+                      "applicants": [
+                        "IFOM FOND ST FIRC DI ONCOLOGIA MOLECOLARE [IT]",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO [IT]",
+                        "IFOM FONDAZIONE ISTITUTO FIRC DI ONCOLOGIA MOLECOLARE",
+                        "UNIVERSITA' DEGLI STUDI DI MILANO"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment.",
+                        "it": "An inhibitor of Wnt/ß-catenin signaling for use in the treatment and/or prevention of a pathology characterized by vascular malformation. The inhibitor may be a small molecule, a protein, a peptide or an antisense nucleic acid. The invention also relates to pharmaceutical compositions and to method of treatment."
+                      }
+                    },
+                    {
+                      "title": "IN VITRO MODEL FOR MODULATING THE BLOOD BRAIN BARRIER AND METHODS OF SCREENING",
+                      "year": 2010,
+                      "number": "US20080084492P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20080084492P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: FOND ISTITUTO FIRC DI ONCOLOGI [IT] (+7)",
+                      "applicants": [
+                        "FOND ISTITUTO FIRC DI ONCOLOGI [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "LIEBNER STEFAN [DE]",
+                        "GERAGHTY ERIN [US]",
+                        "FONDAZIONE ISTITUTO FIRC DI ONCOLOGICA MOLECOLARE(IFOM)",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE.",
+                        "it": "L'invention concerne un modèle in vitro de barrière hémato-encéphalique (BHE), ainsi que des procédés in vitro destinés à cribler des molécules quant à leur capacité à traverser la BHE ou à leur capacité à resserrer les jonctions cellulaires endothéliales dans la BHE."
+                      }
+                    },
+                    {
+                      "title": "METHODS AND AGENTS STIMULATING THE IMMUNE RESPONSE",
+                      "year": 2006,
+                      "number": "US20040588370P",
+                      "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20040588370P",
+                      "by": "Elisabetta Dejana",
+                      "note": "Assignee: UNIV DEGLI STUDI MILANO [IT] (+6)",
+                      "applicants": [
+                        "UNIV DEGLI STUDI MILANO [IT]",
+                        "MANTOVANI ALBERTO [IT]",
+                        "DEJANA ELISABETTA [IT]",
+                        "UNIVERSITA DEGLI STUDI DI MILANO",
+                        "MANTOVI, ALBERTO",
+                        "DEJANA, ELISABETTA"
+                      ],
+                      "source": "epo_ops",
+                      "abstract": {
+                        "en": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants.",
+                        "it": "L'invention concerne des agents supprimant l'activité de la protéine JAM-A ou inactivant le gène JAM-A dans des cellules dendritiques de mammifères, ainsi que l'utilisation de ces agents en tant qu'immunostimulants."
+                      }
                     }
                   ],
                   "products": [
                     {
-                      "name": "Vascular biology, angiogenesis, endothelial junctions programme",
+                      "name": "Polycomb inhibitors",
                       "technology": {
-                        "en": "Academic / translational",
-                        "it": "Accademico / traslazionale"
+                        "en": "Small molecule or biological inhibitor of the polycomb repressive complex.",
+                        "it": "Inibitore a piccola molecola o biologico del complesso repressivo polycomb."
                       },
                       "indication": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Endothelial to mesenchymal transition (EndoMT) associated pathology",
+                        "it": "Patologia associata alla transizione endotelio-mesenchimale (EndoMT)"
                       },
                       "moa": {
-                        "en": "Vascular biology, angiogenesis, endothelial junctions",
-                        "it": "Vascular biology, angiogenesis, endothelial junctions"
+                        "en": "Inhibition of polycomb repressive complex activity to prevent endothelial-to-mesenchymal transition.",
+                        "it": "Inibizione dell'attività del complesso repressivo polycomb per prevenire la transizione endotelio-mesenchimale."
                       },
                       "targetProtein": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb repressive complex (e.g., BMI1)",
+                        "it": "Complesso repressivo polycomb (es. BMI1)"
                       },
                       "pathway": {
-                        "en": "",
-                        "it": ""
+                        "en": "Polycomb signaling pathway",
+                        "it": "Via di segnalazione Polycomb"
                       },
                       "biologicalProcess": {
-                        "en": "Therapeutic targeting",
-                        "it": "Targeting terapeutico"
+                        "en": "Endothelial to mesenchymal transition (EndoMT)",
+                        "it": "Transizione endotelio-mesenchimale (EndoMT)"
                       },
-                      "stage": {
-                        "id": "translational",
-                        "label": {
-                          "en": "Translational / academic",
-                          "it": "Traslazionale / accademico"
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Polycomb repressive complex inhibitors",
+                          "it": "Inibitori del complesso repressivo polycomb"
+                        },
+                        "description": {
+                          "en": "Inhibitors of at least one polycomb repressive complex for the treatment of EndoMT associated pathologies.",
+                          "it": "Inibitori di almeno un complesso repressivo polycomb per il trattamento di patologie associate a EndoMT."
                         }
-                      }
+                      },
+                      "valueProposition": {
+                        "en": "Provides a therapeutic approach for diseases characterized by pathological endothelial-to-mesenchymal transition, a key driver in vascular malformations.",
+                        "it": "Fornisce un approccio terapeutico per malattie caratterizzate dalla transizione patologica endotelio-mesenchimale, un fattore chiave nelle malformazioni vascolari."
+                      },
+                      "cliffPosition": {
+                        "en": "Currently no pharmacological SOC, but competitive with supportive care (e.g., beta-blockers like propranolol for CCM).",
+                        "it": "Attualmente non esiste uno standard di cura farmacologico, ma è competitivo con le cure di supporto (es. beta-bloccanti come il propranololo per CCM)."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [
+                        "39186529"
+                      ],
+                      "sourcePatents": [
+                        "WO2018025098"
+                      ]
+                    },
+                    {
+                      "name": "Wnt/beta-catenin signaling inhibitors",
+                      "technology": {
+                        "en": "Small molecule, protein, peptide, or antisense nucleic acid inhibitor.",
+                        "it": "Inibitore a piccola molecola, proteina, peptide o acido nucleico antisenso."
+                      },
+                      "indication": {
+                        "en": "Vascular malformation",
+                        "it": "Malformazione vascolare"
+                      },
+                      "moa": {
+                        "en": "Inhibition of Wnt/beta-catenin signaling to modulate vascular stability.",
+                        "it": "Inibizione della segnalazione Wnt/beta-catenina per modulare la stabilità vascolare."
+                      },
+                      "targetProtein": {
+                        "en": "Wnt / beta-catenin",
+                        "it": "Wnt / beta-catenina"
+                      },
+                      "pathway": {
+                        "en": "Wnt signaling",
+                        "it": "Segnalazione Wnt"
+                      },
+                      "biologicalProcess": {
+                        "en": "Angiogenesis and vascular maintenance",
+                        "it": "Angiogenesi e mantenimento vascolare"
+                      },
+                      "composition": {
+                        "kind": "small_molecule",
+                        "chemicalName": {
+                          "en": "Wnt/beta-catenin pathway inhibitors",
+                          "it": "Inibitori della via Wnt/beta-catenina"
+                        },
+                        "description": {
+                          "en": "Inhibitor of Wnt/beta-catenin signaling for use in the treatment of pathologies characterized by vascular malformation.",
+                          "it": "Inibitore della segnalazione Wnt/beta-catenina per l'uso nel trattamento di patologie caratterizzate da malformazioni vascolari."
+                        }
+                      },
+                      "valueProposition": {
+                        "en": "Targets the underlying molecular defect in vascular malformation, specifically inhibiting aberrant Wnt signaling linked to vessel instability.",
+                        "it": "Colpisce il difetto molecolare sottostante nelle malformazioni vascolari, inibendo specificamente la segnalazione aberrante di Wnt legata all'instabilità vascolare."
+                      },
+                      "cliffPosition": {
+                        "en": "Experimental approach; currently, there is no FDA-approved curative drug for CCM, with propranolol (off-label) as a supportive therapy.",
+                        "it": "Approccio sperimentale; attualmente non esiste un farmaco curativo approvato dalla FDA per CCM, con il propranololo (off-label) come terapia di supporto."
+                      },
+                      "cliffAssets": [
+                        {
+                          "brand": "Avastin (bevacizumab)",
+                          "company": "Roche",
+                          "indication": "CRC, NSCLC, other solid tumours (anti-VEGF)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "Anti-VEGF mAb — LOE / biosimilars already reshaping exclusivity in many markets"
+                        },
+                        {
+                          "brand": "Cyramza (ramucirumab)",
+                          "company": "Eli Lilly",
+                          "indication": "Gastric, NSCLC, CRC (VEGFR2)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGFR2 mAb — still branded in many regions"
+                        },
+                        {
+                          "brand": "Zaltrap (ziv-aflibercept)",
+                          "company": "Sanofi / Regeneron",
+                          "indication": "Metastatic CRC (VEGF trap)",
+                          "loeYear": null,
+                          "revenueUsdM": null,
+                          "note": "VEGF trap used with FOLFIRI in mCRC"
+                        }
+                      ],
+                      "approachKind": "innovative",
+                      "stage": {
+                        "id": "preclinical",
+                        "label": {
+                          "en": "Preclinical",
+                          "it": "Preclinico"
+                        }
+                      },
+                      "sourcePmids": [],
+                      "sourcePatents": [
+                        "WO2015EP57854"
+                      ]
                     }
-                  ]
+                  ],
+                  "achievements": {
+                    "en": [
+                      "Endothelial barrier and tumour angiogenesis biology (VE-cadherin / junction control)",
+                      "Mechanisms of vessel permeability and abnormalisation in solid tumours",
+                      "Vascular targets adjacent to oncology and immuno-oncology programmes"
+                    ],
+                    "it": [
+                      "Biologia della barriera endoteliale e angiogenesi tumorale (VE-caderina / giunzioni)",
+                      "Meccanismi di permeabilità e anormalizzazione vascolare nei tumori solidi",
+                      "Target vascolari adiacenti a programmi oncologici e immuno-oncologici"
+                    ]
+                  },
+                  "focusAreas": {
+                    "en": [
+                      "Vascular biology",
+                      "Angiogenesis",
+                      "Endothelial junctions (VE-cadherin, tight junctions)",
+                      "Tumour vasculature / permeability"
+                    ],
+                    "it": [
+                      "Biologia vascolare",
+                      "Angiogenesi",
+                      "Giunzioni endoteliali (VE-caderina, tight junctions)",
+                      "Vasculatura tumorale / permeabilità"
+                    ]
+                  },
+                  "screeningNote": {
+                    "en": "Screening: 4 inventor filing(s) from EPO OPS; 11 PubMed papers (first / last-3). Products extracted from patent and paper abstracts with composition, invention VP and patent-cliff brands in indication.",
+                    "it": "Screening: 4 filing da inventore (EPO OPS); 11 paper PubMed (primo / ultimi 3). Prodotti estratti da abstract di brevetto e paper con composizione, VP di invenzione e brand patent-cliff in indicazione."
+                  }
                 },
                 {
                   "name": "Giorgio Scita",

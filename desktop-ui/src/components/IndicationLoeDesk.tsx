@@ -14,7 +14,6 @@ import indicationTargetMapRaw from "../sheet/top5IndicationTargetMap.json";
 import scoutRaw from "../sheet/nextGenScoutDataset.json";
 import foundersRaw from "../sheet/vi26FoundersDataset.json";
 import {
-  NEXT_GEN_PLATFORM_COLOR,
   ukItCountryChrome,
   type NextGenApproachKind,
   type NextGenPlatformId,

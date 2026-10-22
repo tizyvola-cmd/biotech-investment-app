@@ -134,7 +134,10 @@ def gemini_products_for(person: dict, cache: dict, force: bool) -> list[dict]:
     if not usable:
         return []
     try:
-        return ex.extract_for_person(person.get("name") or "", usable, force=force, cache=cache)
+        patents = person.get("inventorPatents") or []
+        return ex.extract_for_person(
+            person.get("name") or "", usable, patents, force=force, cache=cache
+        )
     except Exception as e:
         log(f"    gemini fail: {e}")
         return []

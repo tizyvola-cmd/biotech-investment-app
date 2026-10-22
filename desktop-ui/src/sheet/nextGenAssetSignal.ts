@@ -1,12 +1,14 @@
 /**
- * Desk filters for Next Gen Scout / UK–IT coverage:
- * - Papers: only those that identify a real product (or, if no products yet,
- *   papers that clearly describe a therapeutic target for a disease).
- * - Researchers: only those with patents, product-linked papers, or
- *   disease-target therapeutic papers.
+ * Desk filters for Next Gen Scout / UK–IT coverage.
+ * Deep-dive assets start from patents:
+ * - Public patent → products (innovation + indication) → papers on that product,
+ *   or an explicit "no paper found".
+ * - Patent not yet public → projects only from papers in the last 12 months.
+ * Researchers still list when they have patents or disease-target papers.
  */
 import type {
   NextGenApproachKind,
+  NextGenMatterKind,
   NextGenEvidencePaper,
   NextGenEvidencePerson,
   NextGenEvidenceProduct,
@@ -150,6 +152,38 @@ export function approachKindReason(
     : "Why: classified innovative when no SoC-improvement / repositioning signals are present.";
 }
 
+export function matterKindLabel(
+  kind: NextGenMatterKind,
+  lang: "en" | "it",
+): string {
+  const map: Record<NextGenMatterKind, { en: string; it: string }> = {
+    composition_of_matter: {
+      en: "New composition of matter",
+      it: "Nuova composition of matter",
+    },
+    repositioning: { en: "Repositioning", it: "Repositioning" },
+    method: { en: "Method / platform", it: "Metodo / piattaforma" },
+    unclassified: {
+      en: "Not classified from claims",
+      it: "Non classificato dalle claims",
+    },
+  };
+  return map[kind][lang];
+}
+
+export function matterKindColor(kind: NextGenMatterKind): string {
+  switch (kind) {
+    case "composition_of_matter":
+      return "#0d9488";
+    case "repositioning":
+      return "#c98a0b";
+    case "method":
+      return "#2a78d6";
+    case "unclassified":
+      return "#6b7280";
+  }
+}
+
 export function approachKindColor(kind: NextGenApproachKind): string {
   switch (kind) {
     case "innovative":
@@ -270,6 +304,205 @@ export function paperText(paper: NextGenEvidencePaper): string {
   return `${paper.title || ""} ${abs}`;
 }
 
+const PATENT_STUB_RE =
+  /google patents|espacenet search|inventor portfolio|filings reported/i;
+
+/** Published filing: real number and title, not an Espacenet/Google search stub. */
+export function isPublicPatent(pat: {
+  title?: string;
+  number?: string;
+  note?: string;
+}): boolean {
+  const number = (pat.number || "").trim();
+  const title = (pat.title || "").trim();
+  if (!number || !title) return false;
+  return !PATENT_STUB_RE.test(`${title} ${pat.note || ""} ${number}`);
+}
+
+export function patentMatchKey(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+}
+
+/**
+ * Paper year is the only date we store. A record is inside the last 12 months
+ * when its publication year is the current calendar year (or later). The
+ * previous calendar year is outside that window for most of its months.
+ */
+export function paperPublishedWithinLast12Months(
+  paper: { year?: number | null },
+  now: Date = new Date(),
+): boolean {
+  const year = paper.year;
+  if (year == null || !Number.isFinite(year)) return false;
+  return year >= now.getFullYear();
+}
+
+function patentKeysOf(pat: { number?: string; title?: string }): string[] {
+  return [patentMatchKey(pat.number || ""), patentMatchKey(pat.title || "")].filter(
+    (k) => k.length >= 4,
+  );
+}
+
+function citedPatentKeys(product: NextGenEvidenceProduct): string[] {
+  return (product.sourcePatents ?? [])
+    .map((s) => patentMatchKey(String(s)))
+    .filter((k) => k.length >= 4);
+}
+
+function keysOverlap(a: string, b: string): boolean {
+  return a.includes(b) || b.includes(a);
+}
+
+/** Product was identified from one of these public patents. */
+export function productAnchoredToPublicPatent(
+  product: NextGenEvidenceProduct,
+  publicPatents: Array<{ number?: string; title?: string }>,
+): boolean {
+  if (product.evidenceOrigin === "unpublished_project") return false;
+  const cited = citedPatentKeys(product);
+  if (!cited.length) return false;
+  if (!publicPatents.length) return product.evidenceOrigin === "public_patent";
+  return publicPatents.some((pat) => {
+    const keys = patentKeysOf(pat);
+    return cited.some((c) => keys.some((k) => keysOverlap(c, k)));
+  });
+}
+
+/** Papers explicitly cited by the product. No name/indication fuzzy attach. */
+export function explicitPapersForProduct(
+  product: NextGenEvidenceProduct,
+  papers: NextGenEvidencePaper[],
+): NextGenEvidencePaper[] {
+  const pmids = new Set(
+    (product.sourcePmids ?? []).map((id) => String(id).trim()).filter(Boolean),
+  );
+  const titles = (product.sourcePaperTitles ?? [])
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  const out: NextGenEvidencePaper[] = [];
+  const seen = new Set<string>();
+  for (const paper of papers) {
+    const pmid = paper.pmid ? String(paper.pmid).trim() : "";
+    const title = (paper.title || "").trim().toLowerCase();
+    const hit =
+      (pmid && pmids.has(pmid)) ||
+      (title.length > 0 &&
+        titles.some((k) => title === k || title.includes(k) || k.includes(title)));
+    if (!hit) continue;
+    const key = pmid || title;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(paper);
+  }
+  return out;
+}
+
+export type DeepDiveMode = "public_patent" | "unpublished_patent";
+
+function dedupedPatents(
+  person: NextGenEvidencePerson,
+  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
+): Array<{ title?: string; number?: string; note?: string }> {
+  const out: Array<{ title?: string; number?: string; note?: string }> = [];
+  const seen = new Set<string>();
+  for (const pat of [...(person.inventorPatents ?? []), ...(knownPatents ?? [])]) {
+    const key = `${patentMatchKey(pat.number || "")}|${patentMatchKey(pat.title || "")}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(pat);
+  }
+  return out;
+}
+
+/** Public filings drive the card. Otherwise the patent is treated as not yet public. */
+export function deepDiveMode(
+  person: NextGenEvidencePerson,
+  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
+): DeepDiveMode {
+  const patents = dedupedPatents(person, knownPatents);
+  if (patents.some((p) => isPublicPatent(p))) return "public_patent";
+  if (
+    (person.products ?? []).some(
+      (p) =>
+        p.evidenceOrigin === "public_patent" && (p.sourcePatents?.length ?? 0) > 0,
+    )
+  ) {
+    return "public_patent";
+  }
+  return "unpublished_patent";
+}
+
+export function hasUnpublishedPatentSignal(person: NextGenEvidencePerson): boolean {
+  if ((person.patents ?? 0) > 0) return true;
+  return (person.inventorPatents ?? []).some(
+    (p) => !isPublicPatent(p) && Boolean((p.title || "").trim() || (p.number || "").trim()),
+  );
+}
+
+function withPublicPaperStatus(
+  product: NextGenEvidenceProduct,
+  papers: NextGenEvidencePaper[],
+): NextGenEvidenceProduct {
+  const linked = explicitPapersForProduct(product, papers);
+  const citedPmids = (product.sourcePmids ?? []).map((id) => String(id).trim()).filter(Boolean);
+  const found = linked.length > 0 || citedPmids.length > 0 || (product.sourcePaperTitles?.length ?? 0) > 0;
+  return {
+    ...product,
+    evidenceOrigin: "public_patent",
+    papersStatus: found ? "found" : "none",
+  };
+}
+
+function asRecentProject(
+  product: NextGenEvidenceProduct,
+  papers: NextGenEvidencePaper[],
+  now: Date,
+): NextGenEvidenceProduct | null {
+  const linked = explicitPapersForProduct(product, papers).filter((p) =>
+    paperPublishedWithinLast12Months(p, now),
+  );
+  if (!linked.length) return null;
+  const pmids = linked.map((p) => (p.pmid ? String(p.pmid) : "")).filter(Boolean);
+  const titles = linked.filter((p) => !p.pmid && p.title).map((p) => p.title);
+  return {
+    ...product,
+    evidenceOrigin: "unpublished_project",
+    sourcePatents: [],
+    sourcePmids: pmids,
+    sourcePaperTitles: titles,
+    papersStatus: "found",
+  };
+}
+
+/**
+ * Assets shown on the deep-dive card.
+ * Public patent: only products anchored to that filing.
+ * No public patent: projects whose cited papers fall in the last 12 months.
+ */
+export function selectDeepDiveProducts(
+  person: NextGenEvidencePerson,
+  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
+  now: Date = new Date(),
+): NextGenEvidenceProduct[] {
+  const patents = dedupedPatents(person, knownPatents);
+  const publicPats = patents.filter((p) => isPublicPatent(p));
+  const papers = person.correspondingPapers ?? [];
+  const raw = (person.products ?? []).filter((p) => !isThinProgrammeStub(p));
+  const mode = deepDiveMode(person, knownPatents);
+  if (mode === "public_patent") {
+    return raw
+      .filter((p) => productAnchoredToPublicPatent(p, publicPats))
+      .map((p) => withPublicPaperStatus(p, papers));
+  }
+  const projects: NextGenEvidenceProduct[] = [];
+  for (const product of raw) {
+    if (product.evidenceOrigin === "public_patent") continue;
+    const project = asRecentProject(product, papers, now);
+    if (project) projects.push(project);
+  }
+  return projects;
+}
+
 /** Paper PMIDs (and titles) linked from extracted products. */
 export function productSourceKeys(products: NextGenEvidenceProduct[]): {
   pmids: Set<string>;
@@ -328,24 +561,31 @@ export function paperDescribesDiseaseTarget(paper: NextGenEvidencePaper): boolea
 }
 
 /**
- * Papers to show in the deep dive:
- * 1) always product-linked papers when products exist
- * 2) else disease-target therapeutic papers (never the full PubMed dump)
+ * Papers cited by the deep-dive assets. Unpublished projects stay inside
+ * the last 12 months. Never the full author dump.
  */
-export function papersForDeepDive(person: NextGenEvidencePerson): NextGenEvidencePaper[] {
-  const products = person.products ?? [];
+export function papersForDeepDive(
+  person: NextGenEvidencePerson,
+  now: Date = new Date(),
+): NextGenEvidencePaper[] {
+  const mode = deepDiveMode(person);
+  const products = selectDeepDiveProducts(person, undefined, now);
   const papers = person.correspondingPapers ?? [];
-  if (!papers.length) return [];
-  if (products.length) {
-    const linked = papers.filter((p) => isProductLinkedPaper(p, products));
-    if (linked.length) return linked;
-    // Products exist but no PMID/name hit yet — still show disease-target papers
-    // so Reference papers is not empty while PUBS > 0.
-    const therapeutic = papers.filter(paperDescribesDiseaseTarget);
-    if (therapeutic.length) return therapeutic;
-    return papers.filter((p) => Boolean(p.title || p.pmid || p.href)).slice(0, 6);
+  if (!products.length || !papers.length) return [];
+  const out: NextGenEvidencePaper[] = [];
+  const seen = new Set<string>();
+  for (const product of products) {
+    for (const paper of explicitPapersForProduct(product, papers)) {
+      if (mode === "unpublished_patent" && !paperPublishedWithinLast12Months(paper, now)) {
+        continue;
+      }
+      const key = `${paper.pmid || ""}|${(paper.title || "").toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(paper);
+    }
   }
-  return papers.filter(paperDescribesDiseaseTarget);
+  return out;
 }
 
 export type FoundersPatentHint = {

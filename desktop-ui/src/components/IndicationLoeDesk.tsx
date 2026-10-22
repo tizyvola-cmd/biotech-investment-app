@@ -25,6 +25,7 @@ import {
   classifyProductApproach,
   personFitsLaneDesk,
   productValueProposition,
+  selectDeepDiveProducts,
   type LaneTopicContext,
 } from "../sheet/nextGenAssetSignal";
 import {
@@ -1437,13 +1438,17 @@ export function IndicationLoeDesk({
             if (!personFitsLaneDesk(person, ctx, fe ?? null)) continue;
             if (block.people.some((p) => normName(p.name) === normName(person.name))) continue;
             const focus = person.focus || fe?.focus || "";
-            const productNames = (person.products ?? []).map((p) => p.name).filter(Boolean);
+            const divePerson = {
+              ...person,
+              products: selectDeepDiveProducts(person),
+            };
+            const productNames = (divePerson.products ?? []).map((p) => p.name).filter(Boolean);
             const topicBlob = [
               focus,
               person.role || "",
               fe?.focus || "",
               ...productNames,
-              ...(person.products ?? []).flatMap((p) => [
+              ...(divePerson.products ?? []).flatMap((p) => [
                 p.targetProtein?.en || "",
                 p.pathway?.en || "",
                 p.indication?.en || "",
@@ -1452,8 +1457,8 @@ export function IndicationLoeDesk({
             ]
               .filter(Boolean)
               .join(" · ");
-            const { modality, devStage } = modalityFromPerson(person, platId, lang);
-            const asset = productFieldsFromPerson(person, lang, fe?.patents ?? null);
+            const { modality, devStage } = modalityFromPerson(divePerson, platId, lang);
+            const asset = productFieldsFromPerson(divePerson, lang, fe?.patents ?? null);
             block.people.push({
               name: person.name,
               role: person.role || fe?.title || "",

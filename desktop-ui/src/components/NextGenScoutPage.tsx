@@ -43,15 +43,16 @@ import {
   approachKindColor,
   approachKindLabel,
   approachKindReason,
+  matterKindColor,
+  matterKindLabel,
   classifyProductApproach,
-  isProductLinkedPaper,
-  isThinProgrammeStub,
-  paperDescribesDiseaseTarget,
-  papersForDeepDive,
+  deepDiveMode,
+  hasUnpublishedPatentSignal,
   personFitsLaneDesk,
   personHasAssetSignal,
   productTechnologyBlurb,
   productValueProposition,
+  selectDeepDiveProducts,
   type LaneTopicContext,
 } from "../sheet/nextGenAssetSignal";
 import { DeskPageScroll } from "./DeskPageScroll";
@@ -72,7 +73,9 @@ function cliffAssetsForIndication(
     .filter(
       (t) =>
         t.length >= 5 &&
-        !/^(disease|cancer|tumor|tumour|therapy|treatment|disorder|solid|human)$/.test(t),
+        !/^(disease|cancer|tumor|tumour|therapy|treatment|disorder|solid|human|indication|stated|paper|papers|available|patent|public|text|extracted|limited|otherwise)$/.test(
+          t,
+        ),
     );
   if (!tokens.length) return [];
   const scored: Array<{ score: number; row: PatentCliffProduct }> = [];
@@ -764,11 +767,13 @@ function PatentLinkList({
     <ul className="m-0 p-0 list-none space-y-1.5">
       {patents.map((pat) => {
         const href =
-          pat.href && !/espacenet\.com\/patent\/search\?q=$/i.test(pat.href)
-            ? pat.href
-            : pat.number
-              ? `https://worldwide.espacenet.com/patent/search?q=pn%3D${encodeURIComponent(pat.number)}`
-              : undefined;
+          pat.publicationNumber
+            ? `https://patents.google.com/patent/${encodeURIComponent(pat.publicationNumber)}/en`
+            : pat.href && !/espacenet\.com\/patent\/search\?q=$/i.test(pat.href)
+              ? pat.href
+              : pat.number
+                ? `https://patents.google.com/patent/${encodeURIComponent(pat.number)}/en`
+                : undefined;
         return (
           <li
             key={`${pat.number ?? pat.href ?? pat.title}`}
@@ -790,6 +795,17 @@ function PatentLinkList({
             )}
             {pat.number && !isPatentStub(pat) ? (
               <span className="text-ink-muted text-[11px]"> · {pat.number}</span>
+            ) : null}
+            {pat.publicationNumber && pat.publicationNumber !== pat.number ? (
+              <span className="text-ink-muted text-[11px]"> · {pat.publicationNumber}</span>
+            ) : null}
+            {pat.assignee ? (
+              <div className="text-[10.5px] text-ink-muted mt-0.5">{pat.assignee}</div>
+            ) : null}
+            {pat.cpc && pat.cpc.length ? (
+              <div className="text-[10.5px] text-ink-muted mt-0.5">
+                CPC {pat.cpc.slice(0, 4).join(" · ")}
+              </div>
             ) : null}
             {pat.note ? (
               <div className="text-[10.5px] text-ink-muted mt-0.5">{pat.note}</div>
@@ -855,22 +871,6 @@ function ProductCard({
         ? `PMID ${p.pmid}${p.journal ? ` · ${p.journal}` : ""}`
         : p.journal || "",
     }));
-  const extraPapers =
-    linkedPapers.length === 0 && extraFromTitles.length === 0
-      ? papers
-          .filter((p) => Boolean(p.pmid || p.href || p.title))
-          .filter((p) => isProductLinkedPaper(p, [product]))
-          .slice(0, 4)
-          .map((p) => ({
-            key: `${p.pmid ?? p.href ?? p.title}`,
-            title: p.title,
-            year: p.year,
-            href: pubmedHref(p.pmid, p.href),
-            meta: p.pmid
-              ? `PMID ${p.pmid}${p.journal ? ` · ${p.journal}` : ""}`
-              : p.journal || "",
-          }))
-      : [];
   const linkedPatents = resolveProductPatents(product, patents).filter(
     (p) => !isPatentStub(p),
   );
@@ -896,7 +896,10 @@ function ProductCard({
   const approach = classifyProductApproach(product);
   const approachColor = approachKindColor(approach);
   const approachWhy = approachKindReason(product, lang);
+  const matter = product.matterKind;
+  const matterColor = matter ? matterKindColor(matter) : approachColor;
   const vp = productValueProposition(product, lang);
+  const stateOfArt = langText(product.stateOfArt);
   const techBlurb = productTechnologyBlurb(product, lang);
   const cliff = langText(product.cliffPosition);
   const composition = product.composition;
@@ -914,15 +917,52 @@ function ProductCard({
       meta: `PMID ${p.pmid}${p.journal ? ` · ${p.journal}` : ""}`,
     })),
     ...extraFromTitles,
-    ...extraPapers,
   ];
+  const isProject = product.evidenceOrigin === "unpublished_project";
+  const noPaper =
+    product.papersStatus === "none" || paperRows.length === 0;
 
   return (
     <article className="rounded-xl border-2 border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] px-3.5 py-3.5 flex flex-col gap-2.5 shadow-sm">
+      <div className="rounded-md border border-[rgb(var(--accent))]/30 bg-[rgb(var(--accent))]/8 px-2.5 py-2">
+        <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-1">
+          {isProject
+            ? it
+              ? "Brevetto non ancora pubblico"
+              : "Patent not yet public"
+            : it
+              ? "Brevetto di partenza"
+              : "Starting patent"}
+        </div>
+        {isProject ? (
+          <p className="text-[12px] text-ink m-0 leading-snug">
+            {it
+              ? "Il testo del brevetto non è pubblico. Il progetto sotto è identificato solo da paper degli ultimi 12 mesi."
+              : "The patent text is not public. The project below is identified only from papers in the last 12 months."}
+          </p>
+        ) : linkedPatents.length ? (
+          <PatentLinkList
+            patents={linkedPatents}
+            it={it}
+            emptyLabel=""
+          />
+        ) : (
+          <p className="text-[12px] text-ink m-0 leading-snug">
+            {(product.sourcePatents ?? []).filter(Boolean).join(" · ") ||
+              (it ? "Numero di pubblicazione non disponibile." : "Publication number unavailable.")}
+          </p>
+        )}
+      </div>
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <p className="text-[10px] uppercase tracking-wide text-ink-muted font-semibold m-0 mb-1">
-            {it ? `Prodotto ${index} di ${total}` : `Product ${index} of ${total}`}
+            {isProject
+              ? it
+                ? `Progetto ${index} di ${total}`
+                : `Project ${index} of ${total}`
+              : it
+                ? `Prodotto ${index} di ${total}`
+                : `Product ${index} of ${total}`}
           </p>
           <h6 className="text-[15px] font-semibold m-0 text-ink leading-snug">
             {product.name}
@@ -930,12 +970,15 @@ function ProductCard({
         </div>
         <span
           className="inline-flex rounded-md px-2 py-1 text-[10.5px] font-semibold shrink-0"
-          style={{ background: `${approachColor}22`, color: approachColor }}
-          title={approachWhy}
+          style={{ background: `${matterColor}22`, color: matterColor }}
+          title={matter ? product.matterBasis || approachWhy : approachWhy}
         >
-          {approachKindLabel(approach, lang)}
+          {matter ? matterKindLabel(matter, lang) : approachKindLabel(approach, lang)}
         </span>
       </div>
+      {product.matterBasis ? (
+        <p className="text-[12px] text-ink m-0 leading-snug">{product.matterBasis}</p>
+      ) : null}
 
       {compositionDesc ||
       composition?.chemicalFormula ||
@@ -944,9 +987,21 @@ function ProductCard({
       composition?.chemicalName ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2 flex flex-col gap-1">
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted">
-            {it
-              ? "Composizione / invenzione (da brevetto o paper)"
-              : "Composition / invention (from patent or paper)"}
+            {isProject
+              ? it
+                ? "Composizione descritta nel paper"
+                : "Composition described in the paper"
+              : matter === "repositioning"
+                ? it
+                  ? "Uso rivendicato"
+                  : "Claimed use"
+                : matter === "method"
+                  ? it
+                    ? "Metodo rivendicato"
+                    : "Claimed method"
+                  : it
+                    ? "Cosa rivendica il brevetto"
+                    : "What the patent claims"}
           </div>
           {compositionDesc ? <div className="text-ink">{compositionDesc}</div> : null}
           {langText(composition?.chemicalName) ? (
@@ -1008,7 +1063,13 @@ function ProductCard({
           {indication ? (
             <div>
               <span className="text-ink-muted font-medium">
-                {it ? "Indicazione: " : "Indication: "}
+                {matter
+                  ? it
+                    ? "Indicazioni dichiarate: "
+                    : "Declared indications: "
+                  : it
+                    ? "Indicazione: "
+                    : "Indication: "}
               </span>
               <span className="text-ink">{indication}</span>
             </div>
@@ -1028,16 +1089,23 @@ function ProductCard({
         </div>
       )}
 
-      {vp ? (
+      {stateOfArt ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
-            {it
-              ? "Value proposition (avanzamento / invenzione)"
-              : "Value proposition (advancement / invention)"}
+            {it ? "Come avanza lo stato dell'arte" : "How it advances the state of the art"}
+          </div>
+          <div className="text-ink">{stateOfArt}</div>
+        </div>
+      ) : null}
+
+      {vp && vp !== stateOfArt ? (
+        <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
+          <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
+            {it ? "Caratteristica di innovazione" : "Innovation characteristic"}
           </div>
           <div className="text-ink">{vp}</div>
         </div>
-      ) : (
+      ) : vp ? null : (
         <p className="text-[11px] text-ink-muted m-0 italic">
           {it
             ? "Value proposition: estrarre dall'abstract/claims del brevetto (o dal significance statement del paper) — non dai tag modality/MoA."
@@ -1095,14 +1163,20 @@ function ProductCard({
       <div className="border-t border-[rgb(var(--border))]/45 pt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div>
           <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
-            {it ? "Papers di questo prodotto" : "Papers for this product"}
-            {paperRows.length ? (
+            {isProject
+            ? it
+              ? "Paper degli ultimi 12 mesi"
+              : "Papers from the last 12 months"
+            : it
+              ? "Paper di questo prodotto · cross-check PubMed"
+              : "Papers for this product · PubMed cross-check"}
+            {!noPaper ? (
               <span className="normal-case font-medium text-ink tabular-nums ml-1">
                 · {paperRows.length}
               </span>
             ) : null}
           </div>
-          {paperRows.length ? (
+          {!noPaper ? (
             <ul className="m-0 p-0 list-none space-y-1">
               {paperRows.map((p) => (
                 <li key={p.key} className="text-[12px] leading-snug">
@@ -1127,8 +1201,8 @@ function ProductCard({
               ))}
             </ul>
           ) : (
-            <p className="text-[11.5px] text-ink-muted m-0">
-              {it ? "Nessun paper collegato a questo prodotto." : "No paper linked to this product."}
+            <p className="text-[12px] text-ink m-0">
+              {it ? "Nessun paper trovato." : "No paper found."}
             </p>
           )}
         </div>
@@ -1146,9 +1220,13 @@ function ProductCard({
             patents={linkedPatents}
             it={it}
             emptyLabel={
-              it
-                ? "Nessun brevetto di composizione collegato a questo prodotto (stessa indicazione). Il portafoglio inventore sopra può contenere filing su altre indicazioni — non vengono mischiati qui."
-                : "No composition patent linked to this product (same indication). The inventor portfolio above may hold filings in other indications — they are not mixed onto this card."
+              isProject
+                ? it
+                  ? "Brevetto non ancora pubblico: nessun numero di pubblicazione da collegare."
+                  : "Patent not yet public: no publication number to link."
+                : it
+                  ? "Nessun brevetto di composizione collegato a questo prodotto."
+                  : "No composition patent linked to this product."
             }
           />
         </div>
@@ -1254,16 +1332,11 @@ function ResearcherTechCard({
       return true;
     });
   })();
-  const products = (person.products ?? []).filter((p) => !isThinProgrammeStub(p));
-  const corresponding = (() => {
-    const fromPerson = papersForDeepDive(person);
-    if (fromPerson.length) return fromPerson;
-    const fallback = papers.filter((p) => matchByAuthor(p.by, person.name));
-    if (products.length) {
-      return fallback.filter((p) => isProductLinkedPaper(p, products));
-    }
-    return fallback.filter(paperDescribesDiseaseTarget);
-  })();
+  const diveMode = deepDiveMode(person, inventorPatents);
+  const products = selectDeepDiveProducts(person, inventorPatents);
+  const corresponding = person.correspondingPapers?.length
+    ? person.correspondingPapers
+    : papers.filter((p) => matchByAuthor(p.by, person.name));
 
   const hIndex = mergedFounders?.hIndex ?? person.hIndex ?? null;
   const pubs =
@@ -1490,12 +1563,22 @@ function ResearcherTechCard({
       <section className="flex flex-col gap-3">
         <div className="px-0.5">
           <p className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold m-0 mb-0.5">
-            {it ? "B · Un box per ogni prodotto" : "B · One box per product"}
+            {diveMode === "public_patent"
+              ? it
+                ? "B · Prodotti identificati dai brevetti pubblici"
+                : "B · Products identified from public patents"
+              : it
+                ? "B · Progetti dai paper degli ultimi 12 mesi"
+                : "B · Projects from papers in the last 12 months"}
           </p>
           <p className="text-[12px] text-ink m-0 leading-snug">
-            {it
-              ? "Ogni card sotto è un asset distinto: tecnologia, modality, MoA, stadio (discovery / preclinical / clinical), value proposition, posizione sul patent cliff, paper e brevetti di quel prodotto."
-              : "Each card below is a distinct asset: technology, modality, MoA, stage (discovery / preclinical / clinical), value proposition, patent-cliff position, plus that product's papers and patents."}
+            {diveMode === "public_patent"
+              ? it
+                ? "Ogni card parte da un brevetto pubblico: prodotto, caratteristica di innovazione e indicazione. I paper compaiono solo se descrivono quel prodotto; altrimenti la card riporta che non è stato trovato nessun paper."
+                : "Each card starts from a public patent: product, innovation characteristic and indication. Papers appear only when they describe that product; otherwise the card states that no paper was found."
+              : it
+                ? "Il brevetto non è ancora pubblico, quindi non si estrae un prodotto dal testo. Si mostrano solo i progetti descritti in paper degli ultimi 12 mesi."
+                : "The patent is not public yet, so no product is taken from the filing text. Only projects described in papers from the last 12 months are shown."}
           </p>
         </div>
 
@@ -1515,9 +1598,17 @@ function ResearcherTechCard({
           </div>
         ) : (
           <p className="text-[12px] text-ink-muted m-0 rounded-xl border border-dashed border-[rgb(var(--border))] px-3 py-5 text-center leading-relaxed">
-            {it
-              ? "Nessun prodotto curato da papers/brevetti. Gli stub «focus programme» non vengono mostrati — apri il portafoglio inventore sopra o arricchisci il dossier."
-              : "No curated product from papers/patents. Thin “focus programme” stubs are hidden — use the inventor portfolio above or enrich the dossier."}
+            {diveMode === "public_patent"
+              ? it
+                ? "Nessun prodotto identificato nei brevetti pubblici di questo ricercatore."
+                : "No product identified in this researcher's public patents."
+              : hasUnpublishedPatentSignal(person)
+                ? it
+                  ? "Brevetto non ancora pubblico. Nessun progetto identificato nei paper degli ultimi 12 mesi."
+                  : "Patent not yet public. No project identified in papers from the last 12 months."
+                : it
+                  ? "Nessun brevetto pubblico. Nessun progetto identificato nei paper degli ultimi 12 mesi."
+                  : "No public patent. No project identified in papers from the last 12 months."}
           </p>
         )}
       </section>
@@ -1787,7 +1878,7 @@ function InstituteDetail({
     };
     const byName = new Map<string, Row>();
     const personScore = (p: NextGenEvidencePerson) =>
-      (p.products?.filter((x) => !isThinProgrammeStub(x)).length ?? 0) * 10 +
+      selectDeepDiveProducts(p).length * 10 +
       (p.inventorPatents?.filter((x) => x.number && !/portfolio|espacenet|google patents/i.test(x.title || "")).length ?? 0) * 3 +
       (p.correspondingPapers?.length ?? 0) +
       ((p.cvSummary?.en || "").length > 120 ? 5 : 0);

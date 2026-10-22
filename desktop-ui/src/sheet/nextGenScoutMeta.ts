@@ -154,6 +154,18 @@ export type NextGenApproachKind =
   | "soc_combination"
   | "soc_repositioning";
 
+/**
+ * What the independent claims actually cover.
+ * composition_of_matter — a new compound, antibody, sequence, vector, cell, or composition.
+ * repositioning — a new use of a known agent, without a new composition.
+ * method — diagnosis, screening, prognosis, or a process that is neither of the above.
+ */
+export type NextGenMatterKind =
+  | "composition_of_matter"
+  | "repositioning"
+  | "method"
+  | "unclassified";
+
 /** Structural identity of the asset as disclosed in the patent (or paper if no patent). */
 export type NextGenProductComposition = {
   /** small_molecule | biologic | cell_gene | oligonucleotide | other */
@@ -214,8 +226,22 @@ export type NextGenEvidenceProduct = {
   composition?: NextGenProductComposition;
   /** Explicit approach typology vs SoC / market (optional — UI can also infer). */
   approachKind?: NextGenApproachKind;
+  /** Claim classification from Google Patents (composition of matter, repositioning, method). */
+  matterKind?: NextGenMatterKind;
+  /** Which independent claim drove matterKind, with a short excerpt. */
+  matterBasis?: string;
+  /** Prior art plus the advance the filing itself states. */
+  stateOfArt?: LangText;
   /** Stage if known. */
   stage?: NextGenEvidenceStage;
+  /**
+   * public_patent — product identified from a published patent.
+   * unpublished_project — patent text is not public; project taken from a
+   * paper in the last 12 months only.
+   */
+  evidenceOrigin?: "public_patent" | "unpublished_project";
+  /** found = at least one published paper on this product; none = searched, nothing matched. */
+  papersStatus?: "found" | "none";
   /** Source paper PMIDs and/or patent numbers that describe this product. */
   sourcePmids?: string[];
   sourcePatents?: string[];
@@ -255,15 +281,18 @@ export type NextGenEvidencePerson = {
   };
   startups?: Array<{ name: string; role?: string; href?: string; note?: string }>;
   /**
-   * Papers where this person is last / corresponding author (last 2 years),
+   * Papers where this person is last / corresponding author,
    * with PubMed abstract from the article page.
+   * On a public patent they are only evidence for that patent's product.
+   * When no public patent exists, only the last 12 months may identify a project.
    */
   correspondingPapers?: NextGenEvidencePaper[];
-  /** Patents screened for this inventor (last ~5 years) with abstract/claim note. */
+  /** Patents screened for this inventor, with abstract/claim note when public. */
   inventorPatents?: NextGenEvidencePatent[];
   /**
-   * Products / platforms developed, derived from the papers and patents above —
-   * each with technology, indication, MoA, target, pathway, biological process.
+   * Deep-dive assets. Public patents: one or more products per patent
+   * (innovation + indication from the filing, papers only if they describe
+   * that product). No public patent: projects from papers in the last 12 months.
    */
   products?: NextGenEvidenceProduct[];
   /** Desk note on screening window / method. */
@@ -309,6 +338,21 @@ export type NextGenEvidencePatent = {
   abstract?: LangText;
   /** @deprecated Use abstract. */
   abstractSummary?: LangText;
+  /** Publication number resolved on Google Patents, when the stored number was an application id. */
+  publicationNumber?: string;
+  matterKind?: NextGenMatterKind;
+  matterBasis?: string;
+  /** First independent claim, trimmed. */
+  claim1?: string;
+  /** BACKGROUND OF THE INVENTION, trimmed. */
+  background?: LangText;
+  /** SUMMARY OF THE INVENTION, trimmed. */
+  summaryOfInvention?: LangText;
+  /** CPC symbols at subgroup level. */
+  cpc?: string[];
+  /** Disease indications declared in the claims or abstract. */
+  declaredIndications?: string[];
+  assignee?: string;
 };
 
 export type NextGenEvidenceLicense = {

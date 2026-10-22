@@ -47,11 +47,19 @@ def _bootstrap_keys() -> None:
 _bootstrap_keys()
 import ai_provider  # noqa: E402
 
-SYSTEM = """You are a biotech VC analyst. Products must be identified primarily from PATENTS
-(composition of matter / use claims). Papers are evidence that the same asset is
-applied or tested — paper indication must match the patent indication.
-Do NOT invent lane-level boilerplate. Use only what the patent abstract/claims or
-the paper abstract states. Skip epidemiology / methods / corrections with no asset.
+SYSTEM_PUBLIC = """You are a biotech VC analyst. START FROM EACH PUBLIC PATENT.
+Identify the products claimed in that patent. Do not invent a product that
+appears only in a paper. For each product state:
+- innovation characteristic (valueProposition): 1–3 sentences from the patent
+  abstract or claims. NEVER concatenate modality · MoA · indication tags.
+- indication: the disease named in that patent
+- composition of matter when the patent discloses it
+Papers are attached afterwards, and only when the paper is about THAT product
+(same asset and the same indication). If no paper matches, set sourcePmids to []
+and papersStatus to "none". Do not attach a paper just because it shares a
+disease area or the same author.
+Set evidenceOrigin to "public_patent" and sourcePatents to the patent number.
+Skip epidemiology / methods / corrections with no asset.
 
 For each product extract:
 - composition: what the invention *is* (chemical formula, protein/NA sequence, vector
@@ -59,8 +67,7 @@ For each product extract:
 - indication (disease named in the patent; paper must be the same indication)
 - development stage: discovery | preclinical | clinical
 - valueProposition: advancement of the field / invention — 1–3 sentences from the
-  patent abstract or claims (or paper significance statement if no patent). NEVER
-  concatenate modality · MoA · indication tags.
+  patent abstract or claims. NEVER concatenate modality · MoA · indication tags.
 - cliffPosition + cliffAssets: which MARKETED products used in that indication will
   lose exclusivity, LOE year when known, pharma company, and revenue at risk if known
 Return ONLY valid JSON (no markdown) with this schema:
@@ -90,11 +97,47 @@ Return ONLY valid JSON (no markdown) with this schema:
       "approachKind": "innovative|improving|soc_combination|soc_repositioning",
       "stage": {"id": "discovery|preclinical|clinical", "label": {"en": "Discovery|Preclinical|Clinical", "it": "Discovery|Preclinico|Clinico"}},
       "sourcePmids": ["123"],
-      "sourcePatents": ["US20240043467"]
+      "sourcePatents": ["US20240043467"],
+      "evidenceOrigin": "public_patent",
+      "papersStatus": "found"
     }
   ]
 }
 If nothing product-like is present, return {"products": []}.
+papersStatus is "none" when sourcePmids and sourcePaperTitles are empty.
+"""
+
+SYSTEM_UNPUBLISHED = """You are a biotech VC analyst. No public patent text is available
+(the filing is not published yet, or only a search stub exists).
+Do NOT invent a product from a patent you cannot read.
+Identify PROJECTS only from the papers provided. Those papers are already
+limited to the last 12 months — ignore anything older.
+Each project needs the innovation characteristic and the indication stated
+in the paper. Set evidenceOrigin to "unpublished_project", sourcePatents to [],
+and papersStatus to "found". sourcePmids must be papers from the list.
+Skip epidemiology / methods / corrections with no asset.
+Return ONLY valid JSON (no markdown) with this schema:
+{
+  "products": [
+    {
+      "name": "string — project / asset name from the paper",
+      "technology": {"en": "modality sentence", "it": "..."},
+      "indication": {"en": "...", "it": "..."},
+      "moa": {"en": "...", "it": "..."},
+      "targetProtein": {"en": "...", "it": "..."},
+      "pathway": {"en": "...", "it": "..."},
+      "biologicalProcess": {"en": "...", "it": "..."},
+      "valueProposition": {"en": "innovation characteristic from the paper", "it": "..."},
+      "approachKind": "innovative|improving|soc_combination|soc_repositioning",
+      "stage": {"id": "discovery|preclinical|clinical", "label": {"en": "Discovery|Preclinical|Clinical", "it": "Discovery|Preclinico|Clinico"}},
+      "sourcePmids": ["123"],
+      "sourcePatents": [],
+      "evidenceOrigin": "unpublished_project",
+      "papersStatus": "found"
+    }
+  ]
+}
+If nothing project-like is present, return {"products": []}.
 """
 
 
@@ -116,9 +159,42 @@ def save_cache(cache: dict) -> None:
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+STUB_RE = re.compile(
+    r"inventor portfolio|espacenet search|google patents|filings reported",
+    re.I,
+)
+
+
+def is_public_patent(pat: dict) -> bool:
+    number = str(pat.get("number") or "").strip()
+    title = str(pat.get("title") or "").strip()
+    if not number or not title:
+        return False
+    blob = f"{title} {pat.get('note') or ''} {number}"
+    return not STUB_RE.search(blob)
+
+
+def papers_last_12_months(papers: list[dict]) -> list[dict]:
+    """Publication year == current calendar year. Older years sit outside 12 months."""
+    year_now = time.localtime().tm_year
+    out = []
+    for p in papers:
+        try:
+            year = int(p.get("year") or 0)
+        except (TypeError, ValueError):
+            year = 0
+        if year >= year_now:
+            out.append(p)
+    return out
+
+
 def collect_people(data: dict) -> dict[str, dict]:
-    """name_key -> {name, papers[], patents[]}. Papers kept are the last 2 years."""
-    cutoff = time.localtime().tm_year - 2
+    """name_key -> {name, papers[], patents[]}.
+
+    Public patents keep the full paper list so a product can be linked to any
+    published paper about that asset. With no public patent, only papers from
+    the last 12 months are eligible as projects.
+    """
     out: dict[str, dict] = {}
     for lane in data.get("lanes") or []:
         for node in lane.get("supply") or []:
@@ -127,12 +203,8 @@ def collect_people(data: dict) -> dict[str, dict]:
                     key = norm_name(person.get("name") or "")
                     if not key:
                         continue
-                    papers = [
-                        p
-                        for p in (person.get("correspondingPapers") or [])
-                        if not p.get("year") or int(p.get("year") or 0) >= cutoff
-                    ]
-                    patents = person.get("inventorPatents") or []
+                    papers = list(person.get("correspondingPapers") or [])
+                    patents = list(person.get("inventorPatents") or [])
                     if key not in out:
                         out[key] = {
                             "name": person["name"],
@@ -144,28 +216,31 @@ def collect_people(data: dict) -> dict[str, dict]:
                             out[key]["papers"] = papers
                         if len(patents) > len(out[key]["patents"]):
                             out[key]["patents"] = patents
+    for info in out.values():
+        if any(is_public_patent(p) for p in info["patents"]):
+            continue
+        info["papers"] = papers_last_12_months(info["papers"])
     return out
 
 
 def sources_prompt(name: str, papers: list[dict], patents: list[dict]) -> str:
-    lines = [
-        f"Researcher: {name}",
-        "Patents (inventor filings — use the abstract, not a search-page stub):",
-        "",
-    ]
-    real_patents = [
-        p
-        for p in patents
-        if p.get("number")
-        and not re.search(
-            r"inventor portfolio|espacenet search|google patents",
-            p.get("title") or "",
-            re.I,
-        )
-    ]
-    if not real_patents:
-        lines.append("(none with a publication number)")
-        lines.append("")
+    real_patents = [p for p in patents if is_public_patent(p)]
+    if real_patents:
+        lines = [
+            f"Researcher: {name}",
+            "PUBLIC PATENTS — identify one or more products from EACH patent.",
+            "Then attach a paper only if it describes that same product.",
+            "",
+        ]
+    else:
+        lines = [
+            f"Researcher: {name}",
+            "NO PUBLIC PATENT. Identify projects only from the papers below",
+            "(already limited to the last 12 months).",
+            "",
+            "Patents: (none public)",
+            "",
+        ]
     for i, p in enumerate(real_patents[:12], 1):
         abs_en = ((p.get("abstract") or {}).get("en") or "")[:1200]
         lines.append(f"P{i}. {p.get('number')} ({p.get('year')}) {p.get('title')}")
@@ -173,7 +248,13 @@ def sources_prompt(name: str, papers: list[dict], patents: list[dict]) -> str:
             f"   Abstract: {abs_en or '(no abstract — do not invent a value proposition)'}"
         )
         lines.append("")
-    lines.append("Papers (first author or last-3, last 2 years):")
+    if real_patents:
+        lines.append(
+            "Papers (candidates to attach to a patent product — any year; "
+            "leave sourcePmids empty when none describe that product):"
+        )
+    else:
+        lines.append("Papers (last 12 months only — these are the only source):")
     lines.append("")
     if not papers:
         lines.append("(none)")
@@ -239,6 +320,19 @@ def parse_products(raw: str) -> list[dict]:
         assets = p.get("cliffAssets")
         if isinstance(assets, list):
             p["cliffAssets"] = [a for a in assets if isinstance(a, dict) and a.get("brand")]
+        origin = p.get("evidenceOrigin")
+        if origin not in ("public_patent", "unpublished_project"):
+            p.pop("evidenceOrigin", None)
+        status = p.get("papersStatus")
+        if status not in ("found", "none"):
+            p["papersStatus"] = (
+                "found"
+                if (p.get("sourcePmids") or p.get("sourcePaperTitles"))
+                else "none"
+            )
+        if p.get("evidenceOrigin") == "unpublished_project":
+            p["sourcePatents"] = []
+            p["papersStatus"] = "found" if (p.get("sourcePmids") or p.get("sourcePaperTitles")) else "none"
         cleaned.append(p)
     return cleaned
 
@@ -252,12 +346,15 @@ def extract_for_person(
     cache: dict,
 ) -> list[dict]:
     key = norm_name(name)
-    paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in papers[:12]]
-    patent_ids = [str(p.get("number") or "") for p in (patents or [])[:12]]
-    cache_key = key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
+    real = [p for p in (patents or []) if is_public_patent(p)]
+    link_papers = papers if real else papers_last_12_months(papers)
+    paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in link_papers[:12]]
+    patent_ids = [str(p.get("number") or "") for p in real[:12]]
+    mode = "public" if real else "unpublished"
+    cache_key = "v3|" + mode + "|" + key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
     if not force and cache_key in cache:
         return cache[cache_key]
-    if not papers and not patents:
+    if not link_papers and not real:
         cache[cache_key] = []
         return []
 
@@ -269,8 +366,8 @@ def extract_for_person(
             pass
 
     raw = ai_provider.call_ai(
-        sources_prompt(name, papers, patents),
-        system=SYSTEM,
+        sources_prompt(name, link_papers, real if real else patents),
+        system=SYSTEM_PUBLIC if real else SYSTEM_UNPUBLISHED,
         max_tokens=4096,
         task="summary",
     )
@@ -367,9 +464,12 @@ def main() -> None:
         info = people.get(key)
         if not info:
             continue
-        paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in (info["papers"] or [])[:12]]
-        patent_ids = [str(p.get("number") or "") for p in (info.get("patents") or [])[:12]]
-        ck = key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
+        real = [p for p in (info.get("patents") or []) if is_public_patent(p)]
+        link_papers = info["papers"] if real else papers_last_12_months(info["papers"] or [])
+        paper_ids = [str(p.get("pmid") or p.get("title") or "") for p in link_papers[:12]]
+        patent_ids = [str(p.get("number") or "") for p in real[:12]]
+        mode = "public" if real else "unpublished"
+        ck = "v3|" + mode + "|" + key + "|" + "|".join(paper_ids) + "|pat|" + "|".join(patent_ids)
         if ck in cache:
             products_by_name[key] = cache[ck]
 

@@ -1182,6 +1182,8 @@ function ResearcherTechCard({
   platId,
   platName,
   platColor,
+  platformIds,
+  platLabel,
   papers,
   patents,
   foundersExpert,
@@ -1192,12 +1194,16 @@ function ResearcherTechCard({
   platId: NextGenPlatformId;
   platName: string;
   platColor: string;
+  /** All platforms this person is tagged on — show once, not one card per platform. */
+  platformIds?: NextGenPlatformId[];
+  platLabel?: Record<NextGenPlatformId, string>;
   papers: NextGenEvidencePaper[];
   patents: NextGenEvidencePatent[];
   foundersExpert?: FoundersExpert | null;
   highlighted?: boolean;
   it: boolean;
 }) {
+  const platformsShown = platformIds?.length ? platformIds : [platId];
   const lang = it ? "it" : "en";
   const cv =
     person.cvSummary?.[lang] ||
@@ -1310,13 +1316,22 @@ function ResearcherTechCard({
               </a>
             ) : null}
           </div>
-          <span
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-semibold shrink-0"
-            style={{ background: `${platColor}22`, color: platColor }}
-            title={platName}
-          >
-            {platName}
-          </span>
+          <div className="flex flex-wrap gap-1 justify-end shrink-0 max-w-[14rem]">
+            {platformsShown.map((pid) => {
+              const label = platLabel?.[pid] ?? (pid === platId ? platName : pid);
+              const color = NEXT_GEN_PLATFORM_COLOR[pid] ?? platColor;
+              return (
+                <span
+                  key={pid}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-semibold"
+                  style={{ background: `${color}22`, color }}
+                  title={label}
+                >
+                  {label}
+                </span>
+              );
+            })}
+          </div>
         </div>
 
         <p className="text-[12.5px] text-ink m-0 leading-relaxed">{cv}</p>
@@ -1510,148 +1525,6 @@ function ResearcherTechCard({
   );
 }
 
-
-/** Platform dossier — researcher-centric (why in this tag, tech, VP, MoA, pubs/patents). */
-function PlatformEvidenceBlock({
-  platId,
-  platName,
-  evidence,
-  indicationLabel,
-  foundersByName,
-  focusPerson,
-  topPeopleNorm,
-  it,
-}: {
-  platId: NextGenPlatformId;
-  platName: string;
-  evidence: NextGenPlatformEvidence;
-  indicationLabel: string;
-  foundersByName: Map<string, FoundersExpert>;
-  focusPerson?: string | null;
-  /** Normed names of top-N institute researchers — only these get full dossiers. */
-  topPeopleNorm: Set<string>;
-  it: boolean;
-}) {
-  const color = NEXT_GEN_PLATFORM_COLOR[platId];
-  const patents = evidence.patents ?? [];
-  const licenses = (evidence.licenses ?? []).filter((l) => l.kind !== "patent");
-  const platPapers = evidence.papers ?? [];
-  const lang = it ? "it" : "en";
-  const stageLabel = evidence.stage?.label[lang];
-  const focusNorm = focusPerson ? normName(focusPerson) : "";
-  /** Target-map inject clones: same "X programme" + no real papers — hide in institute wall. */
-  const isEmptyClone = (p: NextGenEvidencePerson): boolean => {
-    const papers = p.correspondingPapers ?? [];
-    const hasRealPaper = papers.some((x) => Boolean(x.pmid || x.href));
-    const products = p.products ?? [];
-    const cloneProd = products.some((prod) =>
-      /programme$/i.test(prod.name || "") ||
-      /Academic\s*\/\s*translational/i.test(prod.technology?.en || ""),
-    );
-    const oaStub = /openalex/i.test(p.role || "") || /openalex/i.test(p.cvSummary?.en || "");
-    return oaStub && cloneProd && !hasRealPaper && (p.hIndex == null);
-  };
-  // When a specific researcher was requested (desk → deep dive), show only that
-  // dossier — avoid stacking N identical OpenAlex target stubs on one page.
-  const people = (evidence.people ?? [])
-    .filter((p) => {
-      const n = normName(p.name);
-      if (focusNorm) return n === focusNorm;
-      if (!topPeopleNorm.has(n)) return false;
-      return !isEmptyClone(p);
-    })
-    .sort((a, b) => {
-      if (focusNorm && normName(a.name) === focusNorm) return -1;
-      if (focusNorm && normName(b.name) === focusNorm) return 1;
-      const ha = foundersByName.get(normName(a.name))?.hIndex ?? -1;
-      const hb = foundersByName.get(normName(b.name))?.hIndex ?? -1;
-      return hb - ha;
-    });
-
-  return (
-    <div
-      id={diveAnchorId(platId, null)}
-      className="rounded-lg border border-[rgb(var(--border))]/70 bg-[rgb(var(--bg-deep))]/15 px-3.5 py-3 scroll-mt-4"
-    >
-      <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-        <i className="inline-block w-2.5 h-2.5 rounded-full shrink-0" style={{ background: color }} />
-        <h4 className="text-[13px] font-semibold m-0 text-ink">{platName}</h4>
-        {stageLabel ? (
-          <span
-            className="inline-block rounded-full px-2 py-0.5 text-[10.5px] font-medium"
-            style={{ background: `${color}22`, color }}
-          >
-            {it ? "Stadio piattaforma" : "Platform stage"}: {stageLabel}
-          </span>
-        ) : null}
-      </div>
-      <p className="text-[12px] text-ink-muted m-0 mb-3 leading-snug">
-        {it ? "Indicazione di contesto: " : "Context indication: "}
-        <span className="text-ink font-medium">{indicationLabel}</span>
-        {" · "}
-        {it
-          ? "dossier: CV/bio → prodotti (modality · MoA · stadio) con link papers/brevetti."
-          : "dossier: CV/bio → products (modality · MoA · stage) with paper/patent links."}
-      </p>
-
-      <div className="flex flex-col gap-3">
-        {people.map((person) => (
-          <ResearcherTechCard
-            key={person.name}
-            person={person}
-            platId={platId}
-            platName={platName}
-            platColor={color}
-            papers={platPapers}
-            patents={patents}
-            foundersExpert={resolveFoundersExpert(person.name, foundersByName)}
-            highlighted={Boolean(focusNorm && normName(person.name) === focusNorm)}
-            it={it}
-          />
-        ))}
-        {!people.length ? (
-          <p className="text-[13px] text-ink-muted m-0">
-            {it
-              ? "Nessun ricercatore con prodotti, brevetti o papers asset-linked su questa tecnologia."
-              : "No researchers with products, patents, or asset-linked papers on this technology."}
-          </p>
-        ) : null}
-      </div>
-
-      {licenses.length ? (
-        <div className="mt-3 border-t border-[rgb(var(--border))]/50 pt-2.5">
-          <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
-            {it ? "Licenze / spin-out (istituto)" : "Licenses / spin-outs (institute)"}
-          </div>
-          <ul className="m-0 p-0 list-none space-y-1">
-            {licenses.map((lic) => (
-              <li key={`${lic.kind}-${lic.name}-${lic.href}`} className="text-[12px] leading-snug">
-                <span className="text-[10.5px] uppercase tracking-wide text-ink-muted mr-1.5">
-                  {kindLabel(lic.kind, it)}
-                </span>
-                {lic.href ? (
-                  <a
-                    href={lic.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[rgb(var(--accent))] hover:underline font-medium"
-                  >
-                    {lic.name}
-                  </a>
-                ) : (
-                  <span className="text-ink font-medium">{lic.name}</span>
-                )}
-                {lic.note ? (
-                  <div className="text-[11px] text-ink-muted">{lic.note}</div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 function Metric({ label, value }: { label: string; value: number | null }) {
   return (
@@ -1898,6 +1771,89 @@ function InstituteDetail({
     [topResearchers],
   );
 
+  /**
+   * One dossier per researcher across all platforms (Dejana was cloned onto
+   * protein_eng + multi_ab + ai_redesign → 3 identical cards).
+   */
+  const personDossiers = useMemo(() => {
+    const focusNorm = focusPerson ? normName(focusPerson) : "";
+    type Row = {
+      key: string;
+      person: NextGenEvidencePerson;
+      platforms: NextGenPlatformId[];
+      papers: NextGenEvidencePaper[];
+      patents: NextGenEvidencePatent[];
+      score: number;
+    };
+    const byName = new Map<string, Row>();
+    const personScore = (p: NextGenEvidencePerson) =>
+      (p.products?.filter((x) => !isThinProgrammeStub(x)).length ?? 0) * 10 +
+      (p.inventorPatents?.filter((x) => x.number && !/portfolio|espacenet|google patents/i.test(x.title || "")).length ?? 0) * 3 +
+      (p.correspondingPapers?.length ?? 0) +
+      ((p.cvSummary?.en || "").length > 120 ? 5 : 0);
+
+    for (const { id, evidence } of platformDossiers) {
+      for (const person of evidence.people ?? []) {
+        const key = normName(person.name);
+        if (!key) continue;
+        if (focusNorm && key !== focusNorm) continue;
+        if (!focusNorm && !topPeopleNorm.has(key)) continue;
+        const papers = evidence.papers ?? [];
+        const patents = evidence.patents ?? [];
+        const score = personScore(person);
+        const prev = byName.get(key);
+        if (!prev) {
+          byName.set(key, {
+            key,
+            person,
+            platforms: [id],
+            papers: [...papers],
+            patents: [...patents],
+            score,
+          });
+          continue;
+        }
+        if (!prev.platforms.includes(id)) prev.platforms.push(id);
+        // Keep richest person payload; merge paper/patent pools.
+        if (score > prev.score) {
+          prev.person = person;
+          prev.score = score;
+        }
+        const paperKeys = new Set(
+          prev.papers.map((p) => `${p.pmid || ""}|${(p.title || "").toLowerCase()}`),
+        );
+        for (const p of papers) {
+          const k = `${p.pmid || ""}|${(p.title || "").toLowerCase()}`;
+          if (paperKeys.has(k)) continue;
+          paperKeys.add(k);
+          prev.papers.push(p);
+        }
+        const patKeys = new Set(
+          prev.patents.map(
+            (p) =>
+              `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`,
+          ),
+        );
+        for (const p of patents) {
+          const k = `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`;
+          if (patKeys.has(k)) continue;
+          patKeys.add(k);
+          prev.patents.push(p);
+        }
+      }
+    }
+
+    const rows = [...byName.values()];
+    rows.sort((a, b) => {
+      if (focusNorm && a.key === focusNorm) return -1;
+      if (focusNorm && b.key === focusNorm) return 1;
+      const ha = foundersByName.get(a.key)?.hIndex ?? a.person.hIndex ?? -1;
+      const hb = foundersByName.get(b.key)?.hIndex ?? b.person.hIndex ?? -1;
+      return hb - ha;
+    });
+    return rows;
+  }, [platformDossiers, topPeopleNorm, focusPerson, foundersByName]);
+
   useEffect(() => {
     const scroll = () => {
       if (!focusPlatformId) {
@@ -2062,36 +2018,41 @@ function InstituteDetail({
             ))}
           </div>
         ) : null}
-        <div className="flex flex-col gap-2.5">
-          {platformDossiers.map(({ id, evidence }) => {
-            // Always pass focusPerson when set — do not gate on platform id match
-            // (desk handoff may target protein_eng while the person also sits on another plat).
-            const focusNorm = focusPerson ? normName(focusPerson) : "";
-            if (focusNorm) {
-              const hasFocus = (evidence.people ?? []).some(
-                (p) => normName(p.name) === focusNorm,
-              );
-              if (!hasFocus) return null;
-            }
+        <p className="text-[11.5px] text-ink-muted m-0 mb-2 leading-snug">
+          {it
+            ? "Un dossier per ricercatore (non ripetuto su ogni piattaforma). I tag tech in alto a destra elencano le piattaforme su cui è mappato."
+            : "One dossier per researcher (not repeated on every platform). Tech tags top-right list the platforms they are mapped to."}
+        </p>
+        <div className="flex flex-col gap-3">
+          {personDossiers.map((row) => {
+            const primary =
+              (focusPlatformId && row.platforms.includes(focusPlatformId)
+                ? focusPlatformId
+                : row.platforms[0]) ?? ("protein_eng" as NextGenPlatformId);
             return (
-              <PlatformEvidenceBlock
-                key={id}
-                platId={id}
-                platName={platLabel[id]}
-                evidence={evidence}
-                indicationLabel={indicationLabel}
-                foundersByName={foundersByName}
-                focusPerson={focusPerson}
-                topPeopleNorm={topPeopleNorm}
+              <ResearcherTechCard
+                key={row.key}
+                person={row.person}
+                platId={primary}
+                platName={platLabel[primary]}
+                platColor={NEXT_GEN_PLATFORM_COLOR[primary]}
+                platformIds={row.platforms}
+                platLabel={platLabel}
+                papers={row.papers}
+                patents={row.patents}
+                foundersExpert={resolveFoundersExpert(row.person.name, foundersByName)}
+                highlighted={Boolean(
+                  focusPerson && normName(focusPerson) === row.key,
+                )}
                 it={it}
               />
             );
           })}
-          {!platformDossiers.length ? (
+          {!personDossiers.length ? (
             <p className="text-[13px] text-ink-muted m-0 rounded-lg border border-dashed border-[rgb(var(--border))] px-3 py-4 text-center">
               {it
-                ? "Nessun dossier tecnologia mappato per questo istituto su questa indicazione."
-                : "No technology dossiers mapped for this institute on this indication."}
+                ? "Nessun dossier ricercatore mappato per questo istituto su questa indicazione."
+                : "No researcher dossiers mapped for this institute on this indication."}
             </p>
           ) : null}
         </div>

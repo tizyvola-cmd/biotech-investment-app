@@ -160,6 +160,28 @@ def clean(raw: str, limit: int = 900) -> str:
     return f"{cut}…"
 
 
+def clean_full(raw: str) -> str:
+    """Strip HTML/whitespace without truncating concepts mid-sentence."""
+    text = html.unescape(raw or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = text.replace("\xa0", " ").replace("\u00ad", "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+NON_EN_RE = re.compile(
+    r"\b(l['’]invention|la pr[eé]sente invention|l['’]utilisation|proc[eé]d[eé]|"
+    r"biomarqueurs?|polyarthrite|concerne de[s]? |des lign[eé]es|"
+    r"die vorliegende erfindung|die erfindung betrifft|"
+    r"la presente invención|la invención se refiere|"
+    r"la presente invenzione|l['’]invenzione riguarda)\b",
+    re.I,
+)
+
+
+def looks_non_english(text: str) -> bool:
+    return bool(NON_EN_RE.search(text or ""))
+
+
 def sentences(text: str, n: int = 3, limit: int = 650) -> str:
     parts = re.split(r"(?<=[.!?])\s+", text or "")
     out: list[str] = []
@@ -354,11 +376,35 @@ def claim_bodies(page: str) -> list[str]:
 
 
 def abstract_text(page: str) -> str:
+    """Prefer the English abstract on Google Patents; never truncate mid-concept."""
+    en_hits: list[str] = []
+    other_hits: list[str] = []
+    for match in re.finditer(
+        r'<abstract[^>]*\blang="([^"]+)"[^>]*>(.*?)</abstract>',
+        page or "",
+        re.S | re.I,
+    ):
+        lang_code = (match.group(1) or "").strip().upper()
+        body = clean_full(match.group(2))
+        if len(body) < 40:
+            continue
+        if lang_code.startswith("EN"):
+            en_hits.append(body)
+        else:
+            other_hits.append(body)
+    if en_hits:
+        # Longest English block — usually the full abstract, not a stub.
+        return max(en_hits, key=len)
     block = section_html(page, "abstract")
-    match = re.search(r'<div class="abstract">(.*?)</div>', block, re.S)
+    match = re.search(r'<div[^>]*class="abstract">(.*?)</div>', block, re.S)
     if match:
-        return clean(match.group(1), 1200)
-    return ""
+        body = clean_full(match.group(1))
+        if body and not looks_non_english(body):
+            return body
+        if body:
+            other_hits.append(body)
+    # Last resort: keep non-English only when no EN block exists (caller may translate).
+    return max(other_hits, key=len) if other_hits else ""
 
 
 def description_sections(page: str) -> dict[str, str]:
@@ -914,7 +960,20 @@ def apply(data: dict, cache: dict, people: dict[str, dict]) -> dict[str, int]:
                             prod["technology"] = lang(extract["technology"])
                         if extract.get("stateOfArt"):
                             prod["stateOfArt"] = lang(extract["stateOfArt"])
-                            prod["valueProposition"] = lang(extract["stateOfArt"])
+                        # Innovation characteristic: full English abstract when available.
+                        vp_src = ""
+                        if extract.get("abstract") and not looks_non_english(
+                            str(extract.get("abstract") or "")
+                        ):
+                            vp_src = str(extract.get("abstract") or "")
+                        elif extract.get("stateOfArt") and not looks_non_english(
+                            str(extract.get("stateOfArt") or "")
+                        ):
+                            vp_src = str(extract.get("stateOfArt") or "")
+                        elif extract.get("abstract"):
+                            vp_src = str(extract.get("abstract") or "")
+                        if vp_src:
+                            prod["valueProposition"] = lang(vp_src)
                         if extract.get("indication"):
                             prod["indication"] = lang(extract["indication"])
                         if extract.get("approachKind"):

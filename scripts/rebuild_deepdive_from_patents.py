@@ -93,6 +93,17 @@ def clean_text(raw: str, limit: int = 900) -> str:
     return f"{cut}…"
 
 
+NON_EN_RE = re.compile(
+    r"\b(l['’]invention|la pr[eé]sente invention|biomarqueurs?|polyarthrite|"
+    r"die vorliegende erfindung|la presente invención|la presente invenzione)\b",
+    re.I,
+)
+
+
+def looks_non_english(text: str) -> bool:
+    return bool(NON_EN_RE.search(text or ""))
+
+
 def abstract_en(obj: dict) -> str:
     abstract = obj.get("abstract") or obj.get("abstractSummary") or {}
     if isinstance(abstract, str):
@@ -232,7 +243,11 @@ def refine_existing(prod: dict, pat: dict, papers_by_pmid: dict[str, dict]) -> d
 
 def synth_from_patent(pat: dict, papers: list[dict]) -> dict:
     title = re.sub(r"\s+", " ", str(pat.get("title") or "")).strip()
-    abstract = clean_text(abstract_en(pat))
+    abstract_full = re.sub(r"\s+", " ", abstract_en(pat)).strip()
+    # Skip non-English scrapes (FR Espacenet / wrong language block) — UI expects EN.
+    if looks_non_english(abstract_full):
+        abstract_full = ""
+    abstract = clean_text(abstract_full) if abstract_full else ""
     indication = extract_indication(title, abstract)
     if indication:
         ind = lang(indication, indication)
@@ -241,12 +256,12 @@ def synth_from_patent(pat: dict, papers: list[dict]) -> dict:
             "Indication not stated in the available patent text.",
             "Indicazione non indicata nel testo disponibile del brevetto.",
         )
-    if abstract:
-        innovation = lang(abstract, abstract)
+    if abstract_full:
+        innovation = lang(abstract_full, abstract_full)
     else:
         innovation = lang(
-            "Innovation characteristic not available: the public patent has a title but no abstract in the dossier.",
-            "Caratteristica di innovazione non disponibile: il brevetto pubblico ha un titolo ma non un abstract nel dossier.",
+            "Innovation characteristic not available: use the English abstract on Google Patents (/en).",
+            "Caratteristica di innovazione non disponibile: usare l'abstract inglese su Google Patents (/en).",
         )
     tech_en, tech_it = modality_sentence(title, abstract)
     matched = [
@@ -295,7 +310,8 @@ def asset_paper(paper: dict) -> bool:
 
 def project_from_paper(paper: dict) -> dict:
     title = re.sub(r"\s+", " ", str(paper.get("title") or "")).strip()
-    abstract = clean_text(abstract_en(paper), 700)
+    abstract_full = re.sub(r"\s+", " ", abstract_en(paper)).strip()
+    abstract = clean_text(abstract_full, 700)
     indication = extract_indication(title, abstract)
     if indication:
         ind = lang(indication, indication)
@@ -304,8 +320,9 @@ def project_from_paper(paper: dict) -> dict:
             "Indication not stated in the paper.",
             "Indicazione non indicata nel paper.",
         )
-    if abstract:
-        innovation = lang(abstract, abstract)
+    # Keep the full abstract for Innovation characteristic; the UI clamps with Read more.
+    if abstract_full:
+        innovation = lang(abstract_full, abstract_full)
     else:
         innovation = lang(
             "Innovation characteristic limited to the paper title; no abstract is stored.",

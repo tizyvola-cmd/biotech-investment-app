@@ -13,6 +13,7 @@ import treatmentShareRaw from "../sheet/top5IndicationTreatmentShare.json";
 import indicationTargetMapRaw from "../sheet/top5IndicationTargetMap.json";
 import scoutRaw from "../sheet/nextGenScoutDataset.json";
 import foundersRaw from "../sheet/vi26FoundersDataset.json";
+import ukItMapRaw from "../sheet/vi26UkItalyMapDataset.json";
 import {
   ukItCountryChrome,
   type NextGenApproachKind,
@@ -41,6 +42,7 @@ import {
   completionBeforeLoe,
   earliestLoeYear,
 } from "../sheet/loeIndicationCtgov";
+import { ExpandableText } from "./ExpandableText";
 
 type TargetStage = "discovery" | "in_vivo" | "clinical_human";
 type TargetDeskLink = {
@@ -452,14 +454,24 @@ function ResearcherAssetLines({
           <span className="font-semibold uppercase tracking-wide text-[9.5px] text-ink-muted/80">
             {it ? "Importance / VP " : "Importance / VP "}
           </span>
-          {vp.length > 280 ? `${vp.slice(0, 277)}…` : vp}
+          <ExpandableText
+            text={vp}
+            it={it}
+            className="text-ink-muted"
+            previewChars={280}
+          />
         </div>
       ) : moa ? (
         <div className="min-w-0 text-ink-muted">
           <span className="font-semibold uppercase tracking-wide text-[9.5px] text-ink-muted/80">
             MoA{" "}
           </span>
-          {moa.length > 220 ? `${moa.slice(0, 217)}…` : moa}
+          <ExpandableText
+            text={moa}
+            it={it}
+            className="text-ink-muted"
+            previewChars={220}
+          />
         </div>
       ) : null}
       <div className="min-w-0">
@@ -643,6 +655,186 @@ function TreatmentSharePie({
   );
 }
 
+type UkItMapCountry = {
+  label: { en: string; it: string };
+  viewBox: string;
+  land: string[];
+  pins: { city: string; cx: number; cy: number }[];
+};
+type UkItMapGroup = {
+  country: "it" | "uk";
+  city: string;
+  institutes: { name: string }[];
+};
+type UkItMapDataset = {
+  countries: { it: UkItMapCountry; uk: UkItMapCountry };
+  groups: UkItMapGroup[];
+};
+
+const UK_IT_MAP = ukItMapRaw as UkItMapDataset;
+const MAP_LAND_FILL = "#e8eef6";
+const MAP_LAND_STROKE = "#94a3b8";
+
+function normInstLabel(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+type InstituteGeo = {
+  name: string;
+  city: string;
+  country: "it" | "uk";
+  cx: number;
+  cy: number;
+};
+
+const INSTITUTE_GEO_INDEX: InstituteGeo[] = (() => {
+  const out: InstituteGeo[] = [];
+  for (const g of UK_IT_MAP.groups) {
+    const pin = UK_IT_MAP.countries[g.country]?.pins.find((p) => p.city === g.city);
+    if (!pin) continue;
+    for (const inst of g.institutes) {
+      out.push({
+        name: inst.name,
+        city: g.city,
+        country: g.country,
+        cx: pin.cx,
+        cy: pin.cy,
+      });
+    }
+  }
+  return out;
+})();
+
+function resolveInstituteGeo(institute: string, countryHint?: string): InstituteGeo | null {
+  const want = normInstLabel(institute);
+  if (!want) return null;
+  const hint = (countryHint || "").toLowerCase();
+  const pool = hint
+    ? INSTITUTE_GEO_INDEX.filter((g) => g.country === hint || hint.startsWith(g.country))
+    : INSTITUTE_GEO_INDEX;
+  const candidates = pool.length ? pool : INSTITUTE_GEO_INDEX;
+  const exact = candidates.find((g) => normInstLabel(g.name) === want);
+  if (exact) return exact;
+  const partial = candidates.find((g) => {
+    const n = normInstLabel(g.name);
+    return n.includes(want) || want.includes(n);
+  });
+  if (partial) return partial;
+  const wantToks = want.split(" ").filter((t) => t.length > 3);
+  let best: { geo: InstituteGeo; score: number } | null = null;
+  for (const g of candidates) {
+    const toks = new Set(normInstLabel(g.name).split(" ").filter((t) => t.length > 3));
+    const score = wantToks.filter((t) => toks.has(t)).length;
+    if (score >= 2 && (!best || score > best.score)) best = { geo: g, score };
+  }
+  return best?.geo ?? null;
+}
+
+function TargetCoverageCountryMap({
+  country,
+  it,
+  activeCities,
+  selectedCity,
+  onSelectCity,
+  pinColor,
+}: {
+  country: "it" | "uk";
+  it: boolean;
+  activeCities: Set<string>;
+  selectedCity: string | null;
+  onSelectCity: (city: string | null) => void;
+  pinColor: string;
+}) {
+  const meta = UK_IT_MAP.countries[country];
+  const lang = it ? "it" : "en";
+  const chrome = ukItCountryChrome(country);
+  return (
+    <div className={`min-w-0 rounded-md border px-2 py-1.5 ${chrome.card}`}>
+      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+        {meta.label[lang]}
+        {activeCities.size ? (
+          <span className="normal-case font-medium text-ink tabular-nums ml-1">
+            · {activeCities.size} {it ? "città" : "cities"}
+          </span>
+        ) : null}
+      </div>
+      <svg
+        viewBox={meta.viewBox}
+        className="w-full h-auto max-h-[168px]"
+        role="img"
+        aria-label={meta.label[lang]}
+        onClick={() => onSelectCity(null)}
+      >
+        {meta.land.map((d, i) => (
+          <path
+            key={i}
+            d={d}
+            fill={MAP_LAND_FILL}
+            stroke={MAP_LAND_STROKE}
+            strokeWidth={0.7}
+          />
+        ))}
+        {meta.pins.map((pin) => {
+          const on = activeCities.has(pin.city);
+          const selected = selectedCity === pin.city;
+          const r = selected ? 7 : on ? 5.5 : 3.2;
+          return (
+            <g
+              key={pin.city}
+              role="button"
+              tabIndex={0}
+              opacity={on ? 1 : 0.22}
+              className={on ? "cursor-pointer" : "pointer-events-none"}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!on) return;
+                onSelectCity(selected ? null : pin.city);
+              }}
+              onKeyDown={(e) => {
+                if (!on) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectCity(selected ? null : pin.city);
+                }
+              }}
+            >
+              <circle cx={pin.cx} cy={pin.cy} r={r + 6} fill="transparent" />
+              <circle
+                cx={pin.cx}
+                cy={pin.cy}
+                r={r}
+                fill={on ? pinColor : "#94a3b8"}
+                stroke={selected ? "#0f172a" : "#fff"}
+                strokeWidth={selected ? 1.6 : 0.9}
+              />
+              {on ? (
+                <text
+                  x={pin.cx}
+                  y={pin.cy - r - 3}
+                  textAnchor="middle"
+                  style={{
+                    fontSize: 8,
+                    fontWeight: 600,
+                    fill: "#334155",
+                    pointerEvents: "none",
+                  }}
+                >
+                  {pin.city}
+                </text>
+              ) : null}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
 function TargetCoveragePies({
   targets,
   it,
@@ -660,6 +852,9 @@ function TargetCoveragePies({
 }) {
   const [metric, setMetric] = useState<"researchers" | "institutes">("researchers");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedInstitute, setSelectedInstitute] = useState<string | null>(null);
+  const [selectedCity, setSelectedCity] = useState<string | null>(null);
+  const researchersRef = useRef<HTMLDivElement | null>(null);
 
   const withLinks = targets.filter((t) => t.links.length > 0);
   const totalRes = withLinks.reduce((s, t) => s + t.links.length, 0) || 1;
@@ -688,6 +883,90 @@ function TargetCoveragePies({
 
   const selected = chartData.find((d) => d.id === selectedId) ?? null;
 
+  const instituteRows = useMemo(() => {
+    if (!selected) return [];
+    const byInst = new Map<
+      string,
+      {
+        institute: string;
+        country: string;
+        city: string | null;
+        geo: InstituteGeo | null;
+        n: number;
+      }
+    >();
+    for (const l of selected.links) {
+      const key = l.institute;
+      const geo = resolveInstituteGeo(l.institute, l.country);
+      const prev = byInst.get(key);
+      if (prev) {
+        prev.n += 1;
+      } else {
+        byInst.set(key, {
+          institute: l.institute,
+          country: l.country,
+          city: geo?.city ?? null,
+          geo,
+          n: 1,
+        });
+      }
+    }
+    return [...byInst.values()].sort(
+      (a, b) =>
+        a.country.localeCompare(b.country) ||
+        (a.city || "").localeCompare(b.city || "") ||
+        a.institute.localeCompare(b.institute),
+    );
+  }, [selected]);
+
+  const citiesIt = useMemo(() => {
+    const s = new Set<string>();
+    for (const row of instituteRows) {
+      if (row.geo?.country === "it" && row.city) s.add(row.city);
+    }
+    return s;
+  }, [instituteRows]);
+
+  const citiesUk = useMemo(() => {
+    const s = new Set<string>();
+    for (const row of instituteRows) {
+      if (row.geo?.country === "uk" && row.city) s.add(row.city);
+    }
+    return s;
+  }, [instituteRows]);
+
+  const visibleInstitutes = useMemo(() => {
+    if (!selectedCity) return instituteRows;
+    return instituteRows.filter((r) => r.city === selectedCity);
+  }, [instituteRows, selectedCity]);
+
+  const researchersForInstitute = useMemo(() => {
+    if (!selected || !selectedInstitute) return [];
+    return selected.links.filter((l) => l.institute === selectedInstitute);
+  }, [selected, selectedInstitute]);
+
+  useEffect(() => {
+    setSelectedInstitute(null);
+    setSelectedCity(null);
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedCity || !selectedInstitute) return;
+    const stillVisible = instituteRows.some(
+      (r) => r.institute === selectedInstitute && r.city === selectedCity,
+    );
+    if (!stillVisible) setSelectedInstitute(null);
+  }, [selectedCity, selectedInstitute, instituteRows]);
+
+  useEffect(() => {
+    if (!selectedInstitute || !researchersRef.current) return;
+    researchersRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selectedInstitute]);
+
+  const pickTarget = (id: string) => {
+    setSelectedId((prev) => (prev === id ? null : id));
+  };
+
   if (!chartData.length) return null;
 
   return (
@@ -701,8 +980,8 @@ function TargetCoveragePies({
           </p>
           <p className="text-[11.5px] text-black/70 m-0 mt-0.5 leading-snug">
             {it
-              ? "Clicca una fetta per la lista completa (modality · istituto · stadio) → deep dive."
-              : "Click a slice for the full list (modality · institute · stage) → deep dive."}
+              ? "1) Clicca un target → università su mappa IT/UK · 2) clicca l'istituto → tabella ricercatori · 3) clicca il nome → deep dive."
+              : "1) Click a target → universities on the IT/UK map · 2) click the institute → researchers table · 3) click the name → deep dive."}
           </p>
         </div>
         <div className="flex gap-1 shrink-0">
@@ -728,7 +1007,7 @@ function TargetCoveragePies({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,220px)_minmax(0,1fr)] gap-3 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,200px)_minmax(0,0.95fr)_minmax(0,1.15fr)] gap-3 items-start">
         <div className="min-w-0 h-[220px]">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -738,14 +1017,14 @@ function TargetCoveragePies({
                 nameKey="name"
                 cx="50%"
                 cy="50%"
-                innerRadius={52}
-                outerRadius={84}
+                innerRadius={48}
+                outerRadius={80}
                 paddingAngle={1.4}
                 style={{ cursor: "pointer" }}
                 onClick={(_, idx) => {
                   const row = chartData[idx];
                   if (!row) return;
-                  setSelectedId((prev) => (prev === row.id ? null : row.id));
+                  pickTarget(row.id);
                 }}
               >
                 {chartData.map((entry) => (
@@ -761,10 +1040,7 @@ function TargetCoveragePies({
               <Tooltip
                 formatter={(value: number, _n, item) => {
                   const p = item?.payload as (typeof chartData)[0] | undefined;
-                  return [
-                    `${value} · ${p?.pct ?? 0}%`,
-                    p?.name || "",
-                  ];
+                  return [`${value} · ${p?.pct ?? 0}%`, p?.name || ""];
                 }}
                 contentStyle={{
                   fontSize: 11,
@@ -787,7 +1063,7 @@ function TargetCoveragePies({
                     ? "border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/8"
                     : "border-transparent hover:bg-black/[0.03]"
                 }`}
-                onClick={() => setSelectedId((prev) => (prev === t.id ? null : t.id))}
+                onClick={() => pickTarget(t.id)}
               >
                 <span
                   className="mt-1.5 w-2.5 h-2.5 rounded-sm shrink-0"
@@ -811,9 +1087,7 @@ function TargetCoveragePies({
                     {t.status === "used"
                       ? " · SoC"
                       : t.status === "novel"
-                        ? it
-                          ? " · novel targets"
-                          : " · novel targets"
+                        ? " · novel targets"
                         : " · pipeline"}
                   </span>
                 </span>
@@ -821,6 +1095,32 @@ function TargetCoveragePies({
             </li>
           ))}
         </ul>
+
+        <div className="min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <TargetCoverageCountryMap
+            country="it"
+            it={it}
+            activeCities={selected ? citiesIt : new Set()}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            pinColor={selected?.fill || "#2a78d6"}
+          />
+          <TargetCoverageCountryMap
+            country="uk"
+            it={it}
+            activeCities={selected ? citiesUk : new Set()}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            pinColor={selected?.fill || "#2a78d6"}
+          />
+          {!selected ? (
+            <p className="sm:col-span-2 text-[11px] text-ink-muted m-0 leading-snug">
+              {it
+                ? "Seleziona un target a sinistra: i pin mostrano le città UK/IT dove si studia."
+                : "Select a target on the left: pins show UK/IT cities where it is studied."}
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {selected ? (
@@ -828,88 +1128,151 @@ function TargetCoveragePies({
           <div className="flex items-start justify-between gap-2 flex-wrap mb-2">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0">
-                {it ? "Lista ricercatori sul target" : "Researchers on this target"}
+                {it ? "Università / istituti sul target" : "Universities / institutes on this target"}
               </p>
               <h4 className="text-[14px] font-semibold m-0 text-ink mt-0.5">{selected.name}</h4>
               <p className="text-[11.5px] text-ink-muted m-0 mt-0.5">
-                {selected.institutes.length} {it ? "istituti" : "institutes"} ·{" "}
-                {selected.links.length} {it ? "ricercatori" : "researchers"} ·{" "}
-                {deskStageLabel(mapToDeskStage(selected.stage), it)}
-                {selected.status === "novel"
-                  ? it
-                    ? " · novel"
-                    : " · novel"
-                  : selected.status === "used"
-                    ? " · SoC"
-                    : " · pipeline"}
+                {instituteRows.length} {it ? "istituti" : "institutes"} ·{" "}
+                {selected.links.length} {it ? "ricercatori" : "researchers"}
+                {selectedCity ? ` · ${selectedCity}` : ""}
               </p>
-              {selected.note ? (
-                <p className="text-[11.5px] text-ink-muted m-0 mt-1 leading-snug">
-                  {selected.note}
-                </p>
-              ) : null}
             </div>
             <button
               type="button"
               className="text-[11px] border border-[rgb(var(--border))] rounded-md px-2 py-0.5 text-ink-muted hover:bg-white"
-              onClick={() => setSelectedId(null)}
+              onClick={() => {
+                setSelectedId(null);
+                setSelectedInstitute(null);
+                setSelectedCity(null);
+              }}
             >
               {it ? "Chiudi" : "Close"}
             </button>
           </div>
-          <ul className="m-0 p-0 list-none space-y-1.5 max-h-[320px] overflow-y-auto">
-            {selected.links.map((l) => {
-              const chrome = ukItCountryChrome(l.country);
+
+          <ul className="m-0 p-0 list-none grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[200px] overflow-y-auto mb-2">
+            {visibleInstitutes.map((row) => {
+              const chrome = ukItCountryChrome(row.country);
+              const on = selectedInstitute === row.institute;
               return (
-                <li
-                  key={`${selected.id}-${l.institute}-${l.person.name}`}
-                  className={`flex items-start justify-between gap-2 flex-wrap rounded-md border px-2.5 py-2 ${chrome.card}`}
-                >
-                  <div className="min-w-0 text-[12px] leading-snug flex-1">
-                    <div className="font-semibold text-ink">{l.person.name}</div>
-                    <div className="text-ink-muted mt-0.5">
+                <li key={row.institute}>
+                  <button
+                    type="button"
+                    className={`w-full text-left rounded-md border px-2.5 py-2 ${
+                      on ? chrome.headerOpen : chrome.header
+                    }`}
+                    onClick={() =>
+                      setSelectedInstitute(on ? null : row.institute)
+                    }
+                    aria-pressed={on}
+                  >
+                    <span className="text-[12px] font-semibold text-ink block leading-snug">
+                      {row.institute}
+                    </span>
+                    <span className="text-[10.5px] text-ink-muted mt-0.5 block">
                       <span
                         className={`inline-block rounded px-1 py-0 text-[10px] font-semibold mr-1 ${chrome.badge}`}
                       >
-                        {l.country.toUpperCase()}
+                        {row.country.toUpperCase()}
                       </span>
-                      {l.institute}
-                    </div>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10.5px]">
-                      <span className="inline-flex rounded px-1.5 py-0.5 font-semibold bg-[#2a78d618] text-[#1e4f8c]">
-                        {it ? "Modality" : "Modality"}: {l.person.modality || "—"}
-                      </span>
-                      <span className="inline-flex rounded px-1.5 py-0.5 font-semibold bg-[rgb(var(--accent))]/15 text-ink">
-                        {it ? "Stadio" : "Stage"}:{" "}
-                        {deskStageLabel(l.person.devStage, it)}
-                      </span>
-                    </div>
-                    <ResearcherAssetLines
-                      person={l.person}
-                      fallbackTarget={selected.name}
-                      it={it}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="shrink-0 text-[11px] font-semibold rounded-md border border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))] px-2 py-1"
-                    onClick={() =>
-                      onOpenScout(l.institute, l.person.name, l.person.platformId)
-                    }
-                  >
-                    Deep dive →
+                      {row.city || (it ? "città n/d" : "city n/a")} · {row.n}{" "}
+                      {it ? "ricercatori" : "researchers"}
+                    </span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {!laneId ? (
-            <p className="text-[11px] text-ink-muted m-0 mt-2">
+
+          {selectedInstitute ? (
+            <div
+              ref={researchersRef}
+              className="rounded-md border border-[rgb(var(--border))]/50 bg-white px-2.5 py-2"
+            >
+              <div className="flex items-baseline justify-between gap-2 flex-wrap mb-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted m-0">
+                  {it ? "Ricercatori · " : "Researchers · "}
+                  <span className="normal-case text-ink font-semibold">
+                    {selectedInstitute}
+                  </span>
+                </p>
+                <span className="text-[11px] text-ink-muted tabular-nums">
+                  {researchersForInstitute.length}
+                </span>
+              </div>
+              <div className="overflow-x-auto max-h-[280px] overflow-y-auto">
+                <table className="w-full text-left text-[12px] border-collapse min-w-[520px]">
+                  <thead>
+                    <tr className="text-[10px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/45">
+                      <th className="py-1.5 pr-2 font-semibold">
+                        {it ? "Ricercatore" : "Researcher"}
+                      </th>
+                      <th className="py-1.5 pr-2 font-semibold">Modality</th>
+                      <th className="py-1.5 pr-2 font-semibold">
+                        {it ? "Stadio" : "Stage"}
+                      </th>
+                      <th className="py-1.5 font-semibold">
+                        {it ? "Focus / asset" : "Focus / asset"}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {researchersForInstitute.map((l) => (
+                      <tr
+                        key={`${l.institute}-${l.person.name}`}
+                        className="border-t border-[rgb(var(--border))]/35 align-top"
+                      >
+                        <td className="py-1.5 pr-2">
+                          <button
+                            type="button"
+                            className="text-left font-semibold text-[rgb(var(--accent))] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                            onClick={() =>
+                              onOpenScout(
+                                l.institute,
+                                l.person.name,
+                                l.person.platformId,
+                              )
+                            }
+                          >
+                            {l.person.name}
+                          </button>
+                          <div className="text-[10.5px] text-ink-muted mt-0.5">
+                            {it ? "Apri deep dive" : "Open deep dive"} →
+                          </div>
+                        </td>
+                        <td className="py-1.5 pr-2 text-ink">
+                          {l.person.modality || "—"}
+                        </td>
+                        <td className="py-1.5 pr-2 text-ink">
+                          {deskStageLabel(l.person.devStage, it)}
+                        </td>
+                        <td className="py-1.5 text-ink min-w-0">
+                          <ResearcherAssetLines
+                            person={l.person}
+                            fallbackTarget={selected.name}
+                            it={it}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!laneId ? (
+                <p className="text-[11px] text-ink-muted m-0 mt-2">
+                  {it
+                    ? "Lane Scout non mappata — deep dive potrebbe non aprire il focus."
+                    : "Scout lane not mapped — deep dive may not focus correctly."}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-[11.5px] text-ink-muted m-0">
               {it
-                ? "Lane Scout non mappata — deep dive potrebbe non aprire il focus."
-                : "Scout lane not mapped — deep dive may not focus correctly."}
+                ? "Clicca un istituto (o un pin città) per aprire la tabella ricercatori."
+                : "Click an institute (or a city pin) to open the researchers table."}
             </p>
-          ) : null}
+          )}
         </div>
       ) : null}
     </div>
@@ -1715,8 +2078,8 @@ export function IndicationLoeDesk({
         </h3>
         <p className="text-[12px] text-ink-muted mt-0 mb-3 leading-relaxed">
           {it
-            ? "SoC e pipeline nominata + fetta Novel targets (altre proteine/approcci). Clicca una fetta per istituti e ricercatori → deep dive."
-            : "Named SoC & pipeline plus a Novel targets slice (other proteins/approaches). Click a slice for institutes and researchers → deep dive."}
+            ? "SoC e pipeline nominata + fetta Novel targets. Clicca un target → università su mappa IT/UK → istituto → tabella ricercatori → deep dive."
+            : "Named SoC & pipeline plus Novel targets. Click a target → universities on the IT/UK map → institute → researchers table → deep dive."}
         </p>
         {targetsWithPeople.length ? (
           <div className="flex flex-col gap-3">

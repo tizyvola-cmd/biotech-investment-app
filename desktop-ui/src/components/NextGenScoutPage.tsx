@@ -56,6 +56,7 @@ import {
   type LaneTopicContext,
 } from "../sheet/nextGenAssetSignal";
 import { DeskPageScroll } from "./DeskPageScroll";
+import { ExpandableText, resolveFullerProse } from "./ExpandableText";
 
 const SCOUT = scoutRaw as NextGenScoutDataset;
 const CLIFF = cliffRaw as PatentCliffDataset;
@@ -904,6 +905,37 @@ function ProductCard({
   const cliff = langText(product.cliffPosition);
   const composition = product.composition;
   const compositionDesc = langText(composition?.description);
+  const abstractCandidates = [
+    ...(product.sourcePmids ?? []).map((id) => {
+      const hit = paperByPmid.get(String(id));
+      return langText(hit?.abstract) || langText(hit?.abstractSummary);
+    }),
+    ...titleMatched.map(
+      (p) => langText(p.abstract) || langText(p.abstractSummary),
+    ),
+    ...linkedPatents.map(
+      (p) => langText(p.abstract) || langText(p.abstractSummary),
+    ),
+  ];
+  const vpFull = resolveFullerProse(vp, abstractCandidates);
+  const stateOfArtFull = resolveFullerProse(stateOfArt, abstractCandidates);
+  const compositionFull = resolveFullerProse(compositionDesc, abstractCandidates);
+  const cliffFull = resolveFullerProse(cliff, abstractCandidates);
+  const techFull = resolveFullerProse(techBlurb, abstractCandidates);
+  const patentEnHref = (() => {
+    const pat = linkedPatents[0];
+    if (pat?.publicationNumber) {
+      return `https://patents.google.com/patent/${encodeURIComponent(pat.publicationNumber)}/en`;
+    }
+    if (pat?.number) {
+      return `https://patents.google.com/patent/${encodeURIComponent(pat.number)}/en`;
+    }
+    const num = (product.sourcePatents ?? []).find(Boolean);
+    return num
+      ? `https://patents.google.com/patent/${encodeURIComponent(String(num))}/en`
+      : undefined;
+  })();
+  const vpTitle = it ? "Caratteristica di innovazione" : "Innovation characteristic";
   const cliffRows: NextGenCliffAsset[] =
     product.cliffAssets && product.cliffAssets.length
       ? product.cliffAssets
@@ -977,7 +1009,11 @@ function ProductCard({
         </span>
       </div>
       {product.matterBasis ? (
-        <p className="text-[12px] text-ink m-0 leading-snug">{product.matterBasis}</p>
+        <ExpandableText
+          text={product.matterBasis}
+          it={it}
+          className="text-[12px] text-ink leading-snug"
+        />
       ) : null}
 
       {compositionDesc ||
@@ -1003,7 +1039,14 @@ function ProductCard({
                     ? "Cosa rivendica il brevetto"
                     : "What the patent claims"}
           </div>
-          {compositionDesc ? <div className="text-ink">{compositionDesc}</div> : null}
+          {compositionDesc ? (
+            <ExpandableText
+              text={compositionDesc}
+              full={compositionFull}
+              it={it}
+              className="text-ink"
+            />
+          ) : null}
           {langText(composition?.chemicalName) ? (
             <div>
               <span className="text-ink-muted font-medium">
@@ -1027,11 +1070,12 @@ function ProductCard({
               <span className="text-ink-muted font-medium">
                 {it ? "Sequenza: " : "Sequence: "}
               </span>
-              <span className="text-ink font-mono text-[11px] break-all">
-                {composition.sequence.length > 220
-                  ? `${composition.sequence.slice(0, 217)}…`
-                  : composition.sequence}
-              </span>
+              <ExpandableText
+                text={composition.sequence}
+                it={it}
+                className="text-ink font-mono text-[11px] break-all"
+                previewChars={220}
+              />
             </div>
           ) : null}
           {langText(composition?.vector) ? (
@@ -1048,7 +1092,14 @@ function ProductCard({
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
             {it ? "Tecnologia / modality" : "Technology / modality"}
           </div>
-          <div className="text-ink">{techBlurb}</div>
+          <ExpandableText
+            text={techBlurb}
+            full={techFull}
+            it={it}
+            className="text-ink"
+            sourceHref={patentEnHref}
+            title={it ? "Tecnologia / modality" : "Technology / modality"}
+          />
         </div>
       ) : null}
 
@@ -1094,16 +1145,34 @@ function ProductCard({
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
             {it ? "Come avanza lo stato dell'arte" : "How it advances the state of the art"}
           </div>
-          <div className="text-ink">{stateOfArt}</div>
+          <ExpandableText
+            text={stateOfArt}
+            full={stateOfArtFull}
+            it={it}
+            className="text-ink"
+            sourceHref={patentEnHref}
+            title={
+              it
+                ? "Come avanza lo stato dell'arte"
+                : "How it advances the state of the art"
+            }
+          />
         </div>
       ) : null}
 
       {vp && vp !== stateOfArt ? (
         <div className="text-[12px] leading-snug rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/25 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wide font-semibold text-ink-muted mb-0.5">
-            {it ? "Caratteristica di innovazione" : "Innovation characteristic"}
+            {vpTitle}
           </div>
-          <div className="text-ink">{vp}</div>
+          <ExpandableText
+            text={vp}
+            full={vpFull}
+            it={it}
+            className="text-ink"
+            sourceHref={patentEnHref}
+            title={vpTitle}
+          />
         </div>
       ) : vp ? null : (
         <p className="text-[11px] text-ink-muted m-0 italic">
@@ -1119,7 +1188,14 @@ function ProductCard({
             ? "Patent cliff — prodotti in indicazione che scadono"
             : "Patent cliff — products in indication going off exclusivity"}
         </div>
-        {cliff ? <div className="text-ink">{cliff}</div> : null}
+        {cliff ? (
+          <ExpandableText
+            text={cliff}
+            full={cliffFull}
+            it={it}
+            className="text-ink"
+          />
+        ) : null}
         {cliffRows.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-[11.5px] border-collapse">

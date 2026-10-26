@@ -27,6 +27,7 @@ import { PatentCliffPage } from "./components/PatentCliffPage";
 import { Vi26Top5Page } from "./components/Vi26Top5Page";
 import { Vi26UkItalyPage } from "./components/Vi26UkItalyPage";
 import { NextGenScoutPage } from "./components/NextGenScoutPage";
+import { ModalityPlatformPage } from "./components/ModalityPlatformPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
 import type { CatalystChartsSubPanel } from "./components/CatalystHubView";
 import { RefreshDataModal } from "./components/RefreshDataModal";
@@ -1804,7 +1805,8 @@ export default function App() {
             screen === "patentCliff" ||
             screen === "vi26Top5" ||
             screen === "vi26UkItaly" ||
-            screen === "nextGenScout"
+            screen === "nextGenScout" ||
+            screen === "modalityPlatforms"
               ? "relative flex flex-col overflow-hidden p-0"
               : "relative flex flex-col overflow-y-auto overscroll-contain p-4"
           }`}
@@ -1921,6 +1923,14 @@ export default function App() {
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Next Gen Scout" showTechnicalDetail={showAccessAdmin}>
               <NextGenScoutPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "modalityPlatforms" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Modality platforms" showTechnicalDetail={showAccessAdmin}>
+              <ModalityPlatformPage it={lang === "it"} />
             </ViewErrorBoundary>
           </div>
         )}

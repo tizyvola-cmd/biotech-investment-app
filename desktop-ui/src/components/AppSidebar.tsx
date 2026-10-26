@@ -50,6 +50,7 @@ const WORKSPACES: {
       { id: "vi26Top5", labelKey: "sidebar.item.vi26Top5" },
       { id: "vi26UkItaly", labelKey: "sidebar.item.vi26UkItaly" },
       { id: "nextGenScout", labelKey: "sidebar.item.nextGenScout" },
+      { id: "modalityPlatforms", labelKey: "sidebar.item.modalityPlatforms" },
     ],
   },
 ];
@@ -109,6 +110,7 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   vi26Top5: "sidebar.item.vi26Top5",
   vi26UkItaly: "sidebar.item.vi26UkItaly",
   nextGenScout: "sidebar.item.nextGenScout",
+  modalityPlatforms: "sidebar.item.modalityPlatforms",
   vi26Founders: "sidebar.item.vi26Founders",
   testerMonitor: "sidebar.item.testerMonitor",
   system: "sidebar.item.system",

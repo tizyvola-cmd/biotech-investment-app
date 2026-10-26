@@ -640,6 +640,10 @@ const DICT = {
     en: "Next Gen Scout",
     it: "Next Gen Scout",
   },
+  "sidebar.item.modalityPlatforms": {
+    en: "Platforms",
+    it: "Piattaforme",
+  },
   "sidebar.item.vi26Founders": {
     en: "Founders",
     it: "Founders",

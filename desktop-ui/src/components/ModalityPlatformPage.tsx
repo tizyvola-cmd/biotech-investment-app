@@ -19,8 +19,12 @@ const RULES: { en: string; it: string }[] = [
     it: "Una piattaforma, non un singolo asset. Ingegnerizzano una classe di molecole che altri gruppi possono riusare.",
   },
   {
-    en: "At least one axis: proteins, antibodies, bi/trispecific linkers, payload, small molecules, PK-PD.",
-    it: "Almeno un asse: proteine, anticorpi, linker bi/trispecifici, payload, small molecule, PK-PD.",
+    en: "At least one axis: proteins, antibodies, bi/trispecific linkers, payload, small molecules, PK-PD, or a brain shuttle.",
+    it: "Almeno un asse: proteine, anticorpi, linker bi/trispecifici, payload, small molecule, PK-PD, o un brain shuttle.",
+  },
+  {
+    en: "A brain shuttle is a carrier, not a modality. The same platform can ferry an antibody, a protein, a bispecific, a payload, or a small molecule into the brain.",
+    it: "Il brain shuttle è un vettore, non una modality. La stessa piattaforma può portare nel cervello un anticorpo, una proteina, un bispecifico, un payload o una small molecule.",
   },
   {
     en: "A named unit or long-running programme. One paper is not enough.",
@@ -64,8 +68,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </h1>
           <p className="mb-0 mt-1.5 max-w-[78ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Proposta di screening. Istituti che sviluppano piattaforme per migliorare la molecola terapeutica: proteine, anticorpi, small molecule, linker per bi- e trispecifici, payload, PK-PD. Non è una classifica e non assegna punteggi."
-              : "Screening proposal. Institutes that run platforms to improve the therapeutic molecule: proteins, antibodies, small molecules, linkers for bi- and trispecifics, payload, PK-PD. Not a ranking, and no scores."}{" "}
+              ? "Proposta di screening. Istituti che sviluppano piattaforme per migliorare la molecola terapeutica: proteine, anticorpi, small molecule, linker per bi- e trispecifici, payload, PK-PD, e brain shuttle come vettore per tutte queste modality. Non è una classifica e non assegna punteggi."
+              : "Screening proposal. Institutes that run platforms to improve the therapeutic molecule: proteins, antibodies, small molecules, linkers for bi- and trispecifics, payload, PK-PD, and a brain shuttle as a carrier for any of those modalities. Not a ranking, and no scores."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Prima lista ${MODALITY_SCREEN_ASOF}.` : `First list ${MODALITY_SCREEN_ASOF}.`}
             </span>

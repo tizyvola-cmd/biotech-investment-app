@@ -1,7 +1,8 @@
 /**
  * First-pass VC screening proposal.
  * Institutes whose public programme engineers the therapeutic molecule
- * (protein, antibody, bi/trispecific format, payload/linker, small molecule, PK-PD).
+ * (protein, antibody, bi/trispecific format, payload/linker, small molecule, PK-PD,
+ * brain shuttle as a carrier for any of those modalities).
  * Qualitative fit only — no invented patent counts or scores.
  */
 
@@ -12,6 +13,7 @@ export const MODALITY_AXIS_ORDER = [
   "payload",
   "small_mol",
   "pkpd",
+  "brain_shuttle",
 ] as const;
 
 export type ModalityAxisId = (typeof MODALITY_AXIS_ORDER)[number];
@@ -23,6 +25,7 @@ export const MODALITY_AXIS_LABEL: Record<ModalityAxisId, { en: string; it: strin
   payload: { en: "Payload & linker", it: "Payload e linker" },
   small_mol: { en: "Small molecules", it: "Small molecule" },
   pkpd: { en: "PK-PD", it: "PK-PD" },
+  brain_shuttle: { en: "Brain shuttle", it: "Brain shuttle" },
 };
 
 export const MODALITY_AXIS_COLOR: Record<ModalityAxisId, string> = {
@@ -32,6 +35,7 @@ export const MODALITY_AXIS_COLOR: Record<ModalityAxisId, string> = {
   payload: "#c98a0b",
   small_mol: "#eb6834",
   pkpd: "#7c5cbf",
+  brain_shuttle: "#155e75",
 };
 
 export type ModalityFit = "core" | "adjacent";
@@ -61,14 +65,15 @@ export const MODALITY_INSTITUTES: ModalityInstitute[] = [
       { id: "protein", fit: "core" },
       { id: "antibody", fit: "core" },
       { id: "bispecific", fit: "core" },
+      { id: "brain_shuttle", fit: "adjacent" },
     ],
     why: {
       en: "A molecular-engineering lab, not a hospital. The Cambridge antibody and protein-engineering lineage (formats, binders, redesigned proteins) is a public programme.",
       it: "Laboratorio di ingegneria molecolare, non un ospedale. La linea di Cambridge su anticorpi e proteine (formati, binder, proteine ridisegnate) è un programma pubblico, non un singolo paper.",
     },
     next: {
-      en: "Separate groups that still design formats and linkers from groups that only solve structures.",
-      it: "Separare i gruppi che disegnano ancora formati e linker da quelli che fanno solo strutture.",
+      en: "Separate groups that still design formats and linkers from groups that only solve structures. Ask if any format is a brain shuttle (a carrier arm plus any modality as cargo).",
+      it: "Separare i gruppi che disegnano ancora formati e linker da quelli che fanno solo strutture. Chiedere se un formato è un brain shuttle (un braccio vettore più una modality qualunque come cargo).",
     },
   },
   {
@@ -160,14 +165,15 @@ export const MODALITY_INSTITUTES: ModalityInstitute[] = [
     axes: [
       { id: "pkpd", fit: "core" },
       { id: "small_mol", fit: "core" },
+      { id: "brain_shuttle", fit: "adjacent" },
     ],
     why: {
       en: "A pharmacology institute. PK-PD is the programme, which is the axis most protein and antibody labs do not run themselves.",
       it: "Istituto di farmacologia. Il PK-PD è il programma, l’asse che i lab di proteine e anticorpi di solito non coprono da soli.",
     },
     next: {
-      en: "Ask which groups measure exposure and response for engineered biologics, not only classical small molecules.",
-      it: "Chiedere quali gruppi misurano esposizione e risposta su biologici ingegnerizzati, non solo su small molecule classiche.",
+      en: "Ask which groups measure brain exposure for any cargo — antibody, protein, or small molecule — and whether they engineer the carrier or only the PK.",
+      it: "Chiedere quali gruppi misurano l’esposizione nel cervello per qualunque cargo — anticorpo, proteina o small molecule — e se ingegnerizzano il vettore o solo il PK.",
     },
   },
   {
@@ -218,14 +224,15 @@ export const MODALITY_INSTITUTES: ModalityInstitute[] = [
     axes: [
       { id: "protein", fit: "core" },
       { id: "antibody", fit: "core" },
+      { id: "brain_shuttle", fit: "adjacent" },
     ],
     why: {
       en: "Reference bar for de novo proteins and designed binders. Use it to judge whether a UK or Italian group is a platform or a user of other people’s scaffolds.",
       it: "Barra di riferimento per proteine de novo e binder disegnati. Serve a capire se un gruppo UK o italiano è una piattaforma o un utente di scaffold altrui.",
     },
     next: {
-      en: "Not a first-call institute for this desk. Cite it when a UK/IT group claims computational protein design.",
-      it: "Non è il primo istituto da chiamare su questo desk. Citarlo quando un gruppo UK/IT dichiara protein design computazionale.",
+      en: "Not a first-call institute for this desk. Cite it when a UK/IT group claims computational protein design, or a designed binder used as a brain shuttle.",
+      it: "Non è il primo istituto da chiamare su questo desk. Citarlo quando un gruppo UK/IT dichiara protein design computazionale, o un binder disegnato usato come brain shuttle.",
     },
   },
   {
@@ -326,6 +333,47 @@ export const MODALITY_INSTITUTES: ModalityInstitute[] = [
     next: {
       en: "Comparator for ADC and bispecific claims. Not the first outreach list.",
       it: "Confronto per claim ADC e bispecifici. Non è la prima lista di contatti.",
+    },
+  },
+  {
+    id: "ku-pharmacy",
+    name: "Department of Pharmacy, University of Copenhagen",
+    place: "Copenaghen, DK",
+    lane: "reference",
+    href: "https://pharmacy.ku.dk/",
+    axes: [
+      { id: "brain_shuttle", fit: "core" },
+      { id: "antibody", fit: "adjacent" },
+      { id: "small_mol", fit: "adjacent" },
+      { id: "protein", fit: "adjacent" },
+    ],
+    why: {
+      en: "Reference bar for receptor-mediated transport across the blood-brain barrier. The shuttle is the platform: the cargo can be an antibody, a protein, or a small molecule.",
+      it: "Barra di riferimento per il trasporto mediato da recettori attraverso la barriera emato-encefalica. Lo shuttle è la piattaforma: il cargo può essere un anticorpo, una proteina o una small molecule.",
+    },
+    next: {
+      en: "Name the group that builds the carrier, separate from the group that only models the barrier.",
+      it: "Nominare il gruppo che costruisce il vettore, distinto da quello che modella solo la barriera.",
+    },
+  },
+  {
+    id: "wisc-bbb",
+    name: "University of Wisconsin–Madison, BBB transport",
+    place: "Madison, US",
+    lane: "reference",
+    href: "https://www.wisc.edu/",
+    axes: [
+      { id: "brain_shuttle", fit: "core" },
+      { id: "antibody", fit: "core" },
+      { id: "protein", fit: "adjacent" },
+    ],
+    why: {
+      en: "Reference bar for antibody carriers that cross the blood-brain barrier. The same carrier idea applies to other modalities: the shuttle is not itself the drug.",
+      it: "Barra di riferimento per vettori anticorpali che attraversano la barriera emato-encefalica. La stessa idea vale per le altre modality: lo shuttle non è il farmaco.",
+    },
+    next: {
+      en: "Use as a comparator when a UK/IT group claims a brain shuttle. Ask which receptor (transferrin, CD98, IGF1R) and which cargo.",
+      it: "Usarlo come confronto quando un gruppo UK/IT dichiara un brain shuttle. Chiedere quale recettore (transferrina, CD98, IGF1R) e quale cargo.",
     },
   },
 ];

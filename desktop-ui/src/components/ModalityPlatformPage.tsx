@@ -10,7 +10,6 @@ import {
   MODALITY_INSTITUTES,
   MODALITY_SCREEN_ASOF,
   type ModalityAxisId,
-  type ModalityLane,
 } from "../sheet/modalityPlatformScreen";
 
 const RULES: { en: string; it: string }[] = [
@@ -31,29 +30,36 @@ const RULES: { en: string; it: string }[] = [
     it: "Un’unità con un nome, o un programma lungo. Un paper non basta.",
   },
   {
-    en: "UK & IT is the call list. The other institutes are the bar, not the first meeting.",
-    it: "UK & IT è la lista da chiamare. Gli altri istituti sono la barra di confronto, non il primo incontro.",
+    en: "United Kingdom and Italy only.",
+    it: "Solo Regno Unito e Italia.",
   },
 ];
+
+type Country = "uk" | "it";
+
+function countryOf(place: string): Country {
+  return place.endsWith("UK") ? "uk" : "it";
+}
 
 export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [axes, setAxes] = useState<ModalityAxisId[]>([]);
-  const [lane, setLane] = useState<ModalityLane | "all">("all");
+  const [country, setCountry] = useState<Country | "all">("all");
 
   const rows = useMemo(() => {
     return MODALITY_INSTITUTES.filter((row) => {
-      if (lane !== "all" && row.lane !== lane) return false;
+      if (country !== "all" && countryOf(row.place) !== country) return false;
       if (axes.length === 0) return true;
       return row.axes.some((a) => axes.includes(a.id));
     }).sort((a, b) => {
-      if (a.lane !== b.lane) return a.lane === "desk" ? -1 : 1;
+      const byCountry = countryOf(a.place) === countryOf(b.place) ? 0 : countryOf(a.place) === "uk" ? -1 : 1;
+      if (byCountry !== 0) return byCountry;
       return b.axes.filter((x) => x.fit === "core").length - a.axes.filter((x) => x.fit === "core").length;
     });
-  }, [axes, lane]);
+  }, [axes, country]);
 
-  const deskCount = MODALITY_INSTITUTES.filter((r) => r.lane === "desk").length;
-  const refCount = MODALITY_INSTITUTES.length - deskCount;
+  const ukCount = MODALITY_INSTITUTES.filter((r) => countryOf(r.place) === "uk").length;
+  const itCount = MODALITY_INSTITUTES.length - ukCount;
 
   const toggleAxis = (id: ModalityAxisId) => {
     setAxes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -68,8 +74,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </h1>
           <p className="mb-0 mt-1.5 max-w-[78ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Proposta di screening. Istituti che sviluppano piattaforme per migliorare la molecola terapeutica: proteine, anticorpi, small molecule, linker per bi- e trispecifici, payload, PK-PD, e brain shuttle come vettore per tutte queste modality. Non è una classifica e non assegna punteggi."
-              : "Screening proposal. Institutes that run platforms to improve the therapeutic molecule: proteins, antibodies, small molecules, linkers for bi- and trispecifics, payload, PK-PD, and a brain shuttle as a carrier for any of those modalities. Not a ranking, and no scores."}{" "}
+              ? "Proposta di screening, solo Regno Unito e Italia. Istituti che sviluppano piattaforme per migliorare la molecola terapeutica: proteine, anticorpi, small molecule, linker per bi- e trispecifici, payload, PK-PD, e brain shuttle come vettore per tutte queste modality. Non è una classifica e non assegna punteggi."
+              : "Screening proposal, United Kingdom and Italy only. Institutes that run platforms to improve the therapeutic molecule: proteins, antibodies, small molecules, linkers for bi- and trispecifics, payload, PK-PD, and a brain shuttle as a carrier for any of those modalities. Not a ranking, and no scores."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Prima lista ${MODALITY_SCREEN_ASOF}.` : `First list ${MODALITY_SCREEN_ASOF}.`}
             </span>
@@ -81,9 +87,9 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           aria-label={it ? "Conteggi" : "Counts"}
         >
           {[
-            [String(MODALITY_INSTITUTES.length), it ? "Istituti in lista" : "Institutes on the list"],
-            [String(deskCount), it ? "Da chiamare · UK & IT" : "Call list · UK & IT"],
-            [String(refCount), it ? "Barra di riferimento" : "Reference bar"],
+            [String(MODALITY_INSTITUTES.length), it ? "Istituti · UK e Italia" : "Institutes · UK and Italy"],
+            [String(ukCount), it ? "Regno Unito" : "United Kingdom"],
+            [String(itCount), "Italia"],
           ].map(([n, label]) => (
             <div key={label} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
               <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{n}</b>
@@ -128,18 +134,18 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={it ? "Lista" : "List"}>
             {(
               [
-                ["all", it ? "Tutti" : "All"],
-                ["desk", "UK & IT"],
-                ["reference", it ? "Riferimento" : "Reference"],
+                ["all", it ? "UK e Italia" : "UK and Italy"],
+                ["uk", it ? "Regno Unito" : "United Kingdom"],
+                ["it", "Italia"],
               ] as const
             ).map(([id, label]) => {
-              const on = lane === id;
+              const on = country === id;
               return (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setLane(id)}
+                  onClick={() => setCountry(id)}
                   className={`cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-medium ${
                     on
                       ? "bg-[rgb(var(--ink))] text-[rgb(var(--bg-deep))]"
@@ -161,15 +167,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="m-0 text-[15px] font-semibold text-ink">{row.name}</h2>
-                <span className="text-[12px] text-ink-muted">
-                  {row.place}
-                  {" · "}
-                  {row.lane === "desk"
-                    ? "UK & IT"
-                    : it
-                      ? "Riferimento"
-                      : "Reference"}
-                </span>
+                <span className="text-[12px] text-ink-muted">{row.place}</span>
               </div>
               <div className="mt-2 flex flex-wrap gap-1">
                 {row.axes.map((axis) => (

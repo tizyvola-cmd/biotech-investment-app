@@ -500,6 +500,10 @@ const DICT = {
     en: "News",
     it: "News",
   },
+  "sidebar.homeMenu": {
+    en: "Main menu",
+    it: "Menu principale",
+  },
   "sidebar.section.nasdaq": {
     en: "Nasdaq",
     it: "Nasdaq",
@@ -629,8 +633,8 @@ const DICT = {
     it: "Top 6 Aree",
   },
   "sidebar.item.vi26UkItaly": {
-    en: "UK & Italy",
-    it: "UK & Italia",
+    en: "UK & IT",
+    it: "UK & IT",
   },
   "sidebar.item.nextGenScout": {
     en: "Next Gen Scout",

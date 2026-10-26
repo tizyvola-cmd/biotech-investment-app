@@ -79,6 +79,16 @@ function writeWorkspaceTabMemory(mem: Partial<Record<WorkspaceId, AppScreen>>) {
   }
 }
 
+/** Tab to open when the main menu picks a district (last tab in that district, else the first). */
+export function workspaceEntryScreen(ws: WorkspaceId): AppScreen {
+  const workspace = WORKSPACES.find((w) => w.id === ws);
+  const fallback = workspace?.items[0]?.id ?? "catalystDesk";
+  const allowed = new Set(workspace?.items.map((i) => i.id) ?? []);
+  const remembered = readWorkspaceTabMemory()[ws];
+  if (remembered && allowed.has(remembered)) return remembered;
+  return fallback;
+}
+
 const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   main: "sidebar.item.mainDashboard",
   catalyst: "sidebar.item.catalystHub",
@@ -129,6 +139,8 @@ export const AppSidebar = memo(function AppSidebar({
   onSignOut,
   accessAlertCount = 0,
   vcOnly = false,
+  homeMode = false,
+  onOpenHome,
 }: {
   screen: AppScreen;
   onScreen: (s: AppScreen) => void;
@@ -144,6 +156,10 @@ export const AppSidebar = memo(function AppSidebar({
   accessAlertCount?: number;
   /** VC Opportunity scouting accounts — hide Nasdaq workspace entirely. */
   vcOnly?: boolean;
+  /** Main menu is on screen — district tabs stay hidden. */
+  homeMode?: boolean;
+  /** Logo returns to the centered Nasdaq / VC menu. */
+  onOpenHome?: () => void;
   /** Kept for App.tsx compatibility; top nav is always visible. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -153,9 +169,6 @@ export const AppSidebar = memo(function AppSidebar({
   const [ctxMenu, setCtxMenu] = useState<CtxMenu | null>(null);
   /** Paint the clicked tab immediately — App's screen update can lag Home. */
   const [pendingScreen, setPendingScreen] = useState<AppScreen | null>(null);
-  const [tabMemory, setTabMemory] = useState<Partial<Record<WorkspaceId, AppScreen>>>(
-    () => readWorkspaceTabMemory(),
-  );
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -178,10 +191,6 @@ export const AppSidebar = memo(function AppSidebar({
         return "nasdaq";
       })();
 
-  const visibleWorkspaces = vcOnly
-    ? WORKSPACES.filter((w) => w.id === "vc")
-    : WORKSPACES;
-
   useEffect(() => {
     const ws = SCREEN_TO_WORKSPACE[screen];
     if (!ws) return;
@@ -190,12 +199,9 @@ export const AppSidebar = memo(function AppSidebar({
     } catch {
       /* ignore */
     }
-    setTabMemory((prev) => {
-      if (prev[ws] === screen) return prev;
-      const next = { ...prev, [ws]: screen };
-      writeWorkspaceTabMemory(next);
-      return next;
-    });
+    const prev = readWorkspaceTabMemory();
+    if (prev[ws] === screen) return;
+    writeWorkspaceTabMemory({ ...prev, [ws]: screen });
   }, [screen]);
 
   /** Set on pointerdown so the following click does not call navigate twice. */
@@ -208,24 +214,6 @@ export const AppSidebar = memo(function AppSidebar({
     // Highlight this tab before App swaps the heavy desk (navigateTo waits for paint).
     flushSync(() => setPendingScreen(id));
     onScreen(id);
-  };
-
-  const openWorkspace = (ws: WorkspaceId) => {
-    const workspace = WORKSPACES.find((w) => w.id === ws);
-    if (!workspace) return;
-    const remembered = tabMemory[ws];
-    const allowed = new Set(workspace.items.map((i) => i.id));
-    const target =
-      remembered && allowed.has(remembered)
-        ? remembered
-        : workspace.items[0]?.id;
-    if (!target) return;
-    try {
-      localStorage.setItem(WORKSPACE_LS, ws);
-    } catch {
-      /* ignore */
-    }
-    go(target);
   };
 
   const visibleTabs =
@@ -308,68 +296,57 @@ export const AppSidebar = memo(function AppSidebar({
       className="app-sidebar relative z-[60] isolate pointer-events-auto flex shrink-0 items-center gap-3 h-12 min-h-12 w-full border-b border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))] px-3 sm:px-4"
       aria-label="Main"
     >
-      <div className="flex items-center gap-2 shrink-0">
-        <SuperNovaBrandMark />
-        <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
-          SuperNova
-        </p>
-      </div>
-
-      <nav className="app-sidebar-nav flex flex-1 items-center gap-2 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
-        <div className="flex items-center gap-1 shrink-0" role="tablist" aria-label="Workspace">
-          {visibleWorkspaces.map((ws) => {
-            const on = activeWorkspace === ws.id;
-            return (
-              <button
-                key={ws.id}
-                type="button"
-                role="tab"
-                aria-selected={on}
-                className={`relative z-10 cursor-pointer inline-flex items-center shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold tracking-wide transition-[color,background-color] duration-75 ${
-                  on
-                    ? "bg-[rgb(var(--ink))] text-[rgb(var(--bg-deep))]"
-                    : "text-ink-muted hover:text-ink hover:bg-[rgb(var(--accent))]/12"
-                }`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openWorkspace(ws.id);
-                }}
-              >
-                <span className="pointer-events-none whitespace-nowrap">
-                  {vcOnly && ws.id === "vc"
-                    ? t("sidebar.section.vcScout")
-                    : t(ws.titleKey)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div
-          className="flex items-center gap-1 shrink-0 pl-2 ml-0.5 border-l border-[rgb(var(--border))]/50"
-          role="tablist"
-          aria-label={t(
-            WORKSPACES.find((w) => w.id === activeWorkspace)?.titleKey ??
-              "sidebar.section.nasdaq",
-          )}
+      {onOpenHome && !homeMode ? (
+        <button
+          type="button"
+          className="flex items-center gap-2 shrink-0 rounded-md cursor-pointer hover:opacity-80"
+          title={t("sidebar.homeMenu")}
+          onClick={onOpenHome}
         >
-          {visibleTabs.map((item) => {
-            const active = visualScreen === item.id;
-            return (
-              <button key={item.id} {...navButtonProps(item.id, active)}>
-                <span className="whitespace-nowrap pointer-events-none">
-                  {t(item.labelKey)}
-                </span>
-                {item.badge != null && (
-                  <span className="text-[9px] font-bold px-1 py-0.5 rounded-full bg-accent/20 text-accent">
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          <SuperNovaBrandMark />
+          <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
+            SuperNova
+          </p>
+        </button>
+      ) : (
+        <div className="flex items-center gap-2 shrink-0">
+          <SuperNovaBrandMark />
+          <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
+            SuperNova
+          </p>
         </div>
-      </nav>
+      )}
+
+      {homeMode ? (
+        <div className="flex-1" />
+      ) : (
+        <nav className="app-sidebar-nav flex flex-1 items-center gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
+          <div
+            className="flex items-center gap-1 shrink-0"
+            role="tablist"
+            aria-label={t(
+              WORKSPACES.find((w) => w.id === activeWorkspace)?.titleKey ??
+                "sidebar.section.nasdaq",
+            )}
+          >
+            {visibleTabs.map((item) => {
+              const active = visualScreen === item.id;
+              return (
+                <button key={item.id} {...navButtonProps(item.id, active)}>
+                  <span className="whitespace-nowrap pointer-events-none">
+                    {t(item.labelKey)}
+                  </span>
+                  {item.badge != null && (
+                    <span className="text-[9px] font-bold px-1 py-0.5 rounded-full bg-accent/20 text-accent">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {showAccessAdmin || showSystemAdmin || onSignOut ? (
         <div className="flex items-center gap-1.5 shrink-0">

@@ -155,10 +155,12 @@ import { parseScreenDeepLink } from "./shared/screenDeepLink";
 import { resolveLiveScreen } from "./shared/retiredScreens";
 import { setEvalLabProfile } from "./sheet/evalLabProfileStore";
 import type { LossAnalysisProfile } from "./sheet/portfolioLossAnalysis";
-import { SCREEN_LABEL_KEYS, isVcWorkspaceScreen } from "./components/AppSidebar";
+import { SCREEN_LABEL_KEYS, isVcWorkspaceScreen, workspaceEntryScreen } from "./components/AppSidebar";
+import { WorkspaceHomeMenu } from "./components/WorkspaceHomeMenu";
 import {
   clampScreenToScope,
   defaultScreenForScope,
+  readWorkspaceAccessScope,
 } from "./shared/workspaceAccess";
 import { EIS_DEEP_DIVE_OPEN_EVENT, getEisDeepDiveFocus } from "./sheet/eisDeepDiveFocusStore";
 import { CALENDAR_FOCUS_EVENT } from "./sheet/calendarFocusStore";
@@ -195,6 +197,9 @@ function ScreenFallback() {
 export default function App() {
   const deepLink = parseScreenDeepLink();
   const isPopoutWindow = deepLink.popout;
+  const [showWorkspaceHome, setShowWorkspaceHome] = useState(
+    () => !isPopoutWindow && deepLink.screen == null && readWorkspaceAccessScope() !== "vc",
+  );
   const initialScreen = resolveLiveScreen(deepLink.screen ?? "catalystDesk");
   const { screen, navigateTo: pushScreen, goBack, canGoBack, previousScreen } =
     useScreenNavigation(initialScreen);
@@ -279,6 +284,7 @@ export default function App() {
   // Keep VC-only users on the Opportunity scouting desk (never Nasdaq).
   useEffect(() => {
     if (!vcOnly) return;
+    setShowWorkspaceHome(false);
     if (!isVcWorkspaceScreen(screen) && screen !== "testerMonitor" && screen !== "system") {
       navigateTo(defaultScreenForScope("vc"), { immediate: true });
     }
@@ -1650,7 +1656,7 @@ export default function App() {
   return (
     <div
       className="app-shell flex flex-col h-full max-h-full overflow-hidden bg-[rgb(var(--bg-deep))]"
-      data-workspace={vcOnly || isVcWorkspaceScreen(screen) ? "vc" : "nasdaq"}
+      data-workspace={showWorkspaceHome ? "nasdaq" : vcOnly || isVcWorkspaceScreen(screen) ? "vc" : "nasdaq"}
     >
       {desktopTester.showGate && desktopTester.gate === "ready" ? (
         <DesktopTesterGate
@@ -1676,12 +1682,21 @@ export default function App() {
       ) : null}
       {!isPopoutWindow ? (
         <>
-          {!vcOnly ? (
+          {!vcOnly && !showWorkspaceHome ? (
             <PlatformRail active={platform} onSelect={setPlatform} />
           ) : null}
           <AppSidebar
+            homeMode={showWorkspaceHome}
+            onOpenHome={
+              vcOnly
+                ? undefined
+                : () => {
+                    setShowWorkspaceHome(true);
+                  }
+            }
             screen={screen}
             onScreen={(next) => {
+              setShowWorkspaceHome(false);
               setPlatform("pharma");
               navigateTo(next);
             }}
@@ -1707,7 +1722,15 @@ export default function App() {
         </>
       ) : null}
       <div className="app-main flex flex-col flex-1 min-h-0 overflow-hidden min-w-0 bg-[rgb(var(--bg-deep))] relative z-0 isolate">
-        {platform === "hitech" &&
+        {showWorkspaceHome ? (
+          <WorkspaceHomeMenu
+            onOpen={(ws) => {
+              setShowWorkspaceHome(false);
+              setPlatform("pharma");
+              navigateTo(workspaceEntryScreen(ws), { immediate: true });
+            }}
+          />
+        ) : platform === "hitech" &&
         screen !== "testerMonitor" &&
         screen !== "system" ? (
           <HighTechComingSoonView onBackBiotech={() => setPlatform("pharma")} />

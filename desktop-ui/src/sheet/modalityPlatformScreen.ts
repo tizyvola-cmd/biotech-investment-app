@@ -250,7 +250,7 @@ export const MODALITY_INSTITUTES: ModalityInstitute[] = [
   },
   {
     id: "eth",
-    name: "ETH Zurich, scienze farmaceutiche",
+    name: "ETH Zurich, pharmaceutical sciences",
     place: "Zurigo, CH",
     lane: "reference",
     href: "https://ethz.ch/",

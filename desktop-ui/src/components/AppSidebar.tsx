@@ -291,36 +291,38 @@ export const AppSidebar = memo(function AppSidebar({
     title: allowPopout ? t("sidebar.openInNewWindowTip") : undefined,
   });
 
+  const brand = onOpenHome && !homeMode ? (
+    <button
+      type="button"
+      className="flex items-center gap-2 shrink-0 rounded-md cursor-pointer hover:opacity-80"
+      title={t("sidebar.homeMenu")}
+      onClick={onOpenHome}
+    >
+      <SuperNovaBrandMark />
+      <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
+        SuperNova
+      </p>
+    </button>
+  ) : (
+    <div className="flex items-center gap-2 shrink-0">
+      <SuperNovaBrandMark />
+      <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
+        SuperNova
+      </p>
+    </div>
+  );
+
   return (
     <aside
-      className="app-sidebar relative z-[60] isolate pointer-events-auto flex shrink-0 items-center gap-3 h-12 min-h-12 w-full border-b border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))] px-3 sm:px-4"
+      className="app-sidebar relative z-[60] isolate pointer-events-auto flex shrink-0 items-center gap-3 h-12 min-h-12 w-full border-b border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))] pl-2 pr-3 sm:pr-4"
       aria-label="Main"
     >
-      {onOpenHome && !homeMode ? (
-        <button
-          type="button"
-          className="flex items-center gap-2 shrink-0 rounded-md cursor-pointer hover:opacity-80"
-          title={t("sidebar.homeMenu")}
-          onClick={onOpenHome}
-        >
-          <SuperNovaBrandMark />
-          <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
-            SuperNova
-          </p>
-        </button>
-      ) : (
-        <div className="flex items-center gap-2 shrink-0">
-          <SuperNovaBrandMark />
-          <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
-            SuperNova
-          </p>
-        </div>
-      )}
+      {homeMode ? brand : null}
 
       {homeMode ? (
         <div className="flex-1" />
       ) : (
-        <nav className="app-sidebar-nav flex flex-1 items-center gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
+        <nav className="app-sidebar-nav mr-auto flex flex-1 items-center justify-start gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
           <div
             className="flex items-center gap-1 shrink-0"
             role="tablist"
@@ -348,8 +350,9 @@ export const AppSidebar = memo(function AppSidebar({
         </nav>
       )}
 
-      {showAccessAdmin || showSystemAdmin || onSignOut ? (
-        <div className="flex items-center gap-1.5 shrink-0">
+      {!homeMode || showAccessAdmin || showSystemAdmin || onSignOut ? (
+        <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          {!homeMode ? brand : null}
           {showAccessAdmin ? (
             <button
               {...navButtonProps("testerMonitor", visualScreen === "testerMonitor", "link")}

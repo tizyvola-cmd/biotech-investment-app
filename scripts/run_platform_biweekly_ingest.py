@@ -109,12 +109,7 @@ def main() -> int:
         and _paper_on_desk(h)
         and pd.paper_is_platform_tech(h)
     ]
-    # Prefer newest platform-tech papers; keep the popup / desk overlay manageable.
     new_papers.sort(key=lambda h: int(h.get("year") or 0), reverse=True)
-    paper_cap = 20
-    if len(new_papers) > paper_cap:
-        print(f"papers capped {paper_cap}/{len(new_papers)} (newest first)", flush=True)
-        new_papers = new_papers[:paper_cap]
 
     print(
         f"candidates patents={len(new_p)}/{len(unique_patents)} papers={len(new_papers)}/{len(paper_hits)} batch={batch_id}",

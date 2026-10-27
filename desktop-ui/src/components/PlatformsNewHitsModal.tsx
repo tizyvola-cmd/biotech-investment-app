@@ -19,7 +19,7 @@ export function PlatformsNewHitsModal({
 
   return (
     <AppModal open={open} onClose={onClose} aria-label={it ? "Nuovi hit Platforms" : "New Platforms hits"}>
-      <div className="flex max-h-[min(80vh,640px)] w-[min(560px,92vw)] flex-col overflow-hidden rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] shadow-xl">
+      <div className="flex max-h-[min(85vh,720px)] w-[min(640px,94vw)] flex-col overflow-hidden rounded-xl border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-[rgb(var(--border))]/60 px-4 py-3">
           <div className="min-w-0">
             <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
@@ -32,8 +32,8 @@ export function PlatformsNewHitsModal({
             </h2>
             <p className="mb-0 mt-1 text-[12px] leading-snug text-ink-muted">
               {it
-                ? "Già inseriti sul desk Platforms. Apri il deep dive, poi chiudi con la X."
-                : "Already inserted on the Platforms desk. Open the deep dive, then close with the X."}
+                ? `Mostra ${hits.length} · già sul desk Platforms. Scorri la lista, apri il deep dive, chiudi con la X.`
+                : `Showing ${hits.length} · already on the Platforms desk. Scroll the list, open deep dive, close with the X.`}
             </p>
           </div>
           <AppModalCloseButton onClose={onClose} />

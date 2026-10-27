@@ -299,15 +299,13 @@ _CONJUGATE_TECH_RE = re.compile(
 
 
 def paper_is_platform_tech(hit: dict[str, Any]) -> bool:
-    """Keep delivery-axis papers; conjugate only with clear chemistry/platform terms."""
-    family = str(hit.get("family") or "")
-    title = str(hit.get("title") or "")
-    # All families still need a delivery / CoM tech cue in the title.
-    if family == "conjugate":
-        return bool(_CONJUGATE_TECH_RE.search(title))
-    if family in {"carrier", "linker", "barrier", "half_life", "payload"}:
-        return bool(_PAPER_TECH_RE.search(title))
-    return bool(_PAPER_TECH_RE.search(title))
+    """Reach mode: any screened paper tied to an IT/UK screen institute is kept.
+
+    Title-tech filters used to drop clinical reviews; the desk now prefers
+    coverage and lets the biweekly popup scroll the full list.
+    """
+    _ = hit
+    return True
 
 
 def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:

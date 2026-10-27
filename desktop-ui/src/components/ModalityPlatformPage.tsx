@@ -1,8 +1,9 @@
 /**
- * VC desk — UK and Italian universities where a platform family was identified
- * (numbered patent and/or keyword paper ≤2y).
- * Flow matches Top 6: family → university pre-menu → researchers → deep dive
- * (product cards from patents ≤5y + papers on the researcher).
+ * VC desk — technology platforms and composition of matter for new products
+ * at UK and Italian institutes (numbered patent and/or keyword paper ≤2y).
+ * Two sessions on one page: Platforms (delivery families) then Modalities
+ * (composition of matter). Each has its own pie + IT/UK maps, then
+ * university → researchers → deep dive.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
@@ -14,16 +15,24 @@ import {
   PLATFORM_FAMILY_LABEL,
   PLATFORM_FAMILY_ORDER,
   PLATFORM_FAMILY_SHORT,
+  PLATFORM_MODALITY_COLOR,
+  PLATFORM_MODALITY_LABEL,
+  PLATFORM_MODALITY_ORDER,
+  PLATFORM_MODALITY_SHORT,
   PLATFORM_PATENT_ASOF,
   PLATFORM_UNIVERSITIES,
   PLATFORM_PROFILE_ASOF,
   deskPeopleForFamily,
+  deskPeopleForModality,
   deskUniversitiesForFamily,
+  deskUniversitiesForModality,
+  modalitiesOfPatent,
   patentByNumber,
   patentInWindow,
   profileForInventor,
   type PlatformFamilyId,
   type PlatformInventorRow,
+  type PlatformModalityId,
   type PlatformPaper,
   type PlatformPatent,
   type PlatformUniversity,
@@ -56,6 +65,18 @@ function PatentCard({
       </div>
       <p className="mb-0 mt-1 font-mono text-[11.5px] text-ink-muted">{patent.number}</p>
       <div className="mt-1.5 flex flex-wrap gap-1">
+        {modalitiesOfPatent(patent).map((modality) => (
+          <span
+            key={modality}
+            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+            style={{
+              color: PLATFORM_MODALITY_COLOR[modality],
+              background: `${PLATFORM_MODALITY_COLOR[modality]}18`,
+            }}
+          >
+            {PLATFORM_MODALITY_SHORT[modality][lang]}
+          </span>
+        ))}
         {patent.families.map((family) => (
           <span
             key={family}
@@ -259,8 +280,8 @@ function ResearcherDive({ person, it, lang }: { person: PlatformInventorRow; it:
           <p className="mb-0 mt-1.5 text-[12px] text-ink-muted">
             {paperOnly
               ? it
-                ? "Nessun brevetto numerato su questa famiglia: solo paper in screening. Nessuna scheda prodotto."
-                : "No numbered patent on this family: screened papers only. No product card."
+                ? "Nessun brevetto numerato in questa selezione: solo paper in screening. Nessuna scheda prodotto."
+                : "No numbered patent in this selection: screened papers only. No product card."
               : it
                 ? "Nessun filing pubblico degli ultimi 5 anni. I brevetti più vecchi restano nel portafoglio."
                 : "No public filing from the last 5 years. Older patents stay in the portfolio."}
@@ -303,9 +324,38 @@ function ResearcherDive({ person, it, lang }: { person: PlatformInventorRow; it:
   );
 }
 
-export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
-  const lang = it ? "it" : "en";
-  const [familyId, setFamilyId] = useState<PlatformFamilyId | null>("carrier");
+type AxisSliceId = PlatformFamilyId | PlatformModalityId;
+
+type CoverageAxisSectionProps<T extends AxisSliceId> = {
+  it: boolean;
+  lang: "en" | "it";
+  axisWord: { en: string; it: string };
+  title: { en: string; it: string };
+  blurb: { en: string; it: string };
+  order: readonly T[];
+  label: Record<T, { en: string; it: string }>;
+  short: Record<T, { en: string; it: string }>;
+  color: Record<T, string>;
+  defaultId: T;
+  peopleFor: (id: T) => PlatformInventorRow[];
+  universitiesFor: (id: T) => PlatformUniversity[];
+};
+
+function CoverageAxisSection<T extends AxisSliceId>({
+  it,
+  lang,
+  axisWord,
+  title,
+  blurb,
+  order,
+  label,
+  short,
+  color,
+  defaultId,
+  peopleFor,
+  universitiesFor,
+}: CoverageAxisSectionProps<T>) {
+  const [sliceId, setSliceId] = useState<T | null>(defaultId);
   const [metric, setMetric] = useState<"researchers" | "institutes">("researchers");
   const [universityId, setUniversityId] = useState<string | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
@@ -314,15 +364,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
 
   const slices = useMemo(
     () =>
-      PLATFORM_FAMILY_ORDER.map((id) => {
-        const people = deskPeopleForFamily(id);
+      order.map((id) => {
+        const people = peopleFor(id);
         const instituteCount = new Set(people.map((person) => person.university.id)).size;
         return { id, people, instituteCount };
       }),
-    [],
+    [order, peopleFor],
   );
 
-  const selected = slices.find((slice) => slice.id === familyId) ?? null;
+  const selected = slices.find((slice) => slice.id === sliceId) ?? null;
   const total =
     slices.reduce(
       (sum, slice) => sum + (metric === "researchers" ? slice.people.length : slice.instituteCount),
@@ -333,20 +383,20 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       const value = metric === "researchers" ? slice.people.length : slice.instituteCount;
       return {
         ...slice,
-        name: PLATFORM_FAMILY_LABEL[slice.id][lang],
+        name: label[slice.id][lang],
         value,
         pct: Math.round((value / total) * 1000) / 10,
-        fill: PLATFORM_FAMILY_COLOR[slice.id],
+        fill: color[slice.id],
       };
     })
     .filter((slice) => slice.value > 0);
 
   const universities = useMemo(() => {
     if (!selected) return [];
-    return deskUniversitiesForFamily(selected.id).filter(
+    return universitiesFor(selected.id).filter(
       (university) => !selectedCity || university.place === selectedCity,
     );
-  }, [selected, selectedCity]);
+  }, [selected, selectedCity, universitiesFor]);
 
   const citiesFor = (country: "it" | "uk") => {
     const cities = new Set<string>();
@@ -354,7 +404,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     for (const person of selected.people) {
       if (person.university.country === country) cities.add(person.university.place);
     }
-    if (selectedCity && !cities.has(selectedCity)) return cities;
     return cities;
   };
   const citiesIt = citiesFor("it");
@@ -369,26 +418,19 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   };
 
   const selectedUniversity = universities.find((university) => university.id === universityId) ?? null;
-  const researchers = selected && selectedUniversity
-    ? selected.people.filter((person) => person.university.id === selectedUniversity.id)
-    : [];
+  const researchers =
+    selected && selectedUniversity
+      ? selected.people.filter((person) => person.university.id === selectedUniversity.id)
+      : [];
   const selectedPerson = researchers.find((person) => person.id === openId) ?? null;
   const shownResearchers = selected
-    ? selected.people.filter((person) => universities.some((university) => university.id === person.university.id)).length
+    ? selected.people.filter((person) =>
+        universities.some((university) => university.id === person.university.id),
+      ).length
     : 0;
 
-  const deskAll = deskPeopleForFamily("all");
-  const researcherCount = deskAll.length;
-  const inWindowPatents = new Set(
-    PLATFORM_UNIVERSITIES.flatMap((university) => university.inventors.flatMap((inventor) => inventor.patentNumbers))
-      .map((number) => patentByNumber(number))
-      .filter((patent): patent is PlatformPatent => Boolean(patent && patentInWindow(patent)))
-      .map((patent) => patent.number),
-  );
-  const paperCount = new Set(deskAll.flatMap((row) => row.papers.map((paper) => paper.href)));
-
-  const pickFamily = (id: PlatformFamilyId) => {
-    setFamilyId((prev) => (prev === id ? null : id));
+  const pickSlice = (id: T) => {
+    setSliceId((prev) => (prev === id ? null : id));
     setUniversityId(null);
     setSelectedCity(null);
     setOpenId(null);
@@ -407,6 +449,370 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     deskRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [universityId]);
 
+  const axis = axisWord[lang];
+
+  return (
+    <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">
+            {title[lang]}
+          </p>
+          <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">{blurb[lang]}</p>
+        </div>
+        <div className="flex shrink-0 gap-1">
+          {(
+            [
+              ["researchers", it ? "Ricercatori %" : "Researchers %"],
+              ["institutes", it ? "Istituti %" : "Institutes %"],
+            ] as const
+          ).map(([key, metricLabel]) => (
+            <button
+              key={key}
+              type="button"
+              className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
+                metric === key
+                  ? "border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/12 text-ink"
+                  : "border-[rgb(var(--border))] text-ink-muted hover:bg-black/5"
+              }`}
+              onClick={() => setMetric(key)}
+            >
+              {metricLabel}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,200px)_minmax(0,0.95fr)_minmax(0,1.15fr)]">
+        <div className="h-[220px] min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={chartData}
+                dataKey="value"
+                nameKey="name"
+                cx="50%"
+                cy="50%"
+                innerRadius={48}
+                outerRadius={80}
+                paddingAngle={1.4}
+                style={{ cursor: "pointer" }}
+                onClick={(_, index) => {
+                  const row = chartData[index];
+                  if (row) pickSlice(row.id);
+                }}
+              >
+                {chartData.map((entry) => (
+                  <Cell
+                    key={entry.id}
+                    fill={entry.fill}
+                    stroke="#fff"
+                    strokeWidth={sliceId === entry.id ? 2.5 : 1}
+                    opacity={sliceId == null || sliceId === entry.id ? 1 : 0.45}
+                  />
+                ))}
+              </Pie>
+              <Tooltip
+                formatter={(value, _name, item) => {
+                  const row = item?.payload as { pct?: number; name?: string } | undefined;
+                  const count = typeof value === "number" ? value : Number(value ?? 0);
+                  return [`${count} · ${row?.pct ?? 0}%`, row?.name || ""];
+                }}
+                contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #d4d4d8", color: "#111" }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        <ul className="m-0 max-h-[220px] list-none space-y-1.5 overflow-y-auto p-0 text-[11.5px] text-black">
+          {order.map((id) => {
+            const slice = slices.find((row) => row.id === id);
+            const value = metric === "researchers" ? slice?.people.length ?? 0 : slice?.instituteCount ?? 0;
+            const pct = Math.round((value / total) * 1000) / 10;
+            return (
+              <li key={id}>
+                <button
+                  type="button"
+                  className={`flex w-full items-start gap-2 rounded-md border px-1.5 py-1 text-left ${
+                    sliceId === id
+                      ? "border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/8"
+                      : "border-transparent hover:bg-black/[0.03]"
+                  }`}
+                  onClick={() => pickSlice(id)}
+                >
+                  <span
+                    className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-sm"
+                    style={{ background: color[id] }}
+                    aria-hidden
+                  />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="font-medium leading-snug">{label[id][lang]}</span>
+                    <span className="mt-0.5 block text-[10.5px] text-black/55">{short[id][lang]}</span>
+                    <span className="mt-0.5 block tabular-nums text-black/65">
+                      {pct}% · {value}{" "}
+                      {metric === "researchers" ? (it ? "ric" : "res") : it ? "ist" : "inst"}
+                    </span>
+                    {value === 0 ? (
+                      <span className="mt-0.5 block text-[10.5px] text-black/55">
+                        {it
+                          ? "Nessun hit (brevetto o paper) in questo screening."
+                          : "No hit (patent or paper) in this screen."}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+          <TargetCoverageCountryMap
+            country="it"
+            it={it}
+            activeCities={citiesIt}
+            instituteCount={countCountry("it")}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            pinColor={color[sliceId ?? defaultId]}
+          />
+          <TargetCoverageCountryMap
+            country="uk"
+            it={it}
+            activeCities={citiesUk}
+            instituteCount={countCountry("uk")}
+            selectedCity={selectedCity}
+            onSelectCity={setSelectedCity}
+            pinColor={color[sliceId ?? defaultId]}
+          />
+          <p className="m-0 leading-snug text-[11px] text-ink-muted sm:col-span-2">
+            {selected
+              ? it
+                ? `Su questa ${axis} ci sono ${countCountry("it") + countCountry("uk")} ${countCountry("it") + countCountry("uk") === 1 ? "istituto" : "istituti"} (${countCountry("it")} IT · ${countCountry("uk")} UK) in ${citiesIt.size + citiesUk.size} ${citiesIt.size + citiesUk.size === 1 ? "città" : "città"}. I pin = città, non il conteggio istituti.`
+                : `This ${axis} has ${countCountry("it") + countCountry("uk")} ${countCountry("it") + countCountry("uk") === 1 ? "institute" : "institutes"} (${countCountry("it")} IT · ${countCountry("uk")} UK) across ${citiesIt.size + citiesUk.size} ${citiesIt.size + citiesUk.size === 1 ? "city" : "cities"}. Pins = cities, not institute count.`
+              : it
+                ? `Seleziona una ${axis}: a destra le mappe IT/UK; sotto le università (i pin sono le città).`
+                : `Select a ${axis}: IT/UK maps on the right; universities below (pins are cities).`}
+          </p>
+        </div>
+      </div>
+
+      {selected ? (
+        <div className="mt-3 rounded-lg border border-[rgb(var(--accent))]/35 bg-[rgb(var(--accent))]/5 px-3 py-2.5">
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                {it ? `1 · Pre-menu università su questa ${axis}` : `1 · University pre-menu on this ${axis}`}
+              </p>
+              <h2 className="m-0 mt-0.5 text-[14px] font-semibold text-ink">{label[selected.id][lang]}</h2>
+              <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
+                {universities.length}{" "}
+                {it
+                  ? universities.length === 1
+                    ? "istituto"
+                    : "istituti"
+                  : universities.length === 1
+                    ? "institute"
+                    : "institutes"}{" "}
+                · {shownResearchers}{" "}
+                {it
+                  ? shownResearchers === 1
+                    ? "ricercatore"
+                    : "ricercatori"
+                  : shownResearchers === 1
+                    ? "researcher"
+                    : "researchers"}
+                {selectedCity ? ` · ${selectedCity}` : ""}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rounded-md border border-[rgb(var(--border))] px-2 py-0.5 text-[11px] text-ink-muted hover:bg-white"
+              onClick={() => {
+                setSliceId(null);
+                setUniversityId(null);
+                setSelectedCity(null);
+                setOpenId(null);
+              }}
+            >
+              {it ? "Chiudi" : "Close"}
+            </button>
+          </div>
+
+          <div className="mb-2 flex max-h-[280px] flex-col gap-2.5 overflow-y-auto">
+            {(["it", "uk"] as const).map((country) => {
+              const rows = universities.filter((university) => university.country === country);
+              const chrome = ukItCountryChrome(country);
+              return (
+                <div key={country}>
+                  <p className="m-0 mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                    {country === "it" ? (it ? "Italia" : "Italy") : it ? "Regno Unito" : "United Kingdom"}
+                  </p>
+                  {rows.length ? (
+                    <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0 sm:grid-cols-2">
+                      {rows.map((university) => {
+                        const count = selected.people.filter(
+                          (person) => person.university.id === university.id,
+                        ).length;
+                        return (
+                          <UniversityCard
+                            key={university.id}
+                            university={university}
+                            count={count}
+                            on={universityId === university.id}
+                            chrome={chrome}
+                            it={it}
+                            onSelect={() => {
+                              setUniversityId((prev) => (prev === university.id ? null : university.id));
+                              setOpenId(null);
+                            }}
+                          />
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <p className="mb-0 rounded-md border border-[rgb(var(--border))] px-2.5 py-2 text-[12px] text-ink-muted">
+                      {selectedCity
+                        ? it
+                          ? `Nessuna università a ${selectedCity}.`
+                          : `No university in ${selectedCity}.`
+                        : it
+                          ? `Nessuna università su questa ${axis}.`
+                          : `No university on this ${axis}.`}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {selectedUniversity ? (
+            <div ref={deskRef} className="rounded-md border border-[rgb(var(--border))]/50 bg-white px-2.5 py-2">
+              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+                <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                  {it ? "2 · Ricercatori · " : "2 · Researchers · "}
+                  <span className="font-semibold normal-case text-ink">{selectedUniversity.name}</span>
+                </p>
+                <span className="text-[11px] tabular-nums text-ink-muted">{researchers.length}</span>
+              </div>
+              <p className="mb-2 text-[11.5px] leading-snug text-ink-muted">
+                {it
+                  ? "Hit da brevetto numerato e/o keyword paper ≤2 anni. Clicca il nome per il deep dive (schede prodotto dai brevetti ≤5 anni + paper sul ricercatore)."
+                  : "Hits from a numbered patent and/or a keyword paper ≤2 years. Click the name for the deep dive (product cards from patents ≤5 years + papers on the researcher)."}
+              </p>
+              <div className="max-h-[280px] overflow-x-auto overflow-y-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left text-[12.5px]">
+                  <thead>
+                    <tr className="border-b border-[rgb(var(--border))]/50 text-[11px] uppercase tracking-wide text-ink-muted">
+                      <th className="px-2 py-1.5 font-medium">{it ? "Ricercatore" : "Researcher"}</th>
+                      <th className="px-2 py-1.5 font-medium">{it ? "Ruolo / hit" : "Role / hit"}</th>
+                      <th className="px-2 py-1.5 text-right font-medium">{it ? "Brevetti" : "Patents"}</th>
+                      <th className="px-2 py-1.5 text-right font-medium">
+                        {it ? "Schede prodotto" : "Product cards"}
+                      </th>
+                      <th className="px-2 py-1.5 text-right font-medium">{it ? "Paper ≤2 anni" : "Papers ≤2y"}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {researchers.map((person) => {
+                      const on = openId === person.id;
+                      const cards = person.patents.filter((patent) => patentInWindow(patent)).length;
+                      return (
+                        <tr
+                          key={person.id}
+                          className={`border-b border-[rgb(var(--border))]/30 last:border-0 ${
+                            on ? "bg-[rgb(var(--accent))]/8" : ""
+                          }`}
+                        >
+                          <td className="px-2 py-2 align-top">
+                            <button
+                              type="button"
+                              className="cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-semibold text-[rgb(var(--accent))] hover:underline"
+                              onClick={() => setOpenId(on ? null : person.id)}
+                            >
+                              {person.name}
+                            </button>
+                            <div className="mt-0.5 text-[10.5px] text-ink-muted">
+                              {it ? "Apri deep dive" : "Open deep dive"} →
+                            </div>
+                          </td>
+                          <td className="px-2 py-2 align-top text-ink-muted">{textOf(person.role, lang)}</td>
+                          <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">
+                            {person.patents.length}
+                          </td>
+                          <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">{cards}</td>
+                          <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">
+                            {person.papers.length}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {selectedPerson ? (
+                <section className="mt-3 rounded-[10px] border border-[rgb(var(--accent))]/40 bg-[rgb(var(--bg-deep))]/40 p-4">
+                  <p className="m-0 mb-1 text-[11px] uppercase tracking-wide text-ink-muted">
+                    {it
+                      ? "3 · Deep dive — schede prodotto · paper"
+                      : "3 · Deep dive — product cards · papers"}
+                  </p>
+                  <ResearcherProfile person={selectedPerson} it={it} lang={lang} />
+                  <ResearcherDive person={selectedPerson} it={it} lang={lang} />
+                </section>
+              ) : (
+                <p className="mb-0 mt-2 text-[12px] text-ink-muted">
+                  {it
+                    ? "Clicca il nome di un ricercatore per aprire la scheda di deep dive."
+                    : "Click a researcher’s name to open the deep dive."}
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="mb-0 text-[12px] text-ink-muted">
+              {it
+                ? "1 · Pre-menu: clicca un’università (o un pin città) per aprire i ricercatori. I paper non restano in lista piatta — stanno nel deep dive del ricercatore."
+                : "1 · Pre-menu: click a university (or a city pin) to open researchers. Papers are not a flat list — they sit on the researcher deep dive."}
+            </p>
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
+  const lang = it ? "it" : "en";
+
+  const deskAll = deskPeopleForFamily("all");
+  const researcherCount = deskAll.length;
+  const inWindowPatents = new Set(
+    PLATFORM_UNIVERSITIES.flatMap((university) =>
+      university.inventors.flatMap((inventor) => inventor.patentNumbers),
+    )
+      .map((number) => patentByNumber(number))
+      .filter((patent): patent is PlatformPatent => Boolean(patent && patentInWindow(patent)))
+      .map((patent) => patent.number),
+  );
+  const paperCount = new Set(deskAll.flatMap((row) => row.papers.map((paper) => paper.href)));
+
+  const familyPeople = useMemo(
+    () => (id: PlatformFamilyId) => deskPeopleForFamily(id),
+    [],
+  );
+  const familyUnis = useMemo(
+    () => (id: PlatformFamilyId) => deskUniversitiesForFamily(id),
+    [],
+  );
+  const modalityPeople = useMemo(
+    () => (id: PlatformModalityId) => deskPeopleForModality(id),
+    [],
+  );
+  const modalityUnis = useMemo(
+    () => (id: PlatformModalityId) => deskUniversitiesForModality(id),
+    [],
+  );
+
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
@@ -416,8 +822,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </h1>
           <p className="mb-0 mt-1.5 max-w-[82ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Come in Top 6: famiglia → pre-menu università (brevetto e/o keyword paper) → ricercatori → deep dive con schede prodotto dai brevetti ≤5 anni e paper ≤2 anni sul ricercatore. I paper non aprono schede prodotto. Schede verdi Italia, azzurre Regno Unito."
-              : "Same as Top 6: family → university pre-menu (patent and/or keyword paper) → researchers → deep dive with product cards from patents ≤5 years and papers ≤2 years on the researcher. Papers do not open product cards. Green cards are Italy, azure cards are the United Kingdom."}{" "}
+              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito."
+              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -436,356 +842,55 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             [String(researcherCount), it ? "Ricercatori sul desk" : "Researchers on desk"],
             [String(inWindowPatents.size), it ? "Brevetti ≤5 anni" : "Patents ≤5 years"],
             [String(paperCount.size), it ? "Paper ≤2 anni" : "Papers ≤2 years"],
-          ].map(([n, label]) => (
-            <div key={label} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
+          ].map(([n, countLabel]) => (
+            <div key={countLabel} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
               <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{n}</b>
-              <span className="text-[12px] leading-snug text-ink-muted">{label}</span>
+              <span className="text-[12px] leading-snug text-ink-muted">{countLabel}</span>
             </div>
           ))}
         </section>
 
-        <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">
-                {it ? "Copertura per famiglia · istituti / ricercatori" : "Coverage by family · institutes / researchers"}
-              </p>
-              <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">
-                {it
-                  ? "Come Top 6: famiglia → pre-menu università (IT/UK) → ricercatori → deep dive con schede prodotto (brevetti ≤5y) e paper ≤2y."
-                  : "Same as Top 6: family → university pre-menu (IT/UK) → researchers → deep dive with product cards (patents ≤5y) and papers ≤2y."}
-              </p>
-            </div>
-            <div className="flex shrink-0 gap-1">
-              {(
-                [
-                  ["researchers", it ? "Ricercatori %" : "Researchers %"],
-                  ["institutes", it ? "Istituti %" : "Institutes %"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`rounded-md border px-2 py-1 text-[11px] font-semibold ${
-                    metric === key
-                      ? "border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/12 text-ink"
-                      : "border-[rgb(var(--border))] text-ink-muted hover:bg-black/5"
-                  }`}
-                  onClick={() => setMetric(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <CoverageAxisSection
+          it={it}
+          lang={lang}
+          axisWord={{ en: "family", it: "famiglia" }}
+          title={{
+            en: "1 · Platforms · coverage by delivery family",
+            it: "1 · Piattaforme · copertura per famiglia di delivery",
+          }}
+          blurb={{
+            en: "Technology platforms · IT/UK: family → map → universities → researchers → deep dive (patents ≤5y, papers ≤2y).",
+            it: "Piattaforme tecnologiche · IT/UK: famiglia → mappa → università → ricercatori → deep dive (brevetti ≤5y, paper ≤2y).",
+          }}
+          order={PLATFORM_FAMILY_ORDER}
+          label={PLATFORM_FAMILY_LABEL}
+          short={PLATFORM_FAMILY_SHORT}
+          color={PLATFORM_FAMILY_COLOR}
+          defaultId="carrier"
+          peopleFor={familyPeople}
+          universitiesFor={familyUnis}
+        />
 
-          <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,200px)_minmax(0,0.95fr)_minmax(0,1.15fr)]">
-            <div className="h-[220px] min-w-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    dataKey="value"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={48}
-                    outerRadius={80}
-                    paddingAngle={1.4}
-                    style={{ cursor: "pointer" }}
-                    onClick={(_, index) => {
-                      const row = chartData[index];
-                      if (row) pickFamily(row.id);
-                    }}
-                  >
-                    {chartData.map((entry) => (
-                      <Cell
-                        key={entry.id}
-                        fill={entry.fill}
-                        stroke="#fff"
-                        strokeWidth={familyId === entry.id ? 2.5 : 1}
-                        opacity={familyId == null || familyId === entry.id ? 1 : 0.45}
-                      />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    formatter={(value, _name, item) => {
-                      const row = item?.payload as { pct?: number; name?: string } | undefined;
-                      const count = typeof value === "number" ? value : Number(value ?? 0);
-                      return [`${count} · ${row?.pct ?? 0}%`, row?.name || ""];
-                    }}
-                    contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #d4d4d8", color: "#111" }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-
-            <ul className="m-0 max-h-[220px] list-none space-y-1.5 overflow-y-auto p-0 text-[11.5px] text-black">
-              {PLATFORM_FAMILY_ORDER.map((id) => {
-                const slice = slices.find((row) => row.id === id);
-                const value = metric === "researchers" ? slice?.people.length ?? 0 : slice?.instituteCount ?? 0;
-                const pct = Math.round((value / total) * 1000) / 10;
-                return (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      className={`flex w-full items-start gap-2 rounded-md border px-1.5 py-1 text-left ${
-                        familyId === id
-                          ? "border-[rgb(var(--accent))]/50 bg-[rgb(var(--accent))]/8"
-                          : "border-transparent hover:bg-black/[0.03]"
-                      }`}
-                      onClick={() => pickFamily(id)}
-                    >
-                      <span
-                        className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-sm"
-                        style={{ background: PLATFORM_FAMILY_COLOR[id] }}
-                        aria-hidden
-                      />
-                      <span className="min-w-0 flex-1 leading-snug">
-                        <span className="font-medium leading-snug">{PLATFORM_FAMILY_LABEL[id][lang]}</span>
-                        <span className="mt-0.5 block text-[10.5px] text-black/55">
-                          {PLATFORM_FAMILY_SHORT[id][lang]}
-                        </span>
-                        <span className="mt-0.5 block tabular-nums text-black/65">
-                          {pct}% · {value}{" "}
-                          {metric === "researchers" ? (it ? "ric" : "res") : it ? "ist" : "inst"}
-                        </span>
-                        {value === 0 ? (
-                          <span className="mt-0.5 block text-[10.5px] text-black/55">
-                            {it
-                              ? "Nessun hit (brevetto o paper) in questo screening."
-                              : "No hit (patent or paper) in this screen."}
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
-              <TargetCoverageCountryMap
-                country="it"
-                it={it}
-                activeCities={citiesIt}
-                instituteCount={countCountry("it")}
-                selectedCity={selectedCity}
-                onSelectCity={setSelectedCity}
-                pinColor={PLATFORM_FAMILY_COLOR[familyId ?? "conjugate"]}
-              />
-              <TargetCoverageCountryMap
-                country="uk"
-                it={it}
-                activeCities={citiesUk}
-                instituteCount={countCountry("uk")}
-                selectedCity={selectedCity}
-                onSelectCity={setSelectedCity}
-                pinColor={PLATFORM_FAMILY_COLOR[familyId ?? "conjugate"]}
-              />
-              <p className="m-0 leading-snug text-[11px] text-ink-muted sm:col-span-2">
-                {selected
-                  ? it
-                    ? `Su questa famiglia ci sono ${countCountry("it") + countCountry("uk")} ${countCountry("it") + countCountry("uk") === 1 ? "istituto" : "istituti"} (${countCountry("it")} IT · ${countCountry("uk")} UK) in ${citiesIt.size + citiesUk.size} ${citiesIt.size + citiesUk.size === 1 ? "città" : "città"}. I pin = città, non il conteggio istituti.`
-                    : `This family has ${countCountry("it") + countCountry("uk")} ${countCountry("it") + countCountry("uk") === 1 ? "institute" : "institutes"} (${countCountry("it")} IT · ${countCountry("uk")} UK) across ${citiesIt.size + citiesUk.size} ${citiesIt.size + citiesUk.size === 1 ? "city" : "cities"}. Pins = cities, not institute count.`
-                  : it
-                    ? "Seleziona una famiglia: sotto vedi le università; i pin sulla mappa sono le città."
-                    : "Select a family: the list below has the universities; map pins are the cities."}
-              </p>
-            </div>
-          </div>
-
-          {selected ? (
-            <div className="mt-3 rounded-lg border border-[rgb(var(--accent))]/35 bg-[rgb(var(--accent))]/5 px-3 py-2.5">
-              <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                    {it ? "1 · Pre-menu università su questa famiglia" : "1 · University pre-menu on this family"}
-                  </p>
-                  <h2 className="m-0 mt-0.5 text-[14px] font-semibold text-ink">
-                    {PLATFORM_FAMILY_LABEL[selected.id][lang]}
-                  </h2>
-                  <p className="m-0 mt-0.5 text-[11.5px] text-ink-muted">
-                    {universities.length}{" "}
-                    {it
-                      ? universities.length === 1
-                        ? "istituto"
-                        : "istituti"
-                      : universities.length === 1
-                        ? "institute"
-                        : "institutes"}{" "}
-                    · {shownResearchers}{" "}
-                    {it
-                      ? shownResearchers === 1
-                        ? "ricercatore"
-                        : "ricercatori"
-                      : shownResearchers === 1
-                        ? "researcher"
-                        : "researchers"}
-                    {selectedCity ? ` · ${selectedCity}` : ""}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="rounded-md border border-[rgb(var(--border))] px-2 py-0.5 text-[11px] text-ink-muted hover:bg-white"
-                  onClick={() => {
-                    setFamilyId(null);
-                    setUniversityId(null);
-                    setSelectedCity(null);
-                    setOpenId(null);
-                  }}
-                >
-                  {it ? "Chiudi" : "Close"}
-                </button>
-              </div>
-
-              <div className="mb-2 flex max-h-[280px] flex-col gap-2.5 overflow-y-auto">
-                {(["it", "uk"] as const).map((country) => {
-                  const rows = universities.filter((university) => university.country === country);
-                  const chrome = ukItCountryChrome(country);
-                  return (
-                    <div key={country}>
-                      <p className="m-0 mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
-                        {country === "it" ? (it ? "Italia" : "Italy") : it ? "Regno Unito" : "United Kingdom"}
-                      </p>
-                      {rows.length ? (
-                        <ul className="m-0 grid list-none grid-cols-1 gap-1.5 p-0 sm:grid-cols-2">
-                          {rows.map((university) => {
-                            const count = selected.people.filter(
-                              (person) => person.university.id === university.id,
-                            ).length;
-                            return (
-                              <UniversityCard
-                                key={university.id}
-                                university={university}
-                                count={count}
-                                on={universityId === university.id}
-                                chrome={chrome}
-                                it={it}
-                                onSelect={() => {
-                                  setUniversityId((prev) =>
-                                    prev === university.id ? null : university.id,
-                                  );
-                                  setOpenId(null);
-                                }}
-                              />
-                            );
-                          })}
-                        </ul>
-                      ) : (
-                        <p className="mb-0 rounded-md border border-[rgb(var(--border))] px-2.5 py-2 text-[12px] text-ink-muted">
-                          {selectedCity
-                            ? it
-                              ? `Nessuna università a ${selectedCity}.`
-                              : `No university in ${selectedCity}.`
-                            : it
-                              ? "Nessuna università su questa famiglia."
-                              : "No university on this family."}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {selectedUniversity ? (
-                <div ref={deskRef} className="rounded-md border border-[rgb(var(--border))]/50 bg-white px-2.5 py-2">
-                  <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                      {it ? "2 · Ricercatori · " : "2 · Researchers · "}
-                      <span className="font-semibold normal-case text-ink">{selectedUniversity.name}</span>
-                    </p>
-                    <span className="text-[11px] tabular-nums text-ink-muted">{researchers.length}</span>
-                  </div>
-                  <p className="mb-2 text-[11.5px] leading-snug text-ink-muted">
-                    {it
-                      ? "Hit da brevetto numerato e/o keyword paper ≤2 anni. Clicca il nome per il deep dive (schede prodotto dai brevetti ≤5 anni + paper sul ricercatore)."
-                      : "Hits from a numbered patent and/or a keyword paper ≤2 years. Click the name for the deep dive (product cards from patents ≤5 years + papers on the researcher)."}
-                  </p>
-                  <div className="max-h-[280px] overflow-x-auto overflow-y-auto">
-                    <table className="w-full min-w-[640px] border-collapse text-left text-[12.5px]">
-                      <thead>
-                        <tr className="border-b border-[rgb(var(--border))]/50 text-[11px] uppercase tracking-wide text-ink-muted">
-                          <th className="px-2 py-1.5 font-medium">{it ? "Ricercatore" : "Researcher"}</th>
-                          <th className="px-2 py-1.5 font-medium">{it ? "Ruolo / hit" : "Role / hit"}</th>
-                          <th className="px-2 py-1.5 text-right font-medium">
-                            {it ? "Brevetti" : "Patents"}
-                          </th>
-                          <th className="px-2 py-1.5 text-right font-medium">
-                            {it ? "Schede prodotto" : "Product cards"}
-                          </th>
-                          <th className="px-2 py-1.5 text-right font-medium">
-                            {it ? "Paper ≤2 anni" : "Papers ≤2y"}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {researchers.map((person) => {
-                          const on = openId === person.id;
-                          const cards = person.patents.filter((patent) => patentInWindow(patent)).length;
-                          return (
-                            <tr
-                              key={person.id}
-                              className={`border-b border-[rgb(var(--border))]/30 last:border-0 ${
-                                on ? "bg-[rgb(var(--accent))]/8" : ""
-                              }`}
-                            >
-                              <td className="px-2 py-2 align-top">
-                                <button
-                                  type="button"
-                                  className="cursor-pointer border-0 bg-transparent p-0 text-left text-[13px] font-semibold text-[rgb(var(--accent))] hover:underline"
-                                  onClick={() => setOpenId(on ? null : person.id)}
-                                >
-                                  {person.name}
-                                </button>
-                                <div className="mt-0.5 text-[10.5px] text-ink-muted">
-                                  {it ? "Apri deep dive" : "Open deep dive"} →
-                                </div>
-                              </td>
-                              <td className="px-2 py-2 align-top text-ink-muted">{textOf(person.role, lang)}</td>
-                              <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">
-                                {person.patents.length}
-                              </td>
-                              <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">
-                                {cards}
-                              </td>
-                              <td className="px-2 py-2 text-right align-top font-mono tabular-nums text-ink">
-                                {person.papers.length}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  {selectedPerson ? (
-                    <section className="mt-3 rounded-[10px] border border-[rgb(var(--accent))]/40 bg-[rgb(var(--bg-deep))]/40 p-4">
-                      <p className="m-0 mb-1 text-[11px] uppercase tracking-wide text-ink-muted">
-                        {it
-                          ? "3 · Deep dive — schede prodotto · paper"
-                          : "3 · Deep dive — product cards · papers"}
-                      </p>
-                      <ResearcherProfile person={selectedPerson} it={it} lang={lang} />
-                      <ResearcherDive person={selectedPerson} it={it} lang={lang} />
-                    </section>
-                  ) : (
-                    <p className="mb-0 mt-2 text-[12px] text-ink-muted">
-                      {it
-                        ? "Clicca il nome di un ricercatore per aprire la scheda di deep dive."
-                        : "Click a researcher’s name to open the deep dive."}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="mb-0 text-[12px] text-ink-muted">
-                  {it
-                    ? "1 · Pre-menu: clicca un’università (o un pin città) per aprire i ricercatori. I paper non restano in lista piatta — stanno nel deep dive del ricercatore."
-                    : "1 · Pre-menu: click a university (or a city pin) to open researchers. Papers are not a flat list — they sit on the researcher deep dive."}
-                </p>
-              )}
-            </div>
-          ) : null}
-        </section>
+        <CoverageAxisSection
+          it={it}
+          lang={lang}
+          axisWord={{ en: "modality", it: "modality" }}
+          title={{
+            en: "2 · Modalities · coverage by composition of matter",
+            it: "2 · Modalities · copertura per composition of matter",
+          }}
+          blurb={{
+            en: "Composition of matter · IT/UK: modality → map → universities → researchers → deep dive (patents ≤5y, papers ≤2y).",
+            it: "Composition of matter · IT/UK: modality → mappa → università → ricercatori → deep dive (brevetti ≤5y, paper ≤2y).",
+          }}
+          order={PLATFORM_MODALITY_ORDER}
+          label={PLATFORM_MODALITY_LABEL}
+          short={PLATFORM_MODALITY_SHORT}
+          color={PLATFORM_MODALITY_COLOR}
+          defaultId="protein"
+          peopleFor={modalityPeople}
+          universitiesFor={modalityUnis}
+        />
       </div>
     </DeskPageScroll>
   );

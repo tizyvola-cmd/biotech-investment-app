@@ -23,7 +23,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import enrich_patents_ops as ops  # noqa: E402
-from platform_family_keywords import FAMILIES  # noqa: E402
+from platform_family_keywords import (  # noqa: E402
+    FAMILIES,
+    has_composition_of_matter,
+    keep_for_com_screen,
+    match_modalities,
+)
 from platform_universities import (  # noqa: E402
     OPS_ASSIGNEES,
     PLATFORM_DESK_NAMES,
@@ -283,7 +288,10 @@ def main() -> None:
                     if not applicant_ok(applicants, needles):
                         continue
                     title = row.get("title") or ""
-                    blob = f"{title}\n{row.get('abstract') or ''}"
+                    abstract = row.get("abstract") or ""
+                    blob = f"{title}\n{abstract}"
+                    if not keep_for_com_screen(title, abstract):
+                        continue
                     if re.search(r"\bvaccin", blob, re.I) and not re.search(
                         r"conjugat|nanoparticle|liposome|galnac|lipid nanoparticle", blob, re.I
                     ):
@@ -315,13 +323,15 @@ def main() -> None:
                             "year": year,
                             "priority_year": priority,
                             "family_id": family_id,
-                            "title": (row.get("title") or "")[:240],
-                            "abstract": (row.get("abstract") or "")[:700],
+                            "title": title[:240],
+                            "abstract": abstract[:700],
                             "applicants": applicants[:6],
                             "inventors": (row.get("inventors") or [])[:8],
                             "family": chosen,
                             "also": sorted(set(found) - {chosen}),
                             "terms": found.get(chosen) or [],
+                            "modalities": match_modalities(blob),
+                            "composition_of_matter": has_composition_of_matter(blob),
                             "country": country,
                             "city": city,
                             "university": desk,

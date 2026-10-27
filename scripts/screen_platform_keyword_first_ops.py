@@ -16,7 +16,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import enrich_patents_ops as ops  # noqa: E402
 import screen_platform_ops_patents as base  # noqa: E402
-from platform_family_keywords import API_SEED_QUERIES  # noqa: E402
+from platform_family_keywords import (  # noqa: E402
+    API_SEED_QUERIES,
+    has_composition_of_matter,
+    keep_for_com_screen,
+    match_modalities,
+)
 from platform_universities import match_university  # noqa: E402
 
 OUT = ROOT / "scripts" / "_platform_keyword_first_hits.json"
@@ -62,6 +67,8 @@ def main() -> None:
                 title = row.get("title") or ""
                 abstract = row.get("abstract") or ""
                 blob = f"{title}\n{abstract}"
+                if not keep_for_com_screen(title, abstract):
+                    continue
                 if not base.ANCHOR.search(blob):
                     continue
                 found = base.match_families(blob)
@@ -86,6 +93,8 @@ def main() -> None:
                         "query_family": family,
                         "seed": seed,
                         "terms": found.get(chosen) or [seed],
+                        "modalities": match_modalities(blob),
+                        "composition_of_matter": has_composition_of_matter(blob),
                         "country": country,
                         "city": city,
                         "university": desk,

@@ -60,6 +60,161 @@ export const PLATFORM_FAMILY_SHORT: Record<PlatformFamilyId, { en: string; it: s
   half_life: { en: "Half-life", it: "Persistenza / PK" },
 };
 
+/** Composition-of-matter modality axis — primary pie on the Platforms tab. */
+export const PLATFORM_MODALITY_ORDER = ["oligo", "protein", "small_mol"] as const;
+export type PlatformModalityId = (typeof PLATFORM_MODALITY_ORDER)[number];
+
+export const PLATFORM_MODALITY_LABEL: Record<PlatformModalityId, { en: string; it: string }> = {
+  oligo: {
+    en: "Oligonucleotides & nucleic acids",
+    it: "Oligonucleotidi e acidi nucleici",
+  },
+  protein: {
+    en: "Proteins, peptides & biologic scaffolds",
+    it: "Proteine, peptidi e scaffold biologici",
+  },
+  small_mol: {
+    en: "Small molecules & chemical effectors",
+    it: "Piccole molecole ed effettori chimici",
+  },
+};
+
+export const PLATFORM_MODALITY_SHORT: Record<PlatformModalityId, { en: string; it: string }> = {
+  oligo: { en: "Oligo / NA", it: "Oligo / NA" },
+  protein: { en: "Protein / peptide", it: "Proteina / peptide" },
+  small_mol: { en: "Small molecule", it: "Small molecule" },
+};
+
+export const PLATFORM_MODALITY_COLOR: Record<PlatformModalityId, string> = {
+  oligo: "#0f6e8c",
+  protein: "#2a78d6",
+  small_mol: "#c98a0b",
+};
+
+const MODALITY_KEYWORDS: Record<PlatformModalityId, string[]> = {
+  oligo: [
+    "antisense",
+    "aso",
+    "sirna",
+    "mirna",
+    "mrna",
+    "oligonucleotide",
+    "nucleic acid",
+    "aptamer",
+    "morpholino",
+    "pmo",
+    "pna",
+    "lna",
+    "dsrna",
+    "ssrna",
+    "gapmer",
+    "mixmer",
+    "dna vaccin",
+    "gene delivery",
+    "rna delivery",
+  ],
+  protein: [
+    "antibody",
+    "antibodies",
+    "immunoglobulin",
+    "igg",
+    "mab",
+    "bsab",
+    "nanobody",
+    "vhh",
+    "scfv",
+    "fab fragment",
+    "fusion protein",
+    "peptide",
+    "peptidomimetic",
+    "cytokine",
+    "enzyme",
+    "killertrail",
+    "immunoconjugate",
+    "adc",
+    "antibody-drug",
+    "antibody–drug",
+    "antigen-binding",
+    "fcrn",
+    "albumin",
+  ],
+  small_mol: [
+    "small molecule",
+    "protac",
+    "molecular glue",
+    "degrader",
+    "auristatin",
+    "maytansinoid",
+    "exatecan",
+    "camptothecin",
+    "pyrrolobenzodiazepine",
+    "duocarmycin",
+    "calicheamicin",
+    "heterocyclic",
+    "warhead",
+    "cytotoxic payload",
+    "nmt inhibitor",
+    "hdac",
+  ],
+};
+
+/** Fallback when text has no modality keyword — from delivery family. */
+const FAMILY_DEFAULT_MODALITY: Record<PlatformFamilyId, PlatformModalityId> = {
+  conjugate: "protein",
+  linker: "protein",
+  payload: "small_mol",
+  carrier: "oligo",
+  barrier: "protein",
+  half_life: "protein",
+};
+
+function normalizeBlob(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+export function modalitiesOfText(blob: string): PlatformModalityId[] {
+  const text = normalizeBlob(blob || "");
+  if (!text.trim()) return [];
+  const hits: PlatformModalityId[] = [];
+  for (const id of PLATFORM_MODALITY_ORDER) {
+    if (MODALITY_KEYWORDS[id].some((phrase) => text.includes(normalizeBlob(phrase)))) {
+      hits.push(id);
+    }
+  }
+  return hits;
+}
+
+export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[] {
+  if (patent.modalities?.length) return patent.modalities;
+  const fromText = modalitiesOfText(
+    [
+      patent.title,
+      patent.short.en,
+      patent.technology.en,
+      patent.indication.en,
+      patent.valueProposition.en,
+      patent.note?.en || "",
+    ].join("\n"),
+  );
+  if (fromText.length) return fromText;
+  const defaults = new Set<PlatformModalityId>();
+  for (const family of patent.families) {
+    defaults.add(FAMILY_DEFAULT_MODALITY[family]);
+  }
+  return [...defaults];
+}
+
+export function modalitiesOfPaper(paper: {
+  title: string;
+  note?: { en: string; it: string };
+  venue?: string;
+}): PlatformModalityId[] {
+  return modalitiesOfText([paper.title, paper.note?.en || "", paper.venue || ""].join("\n"));
+}
+
 export const PLATFORM_FAMILY_COLOR: Record<PlatformFamilyId, string> = {
   conjugate: "#0f6e8c",
   linker: "#c98a0b",
@@ -78,6 +233,8 @@ export type PlatformPatent = {
   short: { en: string; it: string };
   href: string;
   families: PlatformFamilyId[];
+  /** Composition-of-matter modality tags. Inferred from text when omitted. */
+  modalities?: PlatformModalityId[];
   technology: { en: string; it: string };
   /** Application named in the filing. Not a disease when the patent does not name one. */
   indication: { en: string; it: string };
@@ -1447,6 +1604,93 @@ export function deskUniversitiesForFamily(
 ): PlatformUniversity[] {
   const byId = new Map<string, PlatformUniversity>();
   for (const person of deskPeopleForFamily(family, now)) {
+    byId.set(person.university.id, person.university);
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * Desk sliced by composition-of-matter modality (oligo / protein / small mol).
+ * A person is kept when they have a matching patent and/or a matching paper.
+ */
+export function deskPeopleForModality(
+  modality: PlatformModalityId | "all",
+  now = new Date(),
+): PlatformInventorRow[] {
+  const byKey = new Map<string, PlatformInventorRow>();
+
+  for (const university of PLATFORM_UNIVERSITIES) {
+    for (const inventor of university.inventors) {
+      const patents = inventor.patentNumbers
+        .map((number) => patentByNumber(number))
+        .filter((patent): patent is PlatformPatent => Boolean(patent))
+        .filter((patent) => modality === "all" || modalitiesOfPatent(patent).includes(modality));
+      const papers = inventor.papers
+        .filter((paper) => paperInWindow(paper, now))
+        .filter((paper) => modality === "all" || modalitiesOfPaper(paper).includes(modality));
+      if (!patents.length && !papers.length) continue;
+      byKey.set(`${university.id}::${slugToken(inventor.name)}`, {
+        ...inventor,
+        papers,
+        university,
+        patents,
+      });
+    }
+  }
+
+  for (const paper of PLATFORM_SCREEN_PAPERS) {
+    if (!paperInWindow(paper, now)) continue;
+    const paperMods = modalitiesOfPaper(paper);
+    // Screen papers also carry a delivery family; map family default when text is thin.
+    const mods =
+      paperMods.length > 0 ? paperMods : [FAMILY_DEFAULT_MODALITY[paper.family]];
+    if (modality !== "all" && !mods.includes(modality)) continue;
+    const university =
+      PLATFORM_UNIVERSITIES.find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+    for (const name of screenPaperAuthors(paper.authors)) {
+      const key = `${university.id}::${slugToken(name)}`;
+      const existing = byKey.get(key);
+      const asPaper: PlatformPaper = {
+        year: paper.year,
+        title: paper.title,
+        venue: paper.venue,
+        href: paper.href,
+        note: paper.note,
+      };
+      if (existing) {
+        if (!existing.papers.some((row) => row.href === paper.href)) {
+          existing.papers = [...existing.papers, asPaper];
+        }
+        continue;
+      }
+      byKey.set(key, {
+        id: `${university.id}-${slugToken(name)}`,
+        name,
+        role: {
+          en: "Author on a screened paper ≤2 years (composition-of-matter / modality hit)",
+          it: "Autore di un paper in screening ≤2 anni (hit composition of matter / modality)",
+        },
+        patentNumbers: [],
+        papers: [asPaper],
+        university,
+        patents: [],
+      });
+    }
+  }
+
+  return [...byKey.values()].sort((a, b) => {
+    const byUni = a.university.name.localeCompare(b.university.name);
+    if (byUni) return byUni;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export function deskUniversitiesForModality(
+  modality: PlatformModalityId | "all",
+  now = new Date(),
+): PlatformUniversity[] {
+  const byId = new Map<string, PlatformUniversity>();
+  for (const person of deskPeopleForModality(modality, now)) {
     byId.set(person.university.id, person.university);
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));

@@ -3,8 +3,13 @@
 Source of truth for patent/paper screening scripts. Labels match the VC desk
 taxonomy; every phrase below is used to classify hits. Compact API seed queries
 (Espacenet / OpenAlex) may use a subset — classification still uses this list.
+
+Also holds classic modality synonyms and composition-of-matter language used to
+tag hits and soft-filter method-of-use / process filings.
 """
 from __future__ import annotations
+
+import re
 
 FAMILY_ORDER = (
     "conjugate",
@@ -361,6 +366,8 @@ API_SEED_QUERIES: dict[str, list[str]] = {
         "nanobody conjugate",
         "GalNAc",
         "site-specific conjugate",
+        "bispecific antibody",
+        "fusion protein",
     ],
     "linker": [
         "cleavable linker",
@@ -375,6 +382,10 @@ API_SEED_QUERIES: dict[str, list[str]] = {
         "maytansinoid",
         "PROTAC conjugate",
         "pyrrolobenzodiazepine",
+        "antisense oligonucleotide",
+        "siRNA",
+        "molecular glue",
+        "proteolysis targeting chimera",
     ],
     "carrier": [
         "lipid nanoparticle",
@@ -382,6 +393,7 @@ API_SEED_QUERIES: dict[str, list[str]] = {
         "endosomal escape",
         "liposome formulation",
         "polymeric nanoparticle",
+        "mRNA lipid nanoparticle",
     ],
     "barrier": [
         "blood-brain barrier shuttle",
@@ -397,3 +409,225 @@ API_SEED_QUERIES: dict[str, list[str]] = {
         "XTEN",
     ],
 }
+
+# ---------------------------------------------------------------------------
+# Classic modality synonyms — nature of the payload / therapeutic entity.
+# Used to tag hits and to expand payload/conjugate discovery seeds.
+# ---------------------------------------------------------------------------
+MODALITY_KEYWORDS: dict[str, list[str]] = {
+    "oligo": [
+        "antisense oligonucleotide",
+        "ASO",
+        "short interfering RNA",
+        "siRNA",
+        "microRNA",
+        "miRNA",
+        "small activating RNA",
+        "saRNA",
+        "messenger RNA",
+        "mRNA",
+        "small nuclear RNA",
+        "snRNA",
+        "aptamer",
+        "ribozyme",
+        "phosphorothioate oligonucleotide",
+        "morpholino oligomer",
+        "PMO",
+        "peptide nucleic acid",
+        "PNA",
+        "locked nucleic acid",
+        "LNA",
+        "double-stranded RNA",
+        "dsRNA",
+        "single-stranded RNA",
+        "ssRNA",
+        "synthetic oligonucleotide",
+        "gapmer",
+        "mixmer",
+    ],
+    "protein": [
+        "monoclonal antibody",
+        "mAb",
+        "immunoglobulin",
+        "IgG",
+        "bispecific antibody",
+        "bsAb",
+        "multispecific antibody",
+        "antibody fragment",
+        "Fab fragment",
+        "F(ab')2",
+        "single-chain variable fragment",
+        "scFv",
+        "nanobody",
+        "VHH domain",
+        "single-domain antibody",
+        "sdAb",
+        "fusion protein",
+        "recombinant protein",
+        "therapeutic enzyme",
+        "peptide",
+        "synthetic peptide",
+        "cyclic peptide",
+        "macrocyclic peptide",
+        "peptidomimetic",
+        "stapled peptide",
+    ],
+    "small_mol": [
+        "small molecule",
+        "low molecular weight compound",
+        "synthetic compound",
+        "chemical entity",
+        "heterocyclic compound",
+        "PROTAC",
+        "proteolysis targeting chimera",
+        "molecular glue",
+        "protein degrader",
+        "monovalent degrader",
+        "small molecule inhibitor",
+        "small molecule agonist",
+    ],
+}
+
+# ---------------------------------------------------------------------------
+# Composition-of-matter language — prefer CoM filings over method-of-use /
+# process-of-manufacture abstracts when classifying screen hits.
+# ---------------------------------------------------------------------------
+COMPOSITION_OF_MATTER_KEYWORDS: dict[str, list[str]] = {
+    "structure": [
+        "composition of matter",
+        "novel compound",
+        "compound of formula",
+        "chemical compound",
+        "structural formula",
+        "Markush formula",
+        "Markush structure",
+        "derivative thereof",
+        "analog thereof",
+        "substituent",
+    ],
+    "salt_form": [
+        "pharmaceutically acceptable salt",
+        "acid addition salt",
+        "hydrate",
+        "solvate",
+        "polymorph",
+        "crystalline form",
+        "amorphous form",
+        "cocrystal",
+        "prodrug",
+        "enantiomer",
+        "diastereomer",
+        "stereoisomer",
+        "racemate",
+        "isotopic variant",
+        "deuterated derivative",
+    ],
+    "formulation": [
+        "pharmaceutical composition",
+        "pharmaceutical formulation",
+        "dosage form",
+        "therapeutic composition",
+        "medicinal composition",
+        "admixture",
+        "excipient matrix",
+        "stable composition",
+        "lyophilized composition",
+    ],
+}
+
+_METHOD_OF_USE = re.compile(
+    r"\b("
+    r"method of (treating|using|administering|preventing)|"
+    r"use of .{0,80} for (the )?(treat|prevent|diagnos)|"
+    r"process for (the )?(prepar|produc|manufactur|synthes)"
+    r")\b",
+    re.I,
+)
+
+_MODALITY_COMPILED = {
+    kind: [
+        (phrase, re.compile(r"(?<!\w)" + re.escape(phrase) + r"s?(?!\w)", re.I))
+        for phrase in phrases
+        if len(phrase) >= 3
+    ]
+    for kind, phrases in MODALITY_KEYWORDS.items()
+}
+
+
+def composition_of_matter_hits(blob: str) -> list[str]:
+    """CoM phrases found in title/abstract (empty → no CoM language)."""
+    text = blob or ""
+    found: list[str] = []
+    for phrases in COMPOSITION_OF_MATTER_KEYWORDS.values():
+        for phrase in phrases:
+            if len(phrase) < 4:
+                continue
+            if re.search(r"(?<!\w)" + re.escape(phrase) + r"s?(?!\w)", text, re.I):
+                found.append(phrase)
+                if len(found) >= 8:
+                    return found
+    return found
+
+
+def has_composition_of_matter(blob: str) -> bool:
+    return bool(composition_of_matter_hits(blob))
+
+
+def match_modalities(blob: str) -> dict[str, list[str]]:
+    """Return modality bucket → matched phrases."""
+    text = blob or ""
+    out: dict[str, list[str]] = {}
+    for kind, regs in _MODALITY_COMPILED.items():
+        hits = [phrase for phrase, reg in regs if reg.search(text)]
+        if hits:
+            out[kind] = hits[:8]
+    return out
+
+
+def keep_for_com_screen(title: str, abstract: str = "") -> bool:
+    """Soft CoM gate: drop obvious method/process titles with no CoM language.
+
+    Delivery-platform filings without classic CoM wording are kept.
+    """
+    blob = f"{title or ''}\n{abstract or ''}"
+    if has_composition_of_matter(blob):
+        return True
+    if _METHOD_OF_USE.search(title or "") and not has_composition_of_matter(blob):
+        return False
+    return True
+
+
+# Fold high-signal modality synonyms into the six family classifiers
+# (does not add new pie slices — only enriches matching).
+FAMILIES["payload"] = list(
+    dict.fromkeys(
+        FAMILIES["payload"]
+        + MODALITY_KEYWORDS["oligo"]
+        + [
+            "PROTAC",
+            "proteolysis targeting chimera",
+            "molecular glue",
+            "protein degrader",
+            "monovalent degrader",
+            "small molecule inhibitor",
+        ]
+    )
+)
+FAMILIES["conjugate"] = list(
+    dict.fromkeys(
+        FAMILIES["conjugate"]
+        + [
+            "monoclonal antibody",
+            "bispecific antibody",
+            "multispecific antibody",
+            "antibody fragment",
+            "Fab fragment",
+            "scFv",
+            "single-domain antibody",
+            "fusion protein",
+            "cyclic peptide",
+            "macrocyclic peptide",
+            "stapled peptide",
+        ]
+    )
+)

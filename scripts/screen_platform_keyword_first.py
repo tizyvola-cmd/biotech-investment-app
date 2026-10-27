@@ -20,7 +20,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from platform_family_keywords import API_SEED_QUERIES, FAMILIES  # noqa: E402
+from platform_family_keywords import (  # noqa: E402
+    API_SEED_QUERIES,
+    FAMILIES,
+    keep_for_com_screen,
+    match_modalities,
+    has_composition_of_matter,
+)
 from platform_universities import match_university  # noqa: E402
 
 OUT = ROOT / "scripts" / "_platform_keyword_first_hits.json"
@@ -115,7 +121,10 @@ def main() -> None:
             year = year_of(str(row.get("publication_date") or ""))
             if year and year < 2021:
                 continue
-            found = match_families(f"{title}\n{snippet}\n{assignee}")
+            blob = f"{title}\n{snippet}\n{assignee}"
+            if not keep_for_com_screen(title, snippet):
+                continue
+            found = match_families(blob)
             chosen = choose_family(found, family) or family
             if not found and chosen != family:
                 continue
@@ -125,6 +134,7 @@ def main() -> None:
             if not key or key in seen:
                 continue
             seen.add(key)
+            modalities = match_modalities(blob)
             kept.append(
                 {
                     "number": number,
@@ -137,6 +147,8 @@ def main() -> None:
                     "query_family": family,
                     "seed": seed,
                     "terms": found.get(chosen) or [seed],
+                    "modalities": modalities,
+                    "composition_of_matter": has_composition_of_matter(blob),
                     "country": country,
                     "city": city,
                     "university": desk,

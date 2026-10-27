@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   PLATFORM_FAMILY_ORDER,
+  PLATFORM_MODALITY_ORDER,
   PLATFORM_PATENTS,
   PLATFORM_PROFILES,
   PLATFORM_SCREEN_PAPERS,
   PLATFORM_UNIVERSITIES,
   deskPeopleForFamily,
+  deskPeopleForModality,
   deskUniversitiesForFamily,
+  deskUniversitiesForModality,
   inventorsForFamily,
   inventorsForPatent,
+  modalitiesOfPatent,
   patentInWindow,
 } from "./modalityPlatformPatentScreen";
 
@@ -165,5 +169,36 @@ describe("modality platform patent screen", () => {
         .find((person) => person.name === "David R. Spring")
         ?.patents.map((patent) => patent.number),
     ).toEqual(["WO2026104860"]);
+  });
+
+  it("tags patents by composition-of-matter modality and slices the desk that way", () => {
+    expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2021245547")!)).toEqual([
+      "protein",
+    ]);
+    expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2026052942")!)).toEqual([
+      "oligo",
+    ]);
+    expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2024052684")!)).toEqual([
+      "protein",
+      "small_mol",
+    ]);
+    for (const patent of PLATFORM_PATENTS) {
+      expect(modalitiesOfPatent(patent).length).toBeGreaterThan(0);
+    }
+    const byModality = Object.fromEntries(
+      PLATFORM_MODALITY_ORDER.map((modality) => [
+        modality,
+        deskPeopleForModality(modality, NOW).length,
+      ]),
+    );
+    expect(byModality.oligo).toBeGreaterThan(0);
+    expect(byModality.protein).toBeGreaterThan(0);
+    expect(byModality.small_mol).toBeGreaterThan(0);
+    const proteinUnis = deskUniversitiesForModality("protein", NOW);
+    expect(proteinUnis.some((row) => row.country === "it")).toBe(true);
+    expect(proteinUnis.some((row) => row.country === "uk")).toBe(true);
+    expect(deskPeopleForModality("all", NOW).length).toBeGreaterThanOrEqual(
+      Math.max(byModality.oligo, byModality.protein, byModality.small_mol),
+    );
   });
 });

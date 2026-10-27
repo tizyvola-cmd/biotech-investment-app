@@ -684,6 +684,7 @@ function normInstLabel(s: string): string {
     .trim();
 }
 
+type MapPinXY = { city: string; cx: number; cy: number };
 type InstituteGeo = {
   name: string;
   city: string;
@@ -692,10 +693,77 @@ type InstituteGeo = {
   cy: number;
 };
 
+/**
+ * Desk cities (Platforms / Top 6) that are missing from the leadership map pins.
+ * Without these, activeCities can list Siena/Chieti/L’Aquila while the SVG has no pin to light.
+ */
+const EXTRA_CITY_PINS: Record<"it" | "uk", MapPinXY[]> = {
+  it: [
+    { city: "Bologna", cx: 112, cy: 92 },
+    { city: "Parma", cx: 94, cy: 78 },
+    { city: "Siena", cx: 118, cy: 148 },
+    { city: "Firenze", cx: 108, cy: 128 },
+    { city: "Pavia", cx: 78, cy: 72 },
+    { city: "Verona", cx: 118, cy: 70 },
+    { city: "Brescia", cx: 98, cy: 62 },
+    { city: "Trieste", cx: 168, cy: 58 },
+    { city: "Bari", cx: 220, cy: 210 },
+    { city: "Catania", cx: 230, cy: 290 },
+    { city: "Palermo", cx: 175, cy: 285 },
+    { city: "Chieti", cx: 175, cy: 155 },
+    { city: "L’Aquila", cx: 158, cy: 150 },
+    { city: "Catanzaro", cx: 224, cy: 228 },
+  ],
+  uk: [
+    { city: "Manchester", cx: 175, cy: 260 },
+    { city: "Birmingham", cx: 190, cy: 300 },
+    { city: "Glasgow", cx: 130, cy: 165 },
+    { city: "Leeds", cx: 195, cy: 245 },
+    { city: "Liverpool", cx: 155, cy: 265 },
+    { city: "Bristol", cx: 165, cy: 360 },
+    { city: "Newcastle", cx: 195, cy: 195 },
+    { city: "Sheffield", cx: 200, cy: 265 },
+    { city: "Nottingham", cx: 205, cy: 290 },
+    { city: "Cardiff", cx: 155, cy: 355 },
+    { city: "Belfast", cx: 95, cy: 210 },
+  ],
+};
+
+function pinsForCountry(country: "it" | "uk"): MapPinXY[] {
+  const base = UK_IT_MAP.countries[country]?.pins ?? [];
+  const extra = EXTRA_CITY_PINS[country] ?? [];
+  const byCity = new Map<string, MapPinXY>();
+  for (const p of [...base, ...extra]) {
+    if (!byCity.has(p.city)) byCity.set(p.city, { city: p.city, cx: p.cx, cy: p.cy });
+  }
+  return [...byCity.values()];
+}
+
+const PINS_IT = pinsForCountry("it");
+const PINS_UK = pinsForCountry("uk");
+
+function citySetHas(activeCities: Set<string>, city: string): boolean {
+  if (activeCities.has(city)) return true;
+  const want = normInstLabel(city);
+  for (const entry of activeCities) {
+    if (normInstLabel(entry) === want) return true;
+  }
+  return false;
+}
+
+function citySetMatch(activeCities: Set<string>, city: string): string | null {
+  if (activeCities.has(city)) return city;
+  const want = normInstLabel(city);
+  for (const entry of activeCities) {
+    if (normInstLabel(entry) === want) return entry;
+  }
+  return null;
+}
+
 const INSTITUTE_GEO_INDEX: InstituteGeo[] = (() => {
   const out: InstituteGeo[] = [];
   for (const g of UK_IT_MAP.groups) {
-    const pin = UK_IT_MAP.countries[g.country]?.pins.find((p) => p.city === g.city);
+    const pin = (g.country === "it" ? PINS_IT : PINS_UK).find((p) => p.city === g.city);
     if (!pin) continue;
     for (const inst of g.institutes) {
       out.push({
@@ -739,6 +807,7 @@ export function TargetCoverageCountryMap({
   country,
   it,
   activeCities,
+  instituteCount,
   selectedCity,
   onSelectCity,
   pinColor,
@@ -746,23 +815,31 @@ export function TargetCoverageCountryMap({
   country: "it" | "uk";
   it: boolean;
   activeCities: Set<string>;
+  /** Optional; Platforms desk passes institute count for the caption. */
+  instituteCount?: number;
   selectedCity: string | null;
   onSelectCity: (city: string | null) => void;
   pinColor: string;
 }) {
   const meta = UK_IT_MAP.countries[country];
+  const pins = country === "it" ? PINS_IT : PINS_UK;
   const lang = it ? "it" : "en";
   const chrome = ukItCountryChrome(country);
+  const instN = instituteCount ?? activeCities.size;
   return (
     <div className={`min-w-0 rounded-md border px-2 py-1.5 ${chrome.card}`}>
-      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-1">
+      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-0.5">
         {meta.label[lang]}
-        {activeCities.size ? (
-          <span className="normal-case font-medium text-ink tabular-nums ml-1">
-            · {activeCities.size} {it ? "città" : "cities"}
-          </span>
-        ) : null}
       </div>
+      <p className="text-[10.5px] text-ink-muted m-0 mb-1 leading-snug normal-case font-medium">
+        {instN > 0
+          ? it
+            ? `${instN} ${instN === 1 ? "istituto" : "istituti"} · ${activeCities.size} ${activeCities.size === 1 ? "città" : "città"} sulla mappa`
+            : `${instN} ${instN === 1 ? "institute" : "institutes"} · ${activeCities.size} ${activeCities.size === 1 ? "city" : "cities"} on the map`
+          : it
+            ? "Nessun istituto su questo target"
+            : "No institutes on this target"}
+      </p>
       <svg
         viewBox={meta.viewBox}
         className="w-full h-auto max-h-[168px]"
@@ -779,27 +856,28 @@ export function TargetCoverageCountryMap({
             strokeWidth={0.7}
           />
         ))}
-        {meta.pins.map((pin) => {
-          const on = activeCities.has(pin.city);
-          const selected = selectedCity === pin.city;
+        {pins.map((pin) => {
+          const matched = citySetMatch(activeCities, pin.city);
+          const on = matched != null;
+          const selected = selectedCity != null && citySetHas(new Set([selectedCity]), pin.city);
           const r = selected ? 7 : on ? 5.5 : 3.2;
           return (
             <g
               key={pin.city}
               role="button"
               tabIndex={0}
-              opacity={on ? 1 : 0.22}
+              opacity={on ? 1 : 0.18}
               className={on ? "cursor-pointer" : "pointer-events-none"}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!on) return;
-                onSelectCity(selected ? null : pin.city);
+                if (!matched) return;
+                onSelectCity(selected ? null : matched);
               }}
               onKeyDown={(e) => {
-                if (!on) return;
+                if (!matched) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  onSelectCity(selected ? null : pin.city);
+                  onSelectCity(selected ? null : matched);
                 }
               }}
             >

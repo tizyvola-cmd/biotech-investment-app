@@ -128,20 +128,6 @@ def ack_new_hits(*, hit_ids: list[str] | None = None, batch_id: str | None = Non
     return {"ok": True, "acked": changed, "remaining": len(unread_new_hits(desk))}
 
 
-def uni_id_for_name(name: str) -> str | None:
-    want = (name or "").casefold().strip()
-    if not want:
-        return None
-    for uni in load_baseline().get("unis") or []:
-        if str(uni.get("name") or "").casefold() == want:
-            return str(uni.get("id") or "") or None
-    # Runtime universities already inserted
-    for uni in load_desk().get("universities") or []:
-        if str(uni.get("name") or "").casefold() == want:
-            return str(uni.get("id") or "") or None
-    return None
-
-
 def slug_token(value: str) -> str:
     text = (
         (value or "")
@@ -151,6 +137,113 @@ def slug_token(value: str) -> str:
     )
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
     return text or "person"
+
+
+def _slug_uni_id(name: str, place: str = "") -> str:
+    base = slug_token(name)
+    # Prefer compact city ids when the name is a long Italian/UK title.
+    place_slug = slug_token(place)
+    if place_slug and place_slug not in base and len(base) > 24:
+        return place_slug
+    # Common shortenings
+    for needle, short in (
+        ("cambridge", "cambridge"),
+        ("oxford", "oxford"),
+        ("imperial", "imperial"),
+        ("liverpool", "liverpool"),
+        ("edinburgh", "edinburgh"),
+        ("birmingham", "birmingham"),
+        ("manchester", "manchester"),
+        ("glasgow", "glasgow"),
+        ("nottingham", "nottingham"),
+        ("bristol", "bristol"),
+        ("newcastle", "newcastle"),
+        ("southampton", "southampton"),
+        ("cardiff", "cardiff"),
+        ("dundee", "dundee"),
+        ("queen-mary", "qmul"),
+        ("ucl", "ucl"),
+        ("college-london", "ucl"),
+        ("francis-crick", "crick"),
+        ("king-s-college", "kcl"),
+        ("padova", "padova"),
+        ("bologna", "bologna"),
+        ("milano", "milano"),
+        ("torino", "torino"),
+        ("siena", "siena"),
+        ("pisa", "pisa"),
+        ("sapienza", "sapienza"),
+        ("federico", "federico2"),
+        ("firenze", "firenze"),
+        ("genova", "genova"),
+        ("tecnologia", "iit"),
+        ("chieti", "chieti"),
+        ("annunzio", "chieti"),
+        ("catanzaro", "catanzaro"),
+        ("aquila", "laquila"),
+        ("pavia", "pavia"),
+        ("parma", "parma"),
+        ("verona", "verona"),
+        ("raffaele", "sanraffaele"),
+    ):
+        if needle in base:
+            return short
+    return base or place_slug or "institute"
+
+
+def _ops_assignees():
+    try:
+        from platform_universities import OPS_ASSIGNEES  # type: ignore
+
+        return OPS_ASSIGNEES
+    except ImportError:
+        scripts = str(ROOT / "scripts")
+        import sys
+
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        try:
+            from platform_universities import OPS_ASSIGNEES  # type: ignore
+
+            return OPS_ASSIGNEES
+        except ImportError:
+            return []
+
+
+def uni_id_for_name(name: str, *, soft: bool = True) -> str | None:
+    want = (name or "").casefold().strip()
+    if not want:
+        return None
+    for uni in load_baseline().get("unis") or []:
+        if str(uni.get("name") or "").casefold() == want:
+            return str(uni.get("id") or "") or None
+    for uni in load_desk().get("universities") or []:
+        if str(uni.get("name") or "").casefold() == want:
+            return str(uni.get("id") or "") or None
+    for _country, city, desk, _cql, needles in _ops_assignees():
+        if desk.casefold() == want:
+            return _slug_uni_id(desk, city)
+        if soft and any(len(n) >= 5 and n in want for n in needles):
+            return _slug_uni_id(desk, city)
+    return None
+
+
+def uni_id_for_paper_institution(name: str) -> str | None:
+    """Stricter than patent assignee match — exact desk name or long unique needle."""
+    want = (name or "").casefold().strip()
+    if not want:
+        return None
+    exact = uni_id_for_name(name, soft=False)
+    if exact:
+        return exact
+    # Accept only distinctive needles (≥8 chars) to avoid "milan"/"oxford" false friends.
+    for _country, city, desk, _cql, needles in _ops_assignees():
+        if any(len(n) >= 8 and n in want for n in needles):
+            return _slug_uni_id(desk, city)
+        # Full desk name contained in institution string
+        if len(desk) >= 12 and desk.casefold() in want:
+            return _slug_uni_id(desk, city)
+    return None
 
 
 def _short_en(title: str) -> str:
@@ -188,6 +281,33 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
             "it": f"Inserito automaticamente {batch_id} dallo screening biweekly Platforms.",
         },
     }
+
+
+_PAPER_TECH_RE = re.compile(
+    r"linker|lipid nanoparticle|\blnp\b|liposome|pegylat|cleavable|"
+    r"payload|sirna|antisense oligonucleotide|polymersome|micelle|"
+    r"brain.?blood|blood.?brain|transcytosis|endosomal|exosome|protac|"
+    r"galnac|morpholino|formulation|site-specific conjugat|"
+    r"drug delivery|gene delivery|rna delivery",
+    re.I,
+)
+_CONJUGATE_TECH_RE = re.compile(
+    r"linker|payload|platform|site-specific|cleavable|conjugat(?:ion|e) chemistry|"
+    r"\bdar\b|stoichiometr|homogeneous conjugat|thiol|click chemistry",
+    re.I,
+)
+
+
+def paper_is_platform_tech(hit: dict[str, Any]) -> bool:
+    """Keep delivery-axis papers; conjugate only with clear chemistry/platform terms."""
+    family = str(hit.get("family") or "")
+    title = str(hit.get("title") or "")
+    # All families still need a delivery / CoM tech cue in the title.
+    if family == "conjugate":
+        return bool(_CONJUGATE_TECH_RE.search(title))
+    if family in {"carrier", "linker", "barrier", "half_life", "payload"}:
+        return bool(_PAPER_TECH_RE.search(title))
+    return bool(_PAPER_TECH_RE.search(title))
 
 
 def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
@@ -397,17 +517,19 @@ def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None
                     continue
                 inst = str(author.get("institution") or "")
                 acountry = str(author.get("country") or "").lower()
-                if acountry in ("it", "uk") or uni_id_for_name(inst):
+                if acountry in ("it", "uk") and uni_id_for_paper_institution(inst):
                     uni_name = inst
                     country = acountry or country
                     break
         if not uni_name:
             continue
-        # Only attach papers to institutes already on the Platforms desk (or prior overlay).
-        uni_id = uni_id_for_name(uni_name)
+        # Only attach papers to expanded IT/UK screen institutes (strict name match).
+        uni_id = uni_id_for_paper_institution(uni_name)
         if not uni_id:
             continue
         if country and country not in ("it", "uk"):
+            continue
+        if not paper_is_platform_tech(hit):
             continue
 
         paper = paper_from_hit({**hit, "university": uni_name, "country": country or "uk"}, batch_id=batch)

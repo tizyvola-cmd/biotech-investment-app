@@ -61,6 +61,17 @@ GOOGLE_ASSIGNEES: list[tuple[str, str, str, str]] = [
     ("uk", "Glasgow", "University of Glasgow", "University of Glasgow"),
     ("uk", "London", "Institute of Cancer Research", "Institute of Cancer Research"),
     ("uk", "Liverpool", "University of Liverpool", "University of Liverpool"),
+    ("uk", "Birmingham", "University of Birmingham", "University of Birmingham"),
+    ("uk", "Manchester", "University of Manchester", "University of Manchester"),
+    ("uk", "Glasgow", "University of Glasgow", "University of Glasgow"),
+    ("uk", "Dundee", "University of Dundee", "University of Dundee"),
+    ("uk", "Nottingham", "University of Nottingham", "University of Nottingham"),
+    ("uk", "Bristol", "University of Bristol", "University of Bristol"),
+    ("uk", "Newcastle", "Newcastle University", "Newcastle University"),
+    ("uk", "Southampton", "University of Southampton", "University of Southampton"),
+    ("uk", "Cardiff", "Cardiff University", "Cardiff University"),
+    ("uk", "London", "Francis Crick Institute", "Francis Crick"),
+    ("uk", "London", "King's College London", "King's College London"),
     ("it", "Padova", "Università degli Studi di Padova", "Padova"),
     ("it", "Bologna", "Università di Bologna", "Università di Bologna"),
     ("it", "Milano", "Università degli Studi di Milano", "Università degli Studi di Milano"),
@@ -72,14 +83,18 @@ GOOGLE_ASSIGNEES: list[tuple[str, str, str, str]] = [
     ("it", "Firenze", "Università di Firenze", "Università di Firenze"),
     ("it", "Genova", "Università di Genova", "Università di Genova"),
     ("it", "Milano", "IRCCS San Raffaele", "San Raffaele"),
+    ("it", "Milano", "Università Vita-Salute San Raffaele", "Vita-Salute San Raffaele"),
     ("it", "Genova", "Istituto Italiano di Tecnologia", "Istituto Italiano di Tecnologia"),
     ("it", "Chieti", "Università G. d'Annunzio Chieti–Pescara", "Annunzio"),
     ("it", "Catanzaro", "Università Magna Graecia di Catanzaro", "Magna Graecia"),
     ("it", "L'Aquila", "Università degli Studi dell'Aquila", "L'Aquila"),
+    ("it", "Pavia", "Università di Pavia", "Università di Pavia"),
+    ("it", "Parma", "Università di Parma", "Università di Parma"),
+    ("it", "Verona", "Università di Verona", "Università di Verona"),
 ]
 
-# Names already on the Platforms UI desk (modalityPlatformPatentScreen.ts).
-PLATFORM_DESK_NAMES = {
+# Curated UI desk names (modalityPlatformPatentScreen.ts) — kept for docs / diffs.
+PLATFORM_DESK_CURATED_NAMES = {
     "Università degli Studi di Padova",
     "Università G. d’Annunzio Chieti–Pescara",
     "Università G. d'Annunzio Chieti–Pescara",
@@ -97,6 +112,10 @@ PLATFORM_DESK_NAMES = {
     "Queen Mary University of London",
     "Sapienza Università di Roma",
 }
+
+# Full IT/UK screen set = every OPS assignee row (Run2 --platform-unis).
+PLATFORM_DESK_NAMES = {row[2] for row in OPS_ASSIGNEES} | PLATFORM_DESK_CURATED_NAMES
+PLATFORM_SCREEN_NAMES = PLATFORM_DESK_NAMES
 
 
 def match_university(assignee_blob: str) -> tuple[str, str, str] | None:

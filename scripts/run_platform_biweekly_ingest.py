@@ -91,18 +91,30 @@ def main() -> int:
 
     def _paper_on_desk(hit: dict) -> bool:
         uni = str(hit.get("university") or "").strip()
-        if uni and pd.uni_id_for_name(uni):
+        if uni and pd.uni_id_for_paper_institution(uni):
             return True
         for author in hit.get("authors") or []:
-            if isinstance(author, dict) and pd.uni_id_for_name(str(author.get("institution") or "")):
+            if not isinstance(author, dict):
+                continue
+            if str(author.get("country") or "").lower() not in ("it", "uk", ""):
+                continue
+            if pd.uni_id_for_paper_institution(str(author.get("institution") or "")):
                 return True
         return False
 
     new_papers = [
         h
         for h in paper_hits
-        if str(h.get("href") or "").rstrip("/").lower() not in known_h and _paper_on_desk(h)
+        if str(h.get("href") or "").rstrip("/").lower() not in known_h
+        and _paper_on_desk(h)
+        and pd.paper_is_platform_tech(h)
     ]
+    # Prefer newest platform-tech papers; keep the popup / desk overlay manageable.
+    new_papers.sort(key=lambda h: int(h.get("year") or 0), reverse=True)
+    paper_cap = 20
+    if len(new_papers) > paper_cap:
+        print(f"papers capped {paper_cap}/{len(new_papers)} (newest first)", flush=True)
+        new_papers = new_papers[:paper_cap]
 
     print(
         f"candidates patents={len(new_p)}/{len(unique_patents)} papers={len(new_papers)}/{len(paper_hits)} batch={batch_id}",

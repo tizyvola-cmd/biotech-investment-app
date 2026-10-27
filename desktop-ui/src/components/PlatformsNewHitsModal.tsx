@@ -43,18 +43,18 @@ export function PlatformsNewHitsModal({
           {hits.map((hit) => (
             <li
               key={hit.id}
-              className="rounded-lg border border-[rgb(var(--border))]/70 bg-white px-3 py-2.5"
+              className="rounded-lg border border-black/15 bg-white px-3 py-2.5 text-black"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                  <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-black/70">
                     {hit.kind === "paper" ? (it ? "Paper" : "Paper") : it ? "Brevetto" : "Patent"}
                     {hit.sliceId ? ` · ${hit.sliceId}` : ""}
                   </p>
-                  <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-ink">
+                  <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
                     {hit.title || hit.patentNumber || hit.paperHref || hit.id}
                   </p>
-                  <p className="mb-0 mt-1 text-[11.5px] text-ink-muted">
+                  <p className="mb-0 mt-1 text-[11.5px] text-black/80">
                     {hit.universityName || hit.universityId || "—"}
                     {hit.personName ? ` · ${hit.personName}` : ""}
                     {hit.patentNumber ? ` · ${hit.patentNumber}` : ""}

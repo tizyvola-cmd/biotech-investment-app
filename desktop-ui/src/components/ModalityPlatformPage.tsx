@@ -895,7 +895,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
         <header>
           <h1 className="m-0 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
-            {it ? "Piattaforme" : "Platforms"}
+            {it ? "Brevetti" : "Patents"}
           </h1>
           <p className="mb-0 mt-1.5 max-w-[82ch] text-[13px] leading-relaxed text-ink-muted">
             {it

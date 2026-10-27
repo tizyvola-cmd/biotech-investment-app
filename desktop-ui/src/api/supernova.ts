@@ -4789,6 +4789,60 @@ export function dismissDailyNewsItem(id: string): Promise<DailyNewsPayload> {
   );
 }
 
+/** Platforms biweekly desk overlay + new-hit inbox. */
+export type PlatformsNewHit = {
+  id: string;
+  batchId?: string;
+  detectedAt?: string;
+  kind?: "patent" | "paper" | string;
+  patentNumber?: string;
+  paperHref?: string;
+  title?: string;
+  universityId?: string;
+  universityName?: string;
+  personId?: string;
+  personName?: string;
+  axis?: "family" | "modality" | string;
+  sliceId?: string;
+  seen?: boolean;
+};
+
+export type PlatformsDeskPayload = {
+  version?: number;
+  lastScreenAt?: string | null;
+  lastBatchId?: string | null;
+  patents?: unknown[];
+  papers?: unknown[];
+  universities?: unknown[];
+  newHits?: PlatformsNewHit[];
+  baselinePatentCount?: number;
+};
+
+export function fetchPlatformsDesk(): Promise<PlatformsDeskPayload> {
+  return api<PlatformsDeskPayload>("/api/platforms/desk", undefined, { timeoutMs: 30_000 });
+}
+
+export function fetchPlatformsNewHits(): Promise<{
+  lastScreenAt?: string | null;
+  lastBatchId?: string | null;
+  hits?: PlatformsNewHit[];
+  count?: number;
+}> {
+  return api("/api/platforms/new-hits", undefined, { timeoutMs: 20_000 });
+}
+
+export function ackPlatformsNewHits(input?: {
+  ids?: string[];
+  batchId?: string;
+  all?: boolean;
+}): Promise<{ ok?: boolean; acked?: number; remaining?: number }> {
+  return api(
+    "/api/platforms/new-hits/ack",
+    { method: "POST", body: JSON.stringify(input || { all: true }) },
+    { timeoutMs: 20_000 },
+  );
+}
+
 /** Top KPI Designation — Discovery identity + FDA-site search by product name. */
 export type FdaDesignationRow = {
   ticker?: string;

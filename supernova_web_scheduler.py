@@ -47,6 +47,10 @@ Schedule (``Europe/Rome`` by default):
   Giornaliero ~08:25 Rome → snapshot Yahoo option chain (volume/OI per strike)
   per costruire AvgVol 20g e abilitare la colonna UOA.
 
+* **Platforms biweekly screen**:
+  Ogni 14 giorni (lunedì ≥07:20 Rome) → ``scripts/run_platform_biweekly_ingest.py``
+  (OPS/keyword patents + papers → ``data/platforms_desk.json`` + new-hit popup).
+
 * **Legacy hourly live** (``SUPERNOVA_SCHEDULED_REFRESH_MINUTES`` > 0, hourly financial off):
   ``refresh_live_signals.py`` every N minutes Mon–Fri.
 
@@ -94,6 +98,7 @@ _SDS_COHORT_REFRESH = ROOT / "scripts" / "sds_cohort_refresh.py"
 _EIS_MORNING_REFRESH = ROOT / "scripts" / "eis_morning_refresh.py"
 _MODEL_LAB_ACCURACY_REFRESH = ROOT / "scripts" / "model_lab_accuracy_refresh.py"
 _SATURDAY_WEEKLY_FULL = ROOT / "scripts" / "saturday_weekly_full_refresh.py"
+_PLATFORM_BIWEEKLY = ROOT / "scripts" / "run_platform_biweekly_ingest.py"
 _LOCK = threading.Lock()
 _last_daily_run: date | None = None
 _last_hourly_slot: int | None = None
@@ -121,6 +126,7 @@ _last_fda_briefing_at: datetime | None = None
 _last_event_vol_date: date | None = None
 _last_catalyst_si_date: date | None = None
 _last_catalyst_uoa_date: date | None = None
+_last_platform_screen_date: date | None = None
 
 # Cursors live in memory only unless persisted. A gunicorn restart (deploy,
 # or a worker killed mid-job) used to re-run Wednesday 8-K, Trends, and the
@@ -144,6 +150,7 @@ _DATE_STATE_KEYS = (
     ("event_vol_date", "_last_event_vol_date"),
     ("catalyst_si_date", "_last_catalyst_si_date"),
     ("catalyst_uoa_date", "_last_catalyst_uoa_date"),
+    ("platform_screen_date", "_last_platform_screen_date"),
 )
 _STR_STATE_KEYS = (
     ("guidance_cal_week", "_last_guidance_cal_week"),
@@ -386,6 +393,53 @@ def run_daily_news_desk(*, force: bool = False) -> bool:
     except Exception as exc:
         logger.warning("Scheduler: Daily News desk failed: %s", exc)
         return False
+
+
+def should_run_platform_biweekly_screen(
+    now_local: datetime,
+    *,
+    last_date: date | None,
+    interval_days: int = 14,
+    at_hour: int = 7,
+    at_minute: int = 20,
+) -> bool:
+    """Monday (or later catch-up) ≥07:20 when ≥14 days since last Platforms screen."""
+    if now_local.weekday() > 0:
+        # Allow Tue–Sun catch-up only if never run or overdue by >interval
+        if last_date is None:
+            return now_local.hour > at_hour or (
+                now_local.hour == at_hour and now_local.minute >= at_minute
+            )
+        elapsed = (now_local.date() - last_date).days
+        if elapsed < interval_days:
+            return False
+    else:
+        # Monday gate
+        if last_date is not None and (now_local.date() - last_date).days < interval_days:
+            return False
+    if now_local.hour < at_hour:
+        return False
+    if now_local.hour == at_hour and now_local.minute < at_minute:
+        return False
+    if last_date == now_local.date():
+        return False
+    return True
+
+
+def run_platform_biweekly_screen(*, skip_pipeline: bool = False) -> bool:
+    """OPS/keyword Platforms screen → runtime desk insert + new-hit inbox."""
+    global _last_platform_screen_date
+    extra: list[str] = []
+    if skip_pipeline:
+        extra.append("--skip-pipeline")
+    with _LOCK:
+        code = _run_subprocess(_PLATFORM_BIWEEKLY, *extra)
+        if code != 0:
+            logger.warning("Scheduler: platform biweekly ingest exit %s", code)
+            return False
+    bump_desktop_manifest()
+    logger.info("Scheduler: Platforms biweekly screen OK")
+    return True
 
 
 def run_sds_cohort_refresh(*, mode: str = "full") -> bool:
@@ -718,7 +772,7 @@ def _run_market_context_mcs_snapshot() -> None:
 
 
 def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
-    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date
+    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date, _last_platform_screen_date
 
     poll_sec = max(30, cfg.scheduler_poll_seconds)
     daily_hour = cfg.daily_refresh_hour
@@ -752,6 +806,7 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
         schedule_bits += ", Trends 3×/giorno (open) / 11:30+17:00 (chiuso)"
     schedule_bits += ", FDA AdCom 1° del mese 07:15 (3 mesi) + briefing T-2 07:45 + event-vol 08:15 + SI 08:20 (bi-mensile, non intra-day)"
     schedule_bits += ", Universe Discovery 2° del mese 07:30 → SEC Calendar (mensile)"
+    schedule_bits += ", Platforms screen ogni 14g lun ≥07:20"
 
     logger.info(
         "Web scheduler avviato (poll %ss, tz=%s%s)",
@@ -904,6 +959,18 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
                 continue
         except Exception as exc:
             logger.warning("Scheduler: Catalyst morning desk cache gate failed: %s", exc)
+
+        # ── Platforms biweekly patent/paper screen (every 14 days) ──
+        try:
+            if should_run_platform_biweekly_screen(
+                now_local,
+                last_date=_last_platform_screen_date,
+            ):
+                if run_platform_biweekly_screen():
+                    _last_platform_screen_date = today
+                continue
+        except Exception as exc:
+            logger.warning("Scheduler: Platforms biweekly gate failed: %s", exc)
 
         # ── SDS full refresh (09:00 default) ──
         if cfg.sds_refresh_enabled and should_run_sds_refresh(
@@ -1170,6 +1237,8 @@ __all__ = [
     "run_catalyst_desk_daily_snapshot",
     "run_soft_sell_fire_outcomes",
     "run_daily_news_desk",
+    "run_platform_biweekly_screen",
+    "should_run_platform_biweekly_screen",
     "run_sds_cohort_refresh",
     "run_eis_morning_refresh",
     "run_fda_adcom_calendar_refresh",

@@ -683,6 +683,104 @@ export const PLATFORM_PATENTS: PlatformPatent[] = [
 
 const PATENT_BY_NUMBER = new Map(PLATFORM_PATENTS.map((patent) => [patent.number, patent]));
 
+/** Runtime overlay from `/api/platforms/desk` (biweekly ingest). */
+let OVERLAY_PATENTS: PlatformPatent[] = [];
+let OVERLAY_UNIVERSITIES: PlatformUniversity[] = [];
+let OVERLAY_SCREEN_PAPERS: PlatformScreenPaper[] = [];
+
+export type PlatformsDeskOverlay = {
+  patents?: PlatformPatent[];
+  universities?: PlatformUniversity[];
+  papers?: Array<
+    PlatformPaper & {
+      family?: PlatformFamilyId;
+      authors?: Array<string | { name?: string }>;
+      university?: string;
+      place?: string;
+      country?: "it" | "uk" | string;
+    }
+  >;
+};
+
+export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
+  OVERLAY_PATENTS = [...(overlay?.patents || [])];
+  OVERLAY_UNIVERSITIES = [...(overlay?.universities || [])];
+  OVERLAY_SCREEN_PAPERS = (overlay?.papers || []).map((paper) => {
+    const authorNames = (paper.authors || [])
+      .map((row) => (typeof row === "string" ? row : row?.name || ""))
+      .filter(Boolean);
+    return {
+      year: paper.year,
+      title: paper.title,
+      venue: paper.venue,
+      href: paper.href,
+      family: (paper.family as PlatformFamilyId) || "conjugate",
+      university: paper.university || "Screened institute",
+      country: paper.country === "it" ? "it" : "uk",
+      place: paper.place || "",
+      authors: authorNames.join(", ") || "Screened author",
+      note: paper.note,
+    };
+  });
+  for (const patent of OVERLAY_PATENTS) {
+    PATENT_BY_NUMBER.set(patent.number, patent);
+  }
+}
+
+export function clearPlatformsDeskOverlay(): void {
+  for (const patent of OVERLAY_PATENTS) {
+    if (!PLATFORM_PATENTS.some((row) => row.number === patent.number)) {
+      PATENT_BY_NUMBER.delete(patent.number);
+    }
+  }
+  OVERLAY_PATENTS = [];
+  OVERLAY_UNIVERSITIES = [];
+  OVERLAY_SCREEN_PAPERS = [];
+  for (const patent of PLATFORM_PATENTS) {
+    PATENT_BY_NUMBER.set(patent.number, patent);
+  }
+}
+
+function allUniversities(): PlatformUniversity[] {
+  if (!OVERLAY_UNIVERSITIES.length) return PLATFORM_UNIVERSITIES;
+  const byId = new Map(PLATFORM_UNIVERSITIES.map((row) => [row.id, structuredClone(row)]));
+  for (const overlay of OVERLAY_UNIVERSITIES) {
+    const existing = byId.get(overlay.id);
+    if (!existing) {
+      byId.set(overlay.id, structuredClone(overlay));
+      continue;
+    }
+    const inventors = [...existing.inventors];
+    for (const inv of overlay.inventors || []) {
+      const idx = inventors.findIndex((row) => row.id === inv.id || row.name === inv.name);
+      if (idx < 0) {
+        inventors.push(inv);
+        continue;
+      }
+      const cur = inventors[idx]!;
+      inventors[idx] = {
+        ...cur,
+        patentNumbers: [...new Set([...cur.patentNumbers, ...inv.patentNumbers])],
+        papers: [
+          ...cur.papers,
+          ...inv.papers.filter((paper) => !cur.papers.some((row) => row.href === paper.href)),
+        ],
+      };
+    }
+    byId.set(overlay.id, { ...existing, inventors });
+  }
+  return [...byId.values()];
+}
+
+function allScreenPapers(): PlatformScreenPaper[] {
+  if (!OVERLAY_SCREEN_PAPERS.length) return PLATFORM_SCREEN_PAPERS;
+  const hrefs = new Set(PLATFORM_SCREEN_PAPERS.map((paper) => paper.href));
+  return [
+    ...PLATFORM_SCREEN_PAPERS,
+    ...OVERLAY_SCREEN_PAPERS.filter((paper) => !hrefs.has(paper.href)),
+  ];
+}
+
 const STEALTH_LIPOSOME_2024: PlatformPaper = {
   year: 2024,
   title: "Improved anti-breast cancer activity by doxorubicin-loaded super stealth liposomes",
@@ -1465,7 +1563,7 @@ export type PlatformInventorRow = PlatformInventor & {
 
 export function inventorsForPatent(number: string, now = new Date()): PlatformInventorRow[] {
   const rows: PlatformInventorRow[] = [];
-  for (const university of PLATFORM_UNIVERSITIES) {
+  for (const university of allUniversities()) {
     for (const inventor of university.inventors) {
       if (!inventor.patentNumbers.includes(number)) continue;
       const patents = inventor.patentNumbers
@@ -1487,7 +1585,7 @@ export function inventorsForFamily(
   now = new Date(),
 ): PlatformInventorRow[] {
   const rows: PlatformInventorRow[] = [];
-  for (const university of PLATFORM_UNIVERSITIES) {
+  for (const university of allUniversities()) {
     for (const inventor of university.inventors) {
       const patents = inventor.patentNumbers
         .map((number) => patentByNumber(number))
@@ -1551,15 +1649,14 @@ export function deskPeopleForFamily(
     byKey.set(`${row.university.id}::${slugToken(row.name)}`, row);
   }
 
+  const screenPapers = allScreenPapers();
   const papers =
-    family === "all"
-      ? PLATFORM_SCREEN_PAPERS
-      : PLATFORM_SCREEN_PAPERS.filter((paper) => paper.family === family);
+    family === "all" ? screenPapers : screenPapers.filter((paper) => paper.family === family);
 
   for (const paper of papers) {
     if (!paperInWindow(paper, now)) continue;
     const university =
-      PLATFORM_UNIVERSITIES.find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+      allUniversities().find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);
@@ -1619,7 +1716,7 @@ export function deskPeopleForModality(
 ): PlatformInventorRow[] {
   const byKey = new Map<string, PlatformInventorRow>();
 
-  for (const university of PLATFORM_UNIVERSITIES) {
+  for (const university of allUniversities()) {
     for (const inventor of university.inventors) {
       const patents = inventor.patentNumbers
         .map((number) => patentByNumber(number))
@@ -1638,7 +1735,7 @@ export function deskPeopleForModality(
     }
   }
 
-  for (const paper of PLATFORM_SCREEN_PAPERS) {
+  for (const paper of allScreenPapers()) {
     if (!paperInWindow(paper, now)) continue;
     const paperMods = modalitiesOfPaper(paper);
     // Screen papers also carry a delivery family; map family default when text is thin.
@@ -1646,7 +1743,7 @@ export function deskPeopleForModality(
       paperMods.length > 0 ? paperMods : [FAMILY_DEFAULT_MODALITY[paper.family]];
     if (modality !== "all" && !mods.includes(modality)) continue;
     const university =
-      PLATFORM_UNIVERSITIES.find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+      allUniversities().find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);

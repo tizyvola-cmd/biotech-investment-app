@@ -9,7 +9,17 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
+import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
+import {
+  ackPlatformsNewHits,
+  fetchPlatformsDesk,
+  type PlatformsNewHit,
+} from "../api/supernova";
+import {
+  clearModalityPlatformFocus,
+  peekModalityPlatformFocus,
+} from "../sheet/modalityPlatformFocus";
 import {
   PLATFORM_FAMILY_COLOR,
   PLATFORM_FAMILY_LABEL,
@@ -22,6 +32,7 @@ import {
   PLATFORM_PATENT_ASOF,
   PLATFORM_UNIVERSITIES,
   PLATFORM_PROFILE_ASOF,
+  applyPlatformsDeskOverlay,
   deskPeopleForFamily,
   deskPeopleForModality,
   deskUniversitiesForFamily,
@@ -329,6 +340,7 @@ type AxisSliceId = PlatformFamilyId | PlatformModalityId;
 type CoverageAxisSectionProps<T extends AxisSliceId> = {
   it: boolean;
   lang: "en" | "it";
+  axisKind: "family" | "modality";
   axisWord: { en: string; it: string };
   title: { en: string; it: string };
   blurb: { en: string; it: string };
@@ -337,6 +349,7 @@ type CoverageAxisSectionProps<T extends AxisSliceId> = {
   short: Record<T, { en: string; it: string }>;
   color: Record<T, string>;
   defaultId: T;
+  deskRevision: number;
   peopleFor: (id: T) => PlatformInventorRow[];
   universitiesFor: (id: T) => PlatformUniversity[];
 };
@@ -344,6 +357,7 @@ type CoverageAxisSectionProps<T extends AxisSliceId> = {
 function CoverageAxisSection<T extends AxisSliceId>({
   it,
   lang,
+  axisKind,
   axisWord,
   title,
   blurb,
@@ -352,6 +366,7 @@ function CoverageAxisSection<T extends AxisSliceId>({
   short,
   color,
   defaultId,
+  deskRevision,
   peopleFor,
   universitiesFor,
 }: CoverageAxisSectionProps<T>) {
@@ -362,6 +377,17 @@ function CoverageAxisSection<T extends AxisSliceId>({
   const [openId, setOpenId] = useState<string | null>(null);
   const deskRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    const focus = peekModalityPlatformFocus();
+    if (!focus || focus.axis !== axisKind) return;
+    if (!order.includes(focus.sliceId as T)) return;
+    setSliceId(focus.sliceId as T);
+    setUniversityId(focus.universityId);
+    setOpenId(focus.openId);
+    setSelectedCity(null);
+    clearModalityPlatformFocus();
+  }, [axisKind, order, deskRevision]);
+
   const slices = useMemo(
     () =>
       order.map((id) => {
@@ -369,7 +395,7 @@ function CoverageAxisSection<T extends AxisSliceId>({
         const instituteCount = new Set(people.map((person) => person.university.id)).size;
         return { id, people, instituteCount };
       }),
-    [order, peopleFor],
+    [order, peopleFor, deskRevision],
   );
 
   const selected = slices.find((slice) => slice.id === sliceId) ?? null;
@@ -783,6 +809,45 @@ function CoverageAxisSection<T extends AxisSliceId>({
 
 export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
+  const [deskRevision, setDeskRevision] = useState(0);
+  const [newHits, setNewHits] = useState<PlatformsNewHit[]>([]);
+  const [newHitsOpen, setNewHitsOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const desk = await fetchPlatformsDesk();
+        if (cancelled) return;
+        applyPlatformsDeskOverlay({
+          patents: (desk.patents || []) as PlatformPatent[],
+          universities: (desk.universities || []) as PlatformUniversity[],
+          papers: (desk.papers || []) as NonNullable<
+            Parameters<typeof applyPlatformsDeskOverlay>[0]
+          >["papers"],
+        });
+        setDeskRevision((n) => n + 1);
+        const hits = desk.newHits || [];
+        setNewHits(hits);
+        if (hits.length) setNewHitsOpen(true);
+      } catch {
+        /* offline / local — curated TS desk only */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const dismissNewHits = async () => {
+    setNewHitsOpen(false);
+    try {
+      await ackPlatformsNewHits({ all: true });
+    } catch {
+      /* ignore */
+    }
+    setNewHits([]);
+  };
 
   const deskAll = deskPeopleForFamily("all");
   const researcherCount = deskAll.length;
@@ -798,23 +863,35 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
 
   const familyPeople = useMemo(
     () => (id: PlatformFamilyId) => deskPeopleForFamily(id),
-    [],
+    [deskRevision],
   );
   const familyUnis = useMemo(
     () => (id: PlatformFamilyId) => deskUniversitiesForFamily(id),
-    [],
+    [deskRevision],
   );
   const modalityPeople = useMemo(
     () => (id: PlatformModalityId) => deskPeopleForModality(id),
-    [],
+    [deskRevision],
   );
   const modalityUnis = useMemo(
     () => (id: PlatformModalityId) => deskUniversitiesForModality(id),
-    [],
+    [deskRevision],
   );
 
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
+      <PlatformsNewHitsModal
+        open={newHitsOpen && newHits.length > 0}
+        hits={newHits}
+        it={it}
+        onClose={() => {
+          void dismissNewHits();
+        }}
+        onOpenDeepDive={() => {
+          setNewHitsOpen(false);
+          setDeskRevision((n) => n + 1);
+        }}
+      />
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
         <header>
           <h1 className="m-0 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
@@ -822,8 +899,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </h1>
           <p className="mb-0 mt-1.5 max-w-[82ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito."
-              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom."}{" "}
+              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito. Screening automatico ogni 2 settimane: i nuovi hit appaiono in popup."
+              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom. Automatic screen every 2 weeks: new hits open in a popup."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -853,6 +930,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         <CoverageAxisSection
           it={it}
           lang={lang}
+          axisKind="family"
           axisWord={{ en: "family", it: "famiglia" }}
           title={{
             en: "1 · Platforms · coverage by delivery family",
@@ -867,6 +945,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           short={PLATFORM_FAMILY_SHORT}
           color={PLATFORM_FAMILY_COLOR}
           defaultId="carrier"
+          deskRevision={deskRevision}
           peopleFor={familyPeople}
           universitiesFor={familyUnis}
         />
@@ -874,6 +953,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         <CoverageAxisSection
           it={it}
           lang={lang}
+          axisKind="modality"
           axisWord={{ en: "modality", it: "modality" }}
           title={{
             en: "2 · Modalities · coverage by composition of matter",
@@ -888,6 +968,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           short={PLATFORM_MODALITY_SHORT}
           color={PLATFORM_MODALITY_COLOR}
           defaultId="protein"
+          deskRevision={deskRevision}
           peopleFor={modalityPeople}
           universitiesFor={modalityUnis}
         />

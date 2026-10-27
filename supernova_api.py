@@ -1126,6 +1126,76 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             )
         )
 
+    # ── Platforms desk (biweekly patent/paper screen + new-hit inbox) ────────
+
+    @application.get("/api/platforms/desk")
+    def platforms_desk_get() -> dict[str, Any]:
+        """Runtime overlay on top of the curated Platforms TypeScript desk."""
+        import platforms_desk as _pd
+
+        return _json_safe(_pd.desk_payload_for_api())
+
+    @application.get("/api/platforms/new-hits")
+    def platforms_new_hits_get() -> dict[str, Any]:
+        import platforms_desk as _pd
+
+        desk = _pd.load_desk()
+        unread = _pd.unread_new_hits(desk)
+        return _json_safe(
+            {
+                "lastScreenAt": desk.get("lastScreenAt"),
+                "lastBatchId": desk.get("lastBatchId"),
+                "hits": unread,
+                "count": len(unread),
+            }
+        )
+
+    @application.post("/api/platforms/new-hits/ack")
+    async def platforms_new_hits_ack(request: Request) -> dict[str, Any]:
+        """Mark new-hit popup items as seen (X / dismiss)."""
+        import platforms_desk as _pd
+
+        body = await _request_json_dict(request)
+        ids = body.get("ids")
+        if not isinstance(ids, list):
+            ids = None
+        return _json_safe(
+            _pd.ack_new_hits(
+                hit_ids=[str(x) for x in ids] if ids else None,
+                batch_id=str(body.get("batchId") or "") or None,
+                all_unread=bool(body.get("all") or body.get("allUnread")),
+            )
+        )
+
+    @application.post("/api/platforms/screen/run")
+    async def platforms_screen_run(request: Request) -> dict[str, Any]:
+        """Manual / scheduler trigger for the biweekly Platforms ingest."""
+        import platforms_desk as _pd
+        import subprocess
+        import sys
+
+        body = await _request_json_dict(request)
+        script = Path(__file__).resolve().parent / "scripts" / "run_platform_biweekly_ingest.py"
+        cmd = [sys.executable, "-u", str(script)]
+        if bool(body.get("skipPipeline")):
+            cmd.append("--skip-pipeline")
+        if bool(body.get("dryRun")):
+            cmd.append("--dry-run")
+        if bool(body.get("noPapers")):
+            cmd.append("--no-papers")
+        if bool(body.get("fresh")):
+            cmd.append("--fresh")
+        proc = subprocess.run(cmd, cwd=str(Path(__file__).resolve().parent), capture_output=True, text=True)
+        return _json_safe(
+            {
+                "ok": proc.returncode == 0,
+                "exitCode": proc.returncode,
+                "stdoutTail": (proc.stdout or "")[-4000:],
+                "stderrTail": (proc.stderr or "")[-2000:],
+                **_pd.desk_payload_for_api(),
+            }
+        )
+
     @application.get("/api/regulatory-risk/snapshot")
     def regulatory_risk_snapshot_get() -> dict[str, Any]:
         """Serve the latest regulatory risk snapshot (auto-built by morning scheduler).

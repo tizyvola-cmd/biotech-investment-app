@@ -1,0 +1,128 @@
+"""Biweekly Platforms screen → insert new patents/papers into runtime desk.
+
+1) Optionally run ``run_platform_screen_pipeline.py`` (+ OpenAlex papers).
+2) Diff hits against baseline + runtime desk.
+3) Append new rows and push unread ``newHits`` for the desktop popup.
+
+Usage:
+  py -3 scripts/run_platform_biweekly_ingest.py
+  py -3 scripts/run_platform_biweekly_ingest.py --skip-pipeline   # ingest existing JSON only
+  py -3 scripts/run_platform_biweekly_ingest.py --dry-run
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import platforms_desk as pd  # noqa: E402
+
+
+def _load_hits(path: Path, key: str = "hits") -> list[dict]:
+    if not path.is_file():
+        return []
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    rows = raw.get(key) if isinstance(raw, dict) else None
+    return [r for r in (rows or []) if isinstance(r, dict)]
+
+
+def _run(script: str, extra: list[str] | None = None) -> int:
+    cmd = [sys.executable, "-u", str(SCRIPTS / script), *(extra or [])]
+    print(">", " ".join(cmd), flush=True)
+    return subprocess.call(cmd, cwd=str(ROOT))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--skip-pipeline", action="store_true", help="Do not re-run OPS/keyword screens")
+    parser.add_argument("--with-papers", action="store_true", default=True, help="Also ingest OpenAlex paper hits")
+    parser.add_argument("--no-papers", action="store_true")
+    parser.add_argument("--fresh", action="store_true", help="Pass --fresh to OPS run 2")
+    parser.add_argument("--dry-run", action="store_true", help="Report diffs only; do not write desk")
+    args = parser.parse_args()
+    do_papers = args.with_papers and not args.no_papers
+    batch_id = date.today().isoformat()
+
+    if not args.skip_pipeline:
+        pipe_extra = ["--fresh"] if args.fresh else []
+        # run_platform_screen_pipeline has its own argparse; pass via env-less argv
+        cmd = [sys.executable, "-u", str(SCRIPTS / "run_platform_screen_pipeline.py"), *pipe_extra]
+        print(">", " ".join(cmd), flush=True)
+        code = subprocess.call(cmd, cwd=str(ROOT))
+        if code != 0:
+            print(f"WARN pipeline exit {code} — continuing with whatever hit JSON exists", flush=True)
+        if do_papers and (SCRIPTS / "screen_platform_openalex_papers.py").is_file():
+            _run("screen_platform_openalex_papers.py")
+
+    patent_hits: list[dict] = []
+    for name in (
+        "_platform_ops_hits.json",
+        "_platform_keyword_first_hits.json",
+        "_platform_assignee_hits.json",
+    ):
+        patent_hits.extend(_load_hits(SCRIPTS / name, "hits"))
+
+    # De-dupe by normalized number, keep first
+    seen: set[str] = set()
+    unique_patents: list[dict] = []
+    for hit in patent_hits:
+        num = pd.normalize_patent_number(str(hit.get("number") or ""))
+        if not num or num in seen:
+            continue
+        seen.add(num)
+        unique_patents.append(hit)
+
+    paper_hits = _load_hits(SCRIPTS / "_platform_paper_hits.json", "papers") if do_papers else []
+
+    known_p = pd.known_patent_numbers()
+    known_h = pd.known_paper_hrefs()
+    new_p = [h for h in unique_patents if pd.normalize_patent_number(str(h.get("number") or "")) not in known_p]
+
+    def _paper_on_desk(hit: dict) -> bool:
+        uni = str(hit.get("university") or "").strip()
+        if uni and pd.uni_id_for_name(uni):
+            return True
+        for author in hit.get("authors") or []:
+            if isinstance(author, dict) and pd.uni_id_for_name(str(author.get("institution") or "")):
+                return True
+        return False
+
+    new_papers = [
+        h
+        for h in paper_hits
+        if str(h.get("href") or "").rstrip("/").lower() not in known_h and _paper_on_desk(h)
+    ]
+
+    print(
+        f"candidates patents={len(new_p)}/{len(unique_patents)} papers={len(new_papers)}/{len(paper_hits)} batch={batch_id}",
+        flush=True,
+    )
+    if args.dry_run:
+        for hit in new_p[:20]:
+            print(f"  patent {hit.get('number')} · {hit.get('university')} · {hit.get('family')}", flush=True)
+        for hit in new_papers[:20]:
+            print(f"  paper {hit.get('href')} · {hit.get('title', '')[:60]}", flush=True)
+        return 0
+
+    r1 = pd.ingest_patent_hits(new_p, batch_id=batch_id)
+    r2 = pd.ingest_paper_hits(new_papers, batch_id=batch_id) if do_papers else {"addedPapers": 0}
+    print(
+        f"DONE ingested patents={r1.get('addedPatents')} papers={r2.get('addedPapers')} unread={r1.get('unread')}",
+        flush=True,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

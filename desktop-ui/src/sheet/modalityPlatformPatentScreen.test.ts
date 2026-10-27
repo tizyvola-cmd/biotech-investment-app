@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import {
+  PLATFORM_FAMILY_ORDER,
+  PLATFORM_PATENTS,
+  PLATFORM_PROFILES,
+  PLATFORM_SCREEN_PAPERS,
+  PLATFORM_UNIVERSITIES,
+  deskPeopleForFamily,
+  deskUniversitiesForFamily,
+  inventorsForFamily,
+  inventorsForPatent,
+  patentInWindow,
+} from "./modalityPlatformPatentScreen";
+
+const NOW = new Date("2026-10-26T12:00:00Z");
+
+describe("modality platform patent screen", () => {
+  it("lists only university inventors of the screened filings", () => {
+    const names = PLATFORM_UNIVERSITIES.flatMap((row) => row.inventors.map((person) => person.name));
+    expect(names).toContain("Gianfranco Pasut");
+    expect(names).toContain("Christian Celia");
+    expect(names).toContain("Felisa Cilurzo");
+    expect(names).not.toContain("Hiroki Yoshioka");
+    const cilurzo = PLATFORM_UNIVERSITIES.find((row) => row.id === "chieti")?.inventors.find(
+      (person) => person.id === "cilurzo",
+    );
+    expect(cilurzo?.patentNumbers).toEqual(["WO2021245547"]);
+  });
+
+  it("opens a technology card only for a filing inside five years", () => {
+    const pasut = inventorsForFamily("all", NOW).find((person) => person.id === "pasut");
+    expect(pasut?.patents.filter((patent) => patentInWindow(patent, NOW)).map((patent) => patent.number)).toEqual([
+      "US12448488",
+      "WO2021245547",
+    ]);
+    const sala = inventorsForFamily("conjugate", NOW).find((person) => person.id === "sala");
+    expect(sala?.patents.map((patent) => patent.number)).toEqual(["WO2019197651"]);
+    expect(patentInWindow(PLATFORM_PATENTS.find((patent) => patent.number === "WO2019197651")!, NOW)).toBe(false);
+    for (const patent of PLATFORM_PATENTS) {
+      expect(patent.indication.en.length).toBeGreaterThan(0);
+      expect(patent.valueProposition.en.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the researcher bio on sourced counts and does not invent a founder", () => {
+    expect(PLATFORM_PROFILES.pasut.hIndex).toBe(43);
+    expect(PLATFORM_PROFILES.pasut.works).toBe(263);
+    expect(PLATFORM_PROFILES.pasut.startups).toEqual([]);
+    expect(PLATFORM_PROFILES.pasut.bio.en).toContain("13 patents");
+    expect(PLATFORM_PROFILES.sala.startups.map((row) => row.founder)).toEqual([false]);
+    expect(PLATFORM_PROFILES.giansanti.startups).toEqual([]);
+    expect(PLATFORM_PROFILES.giansanti.bio.en.toLowerCase()).not.toContain("elypta");
+  });
+
+  it("has a UK barrier shuttle patent and still no Italian university patent on that family", () => {
+    const barrier = inventorsForFamily("barrier", NOW);
+    expect(barrier.map((person) => person.id)).toEqual(["battaglia"]);
+    expect(barrier.every((person) => person.university.country === "uk")).toBe(true);
+  });
+
+  it("groups each patented technology under its categories", () => {
+    const liposomes = inventorsForPatent("WO2021245547", NOW);
+    expect(liposomes.map((person) => person.name).sort()).toEqual([
+      "Christian Celia",
+      "Donatella Paolino",
+      "Donato Cosco",
+      "Felisa Cilurzo",
+      "Gianfranco Pasut",
+      "Massimo Fresta",
+    ]);
+    expect(new Set(liposomes.map((person) => person.university.id)).size).toBe(3);
+    expect(inventorsForPatent("US12448488", NOW).map((person) => person.id)).toEqual(["pasut"]);
+    const byFamily = Object.fromEntries(
+      PLATFORM_FAMILY_ORDER.map((family) => [
+        family,
+        PLATFORM_PATENTS.filter((patent) => patent.families.includes(family)).length,
+      ]),
+    );
+    expect(byFamily).toEqual({
+      conjugate: 8,
+      linker: 1,
+      payload: 0,
+      carrier: 5,
+      barrier: 1,
+      half_life: 2,
+    });
+    for (const patent of PLATFORM_PATENTS) {
+      expect(patent.families).toHaveLength(1);
+    }
+  });
+
+  it("keeps UK and Italy on separate universities and leaves company inventors off the list", () => {
+    const uk = PLATFORM_UNIVERSITIES.filter((row) => row.country === "uk").map((row) => row.id);
+    const it = PLATFORM_UNIVERSITIES.filter((row) => row.country === "it").map((row) => row.id);
+    expect(uk.sort()).toEqual(["cambridge", "edinburgh", "imperial", "liverpool", "oxford", "qmul", "ucl"]);
+    expect(it.sort()).toEqual(["catanzaro", "chieti", "laquila", "padova", "sapienza", "siena", "torino"]);
+    const names = PLATFORM_UNIVERSITIES.flatMap((row) => row.inventors.map((person) => person.name));
+    expect(names).toContain("Edward W. Tate");
+    expect(names).toContain("Benjamin G. Davis");
+    expect(names).toContain("Maurizio Taddei");
+    expect(names).not.toContain("Robin Carr");
+    expect(names).not.toContain("Roberto Solari");
+    expect(patentInWindow(PLATFORM_PATENTS.find((patent) => patent.number === "WO2024052684")!, NOW)).toBe(true);
+    expect(patentInWindow(PLATFORM_PATENTS.find((patent) => patent.number === "WO2018178060")!, NOW)).toBe(false);
+    expect(PLATFORM_PROFILES.bell.hIndex).toBeNull();
+    expect(PLATFORM_PROFILES.bell.startups.map((row) => row.founder)).toEqual([false]);
+  });
+
+  it("keeps keyword papers off the patent cards", () => {
+    const hrefs = PLATFORM_SCREEN_PAPERS.map((paper) => paper.href);
+    expect(hrefs).toEqual([
+      "https://doi.org/10.1039/d5sc06664f",
+      "https://doi.org/10.1039/d5cc05824d",
+      "https://doi.org/10.1039/d5na00675a",
+      "https://doi.org/10.1038/s41467-024-53569-8",
+      "https://doi.org/10.1021/acsptsci.4c00419",
+      "https://doi.org/10.1007/s13346-024-01556-3",
+    ]);
+    for (const paper of PLATFORM_SCREEN_PAPERS) {
+      expect(paper.year).toBeGreaterThanOrEqual(2024);
+      expect(paper.note.en.length).toBeGreaterThan(0);
+    }
+    expect(PLATFORM_SCREEN_PAPERS.filter((paper) => paper.family === "linker").map((paper) => paper.place)).toEqual([
+      "Cambridge",
+      "Cambridge",
+    ]);
+    const names = PLATFORM_UNIVERSITIES.flatMap((row) => row.inventors.map((person) => person.name));
+    expect(names).toContain("David R. Spring");
+    expect(names).not.toContain("Tom O. McDonald");
+    expect(hrefs.join(" ")).not.toContain("10.1016/j.jconrel.2024.01.025");
+    expect(hrefs.join(" ")).not.toContain("10.1038/s41467-024-45666-5");
+    const fresta = inventorsForPatent("WO2021245547", NOW).find((person) => person.id === "fresta");
+    expect(fresta?.papers.map((paper) => paper.href)).toContain("https://doi.org/10.1007/s13346-024-01556-3");
+  });
+
+  it("uses the Top 6 desk drill-down: family universities include patent and paper hits", () => {
+    const carrierUnis = deskUniversitiesForFamily("carrier", NOW).map((row) => row.name).sort();
+    expect(carrierUnis).toEqual([
+      "Imperial College London",
+      "Sapienza Università di Roma",
+      "University of Liverpool",
+      "Università G. d’Annunzio Chieti–Pescara",
+      "Università Magna Graecia di Catanzaro",
+      "Università degli Studi di Padova",
+      "Università di Torino",
+    ]);
+    const carrierPeople = deskPeopleForFamily("carrier", NOW);
+    expect(carrierPeople.some((person) => person.name === "Tom O. McDonald")).toBe(true);
+    expect(carrierPeople.some((person) => person.name === "Giulio Caracciolo")).toBe(true);
+    const mcdonald = carrierPeople.find((person) => person.name === "Tom O. McDonald");
+    expect(mcdonald?.university.id).toBe("liverpool");
+    expect(mcdonald?.id).toBe("liverpool-tom-o-mcdonald");
+    expect(mcdonald?.patents).toEqual([]);
+    expect(mcdonald?.papers.map((paper) => paper.href)).toEqual(["https://doi.org/10.1039/d5na00675a"]);
+    const linkerUnis = deskUniversitiesForFamily("linker", NOW).map((row) => row.id).sort();
+    expect(linkerUnis).toEqual(["cambridge", "edinburgh"]);
+    expect(inventorsForFamily("linker", NOW).map((person) => person.id)).toEqual(["bradley"]);
+    const spring = deskPeopleForFamily("linker", NOW).find((person) => person.name === "David R. Spring");
+    expect(spring?.university.id).toBe("cambridge");
+    // Linker desk row is paper-driven; Spring's numbered filing is curated under conjugate.
+    expect(spring?.patents).toEqual([]);
+    expect(spring?.papers.length).toBeGreaterThan(0);
+    expect(
+      deskPeopleForFamily("conjugate", NOW)
+        .find((person) => person.name === "David R. Spring")
+        ?.patents.map((patent) => patent.number),
+    ).toEqual(["WO2026104860"]);
+  });
+});

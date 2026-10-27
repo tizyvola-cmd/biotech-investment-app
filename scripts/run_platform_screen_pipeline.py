@@ -1,0 +1,81 @@
+"""Platforms patent screen — two-run pipeline.
+
+Run 1 (keyword-first):
+  screen_platform_keyword_first.py
+  → keywords → patent hits → keep only UK/IT university assignees
+  → _platform_keyword_first_hits.json
+
+Run 2 (university deep search on platform desk + run-1 discoveries):
+  screen_platform_ops_patents.py --platform-unis
+  → assignee CQL per university already on the Platforms desk (and/or
+    discovered in run 1), classified with the same keyword families
+  → _platform_ops_hits.json
+
+Optional Google mirror of run 2:
+  screen_platform_assignee_patents.py --platform-unis
+
+Does not write the UI desk; review JSON only. Curate survivors into
+modalityPlatformPatentScreen.ts by hand.
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+
+
+def run(script: str, extra: list[str] | None = None) -> int:
+    cmd = [sys.executable, "-u", str(SCRIPTS / script), *(extra or [])]
+    print(">", " ".join(cmd), flush=True)
+    return subprocess.call(cmd, cwd=str(ROOT))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run1-only", action="store_true")
+    parser.add_argument("--run2-only", action="store_true")
+    parser.add_argument("--with-google-run2", action="store_true", help="Also run Google Patents assignee deep search")
+    parser.add_argument("--fresh", action="store_true", help="Pass --fresh to OPS run 2")
+    args = parser.parse_args()
+
+    do1 = not args.run2_only
+    do2 = not args.run1_only
+
+    if do1:
+        # Prefer Google keyword-first; if rate-limited, fall back to OPS keyword-first.
+        code = run("screen_platform_keyword_first.py")
+        if code != 0:
+            raise SystemExit(code)
+        hits_path = SCRIPTS / "_platform_keyword_first_hits.json"
+        hits = 0
+        if hits_path.exists():
+            import json
+
+            hits = len(json.loads(hits_path.read_text(encoding="utf-8")).get("hits") or [])
+        if hits == 0:
+            print("Run1 Google empty/blocked — falling back to OPS keyword-first", flush=True)
+            code = run("screen_platform_keyword_first_ops.py")
+            if code != 0:
+                raise SystemExit(code)
+
+    if do2:
+        extra = ["--platform-unis"]
+        if args.fresh:
+            extra.append("--fresh")
+        code = run("screen_platform_ops_patents.py", extra)
+        if code != 0:
+            raise SystemExit(code)
+        if args.with_google_run2:
+            code = run("screen_platform_assignee_patents.py", ["--platform-unis"])
+            if code != 0:
+                raise SystemExit(code)
+
+    print("DONE platform screen pipeline", flush=True)
+
+
+if __name__ == "__main__":
+    main()

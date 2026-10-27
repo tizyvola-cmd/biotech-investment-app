@@ -1,0 +1,1453 @@
+/**
+ * Platforms tab — curated UK/IT university hits for the six delivery families.
+ *
+ * Screening pipeline (scripts/run_platform_screen_pipeline.py):
+ *   Run 1 — keyword-first (screen_platform_keyword_first.py): family seeds →
+ *           patents → keep only UK/IT university assignees.
+ *   Run 2 — university deep search on desk (+ run-1) unis
+ *           (screen_platform_ops_patents.py --platform-unis).
+ * Review JSON is curated by hand into this file. Product cards = filings ≤5y.
+ */
+
+export const PLATFORM_PATENT_ASOF = "2026-10-26";
+
+export const PLATFORM_FAMILY_ORDER = [
+  "conjugate",
+  "linker",
+  "payload",
+  "carrier",
+  "barrier",
+  "half_life",
+] as const;
+
+export type PlatformFamilyId = (typeof PLATFORM_FAMILY_ORDER)[number];
+
+/** Full desk titles — same taxonomy as scripts/platform_family_keywords.py */
+export const PLATFORM_FAMILY_LABEL: Record<PlatformFamilyId, { en: string; it: string }> = {
+  conjugate: {
+    en: "Conjugation & molecular targeting platforms (ligand/antibody-mediated)",
+    it: "Piattaforme di coniugazione e targeting molecolare (ligand/antibody-mediated)",
+  },
+  linker: {
+    en: "Advanced linker chemistry (cleavable & stimuli-responsive)",
+    it: "Chimica avanzata dei linker (cleavable & stimuli-responsive)",
+  },
+  payload: {
+    en: "Payload engineering (novel & next-gen payloads)",
+    it: "Ingegneria del payload (novel & next-gen payloads)",
+  },
+  carrier: {
+    en: "Synthetic envelope & intracellular delivery (formulation & nanotechnology)",
+    it: "Sistemi di involucro sintetico e rilascio intracellulare (formulation & nanotechnology)",
+  },
+  barrier: {
+    en: "Biological shuttles for anatomical barriers (barrier-crossing)",
+    it: "Navette biologiche per barriere anatomiche (barrier-crossing)",
+  },
+  half_life: {
+    en: "Persistence & systemic recycling modulators (pharmacokinetic enhancers)",
+    it: "Modulatori di persistenza e riciclo sistemico (pharmacokinetic enhancers)",
+  },
+};
+
+/** Compact labels for pie chips / tight spaces */
+export const PLATFORM_FAMILY_SHORT: Record<PlatformFamilyId, { en: string; it: string }> = {
+  conjugate: { en: "Conjugation", it: "Coniugazione" },
+  linker: { en: "Linkers", it: "Linker" },
+  payload: { en: "Payload", it: "Payload" },
+  carrier: { en: "Synthetic carriers", it: "Involucro sintetico" },
+  barrier: { en: "Barrier shuttle", it: "Navette barriera" },
+  half_life: { en: "Half-life", it: "Persistenza / PK" },
+};
+
+export const PLATFORM_FAMILY_COLOR: Record<PlatformFamilyId, string> = {
+  conjugate: "#0f6e8c",
+  linker: "#c98a0b",
+  payload: "#eb6834",
+  carrier: "#2a78d6",
+  barrier: "#155e75",
+  half_life: "#7c5cbf",
+};
+
+export type PlatformPatent = {
+  number: string;
+  /** Publication or grant year stored on the desk. */
+  year: number;
+  title: string;
+  /** Short name used on the category sunburst, like an indication on Top 6. */
+  short: { en: string; it: string };
+  href: string;
+  families: PlatformFamilyId[];
+  technology: { en: string; it: string };
+  /** Application named in the filing. Not a disease when the patent does not name one. */
+  indication: { en: string; it: string };
+  /** Advancement stated in the abstract or the problem the filing says it solves. */
+  valueProposition: { en: string; it: string };
+  note?: { en: string; it: string };
+};
+
+export type PlatformPaper = {
+  year: number;
+  title: string;
+  venue: string;
+  href: string;
+  /** Sentence taken from the paper. Not a substitute for the patent card. */
+  note?: { en: string; it: string };
+};
+
+export type PlatformInventor = {
+  id: string;
+  name: string;
+  role: { en: string; it: string };
+  profileHref?: string;
+  patentNumbers: string[];
+  papers: PlatformPaper[];
+};
+
+export type PlatformUniversity = {
+  id: string;
+  name: string;
+  country: "it" | "uk";
+  place: string;
+  href: string;
+  inventors: PlatformInventor[];
+};
+
+export const PLATFORM_PATENTS: PlatformPatent[] = [
+  {
+    number: "US12448488",
+    year: 2025,
+    title: "Conjugate of bio-related substance and block polymer",
+    short: { en: "Block-polymer conjugate", it: "Coniugato a copolimero" },
+    href: "https://patents.google.com/patent/US12448488",
+    families: ["half_life"],
+    technology: {
+      en: "A conjugate of a block polymer and a bio-related substance, made to prolong half-life and stability in blood.",
+      it: "Coniugato tra un copolimero a blocchi e una sostanza biologica, per prolungare emivita e stabilità nel sangue.",
+    },
+    indication: {
+      en: "No named disease. The substance is a cytokine, a hormone, an enzyme, an antibody, or a nucleic acid.",
+      it: "Nessuna malattia nominata. La sostanza è una citochina, un ormone, un enzima, un anticorpo o un acido nucleico.",
+    },
+    valueProposition: {
+      en: "The anionic block polymer, polyethylene glycol plus an anionic polyamino acid, keeps that substance in the blood longer and more stable. PEG increases its size and the anionic chain adds negative charge, so kidney filtration and macrophages clear less of it.",
+      it: "Il copolimero a blocchi anionico, polietilenglicole più un poliaminoacido anionico, tiene quella sostanza più a lungo nel sangue e la rende più stabile. Il PEG ne aumenta la dimensione e la catena anionica aggiunge carica negativa, così filtrazione renale e macrofagi ne eliminano di meno.",
+    },
+    note: {
+      en: "Granted 21 Oct 2025. Filed 15 Apr 2019. Co-assignee NOF Corporation. University inventor: Gianfranco Pasut.",
+      it: "Concesso il 21 ott 2025. Depositato il 15 apr 2019. Cotitolare NOF Corporation. Inventore dell’università: Gianfranco Pasut.",
+    },
+  },
+  {
+    number: "WO2021245547",
+    year: 2021,
+    title: "Liposomal system with KillerTRAIL",
+    short: { en: "KillerTRAIL liposomes", it: "Liposomi KillerTRAIL" },
+    href: "https://patents.google.com/patent/WO2021245547A1",
+    families: ["carrier"],
+    technology: {
+      en: "PEGylated liposomes carrying a TNF-family cytokine, preferably KillerTRAIL, bound to PEG through a thiol on the protein.",
+      it: "Liposomi PEGilati con una citochina della famiglia TNF, di preferenza KillerTRAIL, legata al PEG tramite un tiolo della proteina.",
+    },
+    indication: {
+      en: "Anticancer and anti-inflammatory use. The university record of this filing reports in vitro activity in breast cancer cells, used as the experimental model.",
+      it: "Uso antitumorale e antinfiammatorio. La scheda universitaria di questo filing riporta attività in vitro su cellule di tumore della mammella, usate come modello.",
+    },
+    valueProposition: {
+      en: "KillerTRAIL is held on the liposome as a monomer, tied to PEG by a thiol, so the vesicle carries the pro-apoptotic ligand on its surface instead of leaving the free protein.",
+      it: "KillerTRAIL sta sul liposoma come monomero, legato al PEG da un tiolo, così la vescicola porta il ligando pro-apoptotico sulla superficie invece di lasciare la proteina libera.",
+    },
+    note: {
+      en: "Italian filing IT202000013042 (1 Jun 2020). Applicants: Chieti–Pescara, Magna Graecia di Catanzaro, Padova.",
+      it: "Domanda italiana IT202000013042 (1 giu 2020). Titolari: Chieti–Pescara, Magna Graecia di Catanzaro, Padova.",
+    },
+  },
+  {
+    number: "WO2019197651",
+    year: 2019,
+    title: "LGALS3BP antibody-drug conjugate and its use for the treatment of cancer",
+    short: { en: "LGALS3BP ADC", it: "ADC anti-LGALS3BP" },
+    href: "https://patents.google.com/patent/WO2019197651A1",
+    families: ["conjugate"],
+    technology: {
+      en: "Anti-LGALS3BP antibody engineered for site-specific conjugation of the maytansinoid DM4 through a disulfide linker.",
+      it: "Anticorpo anti-LGALS3BP ingegnerizzato per la coniugazione sito-specifica del maitansinoide DM4 tramite un linker disolfuro.",
+    },
+    indication: {
+      en: "Cancer that expresses LGALS3BP.",
+      it: "Tumore che esprime LGALS3BP.",
+    },
+    valueProposition: {
+      en: "A non-internalizing antibody that binds LGALS3BP and is conjugated to a cytotoxic drug. Once it binds, the conjugate kills the tumor cells that express LGALS3BP.",
+      it: "Un anticorpo che non viene internalizzato, lega LGALS3BP ed è coniugato a un farmaco citotossico. Una volta legato, il coniugato uccide le cellule tumorali che esprimono LGALS3BP.",
+    },
+    note: {
+      en: "Published 2019, outside the 5-year card window. Stays in the portfolio and does not open a product card.",
+      it: "Pubblicato nel 2019, fuori dalla finestra di 5 anni delle schede. Resta nel portafoglio e non apre una scheda prodotto.",
+    },
+  },
+  {
+    number: "WO2024052684",
+    year: 2024,
+    title: "Antibody drug conjugate comprising an NMT inhibitor and its use",
+    short: { en: "NMT-inhibitor ADC", it: "ADC con inibitore di NMT" },
+    href: "https://patents.google.com/patent/WO2024052684A1",
+    families: ["conjugate"],
+    technology: {
+      en: "An antibody–drug conjugate in which an inhibitor of N-myristoyl transferase is conjugated to an antibody through a linker.",
+      it: "Un coniugato anticorpo–farmaco in cui un inibitore della N-miristoil transferasi è coniugato a un anticorpo tramite un linker.",
+    },
+    indication: {
+      en: "Hyperproliferative disorders such as cancer. That use is stated in the field of the invention.",
+      it: "Disturbi iperproliferativi, tra cui il tumore. Questo uso è nel campo dell’invenzione.",
+    },
+    valueProposition: {
+      en: "The filing’s abstract is the conjugate itself: an NMT inhibitor attached to an antibody by a linker, and the uses of that conjugate.",
+      it: "L’abstract del filing è il coniugato stesso: un inibitore di NMT attaccato a un anticorpo da un linker, e gli usi di quel coniugato.",
+    },
+    note: {
+      en: "Published 14 Mar 2024. Filed 8 Sep 2023. Co-applicants: Imperial College Innovations and Myricx Pharma. University inventors on this card: Edward W. Tate and Andrew Bell. Robin Carr, Roberto Solari and Roger Bonnert are named with company addresses and are not listed here.",
+      it: "Pubblicato il 14 mar 2024. Depositato l’8 set 2023. Cotitolari: Imperial College Innovations e Myricx Pharma. Inventori dell’università in scheda: Edward W. Tate e Andrew Bell. Robin Carr, Roberto Solari e Roger Bonnert sono indicati con indirizzi aziendali e non sono in elenco.",
+    },
+  },
+  {
+    number: "US11559581",
+    year: 2023,
+    title: "Antibody conjugates and methods of making the antibody conjugates",
+    short: { en: "Glycan antibody conjugate", it: "Coniugato sul glicano" },
+    href: "https://patents.google.com/patent/US11559581",
+    families: ["conjugate"],
+    technology: {
+      en: "A method that trims an antibody oligosaccharide with EndoS, glycosylates it with a mutant EndoS, installs an azide oxazoline handle on that glycan, and attaches a payload through the handle.",
+      it: "Un metodo che accorcia l’oligosaccaride dell’anticorpo con EndoS, lo riglicosila con un EndoS mutato, installa una maniglia azide-ossazolina sul glicano e attacca un payload tramite quella maniglia.",
+    },
+    indication: {
+      en: "No named disease. Claim 3 lists payloads that include a small molecule, a nucleic acid, a peptide, or a chemotherapeutic.",
+      it: "Nessuna malattia nominata. La rivendicazione 3 elenca payload che includono una piccola molecola, un acido nucleico, un peptide o un chemioterapico.",
+    },
+    valueProposition: {
+      en: "The payload is attached to the antibody glycan after EndoS trimming, through a bioorthogonal azide handle.",
+      it: "Il payload si attacca al glicano dell’anticorpo dopo il taglio con EndoS, tramite una maniglia azide bioortogonale.",
+    },
+    note: {
+      en: "Granted 24 Jan 2023. Filed 8 Jan 2016. Assignee: Oxford University Innovation. University inventor on this card: Benjamin G. Davis. Other named inventors have Oxford addresses on the grant; their current posts were not re-checked, so they are not listed.",
+      it: "Concesso il 24 gen 2023. Depositato l’8 gen 2016. Titolare: Oxford University Innovation. Inventore dell’università in scheda: Benjamin G. Davis. Gli altri inventori hanno indirizzo Oxford sul brevetto; il ruolo attuale non è stato ricontrollato, quindi non sono in elenco.",
+    },
+  },
+  {
+    number: "WO2018178060",
+    year: 2018,
+    title: "HDAC inhibitors-based antibody drug conjugates and use in therapy",
+    short: { en: "HDAC-inhibitor ADC", it: "ADC con inibitore HDAC" },
+    href: "https://patents.google.com/patent/WO2018178060A1",
+    families: ["conjugate"],
+    technology: {
+      en: "An antibody–drug conjugate that carries a histone deacetylase inhibitor. The antibodies are directed to ErbB1, ErbB2 and ErbB3.",
+      it: "Un coniugato anticorpo–farmaco che porta un inibitore delle istone deacetilasi. Gli anticorpi sono diretti a ErbB1, ErbB2 ed ErbB3.",
+    },
+    indication: {
+      en: "Cancer or a tumor, and other diseases in which modulating a histone deacetylase isoform is described as a therapeutic intervention.",
+      it: "Tumore, e altre malattie in cui la modulazione di un’isoforma di istone deacetilasi è descritta come intervento terapeutico.",
+    },
+    valueProposition: {
+      en: "The abstract’s conjugate puts the histone deacetylase inhibitor on an antibody against ErbB1, ErbB2 or ErbB3.",
+      it: "Il coniugato dell’abstract mette l’inibitore di istone deacetilasi su un anticorpo contro ErbB1, ErbB2 o ErbB3.",
+    },
+    note: {
+      en: "Published 4 Oct 2018, outside the 5-year card window. Applicant: Alfasigma S.p.A., not the university. University inventors on this card: Maurizio Taddei and Elena Petricci, both University of Siena. Alfasigma inventors are not listed.",
+      it: "Pubblicato il 4 ott 2018, fuori dalla finestra di 5 anni. Titolare: Alfasigma S.p.A., non l’università. Inventori dell’università in scheda: Maurizio Taddei ed Elena Petricci, entrambi Università di Siena. Gli inventori Alfasigma non sono in elenco.",
+    },
+  },
+  {
+    number: "WO2026162816",
+    year: 2026,
+    title: "Targeted phagocytic degradation",
+    short: { en: "Phagocytic conjugate", it: "Coniugato fagocitico" },
+    href: "https://patents.google.com/patent/WO2026162816A1",
+    families: ["conjugate"],
+    technology: {
+      en: "A conjugate of a phagocytosis promoter (such as tuftsin or a mimetic) linked to an antigen-binding moiety.",
+      it: "Coniugato di un promotore di fagocitosi (come tuftsin o un mimetico) legato a una porzione che lega l’antigene.",
+    },
+    indication: {
+      en: "Degradation of a target antigen by a phagocyte. No single disease is named in the abstract.",
+      it: "Degradazione di un antigene bersaglio da parte di un fagocita. Nell’abstract non è nominata una malattia specifica.",
+    },
+    valueProposition: {
+      en: "The conjugate is meant to increase phagocyte clearance of the bound antigen, not to deliver a cytotoxic warhead.",
+      it: "Il coniugato serve ad aumentare la clearance fagocitaria dell’antigene legato, non a consegnare un warhead citotossico.",
+    },
+    note: {
+      en: "Published 2026. Applicant: Cambridge Enterprise. University inventors: Gonçalo Bernardes, Valerio Sabatino.",
+      it: "Pubblicato nel 2026. Titolare: Cambridge Enterprise. Inventori universitari: Gonçalo Bernardes, Valerio Sabatino.",
+    },
+  },
+  {
+    number: "WO2026104860",
+    year: 2026,
+    title: "Activatable binding molecule",
+    short: { en: "Activatable binder", it: "Binder attivabile" },
+    href: "https://patents.google.com/patent/WO2026104860A2",
+    families: ["conjugate"],
+    technology: {
+      en: "An activatable antibody or immunoconjugate with a masking moiety, a cleavable moiety, an extension moiety and a linking moiety.",
+      it: "Anticorpo o immunoconiugato attivabile con una porzione mascherante, una cleavable, un’estensione e un linker.",
+    },
+    indication: {
+      en: "Tumour microenvironment activation so the binder engages antigen on tumour cells after release of the mask.",
+      it: "Attivazione nel microambiente tumorale: il binder lega l’antigene sulle cellule tumorali dopo il rilascio della maschera.",
+    },
+    valueProposition: {
+      en: "The mask keeps the binder off healthy cells that express the antigen; cleavage in the tumour turns binding on.",
+      it: "La maschera tiene il binder lontano dalle cellule sane che esprimono l’antigene; la scissione nel tumore riaccende il legame.",
+    },
+    note: {
+      en: "Published 2026. Applicant: Cambridge Enterprise. University inventors include David Spring and Marc/Maike de la Roche.",
+      it: "Pubblicato nel 2026. Titolare: Cambridge Enterprise. Inventori universitari: David Spring e Marc/Maike de la Roche.",
+    },
+  },
+  {
+    number: "WO2023212632",
+    year: 2023,
+    title: "Anti-nucleophosmin 1 antibody and antibody conjugate combination therapies",
+    short: { en: "NPM1 ADC", it: "ADC anti-NPM1" },
+    href: "https://patents.google.com/patent/WO2023212632A2",
+    families: ["conjugate"],
+    technology: {
+      en: "Antibodies that bind nucleophosmin 1 on the cell surface, and antibody–drug conjugates of those antibodies.",
+      it: "Anticorpi che legano la nucleofosmina 1 sulla superficie cellulare, e coniugati anticorpo–farmaco di quegli anticorpi.",
+    },
+    indication: {
+      en: "Cancers that express NPM1 on the cell surface.",
+      it: "Tumori che esprimono NPM1 sulla superficie cellulare.",
+    },
+    valueProposition: {
+      en: "Surface NPM1 is the handle for an antibody or ADC plus chemotherapy combinations described in the filing.",
+      it: "L’NPM1 di superficie è il manico per un anticorpo o un ADC più le combinazioni chemioterapiche descritte nel filing.",
+    },
+    note: {
+      en: "Published 2023. Co-applicant Cambridge Enterprise with Children’s Medical Center. University inventor on this card: Konstantinos Tzelepis.",
+      it: "Pubblicato nel 2023. Cotitolare Cambridge Enterprise con Children’s Medical Center. Inventore universitario in scheda: Konstantinos Tzelepis.",
+    },
+  },
+  {
+    number: "CA3211038",
+    year: 2022,
+    title: "Cell-penetrating peptide conjugates and methods of their use",
+    short: { en: "CPP–oligo conjugate", it: "Coniugato CPP–oligo" },
+    href: "https://patents.google.com/patent/CA3211038A1",
+    families: ["conjugate"],
+    technology: {
+      en: "Conjugates of an oligonucleotide to a cell-penetrating peptide with cationic and hydrophobic domains (7–40 residues, no artificial amino acids).",
+      it: "Coniugati di un oligonucleotideo a un peptide cell-penetrating con domini cationici e idrofobi (7–40 residui, senza amminoacidi artificiali).",
+    },
+    indication: {
+      en: "Oligonucleotides complementary to a target sequence in the human dystrophin gene.",
+      it: "Oligonucleotidi complementari a una sequenza bersaglio nel gene umano della distrofina.",
+    },
+    valueProposition: {
+      en: "The peptide is meant to carry a splice-modulating oligonucleotide into cells without artificial amino acids in the peptide.",
+      it: "Il peptide deve portare in cellula un oligonucleotideo che modula lo splicing, senza amminoacidi artificiali nel peptide.",
+    },
+    note: {
+      en: "Published 2022. Applicant: Oxford University Innovation. University inventors include Matthew Wood and Graham McClorey.",
+      it: "Pubblicato nel 2022. Titolare: Oxford University Innovation. Inventori universitari: Matthew Wood e Graham McClorey.",
+    },
+  },
+  {
+    number: "WO2022238696",
+    year: 2022,
+    title: "Radiation-activatable compounds and uses thereof",
+    short: { en: "Radiation-cleavable linker", it: "Linker attivato da radiazione" },
+    href: "https://patents.google.com/patent/WO2022238696A1",
+    families: ["linker"],
+    technology: {
+      en: "Masking agents / protecting groups that release a parent compound under ionising radiation, including use as linkers in antibody–drug conjugates.",
+      it: "Agenti mascheranti / gruppi protettivi che rilasciano il composto genitore sotto radiazione ionizzante, anche come linker in ADC.",
+    },
+    indication: {
+      en: "Therapy contexts where a prodrug or ADC linker should release only where radiation is applied.",
+      it: "Contesti terapeutici in cui un profarmaco o un linker di ADC deve rilasciarsi solo dove si applica la radiazione.",
+    },
+    valueProposition: {
+      en: "Release is triggered by ionising radiation instead of enzyme or pH alone.",
+      it: "Il rilascio è innescato dalla radiazione ionizzante, non solo da enzima o pH.",
+    },
+    note: {
+      en: "Published 2022. Applicant: University of Edinburgh. University inventor on this card: Mark Bradley.",
+      it: "Pubblicato nel 2022. Titolare: University of Edinburgh. Inventore universitario in scheda: Mark Bradley.",
+    },
+  },
+  {
+    number: "WO2026052942",
+    year: 2026,
+    title: "Three component lipid nanoparticles",
+    short: { en: "PEG-free three-lipid LNP", it: "LNP a tre lipidi senza PEG" },
+    href: "https://patents.google.com/patent/WO2026052942A1",
+    families: ["carrier"],
+    technology: {
+      en: "An LNP of helper lipid, sterol, and a cationic and/or ionisable lipid, without a PEGylated lipid.",
+      it: "Una LNP di lipide helper, sterolo e lipide cationico e/o ionizzabile, senza lipide PEGilato.",
+    },
+    indication: {
+      en: "Pharmaceutical compositions and vaccines that use that LNP. No single disease is named in the abstract.",
+      it: "Composizioni farmaceutiche e vaccini che usano quella LNP. Nell’abstract non è nominata una malattia specifica.",
+    },
+    valueProposition: {
+      en: "The formulation drops PEGylated lipid and keeps three lipid components, with a method to score hydrogen-bond potential of the LNP.",
+      it: "La formulazione toglie il lipide PEGilato e tiene tre componenti lipidici, con un metodo per misurare il potenziale di legame a idrogeno della LNP.",
+    },
+    note: {
+      en: "Published 2026. Applicant: Imperial College Innovations. University inventors include Robin Shattock and Paul McKay.",
+      it: "Pubblicato nel 2026. Titolare: Imperial College Innovations. Inventori universitari: Robin Shattock e Paul McKay.",
+    },
+  },
+  {
+    number: "WO2025088346",
+    year: 2025,
+    title: "Lipid nanoparticles",
+    short: { en: "Glycopolymer LNP", it: "LNP a glicopolimero" },
+    href: "https://patents.google.com/patent/WO2025088346A1",
+    families: ["carrier"],
+    technology: {
+      en: "A lipid nanoparticle functionalised with a glycopolymer of at least four carbohydrate units.",
+      it: "Nanoparticella lipidica funzionalizzata con un glicopolimero di almeno quattro unità di carboidrato.",
+    },
+    indication: {
+      en: "Inducing an immune response in a subject.",
+      it: "Indurre una risposta immunitaria in un soggetto.",
+    },
+    valueProposition: {
+      en: "The glycopolymer coat is the stated handle for immune use of the LNP.",
+      it: "Il rivestimento a glicopolimero è il manico dichiarato per l’uso immunitario della LNP.",
+    },
+    note: {
+      en: "Published 2025. Co-applicants Warwick and Imperial College Innovations. Imperial inventor on this card: Robin Shattock.",
+      it: "Pubblicato nel 2025. Cotitolari Warwick e Imperial College Innovations. Inventore Imperial in scheda: Robin Shattock.",
+    },
+  },
+  {
+    number: "WO2024028785",
+    year: 2024,
+    title: "Multicomponent lipid nanoparticles with high cellular fusogenicity for the delivery of nucleic acids",
+    short: { en: "Fusogenic multicomponent LNP", it: "LNP fusogeniche multicomponente" },
+    href: "https://patents.google.com/patent/WO2024028785A1",
+    families: ["carrier"],
+    technology: {
+      en: "Multicomponent LNPs that combine cationic and ionizable lipids in a set ratio for nucleic-acid delivery, including DNA vaccination.",
+      it: "LNP multicomponente che combinano lipidi cationici e ionizzabili in un rapporto definito per consegnare acidi nucleici, inclusa la vaccinazione a DNA.",
+    },
+    indication: {
+      en: "Nucleic-acid delivery and DNA vaccination; subcutaneous/intramuscular or systemic use is described.",
+      it: "Consegna di acidi nucleici e vaccinazione a DNA; è descritto l’uso sottocutaneo/intramuscolare o sistemico.",
+    },
+    valueProposition: {
+      en: "The cationic/ionizable ratio is claimed to raise cellular fusogenicity with fewer side effects than prior LNPs.",
+      it: "Il rapporto cationico/ionizzabile è rivendicato per alzare la fusogenicità cellulare con meno effetti collaterali delle LNP precedenti.",
+    },
+    note: {
+      en: "Published 2024. Applicants include Sapienza. University inventors on this card: Giulio Caracciolo, Daniela Pozzi, Serena Renzi, Luca Digiacomo.",
+      it: "Pubblicato nel 2024. Tra i titolari c’è Sapienza. Inventori universitari in scheda: Giulio Caracciolo, Daniela Pozzi, Serena Renzi, Luca Digiacomo.",
+    },
+  },
+  {
+    number: "CA3241721",
+    year: 2023,
+    title: "Hybrid polymeric nanoparticles for the release of oligonucleotide drugs",
+    short: { en: "Hybrid polymer–liposome NP", it: "NP ibrida polimero–liposoma" },
+    href: "https://patents.google.com/patent/CA3241721A1",
+    families: ["carrier"],
+    technology: {
+      en: "Hybrid nanoparticles whose polymer shell (≥80% by weight) encapsulate cationic liposomes or lipoplexes of a cationic lipid plus a helper lipid.",
+      it: "Nanoparticelle ibride la cui shell polimerica (≥80% in peso) incapsula liposomi cationici o lipoplex di un lipide cationico più un helper.",
+    },
+    indication: {
+      en: "Release of oligonucleotide drugs in regenerative, curative or preventive therapies.",
+      it: "Rilascio di farmaci oligonucleotidici in terapie rigenerative, curative o preventive.",
+    },
+    valueProposition: {
+      en: "The polymer-majority hybrid wraps the cationic lipid core used for oligonucleotide cargo.",
+      it: "L’ibrido a maggioranza polimerica avvolge il nucleo lipidico cationico usato per il carico oligonucleotidico.",
+    },
+    note: {
+      en: "Published 2023. Co-applicants Politecnico di Torino and Università di Torino. University inventors include Valeria Chiono, Silvia Arpicco and Barbara Stella.",
+      it: "Pubblicato nel 2023. Cotitolari Politecnico di Torino e Università di Torino. Inventori universitari: Valeria Chiono, Silvia Arpicco e Barbara Stella.",
+    },
+  },
+  {
+    number: "CA3238273",
+    year: 2023,
+    title: "Polymersomes for clearance of amyloid beta and/or tau proteins",
+    short: { en: "LRP1 polymersome shuttle", it: "Polimersoma shuttle LRP1" },
+    href: "https://patents.google.com/patent/CA3238273A1",
+    families: ["barrier"],
+    technology: {
+      en: "A nanoparticle or microparticle with a surface ligand that binds LRP-1 on endothelial cells, including brain endothelium, to move LRP-1 across the cell.",
+      it: "Nanoparticella o microparticella con un ligando di superficie che lega LRP-1 sulle cellule endoteliali, incluso l’endotelio cerebrale, per far passare LRP-1 attraverso la cellula.",
+    },
+    indication: {
+      en: "Reducing amyloid-β and/or tau levels in an organ such as the brain.",
+      it: "Ridurre i livelli di amiloide-β e/o tau in un organo come il cervello.",
+    },
+    valueProposition: {
+      en: "LRP-1 engagement on endothelium is the stated route to clear amyloid-β / tau; an encapsulated drug may be included.",
+      it: "Il legame a LRP-1 sull’endotelio è la via dichiarata per clearance di amiloide-β / tau; può esserci anche un farmaco incapsulato.",
+    },
+    note: {
+      en: "Published 2023. Applicant includes UCL Business. University inventor on this card: Giuseppe Battaglia. Co-applicant West China Hospital is not listed as a UK/IT university inventor.",
+      it: "Pubblicato nel 2023. Tra i titolari c’è UCL Business. Inventore universitario in scheda: Giuseppe Battaglia. West China Hospital non è elencato come inventore di università UK/IT.",
+    },
+  },
+  {
+    number: "WO2025176818",
+    year: 2025,
+    title: "Defined molecular weight PEGylation agents",
+    short: { en: "Defined-MW PEGylation", it: "PEGilazione a MW definito" },
+    href: "https://patents.google.com/patent/WO2025176818A1",
+    families: ["half_life"],
+    technology: {
+      en: "PEG reagents in which at least 90% of the chains share the same number of ethylene glycol units (n ≥ 65) and carry a coupling group for a substrate.",
+      it: "Reagenti PEG in cui almeno il 90% delle catene ha lo stesso numero di unità di etilenglicole (n ≥ 65) e un gruppo di accoppiamento per un substrato.",
+    },
+    indication: {
+      en: "Attaching a defined-length PEG chain to a substrate to modify its pharmacokinetics. No disease is named.",
+      it: "Attaccare una catena PEG di lunghezza definita a un substrato per modificarne la farmacocinetica. Nessuna malattia nominata.",
+    },
+    valueProposition: {
+      en: "Nearly monodisperse PEG length, instead of a broad PEG mixture, for half-life style conjugates.",
+      it: "Lunghezza PEG quasi monodispersa, invece di una miscela ampia, per coniugati in stile emivita.",
+    },
+    note: {
+      en: "Published 2025. Applicant: Queen Mary University of London. University inventors: Maria Burggraef, Andrew Livingston.",
+      it: "Pubblicato nel 2025. Titolare: Queen Mary University of London. Inventori universitari: Maria Burggraef, Andrew Livingston.",
+    },
+  },
+];
+
+const PATENT_BY_NUMBER = new Map(PLATFORM_PATENTS.map((patent) => [patent.number, patent]));
+
+const STEALTH_LIPOSOME_2024: PlatformPaper = {
+  year: 2024,
+  title: "Improved anti-breast cancer activity by doxorubicin-loaded super stealth liposomes",
+  venue: "Biomaterials Science",
+  href: "https://doi.org/10.1039/d4bm00478g",
+  note: {
+    en: "Doxorubicin loaded in super-stealth liposomes. This paper is not the KillerTRAIL filing.",
+    it: "Doxorubicina in liposomi super-stealth. Questo paper non è il brevetto su KillerTRAIL.",
+  },
+};
+
+const PENDANT_PEG_2024: PlatformPaper = {
+  year: 2024,
+  title: "Optimization of a pendant-shaped PEGylated linker for antibody-drug conjugates",
+  venue: "Journal of Controlled Release",
+  href: "https://www.research.unipd.it/retrieve/b154bf46-7054-44ac-9c34-f0ccbf9e4832/1-s2.0-S0168365924005996-main.pdf",
+  note: {
+    en: "Pendant PEG linker on trastuzumab, with Val-Ala-Gly or Phe-Gly cathepsin triggers, DM1, and DAR 4 or 8. Compared with Kadcyla.",
+    it: "Linker PEG a pendente su trastuzumab, con trigger catepsinici Val-Ala-Gly o Phe-Gly, DM1 e DAR 4 o 8. Confrontato con Kadcyla.",
+  },
+};
+
+const Y_PEG_2026: PlatformPaper = {
+  year: 2026,
+  title:
+    "High-payload trastuzumab–drug conjugates achieved through hydrophilic Y-shaped pendant PEG linkers for a potent and selective antitumor response",
+  venue: "International Journal of Biological Macromolecules",
+  href: "https://doi.org/10.1016/j.ijbiomac.2026.150375",
+  note: {
+    en: "Y-shaped pendant PEG12 linkers on trastuzumab, DAR 8, Val-Cit-PABC-MMAE, against HER2.",
+    it: "Linker PEG12 a pendente a Y su trastuzumab, DAR 8, Val-Cit-PABC-MMAE, contro HER2.",
+  },
+};
+
+const DM4_ASSAY_2025: PlatformPaper = {
+  year: 2025,
+  title:
+    "Evaluation of antibody–drug conjugate performances using a novel HPLC–DAD method for tumor-specific detection of DM4 and S-methyl-DM4",
+  venue: "ACS Omega",
+  href: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12572975/",
+  note: {
+    en: "HPLC–DAD assay for DM4 and S-methyl-DM4 released from the anti-LGALS3BP antibody–drug conjugate.",
+    it: "Metodo HPLC–DAD per DM4 e S-metil-DM4 rilasciati dal coniugato anticorpo–farmaco anti-LGALS3BP.",
+  },
+};
+
+const OX26_LIPOSOME_2024: PlatformPaper = {
+  year: 2024,
+  title:
+    "OX26-cojugated gangliosilated liposomes to improve the post-ischemic therapeutic effect of CDP-choline",
+  venue: "Drug Delivery and Translational Research",
+  href: "https://doi.org/10.1007/s13346-024-01556-3",
+  note: {
+    en: "OX26-conjugated ganglioside liposomes aimed at the post-ischemic effect of CDP-choline. The abstract presents them as a liposome nanomedicine for brain ischemic stroke.",
+    it: "Liposomi gangliosidici coniugati a OX26 per l’effetto post-ischemico della CDP-colina. L’abstract li presenta come nanomedicina liposomiale per l’ictus ischemico.",
+  },
+};
+
+export type PlatformScreenPaper = {
+  year: number;
+  title: string;
+  venue: string;
+  href: string;
+  family: PlatformFamilyId;
+  country: "it" | "uk";
+  university: string;
+  place: string;
+  authors: string;
+  note: { en: string; it: string };
+};
+
+/** Papers whose first and last author are at the university. No patent number, so no product card. */
+export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
+  {
+    year: 2025,
+    title: "MMP-cleavable linker platform for tumour-responsive homo- and heterobivalent antibody–drug conjugates",
+    venue: "Chemical Science",
+    href: "https://doi.org/10.1039/d5sc06664f",
+    family: "linker",
+    country: "uk",
+    university: "University of Cambridge",
+    place: "Cambridge",
+    authors: "Andrew J. Counsell, David R. Spring",
+    note: {
+      en: "Linker platform for homo- and heterobivalent BisFab conjugates. An MMP-cleavable peptide splits the conjugate into two smaller cytotoxic species in the tumour microenvironment.",
+      it: "Piattaforma di linker per coniugati BisFab omo- ed eterobivalenti. Un peptide tagliabile da MMP scinde il coniugato in due specie citotossiche più piccole nel microambiente tumorale.",
+    },
+  },
+  {
+    year: 2025,
+    title: "Towards a glutathione-cleavable azobenzene linker for antibody–drug conjugates",
+    venue: "Chemical Communications",
+    href: "https://doi.org/10.1039/d5cc05824d",
+    family: "linker",
+    country: "uk",
+    university: "University of Cambridge",
+    place: "Cambridge",
+    authors: "Mia Kapun, David R. Spring",
+    note: {
+      en: "Azobenzene linker for antibody–drug conjugates, designed to be cleaved by glutathione.",
+      it: "Linker azobenzene per coniugati anticorpo–farmaco, progettato per essere scisso dal glutatione.",
+    },
+  },
+  {
+    year: 2026,
+    title: "Bis-prodrug cryopreserved lipid nanoparticles with enzymatically triggered release",
+    venue: "Nanoscale Advances",
+    href: "https://doi.org/10.1039/d5na00675a",
+    family: "carrier",
+    country: "uk",
+    university: "University of Liverpool",
+    place: "Liverpool",
+    authors: "Cameron Hogarth, Tom O. McDonald",
+    note: {
+      en: "Cryopreservable lipid nanoparticle carrying a hydrophobically modified bis-prodrug of lamivudine. The surfactant mix combines PEGylated Brij S20 with an unPEGylated zwitterionic lipid.",
+      it: "Nanoparticella lipidica crioconservabile con un bis-profarmaco idrofobo di lamivudina. Il tensioattivo unisce Brij S20 PEGilato a un lipide zwitterionico non PEGilato.",
+    },
+  },
+  {
+    year: 2024,
+    title: "Structuring lipid nanoparticles, DNA, and protein corona into stealth bionanoarchitectures for in vivo gene delivery",
+    venue: "Nature Communications",
+    href: "https://doi.org/10.1038/s41467-024-53569-8",
+    family: "carrier",
+    country: "it",
+    university: "Sapienza Università di Roma",
+    place: "Roma",
+    authors: "Serena Renzi, Giulio Caracciolo",
+    note: {
+      en: "PEGylated lipid nanoparticles designed to encapsulate large DNA, which the abstract says standard LNPs have not carried well.",
+      it: "Nanoparticelle lipidiche PEGilate progettate per incapsulare DNA di grandi dimensioni, che l’abstract dice le LNP standard non trasportano bene.",
+    },
+  },
+  {
+    year: 2024,
+    title: "PEGylation-Dependent Cell Uptake of Lipid Nanoparticles Revealed by Spatiotemporal Correlation Spectroscopy",
+    venue: "ACS Pharmacology & Translational Science",
+    href: "https://doi.org/10.1021/acsptsci.4c00419",
+    family: "carrier",
+    country: "it",
+    university: "Sapienza Università di Roma",
+    place: "Roma",
+    authors: "Luca Digiacomo, Giulio Caracciolo",
+    note: {
+      en: "Comparison of plain and PEGylated lipid nanoparticles to measure how PEGylation changes cellular uptake.",
+      it: "Confronto tra nanoparticelle lipidiche nude e PEGilate per misurare come la PEGilazione cambia l’uptake cellulare.",
+    },
+  },
+  {
+    year: OX26_LIPOSOME_2024.year,
+    title: OX26_LIPOSOME_2024.title,
+    venue: OX26_LIPOSOME_2024.venue,
+    href: OX26_LIPOSOME_2024.href,
+    note: OX26_LIPOSOME_2024.note!,
+    family: "barrier",
+    country: "it",
+    university: "Università Magna Graecia di Catanzaro",
+    place: "Catanzaro",
+    authors: "Nicola d’Avanzo, Massimo Fresta",
+  },
+];
+
+export const PLATFORM_UNIVERSITIES: PlatformUniversity[] = [
+  {
+    id: "padova",
+    name: "Università degli Studi di Padova",
+    country: "it",
+    place: "Padova",
+    href: "https://www.dsfarm.unipd.it/",
+    inventors: [
+      {
+        id: "pasut",
+        name: "Gianfranco Pasut",
+        role: {
+          en: "Department of Pharmaceutical and Pharmacological Sciences",
+          it: "Dipartimento di Scienze del Farmaco",
+        },
+        profileHref: "https://www.dsfarm.unipd.it/il-laboratorio-di-pasut/liposomi",
+        patentNumbers: ["US12448488", "WO2021245547"],
+        papers: [Y_PEG_2026, STEALTH_LIPOSOME_2024, PENDANT_PEG_2024],
+      },
+    ],
+  },
+  {
+    id: "chieti",
+    name: "Università G. d’Annunzio Chieti–Pescara",
+    country: "it",
+    place: "Chieti",
+    href: "https://www.unich.it/",
+    inventors: [
+      {
+        id: "celia",
+        name: "Christian Celia",
+        role: {
+          en: "Associate professor, Department of Pharmacy",
+          it: "Professore associato, Dipartimento di Farmacia",
+        },
+        profileHref: "https://cn.unich.it/ugov/person/14145",
+        patentNumbers: ["WO2021245547"],
+        papers: [STEALTH_LIPOSOME_2024],
+      },
+      {
+        id: "cilurzo",
+        name: "Felisa Cilurzo",
+        role: {
+          en: "Associate professor, Department of Pharmacy",
+          it: "Professoressa associata, Dipartimento di Farmacia",
+        },
+        patentNumbers: ["WO2021245547"],
+        papers: [],
+      },
+      {
+        id: "sala",
+        name: "Gianluca Sala",
+        role: {
+          en: "Associate professor of biochemistry",
+          it: "Professore associato di biochimica",
+        },
+        patentNumbers: ["WO2019197651"],
+        papers: [DM4_ASSAY_2025],
+      },
+      {
+        id: "capone",
+        name: "Emily Capone",
+        role: {
+          en: "University of Chieti–Pescara",
+          it: "Università di Chieti–Pescara",
+        },
+        patentNumbers: ["WO2019197651"],
+        papers: [DM4_ASSAY_2025],
+      },
+    ],
+  },
+  {
+    id: "catanzaro",
+    name: "Università Magna Graecia di Catanzaro",
+    country: "it",
+    place: "Catanzaro",
+    href: "https://www.sfn.unicz.it/",
+    inventors: [
+      {
+        id: "paolino",
+        name: "Donatella Paolino",
+        role: {
+          en: "Full professor, Department of Experimental and Clinical Medicine",
+          it: "Professoressa ordinaria, Dipartimento di Medicina sperimentale e clinica",
+        },
+        profileHref: "https://www.dmsc.unicz.it/personale/docente/donatellapaolino",
+        patentNumbers: ["WO2021245547"],
+        papers: [STEALTH_LIPOSOME_2024],
+      },
+      {
+        id: "fresta",
+        name: "Massimo Fresta",
+        role: {
+          en: "School of Pharmacy and Nutraceutical Sciences",
+          it: "Scuola di Farmacia e Nutraceutica",
+        },
+        patentNumbers: ["WO2021245547"],
+        papers: [STEALTH_LIPOSOME_2024, OX26_LIPOSOME_2024],
+      },
+      {
+        id: "cosco",
+        name: "Donato Cosco",
+        role: {
+          en: "School of Pharmacy and Nutraceutical Sciences",
+          it: "Scuola di Farmacia e Nutraceutica",
+        },
+        patentNumbers: ["WO2021245547"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "laquila",
+    name: "Università degli Studi dell’Aquila",
+    country: "it",
+    place: "L’Aquila",
+    href: "https://www.univaq.it/",
+    inventors: [
+      {
+        id: "giansanti",
+        name: "Francesco Giansanti",
+        role: {
+          en: "Department of Life, Health and Environmental Sciences",
+          it: "Dipartimento di Scienze della vita, della salute e dell’ambiente",
+        },
+        patentNumbers: ["WO2019197651"],
+        papers: [],
+      },
+      {
+        id: "ippoliti",
+        name: "Rodolfo Ippoliti",
+        role: {
+          en: "Department of Life, Health and Environmental Sciences",
+          it: "Dipartimento di Scienze della vita, della salute e dell’ambiente",
+        },
+        patentNumbers: ["WO2019197651"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "siena",
+    name: "Università di Siena",
+    country: "it",
+    place: "Siena",
+    href: "https://www.unisi.it/",
+    inventors: [
+      {
+        id: "taddei",
+        name: "Maurizio Taddei",
+        role: {
+          en: "University of Siena",
+          it: "Università di Siena",
+        },
+        patentNumbers: ["WO2018178060"],
+        papers: [],
+      },
+      {
+        id: "petricci",
+        name: "Elena Petricci",
+        role: {
+          en: "University of Siena",
+          it: "Università di Siena",
+        },
+        patentNumbers: ["WO2018178060"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "imperial",
+    name: "Imperial College London",
+    country: "uk",
+    place: "London",
+    href: "https://www.imperial.ac.uk/",
+    inventors: [
+      {
+        id: "tate",
+        name: "Edward W. Tate",
+        role: {
+          en: "Imperial College London",
+          it: "Imperial College London",
+        },
+        patentNumbers: ["WO2024052684"],
+        papers: [],
+      },
+      {
+        id: "bell",
+        name: "Andrew Bell",
+        role: {
+          en: "Department of Chemistry",
+          it: "Dipartimento di Chimica",
+        },
+        profileHref: "https://profiles.imperial.ac.uk/a.bell11",
+        patentNumbers: ["WO2024052684"],
+        papers: [],
+      },
+      {
+        id: "shattock",
+        name: "Robin Shattock",
+        role: {
+          en: "Imperial College London",
+          it: "Imperial College London",
+        },
+        patentNumbers: ["WO2026052942", "WO2025088346"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "oxford",
+    name: "University of Oxford",
+    country: "uk",
+    place: "Oxford",
+    href: "https://www.ox.ac.uk/",
+    inventors: [
+      {
+        id: "davis",
+        name: "Benjamin G. Davis",
+        role: {
+          en: "University of Oxford",
+          it: "University of Oxford",
+        },
+        patentNumbers: ["US11559581"],
+        papers: [],
+      },
+      {
+        id: "wood",
+        name: "Matthew Wood",
+        role: {
+          en: "University of Oxford",
+          it: "University of Oxford",
+        },
+        patentNumbers: ["CA3211038"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "liverpool",
+    name: "University of Liverpool",
+    country: "uk",
+    place: "Liverpool",
+    href: "https://www.liverpool.ac.uk/",
+    inventors: [],
+  },
+  {
+    id: "cambridge",
+    name: "University of Cambridge",
+    country: "uk",
+    place: "Cambridge",
+    href: "https://www.cam.ac.uk/",
+    inventors: [
+      {
+        id: "bernardes",
+        name: "Gonçalo Bernardes",
+        role: {
+          en: "University of Cambridge",
+          it: "University of Cambridge",
+        },
+        patentNumbers: ["WO2026162816"],
+        papers: [],
+      },
+      {
+        id: "spring",
+        name: "David R. Spring",
+        role: {
+          en: "University of Cambridge",
+          it: "University of Cambridge",
+        },
+        patentNumbers: ["WO2026104860"],
+        papers: [],
+      },
+      {
+        id: "tzelepis",
+        name: "Konstantinos Tzelepis",
+        role: {
+          en: "University of Cambridge",
+          it: "University of Cambridge",
+        },
+        patentNumbers: ["WO2023212632"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "sapienza",
+    name: "Sapienza Università di Roma",
+    country: "it",
+    place: "Roma",
+    href: "https://www.uniroma1.it/",
+    inventors: [
+      {
+        id: "caracciolo",
+        name: "Giulio Caracciolo",
+        role: {
+          en: "Sapienza Università di Roma",
+          it: "Sapienza Università di Roma",
+        },
+        patentNumbers: ["WO2024028785"],
+        papers: [],
+      },
+      {
+        id: "pozzi",
+        name: "Daniela Pozzi",
+        role: {
+          en: "Sapienza Università di Roma",
+          it: "Sapienza Università di Roma",
+        },
+        patentNumbers: ["WO2024028785"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "edinburgh",
+    name: "University of Edinburgh",
+    country: "uk",
+    place: "Edinburgh",
+    href: "https://www.ed.ac.uk/",
+    inventors: [
+      {
+        id: "bradley",
+        name: "Mark Bradley",
+        role: {
+          en: "University of Edinburgh",
+          it: "University of Edinburgh",
+        },
+        patentNumbers: ["WO2022238696"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "ucl",
+    name: "University College London",
+    country: "uk",
+    place: "London",
+    href: "https://www.ucl.ac.uk/",
+    inventors: [
+      {
+        id: "battaglia",
+        name: "Giuseppe Battaglia",
+        role: {
+          en: "University College London",
+          it: "University College London",
+        },
+        patentNumbers: ["CA3238273"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "qmul",
+    name: "Queen Mary University of London",
+    country: "uk",
+    place: "London",
+    href: "https://www.qmul.ac.uk/",
+    inventors: [
+      {
+        id: "livingston",
+        name: "Andrew G. Livingston",
+        role: {
+          en: "Queen Mary University of London",
+          it: "Queen Mary University of London",
+        },
+        patentNumbers: ["WO2025176818"],
+        papers: [],
+      },
+    ],
+  },
+  {
+    id: "torino",
+    name: "Università di Torino",
+    country: "it",
+    place: "Torino",
+    href: "https://www.unito.it/",
+    inventors: [
+      {
+        id: "arpicco",
+        name: "Silvia Arpicco",
+        role: {
+          en: "Università di Torino",
+          it: "Università di Torino",
+        },
+        patentNumbers: ["CA3241721"],
+        papers: [],
+      },
+    ],
+  },
+];
+
+export const PLATFORM_PROFILE_ASOF = "2026-10-26";
+
+export type PlatformStartup = {
+  name: string;
+  role: { en: string; it: string };
+  href?: string;
+  /** True only when a source names this person as a founder. */
+  founder: boolean;
+  note?: { en: string; it: string };
+};
+
+export type PlatformProfile = {
+  email?: string;
+  bio: { en: string; it: string };
+  /** OpenAlex summary_stats.h_index for the institution-matched author. Null when no unique match. */
+  hIndex: number | null;
+  /** OpenAlex works_count. Includes every work type, not only research articles. */
+  works: number | null;
+  openAlexId: string;
+  startups: PlatformStartup[];
+};
+
+export const PLATFORM_PROFILES: Record<string, PlatformProfile> = {
+  pasut: {
+    email: "gianfranco.pasut@unipd.it",
+    openAlexId: "A5036102891",
+    hIndex: 43,
+    works: 263,
+    bio: {
+      en: "Full professor of Pharmaceutical Technology at Padova. PhD in Pharmaceutical Sciences in 2003. The department page describes polymer conjugation to proteins, antibody–drug conjugates and targeted liposomes, more than 80 research papers, 14 book chapters and 13 patents. It also says he has sat on scientific advisory boards of pharmaceutical companies. No company is named, so none is listed as a start-up.",
+      it: "Professore ordinario di Tecnologia farmaceutica a Padova. Dottorato in Scienze farmaceutiche nel 2003. La pagina del dipartimento descrive la coniugazione di polimeri a proteine, gli ADC e i liposomi mirati, oltre 80 research paper, 14 capitoli e 13 brevetti. Dice anche che ha fatto parte di advisory board scientifici di aziende farmaceutiche. Nessuna azienda è nominata, quindi nessuna è elencata come start-up.",
+    },
+    startups: [],
+  },
+  celia: {
+    email: "christian.celia@unich.it",
+    openAlexId: "A5025263470",
+    hIndex: 52,
+    works: 182,
+    bio: {
+      en: "Associate professor in the Department of Pharmacy at Chieti–Pescara, and a university inventor on the KillerTRAIL liposome filing. No named start-up.",
+      it: "Professore associato al Dipartimento di Farmacia di Chieti–Pescara, e inventore universitario del brevetto sui liposomi KillerTRAIL. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  cilurzo: {
+    email: "felisa.cilurzo@unich.it",
+    openAlexId: "A5091744154",
+    hIndex: 20,
+    works: 84,
+    bio: {
+      en: "Associate professor in the Department of Pharmacy at Chieti–Pescara, and a university inventor on the KillerTRAIL liposome filing. No named start-up.",
+      it: "Professoressa associata al Dipartimento di Farmacia di Chieti–Pescara, e inventrice universitaria del brevetto sui liposomi KillerTRAIL. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  sala: {
+    email: "g.sala@unich.it",
+    openAlexId: "A5044515513",
+    hIndex: 33,
+    works: 143,
+    bio: {
+      en: "Associate professor of biochemistry at Chieti–Pescara. His university CV lists Discovery Director at Mediapharma from 2015 to 2019, after a senior scientist role there from 2011 to 2015. Mediapharma is a Chieti spin-off founded by Stefano Iacobelli. Sala is not the founder.",
+      it: "Professore associato di biochimica a Chieti–Pescara. Il CV universitario lo indica Discovery Director di Mediapharma dal 2015 al 2019, dopo il ruolo di senior scientist dal 2011 al 2015. Mediapharma è uno spin-off di Chieti fondato da Stefano Iacobelli. Sala non ne è il fondatore.",
+    },
+    startups: [
+      {
+        name: "Mediapharma",
+        founder: false,
+        role: { en: "Discovery Director", it: "Discovery Director" },
+        href: "https://www.mediapharma.it",
+        note: {
+          en: "2015–2019. Senior scientist 2011–2015. Founder: Stefano Iacobelli.",
+          it: "2015–2019. Senior scientist 2011–2015. Fondatore: Stefano Iacobelli.",
+        },
+      },
+    ],
+  },
+  capone: {
+    openAlexId: "A5011112591",
+    hIndex: 19,
+    works: 68,
+    bio: {
+      en: "At the University of Chieti–Pescara, and an inventor on the anti-LGALS3BP antibody–drug conjugate. The sources used here do not state a rank or a named start-up.",
+      it: "All’Università di Chieti–Pescara, e inventrice del coniugato anticorpo–farmaco anti-LGALS3BP. Le fonti usate qui non indicano un ruolo preciso né una start-up.",
+    },
+    startups: [],
+  },
+  paolino: {
+    email: "paolino@unicz.it",
+    openAlexId: "A5020233680",
+    hIndex: 60,
+    works: 265,
+    bio: {
+      en: "Full professor in the Department of Experimental and Clinical Medicine at Magna Graecia, Catanzaro, and a university inventor on the KillerTRAIL liposome filing. No named start-up.",
+      it: "Professoressa ordinaria al Dipartimento di Medicina sperimentale e clinica della Magna Graecia di Catanzaro, e inventrice universitaria del brevetto sui liposomi KillerTRAIL. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  fresta: {
+    email: "fresta@unicz.it",
+    openAlexId: "A5076268781",
+    hIndex: 61,
+    works: 264,
+    bio: {
+      en: "Full professor at Magna Graecia, Catanzaro, and a university inventor on the KillerTRAIL liposome filing. No named start-up.",
+      it: "Professore ordinario alla Magna Graecia di Catanzaro, e inventore universitario del brevetto sui liposomi KillerTRAIL. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  cosco: {
+    email: "donatocosco@unicz.it",
+    openAlexId: "A5084411179",
+    hIndex: 47,
+    works: 165,
+    bio: {
+      en: "Faculty at the School of Pharmacy, Magna Graecia, Catanzaro, and a university inventor on the KillerTRAIL liposome filing. The sources used here do not state a rank or a named start-up.",
+      it: "Docente alla Scuola di Farmacia della Magna Graecia di Catanzaro, e inventore universitario del brevetto sui liposomi KillerTRAIL. Le fonti usate qui non indicano un ruolo preciso né una start-up.",
+    },
+    startups: [],
+  },
+  giansanti: {
+    openAlexId: "A5020133765",
+    hIndex: 25,
+    works: 119,
+    bio: {
+      en: "At the University of L’Aquila, Department of Life, Health and Environmental Sciences, and an inventor on the anti-LGALS3BP antibody–drug conjugate. No named start-up.",
+      it: "All’Università dell’Aquila, Dipartimento di Scienze della vita, della salute e dell’ambiente, e inventore del coniugato anticorpo–farmaco anti-LGALS3BP. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  ippoliti: {
+    openAlexId: "A5069145785",
+    hIndex: 33,
+    works: 182,
+    bio: {
+      en: "At the University of L’Aquila, Department of Life, Health and Environmental Sciences, and an inventor on the anti-LGALS3BP antibody–drug conjugate. No named start-up.",
+      it: "All’Università dell’Aquila, Dipartimento di Scienze della vita, della salute e dell’ambiente, e inventore del coniugato anticorpo–farmaco anti-LGALS3BP. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  taddei: {
+    openAlexId: "A5076377697",
+    hIndex: 47,
+    works: 499,
+    bio: {
+      en: "OpenAlex matches the University of Siena. Named inventor on WO2018178060, published in 2018. The applicant is Alfasigma S.p.A. No named start-up.",
+      it: "OpenAlex lo associa all’Università di Siena. Inventore di WO2018178060, pubblicato nel 2018. Il titolare è Alfasigma S.p.A. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  petricci: {
+    openAlexId: "A5005793362",
+    hIndex: 30,
+    works: 151,
+    bio: {
+      en: "OpenAlex matches the University of Siena. Named inventor on WO2018178060, published in 2018. The applicant is Alfasigma S.p.A. No named start-up.",
+      it: "OpenAlex la associa all’Università di Siena. Inventrice di WO2018178060, pubblicato nel 2018. Il titolare è Alfasigma S.p.A. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  tate: {
+    email: "e.tate@imperial.ac.uk",
+    openAlexId: "A5001533319",
+    hIndex: 56,
+    works: 347,
+    bio: {
+      en: "Named inventor on WO2024052684. Imperial College Innovations is a co-applicant and the filing gives his address as London SW7 2AZ. OpenAlex matches Imperial College London and the Francis Crick Institute. No named start-up.",
+      it: "Inventore di WO2024052684. Imperial College Innovations è cotitolare e il filing indica l’indirizzo London SW7 2AZ. OpenAlex lo associa a Imperial College London e al Francis Crick Institute. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+  bell: {
+    email: "a.bell11@imperial.ac.uk",
+    openAlexId: "",
+    hIndex: null,
+    works: null,
+    bio: {
+      en: "The Imperial College London profile lists him in the Department of Chemistry and as Chief Chemist, Head of Discovery at Exscientia from 1 April 2014. He is a named inventor on WO2024052684, address London SW7 2AZ. OpenAlex did not return a unique author for ORCID 0000-0002-0581-9387, so h-index and works are blank. The profile does not call him a founder.",
+      it: "Il profilo di Imperial College London lo indica al Dipartimento di Chimica e Chief Chemist, Head of Discovery di Exscientia dal 1 aprile 2014. È inventore di WO2024052684, indirizzo London SW7 2AZ. OpenAlex non ha restituito un autore univoco per l’ORCID 0000-0002-0581-9387, quindi h-index e lavori restano vuoti. Il profilo non lo chiama fondatore.",
+    },
+    startups: [
+      {
+        name: "Exscientia",
+        founder: false,
+        role: { en: "Chief Chemist, Head of Discovery", it: "Chief Chemist, Head of Discovery" },
+        note: {
+          en: "Imperial profile: from 1 April 2014. Not listed as founder.",
+          it: "Profilo Imperial: dal 1 aprile 2014. Non risulta fondatore.",
+        },
+      },
+    ],
+  },
+  davis: {
+    openAlexId: "A5043732814",
+    hIndex: 82,
+    works: 481,
+    bio: {
+      en: "Named inventor on US11559581, assigned to Oxford University Innovation and granted on 24 January 2023. OpenAlex matches the University of Oxford. No named start-up.",
+      it: "Inventore di US11559581, titolare Oxford University Innovation, concesso il 24 gennaio 2023. OpenAlex lo associa alla University of Oxford. Nessuna start-up nominata.",
+    },
+    startups: [],
+  },
+};
+
+export function profileForInventor(id: string): PlatformProfile | undefined {
+  return PLATFORM_PROFILES[id];
+}
+
+export function patentByNumber(number: string): PlatformPatent | undefined {
+  return PATENT_BY_NUMBER.get(number);
+}
+
+export function patentInWindow(patent: PlatformPatent, now = new Date()): boolean {
+  return patent.year >= now.getFullYear() - 5;
+}
+
+export function paperInWindow(paper: PlatformPaper, now = new Date()): boolean {
+  return paper.year >= now.getFullYear() - 2;
+}
+
+export type PlatformInventorRow = PlatformInventor & {
+  university: PlatformUniversity;
+  patents: PlatformPatent[];
+};
+
+export function inventorsForPatent(number: string, now = new Date()): PlatformInventorRow[] {
+  const rows: PlatformInventorRow[] = [];
+  for (const university of PLATFORM_UNIVERSITIES) {
+    for (const inventor of university.inventors) {
+      if (!inventor.patentNumbers.includes(number)) continue;
+      const patents = inventor.patentNumbers
+        .map((id) => patentByNumber(id))
+        .filter((patent): patent is PlatformPatent => Boolean(patent));
+      rows.push({
+        ...inventor,
+        papers: inventor.papers.filter((paper) => paperInWindow(paper, now)),
+        university,
+        patents,
+      });
+    }
+  }
+  return rows;
+}
+
+export function inventorsForFamily(
+  family: PlatformFamilyId | "all",
+  now = new Date(),
+): PlatformInventorRow[] {
+  const rows: PlatformInventorRow[] = [];
+  for (const university of PLATFORM_UNIVERSITIES) {
+    for (const inventor of university.inventors) {
+      const patents = inventor.patentNumbers
+        .map((number) => patentByNumber(number))
+        .filter((patent): patent is PlatformPatent => Boolean(patent))
+        .filter((patent) => family === "all" || patent.families.includes(family));
+      if (!patents.length) continue;
+      rows.push({
+        ...inventor,
+        papers: inventor.papers.filter((paper) => paperInWindow(paper, now)),
+        university,
+        patents,
+      });
+    }
+  }
+  return rows;
+}
+
+function slugToken(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** First and last author on a screen paper (keyword hit, no patent card). */
+function screenPaperAuthors(authors: string): string[] {
+  const parts = authors
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return parts;
+  return [parts[0], parts[parts.length - 1]];
+}
+
+function paperUniversityStub(paper: PlatformScreenPaper): PlatformUniversity {
+  const id = `paper-${slugToken(paper.university)}`;
+  return {
+    id,
+    name: paper.university,
+    country: paper.country,
+    place: paper.place,
+    href: paper.href,
+    inventors: [],
+  };
+}
+
+/**
+ * Top 6-style desk for a family: university inventors with a matching patent,
+ * plus paper-only researchers at universities where the family keyword hit
+ * (first/last author). Papers never mint a product card.
+ */
+export function deskPeopleForFamily(
+  family: PlatformFamilyId | "all",
+  now = new Date(),
+): PlatformInventorRow[] {
+  const byKey = new Map<string, PlatformInventorRow>();
+
+  for (const row of inventorsForFamily(family, now)) {
+    byKey.set(`${row.university.id}::${slugToken(row.name)}`, row);
+  }
+
+  const papers =
+    family === "all"
+      ? PLATFORM_SCREEN_PAPERS
+      : PLATFORM_SCREEN_PAPERS.filter((paper) => paper.family === family);
+
+  for (const paper of papers) {
+    if (!paperInWindow(paper, now)) continue;
+    const university =
+      PLATFORM_UNIVERSITIES.find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+    for (const name of screenPaperAuthors(paper.authors)) {
+      const key = `${university.id}::${slugToken(name)}`;
+      const existing = byKey.get(key);
+      const asPaper: PlatformPaper = {
+        year: paper.year,
+        title: paper.title,
+        venue: paper.venue,
+        href: paper.href,
+        note: paper.note,
+      };
+      if (existing) {
+        if (!existing.papers.some((row) => row.href === paper.href)) {
+          existing.papers = [...existing.papers, asPaper];
+        }
+        continue;
+      }
+      byKey.set(key, {
+        id: `${university.id}-${slugToken(name)}`,
+        name,
+        role: {
+          en: "Author on a screened paper ≤2 years (no numbered patent on this family)",
+          it: "Autore di un paper in screening ≤2 anni (nessun brevetto numerato su questa famiglia)",
+        },
+        patentNumbers: [],
+        papers: [asPaper],
+        university,
+        patents: [],
+      });
+    }
+  }
+
+  return [...byKey.values()].sort((a, b) => {
+    const byUni = a.university.name.localeCompare(b.university.name);
+    if (byUni) return byUni;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export function deskUniversitiesForFamily(
+  family: PlatformFamilyId | "all",
+  now = new Date(),
+): PlatformUniversity[] {
+  const byId = new Map<string, PlatformUniversity>();
+  for (const person of deskPeopleForFamily(family, now)) {
+    byId.set(person.university.id, person.university);
+  }
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

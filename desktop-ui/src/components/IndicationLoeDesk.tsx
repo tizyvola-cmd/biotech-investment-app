@@ -735,7 +735,7 @@ function resolveInstituteGeo(institute: string, countryHint?: string): Institute
   return best?.geo ?? null;
 }
 
-function TargetCoverageCountryMap({
+export function TargetCoverageCountryMap({
   country,
   it,
   activeCities,

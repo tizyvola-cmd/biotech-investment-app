@@ -228,6 +228,19 @@ export type PlatformPatent = {
   number: string;
   /** Publication or grant year stored on the desk. */
   year: number;
+  /**
+   * Earliest priority / filing year when known (OPS priority claim).
+   * Used for the ~20-year IP-life estimate on the product card.
+   */
+  filingYear?: number;
+  /** ISO date (YYYY-MM-DD) when OPS/biblio exposes a full filing date. */
+  filingDate?: string;
+  /** Estimated last year of standard 20y patent term from filing/priority. */
+  ipLifeTo?: number;
+  /** Applicants / assignees (universities and companies), de-duplicated. */
+  owners?: string[];
+  /** Curated university spin-off / venture ids matched on applicants. */
+  spinoffIds?: string[];
   title: string;
   /** Short name used on the category sunburst, like an indication on Top 6. */
   short: { en: string; it: string };
@@ -240,6 +253,11 @@ export type PlatformPatent = {
   indication: { en: string; it: string };
   /** Advancement stated in the abstract or the problem the filing says it solves. */
   valueProposition: { en: string; it: string };
+  /**
+   * Independent claim text when OPS fulltext is available; otherwise a short
+   * subject-matter line taken from the abstract (labelled in the copy).
+   */
+  claims?: { en: string; it: string };
   note?: { en: string; it: string };
 };
 
@@ -687,10 +705,16 @@ const PATENT_BY_NUMBER = new Map(PLATFORM_PATENTS.map((patent) => [patent.number
 let OVERLAY_PATENTS: PlatformPatent[] = [];
 let OVERLAY_UNIVERSITIES: PlatformUniversity[] = [];
 let OVERLAY_SCREEN_PAPERS: PlatformScreenPaper[] = [];
+let OVERLAY_PROFILES: Record<string, PlatformProfile> = {};
+let OVERLAY_SPINOFFS: PlatformSpinoff[] = [];
+let OVERLAY_COMPANIES: PlatformCompany[] = [];
 
 export type PlatformsDeskOverlay = {
   patents?: PlatformPatent[];
   universities?: PlatformUniversity[];
+  profiles?: Record<string, PlatformProfile>;
+  spinoffs?: PlatformSpinoff[];
+  companies?: PlatformCompany[];
   papers?: Array<
     PlatformPaper & {
       family?: PlatformFamilyId;
@@ -705,6 +729,9 @@ export type PlatformsDeskOverlay = {
 export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
   OVERLAY_PATENTS = [...(overlay?.patents || [])];
   OVERLAY_UNIVERSITIES = [...(overlay?.universities || [])];
+  OVERLAY_PROFILES = { ...(overlay?.profiles || {}) };
+  OVERLAY_SPINOFFS = [...(overlay?.spinoffs || [])];
+  OVERLAY_COMPANIES = [...(overlay?.companies || [])];
   OVERLAY_SCREEN_PAPERS = (overlay?.papers || []).map((paper) => {
     const authorNames = (paper.authors || [])
       .map((row) => (typeof row === "string" ? row : row?.name || ""))
@@ -719,7 +746,7 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
       country: paper.country === "it" ? "it" : "uk",
       place: paper.place || "",
       authors: authorNames.join(", ") || "Screened author",
-      note: paper.note,
+      note: paper.note || { en: "", it: "" },
     };
   });
   for (const patent of OVERLAY_PATENTS) {
@@ -736,6 +763,9 @@ export function clearPlatformsDeskOverlay(): void {
   OVERLAY_PATENTS = [];
   OVERLAY_UNIVERSITIES = [];
   OVERLAY_SCREEN_PAPERS = [];
+  OVERLAY_PROFILES = {};
+  OVERLAY_SPINOFFS = [];
+  OVERLAY_COMPANIES = [];
   for (const patent of PLATFORM_PATENTS) {
     PATENT_BY_NUMBER.set(patent.number, patent);
   }
@@ -1344,6 +1374,40 @@ export type PlatformStartup = {
   /** True only when a source names this person as a founder. */
   founder: boolean;
   note?: { en: string; it: string };
+  /** Seed id from platform_spinoffs.json when auto-linked. */
+  spinoffId?: string;
+};
+
+export type PlatformSpinoff = {
+  id: string;
+  name: string;
+  country?: "it" | "uk" | string;
+  universityId?: string;
+  universityName?: string;
+  href?: string;
+  focus?: { en: string; it: string };
+};
+
+/** Newly incorporated biotech company from Companies House (UK for now). */
+export type PlatformCompany = {
+  id: string;
+  companyNumber?: string;
+  name: string;
+  country?: "it" | "uk" | string;
+  incorporatedOn?: string;
+  sicCodes?: string[];
+  status?: string;
+  href?: string;
+  techHints?: string[];
+  families?: PlatformFamilyId[];
+  patentNumbers?: string[];
+  patentTitles?: string[];
+  indication?: { en: string; it: string };
+  universityId?: string | null;
+  universityName?: string | null;
+  opsCheckedAt?: string;
+  opsHitTotal?: number;
+  source?: string;
 };
 
 export type PlatformProfile = {
@@ -1541,7 +1605,24 @@ export const PLATFORM_PROFILES: Record<string, PlatformProfile> = {
 };
 
 export function profileForInventor(id: string): PlatformProfile | undefined {
-  return PLATFORM_PROFILES[id];
+  return OVERLAY_PROFILES[id] || PLATFORM_PROFILES[id];
+}
+
+export function spinoffById(id: string): PlatformSpinoff | undefined {
+  const want = (id || "").trim();
+  if (!want) return undefined;
+  return OVERLAY_SPINOFFS.find((row) => row.id === want);
+}
+
+export function spinoffsForPatent(patent: PlatformPatent): PlatformSpinoff[] {
+  const ids = patent.spinoffIds || [];
+  return ids.map((id) => spinoffById(id) || { id, name: id }).filter(Boolean) as PlatformSpinoff[];
+}
+
+export function deskCompanies(): PlatformCompany[] {
+  return [...OVERLAY_COMPANIES].sort((a, b) =>
+    String(b.incorporatedOn || "").localeCompare(String(a.incorporatedOn || "")),
+  );
 }
 
 export function patentByNumber(number: string): PlatformPatent | undefined {

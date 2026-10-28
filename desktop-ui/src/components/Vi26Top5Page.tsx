@@ -18,10 +18,17 @@ import { DeskPageScroll } from "./DeskPageScroll";
 import { IndicationLoeDesk } from "./IndicationLoeDesk";
 
 const SCOUT = scoutRaw as NextGenScoutDataset;
+type FoundersExpertLite = {
+  name: string;
+  title?: string;
+  focus?: string;
+  patents?: number | null;
+  recentPublications?: Array<{ year?: number | null; title?: string; venue?: string }>;
+};
 const FOUNDERS_BY_NAME = new Map(
   (
-    (foundersRaw as { institutes: { name: string; experts: { name: string }[] }[] }).institutes ??
-    []
+    (foundersRaw as { institutes: { name: string; experts: FoundersExpertLite[] }[] })
+      .institutes ?? []
   ).map((i) => [i.name, i] as const),
 );
 
@@ -61,9 +68,12 @@ function researchersForInstitute(
     if (seen.size >= TOP_RESEARCHERS_PER_INSTITUTE) break;
     const n = (e.name || "").trim().toLowerCase();
     if (!n || seen.has(n)) continue;
-    if (!(e.patents != null && e.patents > 0)) continue;
+    const hint = {
+      patents: e.patents,
+      recentPublications: e.recentPublications,
+    };
     const stub = { name: e.name, role: e.title || "", focus: e.focus || "" };
-    if (!personFitsLaneDesk(stub, ctx, e)) continue;
+    if (!personFitsLaneDesk(stub, ctx, hint)) continue;
     seen.add(n);
   }
   return Math.min(TOP_RESEARCHERS_PER_INSTITUTE, seen.size);

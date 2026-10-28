@@ -7,8 +7,11 @@ import type {
 } from "./nextGenScoutMeta";
 import {
   deepDiveMode,
+  isHighImpactJournal,
   isPublicPatent,
+  paperIsRecentHighImpact,
   paperPublishedWithinLast12Months,
+  personHasAssetSignal,
   selectDeepDiveProducts,
 } from "./nextGenAssetSignal";
 
@@ -57,9 +60,11 @@ describe("deep dive patent framework", () => {
     ).toBe(false);
   });
 
-  it("keeps only the current calendar year inside the 12-month window", () => {
+  it("keeps papers up to 2 years old inside the desk paper window", () => {
     expect(paperPublishedWithinLast12Months(paper({ year: 2026 }), NOW)).toBe(true);
-    expect(paperPublishedWithinLast12Months(paper({ year: 2025 }), NOW)).toBe(false);
+    expect(paperPublishedWithinLast12Months(paper({ year: 2025 }), NOW)).toBe(true);
+    expect(paperPublishedWithinLast12Months(paper({ year: 2024 }), NOW)).toBe(true);
+    expect(paperPublishedWithinLast12Months(paper({ year: 2023 }), NOW)).toBe(false);
     expect(paperPublishedWithinLast12Months(paper({ year: null }), NOW)).toBe(false);
   });
 
@@ -95,7 +100,9 @@ describe("deep dive patent framework", () => {
 
   it("keeps a paper only when the public-patent product cites it", () => {
     const who = person({
-      inventorPatents: [patent({ number: "US999", title: "HER2 antibody" })],
+      inventorPatents: [
+        patent({ number: "US999", title: "HER2 antibody", year: 2023 }),
+      ],
       correspondingPapers: [
         paper({ pmid: "222", year: 2020, title: "HER2 mAb preclinical" }),
         paper({ pmid: "333", year: 2026, title: "Unrelated obesity trial" }),
@@ -115,14 +122,53 @@ describe("deep dive patent framework", () => {
     expect(shown[0]?.sourcePmids).toEqual(["222"]);
   });
 
-  it("when the patent is not public, keeps only projects from the last 12 months", () => {
+  it("lists institute researchers only for patents and/or recent high-IF papers", () => {
+    expect(isHighImpactJournal("Nature Medicine")).toBe(true);
+    expect(isHighImpactJournal("Cell Reports")).toBe(true);
+    expect(isHighImpactJournal("Science")).toBe(true);
+    expect(isHighImpactJournal("PNAS")).toBe(true);
+    expect(isHighImpactJournal("Cells")).toBe(false);
+    expect(isHighImpactJournal("International journal of molecular sciences")).toBe(false);
+
+    const withIf = person({
+      correspondingPapers: [
+        paper({
+          year: 2025,
+          title: "MET signalling",
+          journal: "Nature",
+        }),
+      ],
+    });
+    expect(paperIsRecentHighImpact(withIf.correspondingPapers![0]!, NOW)).toBe(true);
+    expect(personHasAssetSignal(withIf)).toBe(true);
+
+    const onlyLowIf = person({
+      correspondingPapers: [
+        paper({
+          year: 2026,
+          title: "Inhibitor in melanoma patients",
+          journal: "Cancers",
+        }),
+      ],
+    });
+    expect(personHasAssetSignal(onlyLowIf)).toBe(false);
+
+    const withPatent = person({
+      inventorPatents: [
+        patent({ number: "WO2024/1", title: "Anti-MET antibody", year: 2024 }),
+      ],
+    });
+    expect(personHasAssetSignal(withPatent)).toBe(true);
+  });
+
+  it("when the patent is not public, keeps only projects from the last 2 years", () => {
     const who = person({
       patents: 4,
       inventorPatents: [
         patent({ title: "Espacenet search for inventor", number: "stub" }),
       ],
       correspondingPapers: [
-        paper({ pmid: "old", year: 2024, title: "Old inhibitor in melanoma" }),
+        paper({ pmid: "old", year: 2023, title: "Old inhibitor in melanoma" }),
         paper({ pmid: "new", year: 2026, title: "New degrader in myeloma" }),
       ],
       products: [

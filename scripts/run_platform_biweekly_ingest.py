@@ -64,12 +64,15 @@ def main() -> int:
             print(f"WARN pipeline exit {code} — continuing with whatever hit JSON exists", flush=True)
         if do_papers and (SCRIPTS / "screen_platform_openalex_papers.py").is_file():
             _run("screen_platform_openalex_papers.py")
+        if (SCRIPTS / "screen_platform_companies_house.py").is_file():
+            _run("screen_platform_companies_house.py", ["--days", "45"])
 
     patent_hits: list[dict] = []
     for name in (
         "_platform_ops_hits.json",
         "_platform_keyword_first_hits.json",
         "_platform_assignee_hits.json",
+        "_platform_spinoff_hits.json",
     ):
         patent_hits.extend(_load_hits(SCRIPTS / name, "hits"))
 
@@ -111,8 +114,17 @@ def main() -> int:
     ]
     new_papers.sort(key=lambda h: int(h.get("year") or 0), reverse=True)
 
+    company_hits = _load_hits(SCRIPTS / "_platform_company_hits.json", "hits")
+    known_c = pd.known_company_ids()
+    new_companies = [
+        h
+        for h in company_hits
+        if str(h.get("id") or "").strip() and str(h.get("id") or "").strip() not in known_c
+    ]
+
     print(
-        f"candidates patents={len(new_p)}/{len(unique_patents)} papers={len(new_papers)}/{len(paper_hits)} batch={batch_id}",
+        f"candidates patents={len(new_p)}/{len(unique_patents)} papers={len(new_papers)}/{len(paper_hits)} "
+        f"companies={len(new_companies)}/{len(company_hits)} batch={batch_id}",
         flush=True,
     )
     if args.dry_run:
@@ -120,14 +132,32 @@ def main() -> int:
             print(f"  patent {hit.get('number')} · {hit.get('university')} · {hit.get('family')}", flush=True)
         for hit in new_papers[:20]:
             print(f"  paper {hit.get('href')} · {hit.get('title', '')[:60]}", flush=True)
+        for hit in new_companies[:20]:
+            print(
+                f"  company {hit.get('companyNumber')} · {hit.get('name')} · {hit.get('incorporatedOn')}",
+                flush=True,
+            )
         return 0
 
     r1 = pd.ingest_patent_hits(new_p, batch_id=batch_id)
     r2 = pd.ingest_paper_hits(new_papers, batch_id=batch_id) if do_papers else {"addedPapers": 0}
+    r3 = pd.ingest_company_hits(new_companies, batch_id=batch_id)
     print(
-        f"DONE ingested patents={r1.get('addedPatents')} papers={r2.get('addedPapers')} unread={r1.get('unread')}",
+        f"DONE ingested patents={r1.get('addedPatents')} papers={r2.get('addedPapers')} "
+        f"companies={r3.get('addedCompanies')} unread={r3.get('unread')}",
         flush=True,
     )
+    # Deep-dive bios / OpenAlex stats for any new inventors still missing a profile.
+    # Cap the OpenAlex pass so a 429 storm cannot block spin-off tagging forever.
+    if (SCRIPTS / "enrich_platforms_desk_profiles.py").is_file():
+        _run("enrich_platforms_desk_profiles.py", ["--only-missing", "--limit", "20"])
+    if (SCRIPTS / "enrich_platforms_desk_cards.py").is_file():
+        _run("enrich_platforms_desk_cards.py")
+    if (SCRIPTS / "enrich_platforms_desk_spinoffs.py").is_file():
+        _run("enrich_platforms_desk_spinoffs.py")
+    # OPS pa= bridge for newly incorporated Companies House rows (hinted first).
+    if (SCRIPTS / "enrich_platforms_desk_companies_ops.py").is_file():
+        _run("enrich_platforms_desk_companies_ops.py", ["--only-hinted", "--limit", "40"])
     return 0
 
 

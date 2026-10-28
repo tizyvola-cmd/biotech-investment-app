@@ -74,6 +74,15 @@ def main() -> None:
             if code != 0:
                 raise SystemExit(code)
 
+    # Run 3 — curated university spin-off / venture assignees (pa= company).
+    spin_extra: list[str] = []
+    if args.fresh:
+        spin_extra.append("--fresh")
+    if (SCRIPTS / "screen_platform_ops_spinoffs.py").is_file():
+        code = run("screen_platform_ops_spinoffs.py", spin_extra or None)
+        if code != 0:
+            print(f"WARN spinoff OPS screen exit {code}", flush=True)
+
     print("DONE platform screen pipeline", flush=True)
 
 

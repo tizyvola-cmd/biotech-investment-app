@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 import threading
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -27,6 +28,10 @@ _EMPTY: dict[str, Any] = {
     "papers": [],
     "universities": [],
     "newHits": [],
+    # Deep-dive researcher cards (OpenAlex h-index / works / bio), keyed by inventor id.
+    "profiles": {},
+    # Newly incorporated biotech companies (UK Companies House watcher → later IT).
+    "companies": [],
 }
 
 
@@ -73,6 +78,9 @@ def load_desk() -> dict[str, Any]:
         out["papers"] = list(raw.get("papers") or [])
         out["universities"] = list(raw.get("universities") or [])
         out["newHits"] = list(raw.get("newHits") or [])
+        out["companies"] = list(raw.get("companies") or [])
+        profiles = raw.get("profiles") or {}
+        out["profiles"] = profiles if isinstance(profiles, dict) else {}
         return out
 
 
@@ -253,6 +261,146 @@ def _short_en(title: str) -> str:
     return t[:39].rstrip() + "…"
 
 
+def _owner_norm(name: str) -> str:
+    """Compare key: strip accents/suffixes, expand OPS abbrevs, sort tokens."""
+    import unicodedata
+
+    s = unicodedata.normalize("NFKD", name)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+    s = re.sub(
+        r"\b(limited|ltd\.?|s\.?r\.?l\.?|gmbh|inc\.?|corp\.?|corporation|llc|plc|co\.?|company)\b",
+        " ",
+        s,
+    )
+    s = re.sub(r"\buniv(?:ersit[eéaay]\w*)?\b", "university", s)
+    s = re.sub(r"\bdegli studi(?: di)?\b", " ", s)
+    s = re.sub(r"\bentpr\b", "enterprise", s)
+    s = re.sub(r"\bconsiglio nazionale(?: delle)? ricerche\b", "cnr", s)
+    s = re.sub(r"\bcentre nat rech scient\b", "cnrs", s)
+    s = re.sub(r"\binst nat sante rech med\b", "inserm", s)
+    stop = {"the", "of", "di", "de", "la", "le", "del", "della", "and", "und", "fur", "für"}
+    tokens = [
+        t
+        for t in re.findall(r"[a-z0-9]{3,}", s)
+        if t not in stop and not t.isdigit()
+    ]
+    return "".join(sorted(tokens))
+
+
+def clean_owners(applicants: list[Any] | None) -> list[str]:
+    """De-dupe applicants (UNI MILANO [IT] vs Università degli Studi di Milano)."""
+    items: list[str] = []
+    for raw in applicants or []:
+        name = re.sub(r"\s*\[[A-Z]{2}\]\s*$", "", str(raw or "")).strip()
+        name = re.sub(r"\s+", " ", name)
+        if name:
+            items.append(name)
+    # Prefer longer / accented display forms first.
+    keep: list[str] = []
+    norms: list[str] = []
+    for name in sorted(set(items), key=lambda s: (-len(s), s.casefold())):
+        norm = _owner_norm(name)
+        if len(norm) < 4:
+            continue
+        if any(norm in other or other in norm for other in norms if min(len(norm), len(other)) >= 6):
+            continue
+        keep.append(name)
+        norms.append(norm)
+    return keep
+
+
+_INDICATION_HINTS: list[tuple[re.Pattern[str], str, str]] = [
+    (re.compile(r"\bcolon\b|colorectal|ulcerative colitis|\bcrohn|\bibd\b", re.I), "Colon / GI tract", "Colon / tratto GI"),
+    (re.compile(r"\bcancer\b|tumou?r|oncolog|neoplasm|carcinoma|melanoma|leukem", re.I), "Cancer / oncology", "Cancro / oncologia"),
+    (re.compile(r"inflammat", re.I), "Inflammatory disease", "Malattia infiammatoria"),
+    (re.compile(r"infecti|antiviral|antibacter|antimicro", re.I), "Infectious disease", "Malattia infettiva"),
+    (re.compile(r"neurodegener|alzheimer|parkinson|CNS|central nervous", re.I), "CNS / neurodegeneration", "SNC / neurodegenerazione"),
+    (re.compile(r"cardiovascul|atherosclero|heart failure|myocardial", re.I), "Cardiovascular", "Cardiovascolare"),
+    (re.compile(r"\bdiabet|\bmetabolic\b|obesity|NASH|NAFLD", re.I), "Metabolic disease", "Malattia metabolica"),
+    (re.compile(r"autoimmun|rheumatoid|lupus|psoria", re.I), "Autoimmune disease", "Malattia autoimmune"),
+    (re.compile(r"vaccine|immunis|immuniz", re.I), "Vaccines / immunization", "Vaccini / immunizzazione"),
+]
+
+_USE_PHRASE_RE = re.compile(
+    r"(?:treat(?:ment|ing)?(?:\s+of)?|prevent(?:ion|ing)?(?:\s+of)?|therap(?:y|eutic use)?"
+    r"|for use in(?: the)?|useful (?:in|for)|indicated for|method of treating)\s+"
+    r"([^.;]{6,140})",
+    re.I,
+)
+
+
+def indication_from_text(*, title: str, abstract: str) -> dict[str, str]:
+    blob = f"{title}\n{abstract}".strip()
+    m = _USE_PHRASE_RE.search(blob)
+    if m:
+        phrase = re.sub(r"\s+", " ", m.group(1)).strip(" ,;:")
+        if len(phrase) >= 6:
+            return {"en": phrase[:220], "it": phrase[:220]}
+    for pat, en, it in _INDICATION_HINTS:
+        if pat.search(blob):
+            return {
+                "en": f"{en} — inferred from title/abstract; no stronger use claim parsed.",
+                "it": f"{it} — inferita da titolo/abstract; nessuna indicazione più specifica parsata.",
+            }
+    if abstract:
+        return {
+            "en": "No named disease in the abstract — platform / composition filing; review claims.",
+            "it": "Nessuna malattia nominata nell’abstract — filing di piattaforma / composizione; rivedi i claim.",
+        }
+    return {
+        "en": "Indication not stated in the screened abstract.",
+        "it": "Indicazione non dichiarata nell’abstract screening.",
+    }
+
+
+def claims_from_abstract(*, title: str, abstract: str) -> dict[str, str]:
+    body = (abstract or title or "").strip()
+    first = re.split(r"(?<=[.!?])\s+", body, maxsplit=1)[0].strip() if body else title
+    first = first[:500] if first else title
+    return {
+        "en": f"Subject matter (from abstract — claim text pending OPS): {first}",
+        "it": f"Oggetto (da abstract — testo claim in attesa OPS): {first}",
+    }
+
+
+def patent_card_fields_from_hit(hit: dict[str, Any]) -> dict[str, Any]:
+    """Structured card fields shared by ingest and desk re-enrichment."""
+    title = str(hit.get("title") or hit.get("number") or "").strip()
+    abstract = str(hit.get("abstract") or "").strip()
+    filing_year = 0
+    for key in ("priority_year", "filingYear", "filing_year"):
+        try:
+            filing_year = int(hit.get(key) or 0)
+        except (TypeError, ValueError):
+            filing_year = 0
+        if filing_year >= 1980:
+            break
+    filing_date = str(hit.get("filingDate") or hit.get("filing_date") or "").strip() or None
+    owners = clean_owners(hit.get("applicants") or hit.get("owners") or [])
+    claims_raw = hit.get("claims")
+    if isinstance(claims_raw, dict) and (claims_raw.get("en") or claims_raw.get("it")):
+        claims = {
+            "en": str(claims_raw.get("en") or claims_raw.get("it") or "").strip(),
+            "it": str(claims_raw.get("it") or claims_raw.get("en") or "").strip(),
+        }
+    elif isinstance(claims_raw, str) and claims_raw.strip():
+        txt = claims_raw.strip()[:1200]
+        claims = {"en": txt, "it": txt}
+    else:
+        claims = claims_from_abstract(title=title, abstract=abstract)
+    out: dict[str, Any] = {
+        "owners": owners,
+        "indication": indication_from_text(title=title, abstract=abstract),
+        "claims": claims,
+    }
+    if filing_year >= 1980:
+        out["filingYear"] = filing_year
+        out["ipLifeTo"] = filing_year + 20
+    if filing_date:
+        out["filingDate"] = filing_date
+    return out
+
+
 def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
     number = normalize_patent_number(str(hit.get("number") or ""))
     title = str(hit.get("title") or number).strip()
@@ -260,6 +408,27 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
     family = str(hit.get("family") or "conjugate").strip() or "conjugate"
     year = int(hit.get("year") or hit.get("priority_year") or date.today().year)
     tech = abstract[:280] if abstract else title
+    card = patent_card_fields_from_hit(hit)
+    spinoff_ids: list[str] = []
+    for raw in list(hit.get("spinoffIds") or []) + ([hit.get("spinoffId")] if hit.get("spinoffId") else []):
+        sid = str(raw or "").strip()
+        if sid and sid not in spinoff_ids:
+            spinoff_ids.append(sid)
+    # Also tag from applicant text when the seed list knows the company.
+    try:
+        from platform_spinoffs import match_spinoff_ids  # type: ignore
+
+        for sid in match_spinoff_ids(*(card.get("owners") or []), title):
+            if sid not in spinoff_ids:
+                spinoff_ids.append(sid)
+    except Exception:
+        pass
+    source = str(hit.get("source") or "").strip()
+    note_en = f"Auto-ingested {batch_id} from Platforms biweekly screen."
+    note_it = f"Inserito automaticamente {batch_id} dallo screening biweekly Platforms."
+    if source == "spinoff_ops" or spinoff_ids:
+        note_en = f"Auto-ingested {batch_id} from Platforms spin-off / uni screen."
+        note_it = f"Inserito automaticamente {batch_id} dallo screening spin-off / uni Platforms."
     return {
         "number": number,
         "year": year,
@@ -268,17 +437,20 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
         "href": f"https://patents.google.com/patent/{number}",
         "families": [family],
         "technology": {"en": tech, "it": tech},
-        "indication": {
-            "en": "Auto-screened filing — review the abstract on the product card.",
-            "it": "Filing dallo screening automatico — rivedi l’abstract sulla scheda prodotto.",
-        },
+        "indication": card["indication"],
         "valueProposition": {
             "en": abstract[:500] if abstract else title,
             "it": abstract[:500] if abstract else title,
         },
+        "claims": card["claims"],
+        "owners": card.get("owners") or [],
+        **({"spinoffIds": spinoff_ids} if spinoff_ids else {}),
+        **({"filingYear": card["filingYear"]} if card.get("filingYear") else {}),
+        **({"ipLifeTo": card["ipLifeTo"]} if card.get("ipLifeTo") else {}),
+        **({"filingDate": card["filingDate"]} if card.get("filingDate") else {}),
         "note": {
-            "en": f"Auto-ingested {batch_id} from Platforms biweekly screen.",
-            "it": f"Inserito automaticamente {batch_id} dallo screening biweekly Platforms.",
+            "en": note_en,
+            "it": note_it,
         },
     }
 
@@ -587,6 +759,27 @@ def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None
 
 def desk_payload_for_api() -> dict[str, Any]:
     desk = load_desk()
+    spinoffs: list[dict[str, Any]] = []
+    try:
+        scripts = str(ROOT / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from platform_spinoffs import load_spinoffs  # type: ignore
+
+        for row in load_spinoffs():
+            spinoffs.append(
+                {
+                    "id": row.get("id"),
+                    "name": row.get("name"),
+                    "country": row.get("country"),
+                    "universityId": row.get("universityId"),
+                    "universityName": row.get("universityName"),
+                    "href": row.get("href") or "",
+                    "focus": row.get("focus") or {},
+                }
+            )
+    except Exception:
+        spinoffs = []
     return {
         "version": desk.get("version", 1),
         "lastScreenAt": desk.get("lastScreenAt"),
@@ -594,6 +787,129 @@ def desk_payload_for_api() -> dict[str, Any]:
         "patents": desk.get("patents") or [],
         "papers": desk.get("papers") or [],
         "universities": desk.get("universities") or [],
+        "profiles": desk.get("profiles") or {},
+        "spinoffs": spinoffs,
+        "companies": desk.get("companies") or [],
         "newHits": unread_new_hits(desk),
         "baselinePatentCount": len(load_baseline().get("patentNumbers") or []),
     }
+
+
+def list_desk_inventors(desk: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """Flat inventor rows with university context (for profile enrichment)."""
+    desk = desk or load_desk()
+    out: list[dict[str, Any]] = []
+    for uni in desk.get("universities") or []:
+        if not isinstance(uni, dict):
+            continue
+        for inv in uni.get("inventors") or []:
+            if not isinstance(inv, dict):
+                continue
+            pid = str(inv.get("id") or "").strip()
+            if not pid:
+                continue
+            out.append(
+                {
+                    "id": pid,
+                    "name": str(inv.get("name") or pid),
+                    "universityId": str(uni.get("id") or ""),
+                    "universityName": str(uni.get("name") or ""),
+                    "country": str(uni.get("country") or ""),
+                    "patentNumbers": list(inv.get("patentNumbers") or []),
+                    "papers": list(inv.get("papers") or []),
+                    "role": inv.get("role"),
+                }
+            )
+    return out
+
+
+def upsert_profile(person_id: str, profile: dict[str, Any]) -> None:
+    desk = load_desk()
+    profiles = dict(desk.get("profiles") or {})
+    profiles[person_id] = profile
+    desk["profiles"] = profiles
+    save_desk(desk)
+
+
+def known_company_ids(desk: dict[str, Any] | None = None) -> set[str]:
+    desk = desk or load_desk()
+    out: set[str] = set()
+    for row in desk.get("companies") or []:
+        if not isinstance(row, dict):
+            continue
+        cid = str(row.get("id") or "").strip()
+        if cid:
+            out.add(cid)
+        num = re.sub(r"\s+", "", str(row.get("companyNumber") or "").upper())
+        if num:
+            out.add(f"uk-{num}")
+    return out
+
+
+def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None) -> dict[str, Any]:
+    """Append newly incorporated biotech companies from Companies House screen."""
+    desk = load_desk()
+    batch = batch_id or date.today().isoformat()
+    known = known_company_ids(desk)
+    companies = list(desk.get("companies") or [])
+    new_hits: list[dict[str, Any]] = list(desk.get("newHits") or [])
+    added = 0
+
+    for hit in hits:
+        if not isinstance(hit, dict):
+            continue
+        cid = str(hit.get("id") or "").strip()
+        number = re.sub(r"\s+", "", str(hit.get("companyNumber") or "").upper())
+        if not cid and number:
+            cid = f"uk-{number}"
+        if not cid or cid in known:
+            continue
+        row = {
+            "id": cid,
+            "companyNumber": number or str(hit.get("companyNumber") or ""),
+            "name": str(hit.get("name") or cid),
+            "country": str(hit.get("country") or "uk"),
+            "incorporatedOn": str(hit.get("incorporatedOn") or "")[:10],
+            "sicCodes": list(hit.get("sicCodes") or []),
+            "status": str(hit.get("status") or "active"),
+            "href": str(hit.get("href") or ""),
+            "techHints": list(hit.get("techHints") or []),
+            "families": list(hit.get("families") or []),
+            "patentNumbers": list(hit.get("patentNumbers") or []),
+            "universityId": hit.get("universityId"),
+            "universityName": hit.get("universityName"),
+            "source": str(hit.get("source") or "companies_house"),
+            "batchId": batch,
+            "ingestedAt": _utc_now(),
+        }
+        companies.append(row)
+        known.add(cid)
+        added += 1
+        new_hits.append(
+            {
+                "id": f"{batch}:{cid}",
+                "batchId": batch,
+                "detectedAt": _utc_now(),
+                "kind": "company",
+                "companyId": cid,
+                "companyNumber": row["companyNumber"],
+                "title": row["name"],
+                "universityId": row.get("universityId") or "",
+                "universityName": row.get("universityName") or "",
+                "personId": "",
+                "personName": "",
+                "axis": "family",
+                "sliceId": (row.get("families") or ["conjugate"])[0]
+                if row.get("families")
+                else "conjugate",
+                "seen": False,
+            }
+        )
+
+    companies.sort(key=lambda r: str(r.get("incorporatedOn") or ""), reverse=True)
+    desk["companies"] = companies
+    desk["newHits"] = new_hits
+    desk["lastScreenAt"] = _utc_now()
+    desk["lastBatchId"] = batch
+    save_desk(desk)
+    return {"ok": True, "addedCompanies": added, "batchId": batch, "unread": len(unread_new_hits(desk))}

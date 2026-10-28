@@ -300,7 +300,19 @@ const PRODUCT_MAP = indicationProductMapRaw as Record<
 const LANE_MAP = indicationLaneMapRaw as Record<string, string[]>;
 const SCOUT = scoutRaw as NextGenScoutDataset;
 const FOUNDERS = (
-  foundersRaw as { institutes: { name: string; experts: { name: string; hIndex?: number | null; title?: string; focus?: string; patents?: number | null }[] }[] }
+  foundersRaw as {
+    institutes: {
+      name: string;
+      experts: {
+        name: string;
+        hIndex?: number | null;
+        title?: string;
+        focus?: string;
+        patents?: number | null;
+        recentPublications?: Array<{ year?: number | null; title?: string; venue?: string }>;
+      }[];
+    }[];
+  }
 ).institutes;
 const FOUNDERS_BY = new Map(FOUNDERS.map((i) => [i.name, i]));
 
@@ -693,10 +705,7 @@ type InstituteGeo = {
   cy: number;
 };
 
-/**
- * Desk cities (Platforms / Top 6) that are missing from the leadership map pins.
- * Without these, activeCities can list Siena/Chieti/L’Aquila while the SVG has no pin to light.
- */
+/** Extra pins for cities that appear in OpenAlex desks but not in the leadership map dataset. */
 const EXTRA_CITY_PINS: Record<"it" | "uk", MapPinXY[]> = {
   it: [
     { city: "Bologna", cx: 112, cy: 92 },
@@ -707,6 +716,7 @@ const EXTRA_CITY_PINS: Record<"it" | "uk", MapPinXY[]> = {
     { city: "Verona", cx: 118, cy: 70 },
     { city: "Brescia", cx: 98, cy: 62 },
     { city: "Trieste", cx: 168, cy: 58 },
+    { city: "Padova", cx: 130, cy: 68 },
     { city: "Bari", cx: 220, cy: 210 },
     { city: "Catania", cx: 230, cy: 290 },
     { city: "Palermo", cx: 175, cy: 285 },
@@ -729,6 +739,27 @@ const EXTRA_CITY_PINS: Record<"it" | "uk", MapPinXY[]> = {
   ],
 };
 
+const CITY_ALIAS_RULES: { re: RegExp; city: string; country: "it" | "uk" }[] = [
+  { re: /\bgaslini\b/, city: "Genova", country: "it" },
+  { re: /\bhumanitas\b/, city: "Milano", country: "it" },
+  { re: /\bsan raffaele\b/, city: "Milano", country: "it" },
+  { re: /\bieo\b|\bieo\b/, city: "Milano", country: "it" },
+  { re: /\bifom\b/, city: "Milano", country: "it" },
+  { re: /\bmonzino\b/, city: "Milano", country: "it" },
+  { re: /\bmario negri\b/, city: "Milano", country: "it" },
+  { re: /\bcandiolo\b/, city: "Torino", country: "it" },
+  { re: /\biit\b|\bitalian institute of technology\b/, city: "Genova", country: "it" },
+  { re: /\bsan martino\b/, city: "Genova", country: "it" },
+  { re: /\bfrancis crick\b|\bucl\b|\bimperial college\b|\bkings? college\b|\bqueen mary\b/, city: "London", country: "uk" },
+  { re: /\boxford\b/, city: "Oxford", country: "uk" },
+  { re: /\bcambridge\b/, city: "Cambridge", country: "uk" },
+  { re: /\bedinburgh\b/, city: "Edinburgh", country: "uk" },
+  { re: /\bexeter\b/, city: "Exeter", country: "uk" },
+  { re: /\bchieti\b|\bd.?annunzio\b/, city: "Chieti", country: "it" },
+  { re: /\bcatanzaro\b|\bmagna graecia\b/, city: "Catanzaro", country: "it" },
+  { re: /\baquila\b/, city: "L’Aquila", country: "it" },
+];
+
 function pinsForCountry(country: "it" | "uk"): MapPinXY[] {
   const base = UK_IT_MAP.countries[country]?.pins ?? [];
   const extra = EXTRA_CITY_PINS[country] ?? [];
@@ -742,28 +773,16 @@ function pinsForCountry(country: "it" | "uk"): MapPinXY[] {
 const PINS_IT = pinsForCountry("it");
 const PINS_UK = pinsForCountry("uk");
 
-function citySetHas(activeCities: Set<string>, city: string): boolean {
-  if (activeCities.has(city)) return true;
+function pinLookup(country: "it" | "uk", city: string): MapPinXY | null {
+  const pins = country === "it" ? PINS_IT : PINS_UK;
   const want = normInstLabel(city);
-  for (const entry of activeCities) {
-    if (normInstLabel(entry) === want) return true;
-  }
-  return false;
-}
-
-function citySetMatch(activeCities: Set<string>, city: string): string | null {
-  if (activeCities.has(city)) return city;
-  const want = normInstLabel(city);
-  for (const entry of activeCities) {
-    if (normInstLabel(entry) === want) return entry;
-  }
-  return null;
+  return pins.find((p) => normInstLabel(p.city) === want) ?? null;
 }
 
 const INSTITUTE_GEO_INDEX: InstituteGeo[] = (() => {
   const out: InstituteGeo[] = [];
   for (const g of UK_IT_MAP.groups) {
-    const pin = (g.country === "it" ? PINS_IT : PINS_UK).find((p) => p.city === g.city);
+    const pin = pinLookup(g.country, g.city);
     if (!pin) continue;
     for (const inst of g.institutes) {
       out.push({
@@ -777,6 +796,79 @@ const INSTITUTE_GEO_INDEX: InstituteGeo[] = (() => {
   }
   return out;
 })();
+
+function inferCityFromName(
+  institute: string,
+  countryHint?: string,
+): { city: string; country: "it" | "uk" } | null {
+  const n = normInstLabel(institute);
+  if (!n) return null;
+  const hint = (countryHint || "").toLowerCase();
+  const preferUk = hint === "uk" || hint.startsWith("uk") || hint === "gb";
+
+  for (const rule of CITY_ALIAS_RULES) {
+    if (rule.re.test(n)) return { city: rule.city, country: rule.country };
+  }
+
+  // "universita di X" / "universita degli studi di X" / "university of X"
+  const uni = n.match(
+    /\b(?:universita(?: degli studi)?(?: di)?|university of|univ of)\s+([a-z]+)\b/,
+  );
+  if (uni?.[1]) {
+    const cityRaw = uni[1];
+    const city =
+      cityRaw === "milan"
+        ? "Milano"
+        : cityRaw === "rome"
+          ? "Roma"
+          : cityRaw === "turin"
+            ? "Torino"
+            : cityRaw === "florence"
+              ? "Firenze"
+              : cityRaw === "naples"
+                ? "Napoli"
+                : cityRaw === "genoa"
+                  ? "Genova"
+                  : cityRaw.charAt(0).toUpperCase() + cityRaw.slice(1);
+    const country: "it" | "uk" = preferUk ? "uk" : "it";
+    if (pinLookup(country, city) || pinLookup(country === "it" ? "uk" : "it", city)) {
+      const resolvedCountry = pinLookup(country, city)
+        ? country
+        : country === "it"
+          ? "uk"
+          : "it";
+      return { city: pinLookup(resolvedCountry, city)!.city, country: resolvedCountry };
+    }
+    // Still return inferred city even if pin coords are missing — caller may skip pin.
+    return { city, country };
+  }
+
+  // Trailing ", City" / "– City"
+  const trailing = institute.match(/[,–—-]\s*([A-Za-zÀ-ÿ' ]{3,40})\s*$/);
+  if (trailing?.[1]) {
+    const city = trailing[1].trim();
+    const country: "it" | "uk" = preferUk ? "uk" : "it";
+    if (pinLookup(country, city)) return { city: pinLookup(country, city)!.city, country };
+  }
+
+  // Bare city token inside the name
+  for (const p of preferUk ? PINS_UK : [...PINS_IT, ...PINS_UK]) {
+    const c = normInstLabel(p.city);
+    if (c.length >= 4 && new RegExp(`\\b${c}\\b`).test(n)) {
+      return {
+        city: p.city,
+        country: preferUk || PINS_UK.some((x) => x.city === p.city) && !PINS_IT.some((x) => x.city === p.city)
+          ? "uk"
+          : PINS_IT.some((x) => x.city === p.city)
+            ? "it"
+            : preferUk
+              ? "uk"
+              : "it",
+      };
+    }
+  }
+  return null;
+}
 
 function resolveInstituteGeo(institute: string, countryHint?: string): InstituteGeo | null {
   const want = normInstLabel(institute);
@@ -800,7 +892,19 @@ function resolveInstituteGeo(institute: string, countryHint?: string): Institute
     const score = wantToks.filter((t) => toks.has(t)).length;
     if (score >= 2 && (!best || score > best.score)) best = { geo: g, score };
   }
-  return best?.geo ?? null;
+  if (best) return best.geo;
+
+  const inferred = inferCityFromName(institute, countryHint);
+  if (!inferred) return null;
+  const pin = pinLookup(inferred.country, inferred.city);
+  // Always keep the city for the institute list; pin coords are optional (map only).
+  return {
+    name: institute,
+    city: pin?.city ?? inferred.city,
+    country: inferred.country,
+    cx: pin?.cx ?? 0,
+    cy: pin?.cy ?? 0,
+  };
 }
 
 export function TargetCoverageCountryMap({
@@ -815,8 +919,8 @@ export function TargetCoverageCountryMap({
   country: "it" | "uk";
   it: boolean;
   activeCities: Set<string>;
-  /** Optional; Platforms desk passes institute count for the caption. */
-  instituteCount?: number;
+  /** Institutes in this country for the selected target (truth count). */
+  instituteCount: number;
   selectedCity: string | null;
   onSelectCity: (city: string | null) => void;
   pinColor: string;
@@ -825,17 +929,16 @@ export function TargetCoverageCountryMap({
   const pins = country === "it" ? PINS_IT : PINS_UK;
   const lang = it ? "it" : "en";
   const chrome = ukItCountryChrome(country);
-  const instN = instituteCount ?? activeCities.size;
   return (
     <div className={`min-w-0 rounded-md border px-2 py-1.5 ${chrome.card}`}>
       <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-0.5">
         {meta.label[lang]}
       </div>
       <p className="text-[10.5px] text-ink-muted m-0 mb-1 leading-snug normal-case font-medium">
-        {instN > 0
+        {instituteCount > 0
           ? it
-            ? `${instN} ${instN === 1 ? "istituto" : "istituti"} · ${activeCities.size} ${activeCities.size === 1 ? "città" : "città"} sulla mappa`
-            : `${instN} ${instN === 1 ? "institute" : "institutes"} · ${activeCities.size} ${activeCities.size === 1 ? "city" : "cities"} on the map`
+            ? `${instituteCount} ${instituteCount === 1 ? "istituto" : "istituti"} · ${activeCities.size} ${activeCities.size === 1 ? "città" : "città"} sulla mappa`
+            : `${instituteCount} ${instituteCount === 1 ? "institute" : "institutes"} · ${activeCities.size} ${activeCities.size === 1 ? "city" : "cities"} on the map`
           : it
             ? "Nessun istituto su questo target"
             : "No institutes on this target"}
@@ -857,9 +960,8 @@ export function TargetCoverageCountryMap({
           />
         ))}
         {pins.map((pin) => {
-          const matched = citySetMatch(activeCities, pin.city);
-          const on = matched != null;
-          const selected = selectedCity != null && citySetHas(new Set([selectedCity]), pin.city);
+          const on = activeCities.has(pin.city);
+          const selected = selectedCity === pin.city;
           const r = selected ? 7 : on ? 5.5 : 3.2;
           return (
             <g
@@ -870,14 +972,14 @@ export function TargetCoverageCountryMap({
               className={on ? "cursor-pointer" : "pointer-events-none"}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!matched) return;
-                onSelectCity(selected ? null : matched);
+                if (!on) return;
+                onSelectCity(selected ? null : pin.city);
               }}
               onKeyDown={(e) => {
-                if (!matched) return;
+                if (!on) return;
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  onSelectCity(selected ? null : matched);
+                  onSelectCity(selected ? null : pin.city);
                 }
               }}
             >
@@ -1000,7 +1102,9 @@ function TargetCoveragePies({
   const citiesIt = useMemo(() => {
     const s = new Set<string>();
     for (const row of instituteRows) {
-      if (row.geo?.country === "it" && row.city) s.add(row.city);
+      if ((row.geo?.country === "it" || row.country === "it") && row.city && pinLookup("it", row.city)) {
+        s.add(row.city);
+      }
     }
     return s;
   }, [instituteRows]);
@@ -1008,10 +1112,21 @@ function TargetCoveragePies({
   const citiesUk = useMemo(() => {
     const s = new Set<string>();
     for (const row of instituteRows) {
-      if (row.geo?.country === "uk" && row.city) s.add(row.city);
+      if ((row.geo?.country === "uk" || row.country === "uk") && row.city && pinLookup("uk", row.city)) {
+        s.add(row.city);
+      }
     }
     return s;
   }, [instituteRows]);
+
+  const instCountIt = useMemo(
+    () => instituteRows.filter((r) => r.country === "it" || r.geo?.country === "it").length,
+    [instituteRows],
+  );
+  const instCountUk = useMemo(
+    () => instituteRows.filter((r) => r.country === "uk" || r.geo?.country === "uk").length,
+    [instituteRows],
+  );
 
   const visibleInstitutes = useMemo(() => {
     if (!selectedCity) return instituteRows;
@@ -1179,6 +1294,7 @@ function TargetCoveragePies({
             country="it"
             it={it}
             activeCities={selected ? citiesIt : new Set()}
+            instituteCount={selected ? instCountIt : 0}
             selectedCity={selectedCity}
             onSelectCity={setSelectedCity}
             pinColor={selected?.fill || "#2a78d6"}
@@ -1187,6 +1303,7 @@ function TargetCoveragePies({
             country="uk"
             it={it}
             activeCities={selected ? citiesUk : new Set()}
+            instituteCount={selected ? instCountUk : 0}
             selectedCity={selectedCity}
             onSelectCity={setSelectedCity}
             pinColor={selected?.fill || "#2a78d6"}
@@ -1194,10 +1311,16 @@ function TargetCoveragePies({
           {!selected ? (
             <p className="sm:col-span-2 text-[11px] text-ink-muted m-0 leading-snug">
               {it
-                ? "Seleziona un target a sinistra: i pin mostrano le città UK/IT dove si studia."
-                : "Select a target on the left: pins show UK/IT cities where it is studied."}
+                ? "Seleziona un target: sotto vedi tutti gli istituti; i pin sulla mappa sono le città dove stanno."
+                : "Select a target: the list below has every institute; map pins are the cities where they sit."}
             </p>
-          ) : null}
+          ) : (
+            <p className="sm:col-span-2 text-[11px] text-ink-muted m-0 leading-snug">
+              {it
+                ? `Sul target ci sono ${instituteRows.length} istituti (${instCountIt} IT · ${instCountUk} UK) in ${citiesIt.size + citiesUk.size} città. I pin = città, non il conteggio istituti.`
+                : `This target has ${instituteRows.length} institutes (${instCountIt} IT · ${instCountUk} UK) across ${citiesIt.size + citiesUk.size} cities. Pins = cities, not institute count.`}
+            </p>
+          )}
         </div>
       </div>
 
@@ -1211,8 +1334,9 @@ function TargetCoveragePies({
               <h4 className="text-[14px] font-semibold m-0 text-ink mt-0.5">{selected.name}</h4>
               <p className="text-[11.5px] text-ink-muted m-0 mt-0.5">
                 {instituteRows.length} {it ? "istituti" : "institutes"} ·{" "}
+                {citiesIt.size + citiesUk.size} {it ? "città" : "cities"} ·{" "}
                 {selected.links.length} {it ? "ricercatori" : "researchers"}
-                {selectedCity ? ` · ${selectedCity}` : ""}
+                {selectedCity ? ` · filtro ${selectedCity}` : ""}
               </p>
             </div>
             <button
@@ -1914,10 +2038,13 @@ export function IndicationLoeDesk({
             });
           }
         }
-        // Also surface on-topic founders with patents (same rule as Top-6 coverage counts).
+        // On-topic founders with patents and/or recent high-IF papers.
         for (const fe of founders?.experts ?? []) {
-          if (!(fe.patents != null && fe.patents > 0)) continue;
           if (block.people.some((p) => normName(p.name) === normName(fe.name))) continue;
+          const hint = {
+            patents: fe.patents,
+            recentPublications: fe.recentPublications,
+          };
           const stub = {
             name: fe.name,
             role: fe.title || "",
@@ -1926,7 +2053,7 @@ export function IndicationLoeDesk({
             correspondingPapers: [],
             inventorPatents: [],
           } as Parameters<typeof personFitsLaneDesk>[0];
-          if (!personFitsLaneDesk(stub, ctx, fe)) continue;
+          if (!personFitsLaneDesk(stub, ctx, hint)) continue;
           const focus = fe.focus || "";
           const { modality, devStage } = modalityFromPerson(stub, defaultPlat, lang);
           const asset = productFieldsFromPerson(stub, lang, fe.patents ?? null);

@@ -48,7 +48,15 @@ export function PlatformsNewHitsModal({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-black/70">
-                    {hit.kind === "paper" ? (it ? "Paper" : "Paper") : it ? "Brevetto" : "Patent"}
+                    {hit.kind === "paper"
+                      ? "Paper"
+                      : hit.kind === "company"
+                        ? it
+                          ? "Società"
+                          : "Company"
+                        : it
+                          ? "Brevetto"
+                          : "Patent"}
                     {hit.sliceId ? ` · ${hit.sliceId}` : ""}
                   </p>
                   <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">

@@ -5,7 +5,7 @@
  * (composition of matter). Each has its own pie + IT/UK maps, then
  * university → researchers → deep dive.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
@@ -33,6 +33,7 @@ import {
   PLATFORM_UNIVERSITIES,
   PLATFORM_PROFILE_ASOF,
   applyPlatformsDeskOverlay,
+  deskCompanies,
   deskPeopleForFamily,
   deskPeopleForModality,
   deskUniversitiesForFamily,
@@ -41,6 +42,8 @@ import {
   patentByNumber,
   patentInWindow,
   profileForInventor,
+  spinoffsForPatent,
+  type PlatformCompany,
   type PlatformFamilyId,
   type PlatformInventorRow,
   type PlatformModalityId,
@@ -67,7 +70,17 @@ function PatentCard({
   const technology = textOf(patent.technology, lang);
   const indication = textOf(patent.indication, lang);
   const valueProposition = textOf(patent.valueProposition, lang);
+  const claims = textOf(patent.claims, lang);
   const note = textOf(patent.note, lang);
+  const filingYear = patent.filingYear || undefined;
+  const ipLifeTo = patent.ipLifeTo || (filingYear ? filingYear + 20 : undefined);
+  const owners = (patent.owners || []).map((row) => row.trim()).filter(Boolean);
+  const spinoffs = spinoffsForPatent(patent);
+  const filingLabel = patent.filingDate
+    ? patent.filingDate
+    : filingYear
+      ? String(filingYear)
+      : "";
   return (
     <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -75,7 +88,55 @@ function PatentCard({
         <span className="font-mono text-[11px] text-ink-muted">{patent.year}</span>
       </div>
       <p className="mb-0 mt-1 font-mono text-[11.5px] text-ink-muted">{patent.number}</p>
+      {(filingLabel || ipLifeTo) && (
+        <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+          <span className="font-semibold">{it ? "Filing. " : "Filing. "}</span>
+          {filingLabel || "—"}
+          {ipLifeTo ? (
+            <span className="text-ink-muted">
+              {it ? ` · vita IP stimata fino al ~${ipLifeTo}` : ` · est. IP life to ~${ipLifeTo}`}
+            </span>
+          ) : null}
+        </p>
+      )}
+      {owners.length > 0 ? (
+        <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+          <span className="font-semibold">{it ? "Titolari. " : "Owners. "}</span>
+          {owners.join(" · ")}
+        </p>
+      ) : null}
+      {spinoffs.length > 0 ? (
+        <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+          <span className="font-semibold">{it ? "Spin-off. " : "Spin-off. "}</span>
+          {spinoffs.map((row, idx) => (
+            <span key={row.id}>
+              {idx > 0 ? " · " : null}
+              {row.href ? (
+                <a
+                  href={row.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-medium text-[rgb(var(--accent))] hover:underline"
+                >
+                  {row.name}
+                </a>
+              ) : (
+                row.name
+              )}
+            </span>
+          ))}
+        </p>
+      ) : null}
       <div className="mt-1.5 flex flex-wrap gap-1">
+        {spinoffs.map((row) => (
+          <span
+            key={`spin-${row.id}`}
+            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+            style={{ color: "#9a3412", background: "#9a341218" }}
+          >
+            {row.name}
+          </span>
+        ))}
         {modalitiesOfPatent(patent).map((modality) => (
           <span
             key={modality}
@@ -111,6 +172,12 @@ function PatentCard({
         <p className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-ink">
           <span className="font-semibold">{it ? "Indicazione. " : "Indication. "}</span>
           {indication}
+        </p>
+      ) : null}
+      {claims ? (
+        <p className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-ink">
+          <span className="font-semibold">{it ? "Claim. " : "Claims. "}</span>
+          {claims}
         </p>
       ) : null}
       {valueProposition ? (
@@ -183,6 +250,10 @@ function ResearcherProfile({
   const linked = person.patents.length;
   const cards = person.patents.filter((patent) => patentInWindow(patent)).length;
   const startups = profile?.startups ?? [];
+  const fallbackBio = it
+    ? `${person.name} compare sul desk Platforms presso ${person.university.name}. Profilo OpenAlex non ancora risolto per questo inventore/autore dallo screening.`
+    : `${person.name} appears on the Platforms desk at ${person.university.name}. OpenAlex profile not yet resolved for this screened inventor/author.`;
+  const bioText = profile ? textOf(profile.bio, lang) : fallbackBio;
   return (
     <section className="rounded-xl border border-[rgb(var(--border))]/70 border-l-4 border-l-[rgb(var(--accent))] bg-[rgb(var(--panel-lab-card-bg))] px-3.5 py-3.5">
       <p className="m-0 mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
@@ -200,8 +271,8 @@ function ResearcherProfile({
           {profile.email}
         </a>
       ) : null}
-      {profile ? (
-        <p className="mb-0 mt-2 text-[12.5px] leading-relaxed text-ink">{textOf(profile.bio, lang)}</p>
+      {bioText ? (
+        <p className="mb-0 mt-2 text-[12.5px] leading-relaxed text-ink">{bioText}</p>
       ) : null}
       <div className="mt-2.5 flex flex-wrap gap-1.5">
         <ProfileMetric label="H-index" value={profile?.hIndex ?? null} />
@@ -218,7 +289,7 @@ function ResearcherProfile({
       {startups.length ? (
         <div className="mt-2.5">
           <div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
-            {it ? "Incarichi in start-up" : "Start-up appointments"}
+            {it ? "Spin-off / start-up collegate" : "Linked spin-offs / start-ups"}
           </div>
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {startups.map((startup) => (
@@ -807,6 +878,168 @@ function CoverageAxisSection<T extends AxisSliceId>({
   );
 }
 
+function NewBiotechCompaniesPanel({
+  companies,
+  it,
+  lang,
+}: {
+  companies: PlatformCompany[];
+  it: boolean;
+  lang: "en" | "it";
+}) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "hinted" | "patents">("hinted");
+  const rows = companies.filter((row) => {
+    if (filter === "hinted") return (row.techHints || []).length > 0 || (row.patentNumbers || []).length > 0;
+    if (filter === "patents") return (row.patentNumbers || []).length > 0;
+    return true;
+  });
+  return (
+    <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3.5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="m-0 text-[15px] font-semibold text-ink">
+            {it ? "3 · Nuove biotech UK (Companies House)" : "3 · New UK biotech cos (Companies House)"}
+          </h2>
+          <p className="mb-0 mt-1 max-w-[90ch] text-[12.5px] leading-relaxed text-ink-muted">
+            {it
+              ? "Incorporation recenti filtrate per SIC biotech / nome terapeutico. I brevetti arrivano dal bridge OPS (pa= company) quando esistono — molte newco non hanno ancora filing a proprio nome."
+              : "Recent incorporations filtered by biotech SIC / therapeutic name. Patents come from the OPS bridge (pa= company) when they exist — many newcos do not yet file under their own name."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-1">
+          {(
+            [
+              ["hinted", it ? "Con segnale" : "Signalled"],
+              ["patents", it ? "Con brevetti" : "With patents"],
+              ["all", it ? "Tutte" : "All"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`rounded-md border px-2 py-1 text-[11.5px] font-medium ${
+                filter === id
+                  ? "border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))]"
+                  : "border-[rgb(var(--border))] text-ink-muted hover:bg-[rgb(var(--bg-deep))]/40"
+              }`}
+              onClick={() => setFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mb-0 mt-2 text-[11.5px] text-ink-muted">
+        {it ? `Mostra ${rows.length} di ${companies.length}` : `Showing ${rows.length} of ${companies.length}`}
+      </p>
+      <div className="mt-2 max-h-[420px] overflow-auto rounded-md border border-[rgb(var(--border))]/70">
+        <table className="w-full border-collapse text-left text-[12.5px]">
+          <thead className="sticky top-0 bg-[rgb(var(--panel-lab-card-bg))] text-[10.5px] uppercase tracking-wide text-ink-muted">
+            <tr>
+              <th className="px-2.5 py-2 font-semibold">{it ? "Data" : "Date"}</th>
+              <th className="px-2.5 py-2 font-semibold">{it ? "Società" : "Company"}</th>
+              <th className="px-2.5 py-2 font-semibold">SIC</th>
+              <th className="px-2.5 py-2 font-semibold">{it ? "Segnali" : "Hints"}</th>
+              <th className="px-2.5 py-2 font-semibold text-right">{it ? "Brevetti" : "Patents"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const open = openId === row.id;
+              const patents = row.patentNumbers || [];
+              return (
+                <Fragment key={row.id}>
+                  <tr
+                    className="cursor-pointer border-t border-[rgb(var(--border))]/50 hover:bg-[rgb(var(--bg-deep))]/35"
+                    onClick={() => setOpenId(open ? null : row.id)}
+                  >
+                    <td className="px-2.5 py-2 font-mono text-[11.5px] text-ink-muted">
+                      {row.incorporatedOn || "—"}
+                    </td>
+                    <td className="px-2.5 py-2">
+                      {row.href ? (
+                        <a
+                          href={row.href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium text-[rgb(var(--accent))] hover:underline"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {row.name}
+                        </a>
+                      ) : (
+                        <span className="font-medium text-ink">{row.name}</span>
+                      )}
+                      <div className="font-mono text-[10.5px] text-ink-muted">{row.companyNumber}</div>
+                    </td>
+                    <td className="px-2.5 py-2 font-mono text-[11px] text-ink-muted">
+                      {(row.sicCodes || []).slice(0, 3).join(", ") || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-ink-muted">
+                      {(row.techHints || []).join(", ") || (row.families || []).join(", ") || "—"}
+                    </td>
+                    <td className="px-2.5 py-2 text-right font-mono tabular-nums text-ink">
+                      {patents.length}
+                    </td>
+                  </tr>
+                  {open ? (
+                    <tr className="border-t border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))]/25">
+                      <td colSpan={5} className="px-3 py-2.5 text-[12px] leading-relaxed text-ink">
+                        {textOf(row.indication, lang) ? (
+                          <p className="mb-1.5 mt-0">
+                            <span className="font-semibold">{it ? "Indicazione / filing. " : "Indication / filing. "}</span>
+                            {textOf(row.indication, lang)}
+                          </p>
+                        ) : null}
+                        {patents.length ? (
+                          <p className="mb-0 mt-0">
+                            <span className="font-semibold">{it ? "Brevetti OPS. " : "OPS patents. "}</span>
+                            {patents.map((num, idx) => (
+                              <span key={num}>
+                                {idx > 0 ? " · " : null}
+                                <a
+                                  href={`https://patents.google.com/patent/${num}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="font-mono text-[rgb(var(--accent))] hover:underline"
+                                >
+                                  {num}
+                                </a>
+                              </span>
+                            ))}
+                          </p>
+                        ) : (
+                          <p className="mb-0 mt-0 text-ink-muted">
+                            {row.opsCheckedAt
+                              ? it
+                                ? "Nessun filing OPS a nome company (ancora tipico per newco / IP universitaria)."
+                                : "No OPS filing under the company name yet (typical for newcos / university-held IP)."
+                              : it
+                                ? "Bridge OPS non ancora eseguito su questa società."
+                                : "OPS bridge not run on this company yet."}
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+            {!rows.length ? (
+              <tr>
+                <td colSpan={5} className="px-3 py-4 text-ink-muted">
+                  {it ? "Nessuna società in questo filtro." : "No companies in this filter."}
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
@@ -822,6 +1055,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         applyPlatformsDeskOverlay({
           patents: (desk.patents || []) as PlatformPatent[],
           universities: (desk.universities || []) as PlatformUniversity[],
+          profiles: (desk.profiles || {}) as NonNullable<
+            Parameters<typeof applyPlatformsDeskOverlay>[0]
+          >["profiles"],
+          spinoffs: (desk.spinoffs || []) as NonNullable<
+            Parameters<typeof applyPlatformsDeskOverlay>[0]
+          >["spinoffs"],
+          companies: (desk.companies || []) as NonNullable<
+            Parameters<typeof applyPlatformsDeskOverlay>[0]
+          >["companies"],
           papers: (desk.papers || []) as NonNullable<
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["papers"],
@@ -877,6 +1119,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     () => (id: PlatformModalityId) => deskUniversitiesForModality(id),
     [deskRevision],
   );
+  const companies = useMemo(() => deskCompanies(), [deskRevision]);
 
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
@@ -972,6 +1215,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           peopleFor={modalityPeople}
           universitiesFor={modalityUnis}
         />
+
+        {companies.length ? (
+          <NewBiotechCompaniesPanel companies={companies} it={it} lang={lang} />
+        ) : null}
       </div>
     </DeskPageScroll>
   );

@@ -6,8 +6,8 @@ patent). Papers stay only when they were already cited for that patent, or
 when the paper text shares the patent's distinctive anchors. If none match,
 papersStatus is "none".
 
-No public patent: drop older paper-derived products. Keep a project only when
-a paper from the current calendar year (last 12 months) identifies it.
+Public patents older than 5 years (year-only) are ignored for product cards.
+No public patent in-window: keep projects only from papers up to 2 years old.
 """
 from __future__ import annotations
 
@@ -58,6 +58,11 @@ GENERIC = {
     "system", "systems", "assay", "model", "models", "expression", "delivery",
 }
 YEAR_NOW = time.localtime().tm_year
+# Year-only dates (aligned with desktop-ui nextGenAssetSignal):
+# - papers: up to 2 years old → year >= NOW-2
+# - public patents for product cards: up to 5 years old → year >= NOW-5
+PAPER_YEAR_MIN = YEAR_NOW - 2
+PATENT_YEAR_MIN = YEAR_NOW - 5
 MAX_PROJECTS = 3
 
 
@@ -76,6 +81,24 @@ def is_public_patent(pat: dict) -> bool:
         return False
     blob = f"{title} {pat.get('note') or ''} {number}"
     return not STUB_RE.search(blob)
+
+
+def patent_year(pat: dict) -> int | None:
+    try:
+        y = int(pat.get("year") or 0)
+    except (TypeError, ValueError):
+        return None
+    return y if y > 0 else None
+
+
+def is_recent_public_patent(pat: dict) -> bool:
+    """Numbered filing within the 5-year product-card window."""
+    if not is_public_patent(pat):
+        return False
+    y = patent_year(pat)
+    if y is None:
+        return False
+    return y >= PATENT_YEAR_MIN
 
 
 def lang(en: str, it: str | None = None) -> dict:
@@ -301,7 +324,29 @@ def synth_from_patent(pat: dict, papers: list[dict]) -> dict:
     }
 
 
+def is_high_impact_journal(journal: str | None) -> bool:
+    j = (journal or "").strip().lower()
+    if not j or j in {"cells", "cancers", "life science alliance"}:
+        return False
+    if re.search(r"\bpnas\b", j) or re.search(r"proc(?:eedings)?\.?\s+nat(?:iona)?l\.?\s+acad", j):
+        return True
+    if re.match(r"^nature\b", j) or re.match(r"^nat[\.\s]", j):
+        return True
+    if re.match(r"^science\b", j) or re.match(r"^sci[\.\s](transl|immunol|adv|signal)", j):
+        return True
+    if re.match(r"^cell\b", j):
+        return True
+    if re.match(r"^(cancer|molecular|developmental)\s+cell\b", j):
+        return True
+    if re.match(r"^immunity\b", j) or re.match(r"^neuron\b", j):
+        return True
+    return False
+
+
 def asset_paper(paper: dict) -> bool:
+    """Keep paper-derived projects: high-IF venue or disease+asset text."""
+    if is_high_impact_journal(str(paper.get("journal") or paper.get("venue") or "")):
+        return True
     text = paper_blob(paper)
     if not text.strip():
         return False
@@ -328,8 +373,8 @@ def project_from_paper(paper: dict) -> dict:
             "Innovation characteristic limited to the paper title; no abstract is stored.",
             "Caratteristica di innovazione limitata al titolo del paper; abstract non presente.",
         )
-    tech_en = "Research project described in a paper from the last 12 months."
-    tech_it = "Progetto descritto in un paper degli ultimi 12 mesi."
+    tech_en = "Research project described in a paper from the last 2 years."
+    tech_it = "Progetto descritto in un paper degli ultimi 2 anni."
     pmid = str(paper.get("pmid") or "").strip()
     name = title if len(title) <= 160 else title[:157].rstrip() + "…"
     return {
@@ -364,7 +409,7 @@ def keep_recent_product(prod: dict, papers_by_pmid: dict[str, dict]) -> dict | N
             year = int(paper.get("year") or 0)
         except (TypeError, ValueError):
             year = 0
-        if year >= YEAR_NOW:
+        if year >= PAPER_YEAR_MIN:
             recent.append(pmid)
     if not recent:
         return None
@@ -416,7 +461,7 @@ def products_from_recent_papers(products: list[dict], papers: list[dict]) -> lis
         except (TypeError, ValueError):
             year = 0
         pmid = str(paper.get("pmid") or "").strip()
-        if year < YEAR_NOW or (pmid and pmid in used):
+        if year < PAPER_YEAR_MIN or (pmid and pmid in used):
             continue
         if not asset_paper(paper):
             continue
@@ -447,7 +492,7 @@ def collect(data: dict) -> dict[str, dict]:
                         {"patents": {}, "papers": {}, "products": []},
                     )
                     for pat in person.get("inventorPatents") or []:
-                        if not is_public_patent(pat):
+                        if not is_recent_public_patent(pat):
                             continue
                         pk = patent_key(str(pat.get("number") or "")) or patent_key(str(pat.get("title") or ""))
                         if not pk:

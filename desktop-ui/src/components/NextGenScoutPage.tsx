@@ -48,6 +48,7 @@ import {
   classifyProductApproach,
   deepDiveMode,
   hasUnpublishedPatentSignal,
+  isRecentPublicPatent,
   personFitsLaneDesk,
   personHasAssetSignal,
   productTechnologyBlurb,
@@ -240,6 +241,72 @@ function resolveFoundersExpert(
   return local?.get(key) ?? FOUNDERS_BY_PERSON.get(key) ?? null;
 }
 
+/**
+ * Build a deep-dive person payload from founders desk when Scout evidence
+ * has no people[] row (Top 20 can still list them via patent count).
+ */
+function evidencePersonFromFounders(
+  name: string,
+  fe: FoundersExpert | null,
+  role = "",
+  focus = "",
+): NextGenEvidencePerson {
+  const recent = fe?.recentPublications ?? [];
+  const yearMin = new Date().getFullYear() - 2;
+  const correspondingPapers: NextGenEvidencePaper[] = recent
+    .filter((p) => (p.title || "").trim())
+    .filter((p) => (p.year ?? 0) >= yearMin)
+    .map((p) => ({
+      title: p.title,
+      year: p.year ?? null,
+      href: p.href,
+      by: fe?.name ?? name,
+      venue: p.venue,
+    }));
+  const products: NextGenEvidenceProduct[] = correspondingPapers.map((paper) => ({
+    name: paper.title || "Research project",
+    evidenceOrigin: "unpublished_project",
+    sourcePatents: [],
+    sourcePmids: paper.pmid ? [String(paper.pmid)] : [],
+    sourcePaperTitles: paper.pmid ? [] : paper.title ? [paper.title] : [],
+    indication: {
+      en: fe?.focus || focus || "",
+      it: fe?.focus || focus || "",
+    },
+    technology: { en: "Academic / translational", it: "Accademico / traslazionale" },
+    moa: { en: fe?.focus || focus || "", it: fe?.focus || focus || "" },
+  }));
+  const inventorPatents: NextGenEvidencePatent[] = (fe?.patentList ?? [])
+    .filter((p) => (p.title || "").trim())
+    .map((p) => ({
+      ...p,
+      by: fe?.name ?? name,
+    }));
+  const cvEn = [
+    fe?.title || role,
+    fe?.focus || focus,
+    fe?.achievements?.slice(0, 2).join("; "),
+  ]
+    .filter(Boolean)
+    .join(". ");
+  return {
+    name: fe?.name ?? name,
+    role: fe?.title || role,
+    focus: fe?.focus || focus,
+    hIndex: fe?.hIndex ?? null,
+    publications: fe?.publications ?? null,
+    patents: fe?.patents ?? null,
+    inventorPatents,
+    correspondingPapers,
+    products,
+    startups: fe?.startups ?? [],
+    achievements: fe?.achievements ?? [],
+    cvSummary: cvEn
+      ? { en: cvEn, it: cvEn }
+      : undefined,
+  };
+}
+
 function fmtBn(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return "–";
   return (v / 1000).toLocaleString("en-US", {
@@ -338,9 +405,28 @@ function researchersForNode(
     platforms: NextGenPlatformId[];
     hIndex: number | null;
     publications: number | null;
+    /** Numbered public filings when known; else desk estimate (screening only). */
     patents: number | null;
+    /** True when `patents` is a founders desk estimate, not linked OPS filings. */
+    patentsAreEstimate: boolean;
     profileHref?: string;
   }> = [];
+
+  const linkedPatentCount = (person?: NextGenEvidencePerson | null, fe?: FoundersExpert | null) => {
+    const recent = (p: NextGenEvidencePatent) =>
+      p.title && !isPatentStub(p) && isRecentPublicPatent(p);
+    const fromPerson = (person?.inventorPatents ?? []).filter(recent);
+    if (fromPerson.length) return { n: fromPerson.length, estimate: false as const };
+    const fromIndex = patentsForInventorName(person?.name || fe?.name || "").filter(recent);
+    if (fromIndex.length) return { n: fromIndex.length, estimate: false as const };
+    const fromFounders = (fe?.patentList ?? []).filter(
+      (p) => p.title?.trim() && !isPatentStub(p) && isRecentPublicPatent(p),
+    );
+    if (fromFounders.length) return { n: fromFounders.length, estimate: false as const };
+    const desk = fe?.patents ?? person?.patents ?? null;
+    if (desk != null && desk > 0) return { n: desk, estimate: true as const };
+    return { n: null, estimate: false as const };
+  };
 
   // Evidence people with asset signal only (products / patents / disease-target papers)
   const personByNorm = new Map<string, NextGenEvidencePerson>();
@@ -366,11 +452,15 @@ function researchersForNode(
     const fe = byNorm.get(key);
     const full = personByNorm.get(key);
     if (!full) continue;
+    const foundersHint = fe
+      ? { patents: fe.patents, recentPublications: fe.recentPublications }
+      : null;
     const ok = laneCtx
-      ? personFitsLaneDesk(full, laneCtx, fe ?? null)
-      : personHasAssetSignal(full, fe ?? null);
+      ? personFitsLaneDesk(full, laneCtx, foundersHint)
+      : personHasAssetSignal(full, foundersHint);
     if (!ok) continue;
     used.add(key);
+    const pat = linkedPatentCount(full, fe ?? null);
     rows.push({
       name: fe?.name ?? acc.name,
       role: fe?.title || acc.role,
@@ -378,19 +468,29 @@ function researchersForNode(
       platforms: [...acc.platforms],
       hIndex: fe?.hIndex ?? null,
       publications: fe?.publications ?? null,
-      patents: fe?.patents ?? null,
+      patents: pat.n,
+      patentsAreEstimate: pat.estimate,
       profileHref: fe?.profileHref,
     });
   }
 
-  // Pad with founders only when patents + on-topic for the lane
+  // Pad with founders when patents and/or recent high-IF papers + on-topic
   if (founders) {
     for (const fe of rankExperts(founders.experts)) {
       const key = normName(fe.name);
       if (used.has(key)) continue;
-      if (!(fe.patents != null && fe.patents > 0)) continue;
-      const stub = { name: fe.name, role: fe.title, focus: fe.focus || "" };
-      if (laneCtx && !personFitsLaneDesk(stub, laneCtx, fe)) continue;
+      const foundersHint = {
+        patents: fe.patents,
+        recentPublications: fe.recentPublications,
+      };
+      const stub = {
+        name: fe.name,
+        role: fe.title,
+        focus: fe.focus || "",
+      } as NextGenEvidencePerson;
+      if (!personHasAssetSignal(stub, foundersHint)) continue;
+      if (laneCtx && !personFitsLaneDesk(stub, laneCtx, foundersHint)) continue;
+      const pat = linkedPatentCount(null, fe);
       rows.push({
         name: fe.name,
         role: fe.title,
@@ -398,7 +498,8 @@ function researchersForNode(
         platforms: [],
         hIndex: fe.hIndex,
         publications: fe.publications,
-        patents: fe.patents,
+        patents: pat.n,
+        patentsAreEstimate: pat.estimate,
         profileHref: fe.profileHref,
       });
     }
@@ -969,8 +1070,8 @@ function ProductCard({
         {isProject ? (
           <p className="text-[12px] text-ink m-0 leading-snug">
             {it
-              ? "Il testo del brevetto non è pubblico. Il progetto sotto è identificato solo da paper degli ultimi 12 mesi."
-              : "The patent text is not public. The project below is identified only from papers in the last 12 months."}
+              ? "Il testo del brevetto non è pubblico (o è più vecchio di 5 anni). Il progetto sotto viene solo da paper degli ultimi 2 anni."
+              : "The patent text is not public (or older than 5 years). The project below comes only from papers in the last 2 years."}
           </p>
         ) : linkedPatents.length ? (
           <PatentLinkList
@@ -1241,8 +1342,8 @@ function ProductCard({
           <div className="text-[10.5px] uppercase tracking-wide text-ink-muted font-semibold mb-1">
             {isProject
             ? it
-              ? "Paper degli ultimi 12 mesi"
-              : "Papers from the last 12 months"
+              ? "Paper degli ultimi 2 anni"
+              : "Papers from the last 2 years"
             : it
               ? "Paper di questo prodotto · cross-check PubMed"
               : "Papers for this product · PubMed cross-check"}
@@ -1421,21 +1522,26 @@ function ResearcherTechCard({
     (person.correspondingPapers?.length
       ? person.correspondingPapers.length
       : null);
-  const realInventorCount = inventorPatents.filter((p) => !isPatentStub(p)).length;
+  const realPatents = inventorPatents.filter(
+    (p) => !isPatentStub(p) && isRecentPublicPatent(p),
+  );
+  const realInventorCount = realPatents.length;
   const deskPatentCount = mergedFounders?.patents ?? person.patents ?? null;
-  // Prefer real OPS filings; do not inflate the metric with the desk stub "~10".
-  const patentCount =
-    realInventorCount > 0
-      ? realInventorCount
-      : deskPatentCount ?? (inventorPatents.length > 0 ? inventorPatents.length : null);
+  // Linked in-window filings only (≤5y) — never the desk "~25" estimate.
+  const patentCount = realInventorCount > 0 ? realInventorCount : null;
   const startups = (
     mergedFounders?.startups ??
     person.startups ??
     []
   ).filter((s) => s.name?.trim());
 
-  const realPatents = inventorPatents.filter((p) => !isPatentStub(p));
   const hasRealPatents = realPatents.length > 0;
+  const deskEstimateGap =
+    !hasRealPatents && deskPatentCount != null && deskPatentCount > 0
+      ? deskPatentCount
+      : hasRealPatents && deskPatentCount != null && deskPatentCount > realInventorCount
+        ? deskPatentCount
+        : null;
 
   return (
     <article
@@ -1556,12 +1662,34 @@ function ResearcherTechCard({
           <Metric label="H-index" value={hIndex} />
           <Metric label={it ? "Pubs" : "Pubs"} value={pubs} />
           <Metric
-            label={it ? "Brevetti" : "Patents"}
-            value={hasRealPatents ? realInventorCount : patentCount}
+            label={it ? "Brevetti linkati" : "Linked patents"}
+            value={patentCount}
+            hint={
+              deskEstimateGap != null
+              ? it
+                ? `Stima desk ~${deskEstimateGap} — schede solo da filing pubblici ≤5 anni`
+                : `Desk estimate ~${deskEstimateGap} — cards only from public filings ≤5 years`
+                : undefined
+            }
           />
           <Metric label={it ? "Start-up" : "Start-ups"} value={startups.length} />
-          <Metric label={it ? "Prodotti" : "Products"} value={products.length || null} />
+          <Metric
+            label={it ? "Schede prodotto" : "Product cards"}
+            value={products.length || null}
+            hint={
+              it
+                ? "1 scheda per brevetto pubblico (o progetto da paper recente)"
+                : "1 card per public patent (or recent-paper project)"
+            }
+          />
         </div>
+        {deskEstimateGap != null && !hasRealPatents ? (
+          <p className="text-[11.5px] text-ink-muted m-0 leading-snug rounded-md border border-dashed border-[rgb(var(--border))] px-2.5 py-2">
+            {it
+              ? `Il desk stima ~${deskEstimateGap} brevetti, ma servono filing pubblici numerati degli ultimi 5 anni per le schede prodotto. Usa Espacenet/Google sotto, poi OPS enrichment.`
+              : `Desk estimates ~${deskEstimateGap} patents, but product cards need numbered public filings from the last 5 years. Use Espacenet/Google below, then OPS enrichment.`}
+          </p>
+        ) : null}
 
         {startups.length ? (
           <div>
@@ -1617,10 +1745,8 @@ function ResearcherTechCard({
             {it ? "Portafoglio brevetti dell'inventore" : "Inventor patent portfolio"}
             <span className="normal-case font-medium text-ink tabular-nums ml-1">
               · {hasRealPatents ? realPatents.length : inventorPatents.length}
-              {!hasRealPatents &&
-              deskPatentCount &&
-              deskPatentCount > inventorPatents.length
-                ? ` / ${deskPatentCount} ${it ? "(stima desk)" : "(desk estimate)"}`
+              {deskEstimateGap != null
+                ? ` / ~${deskEstimateGap} ${it ? "(stima desk)" : "(desk estimate)"}`
                 : ""}
             </span>
           </div>
@@ -1644,17 +1770,17 @@ function ResearcherTechCard({
                 ? "B · Prodotti identificati dai brevetti pubblici"
                 : "B · Products identified from public patents"
               : it
-                ? "B · Progetti dai paper degli ultimi 12 mesi"
-                : "B · Projects from papers in the last 12 months"}
+                ? "B · Progetti dai paper degli ultimi 2 anni"
+                : "B · Projects from papers in the last 2 years"}
           </p>
           <p className="text-[12px] text-ink m-0 leading-snug">
             {diveMode === "public_patent"
               ? it
-                ? "Ogni card parte da un brevetto pubblico: prodotto, caratteristica di innovazione e indicazione. I paper compaiono solo se descrivono quel prodotto; altrimenti la card riporta che non è stato trovato nessun paper."
-                : "Each card starts from a public patent: product, innovation characteristic and indication. Papers appear only when they describe that product; otherwise the card states that no paper was found."
+                ? "Ogni card parte da un brevetto pubblico ≤5 anni: prodotto, innovazione e indicazione. I paper compaiono solo se descrivono quel prodotto."
+                : "Each card starts from a public patent ≤5 years old: product, innovation and indication. Papers appear only when they describe that product."
               : it
-                ? "Il brevetto non è ancora pubblico, quindi non si estrae un prodotto dal testo. Si mostrano solo i progetti descritti in paper degli ultimi 12 mesi."
-                : "The patent is not public yet, so no product is taken from the filing text. Only projects described in papers from the last 12 months are shown."}
+                ? "Nessun brevetto pubblico ≤5 anni: non si estrae un prodotto dal filing. Solo progetti da paper degli ultimi 2 anni."
+                : "No public patent ≤5 years: no product from filing text. Only projects from papers in the last 2 years."}
           </p>
         </div>
 
@@ -1680,11 +1806,11 @@ function ResearcherTechCard({
                 : "No product identified in this researcher's public patents."
               : hasUnpublishedPatentSignal(person)
                 ? it
-                  ? "Brevetto non ancora pubblico. Nessun progetto identificato nei paper degli ultimi 12 mesi."
-                  : "Patent not yet public. No project identified in papers from the last 12 months."
+                  ? "Nessun brevetto pubblico ≤5 anni. Nessun progetto nei paper degli ultimi 2 anni."
+                  : "No public patent ≤5 years. No project in papers from the last 2 years."
                 : it
-                  ? "Nessun brevetto pubblico. Nessun progetto identificato nei paper degli ultimi 12 mesi."
-                  : "No public patent. No project identified in papers from the last 12 months."}
+                  ? "Nessun brevetto pubblico ≤5 anni. Nessun progetto nei paper degli ultimi 2 anni."
+                  : "No public patent ≤5 years. No project in papers from the last 2 years."}
           </p>
         )}
       </section>
@@ -1693,9 +1819,20 @@ function ResearcherTechCard({
 }
 
 
-function Metric({ label, value }: { label: string; value: number | null }) {
+function Metric({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: number | null;
+  hint?: string;
+}) {
   return (
-    <span className="inline-flex flex-col items-center rounded-md border border-[rgb(var(--border))]/70 bg-[rgb(var(--bg-deep))]/35 px-2.5 py-1.5 min-w-[3.5rem]">
+    <span
+      className="inline-flex flex-col items-center rounded-md border border-[rgb(var(--border))]/70 bg-[rgb(var(--bg-deep))]/35 px-2.5 py-1.5 min-w-[3.5rem]"
+      title={hint}
+    >
       <span className="text-[9.5px] uppercase tracking-wide text-ink-muted leading-none font-semibold">
         {label}
       </span>
@@ -1941,6 +2078,8 @@ function InstituteDetail({
   /**
    * One dossier per researcher across all platforms (Dejana was cloned onto
    * protein_eng + multi_ab + ai_redesign → 3 identical cards).
+   * Also cover Top-20 / focus people who only exist on the founders desk
+   * (patent count in A, but no evidence.people row → empty B before).
    */
   const personDossiers = useMemo(() => {
     const focusNorm = focusPerson ? normName(focusPerson) : "";
@@ -1959,55 +2098,101 @@ function InstituteDetail({
       (p.correspondingPapers?.length ?? 0) +
       ((p.cvSummary?.en || "").length > 120 ? 5 : 0);
 
+    const mergeRow = (
+      key: string,
+      person: NextGenEvidencePerson,
+      platformId: NextGenPlatformId | null,
+      papers: NextGenEvidencePaper[],
+      patents: NextGenEvidencePatent[],
+    ) => {
+      const score = personScore(person);
+      const prev = byName.get(key);
+      if (!prev) {
+        byName.set(key, {
+          key,
+          person,
+          platforms: platformId ? [platformId] : [],
+          papers: [...papers],
+          patents: [...patents],
+          score,
+        });
+        return;
+      }
+      if (platformId && !prev.platforms.includes(platformId)) {
+        prev.platforms.push(platformId);
+      }
+      if (score > prev.score) {
+        prev.person = person;
+        prev.score = score;
+      }
+      const paperKeys = new Set(
+        prev.papers.map((p) => `${p.pmid || ""}|${(p.title || "").toLowerCase()}`),
+      );
+      for (const p of papers) {
+        const k = `${p.pmid || ""}|${(p.title || "").toLowerCase()}`;
+        if (paperKeys.has(k)) continue;
+        paperKeys.add(k);
+        prev.papers.push(p);
+      }
+      const patKeys = new Set(
+        prev.patents.map(
+          (p) =>
+            `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`,
+        ),
+      );
+      for (const p of patents) {
+        const k = `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`;
+        if (patKeys.has(k)) continue;
+        patKeys.add(k);
+        prev.patents.push(p);
+      }
+    };
+
     for (const { id, evidence } of platformDossiers) {
       for (const person of evidence.people ?? []) {
         const key = normName(person.name);
         if (!key) continue;
-        if (focusNorm && key !== focusNorm) continue;
-        if (!focusNorm && !topPeopleNorm.has(key)) continue;
-        const papers = evidence.papers ?? [];
-        const patents = evidence.patents ?? [];
-        const score = personScore(person);
-        const prev = byName.get(key);
-        if (!prev) {
-          byName.set(key, {
-            key,
-            person,
-            platforms: [id],
-            papers: [...papers],
-            patents: [...patents],
-            score,
-          });
-          continue;
-        }
-        if (!prev.platforms.includes(id)) prev.platforms.push(id);
-        // Keep richest person payload; merge paper/patent pools.
-        if (score > prev.score) {
-          prev.person = person;
-          prev.score = score;
-        }
-        const paperKeys = new Set(
-          prev.papers.map((p) => `${p.pmid || ""}|${(p.title || "").toLowerCase()}`),
-        );
-        for (const p of papers) {
-          const k = `${p.pmid || ""}|${(p.title || "").toLowerCase()}`;
-          if (paperKeys.has(k)) continue;
-          paperKeys.add(k);
-          prev.papers.push(p);
-        }
-        const patKeys = new Set(
-          prev.patents.map(
-            (p) =>
-              `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`,
-          ),
-        );
-        for (const p of patents) {
-          const k = `${(p.number || "").replace(/[^a-zA-Z0-9]/g, "").toLowerCase()}|${(p.title || "").toLowerCase()}`;
-          if (patKeys.has(k)) continue;
-          patKeys.add(k);
-          prev.patents.push(p);
-        }
+        // Keep Top-20 dossiers visible; focus only sorts/highlights (never blanks B).
+        if (!topPeopleNorm.has(key) && key !== focusNorm) continue;
+        mergeRow(key, person, id, evidence.papers ?? [], evidence.patents ?? []);
       }
+    }
+
+    const defaultPlat =
+      (nodePlatforms(node)[0] as NextGenPlatformId | undefined) ??
+      ("protein_eng" as NextGenPlatformId);
+
+    const ensureDossier = (
+      name: string,
+      platforms: NextGenPlatformId[],
+      role = "",
+      focus = "",
+    ) => {
+      const key = normName(name);
+      if (!key || byName.has(key)) return;
+      const fe = foundersByName.get(key) ?? resolveFoundersExpert(name);
+      const person = evidencePersonFromFounders(name, fe, role, focus);
+      mergeRow(
+        key,
+        person,
+        platforms[0] ?? defaultPlat,
+        person.correspondingPapers ?? [],
+        person.inventorPatents ?? [],
+      );
+      const row = byName.get(key);
+      if (row) {
+        for (const p of platforms) {
+          if (!row.platforms.includes(p)) row.platforms.push(p);
+        }
+        if (!row.platforms.length) row.platforms.push(defaultPlat);
+      }
+    };
+
+    for (const r of topResearchers) {
+      ensureDossier(r.name, r.platforms, r.role, r.focus);
+    }
+    if (focusPerson) {
+      ensureDossier(focusPerson, focusPlatformId ? [focusPlatformId] : []);
     }
 
     const rows = [...byName.values()];
@@ -2019,7 +2204,15 @@ function InstituteDetail({
       return hb - ha;
     });
     return rows;
-  }, [platformDossiers, topPeopleNorm, focusPerson, foundersByName]);
+  }, [
+    platformDossiers,
+    topPeopleNorm,
+    topResearchers,
+    focusPerson,
+    focusPlatformId,
+    foundersByName,
+    node,
+  ]);
 
   useEffect(() => {
     const scroll = () => {
@@ -2138,8 +2331,21 @@ function InstituteDetail({
                   <td className="px-2.5 py-2 tabular-nums text-ink">
                     {r.publications ?? "–"}
                   </td>
-                  <td className="px-2.5 py-2 tabular-nums text-ink">
-                    {r.patents ?? "–"}
+                  <td
+                    className="px-2.5 py-2 tabular-nums text-ink"
+                    title={
+                      r.patentsAreEstimate
+                        ? it
+                          ? "Stima desk — non ancora filing pubblici linkati (schede prodotto solo da numeri OPS)"
+                          : "Desk estimate — no numbered public filings linked yet (product cards need OPS numbers)"
+                        : undefined
+                    }
+                  >
+                    {r.patents == null
+                      ? "–"
+                      : r.patentsAreEstimate
+                        ? `~${r.patents}`
+                        : r.patents}
                   </td>
                 </tr>
               ))}
@@ -2162,8 +2368,8 @@ function InstituteDetail({
         </h3>
         <p className="text-[11.5px] text-ink-muted m-0 mb-2.5 leading-snug">
           {it
-            ? "Solo top 20. Niente testo generico di lane: MoA/target/pathway solo a livello di prodotto estratto da papers/brevetti."
-            : "Top 20 only. No generic lane copy: MoA/target/pathway only at product level from papers/patents."}
+            ? "Solo top 20. Una scheda = un brevetto pubblico ≤5 anni (OPS), altrimenti progetti da paper ≤2 anni. La stima desk (~N) non genera N schede."
+            : "Top 20 only. One card = one public patent ≤5 years (OPS), else projects from papers ≤2 years. Desk estimate (~N) does not create N cards."}
         </p>
         {techOverview.length ? (
           <div className="flex flex-wrap gap-1 mb-3">

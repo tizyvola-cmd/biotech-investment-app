@@ -706,7 +706,7 @@ def enrich_person_patents(
     variants = inventor_cql_variants(name)[:3]
     biblios: list[dict] = []
     for cql in variants:
-        batch = client.search_biblio(cql, range_end=max(8, min(max_patents, 12)))
+        batch = client.search_biblio(cql, range_end=max(8, min(max_patents, 25)))
         log(f"    OPS biblio '{cql}' → {len(batch)} hits")
         if not batch:
             continue
@@ -744,18 +744,26 @@ def enrich_person_patents(
         hits.append((score, biblio))
 
     hits.sort(key=lambda x: (-x[0], -(x[1].get("year") or 0)))
-    # Prefer assignee=institute or academic. When prefer_academic, do NOT
-    # fall back to unrelated industry filings (homonym trap).
-    kept = [b for s, b in hits if s >= 3][:max_patents]
-    # If institute match exists, prefer those first even among kept
-    inst_kept = [
-        b
-        for s, b in hits
-        if s >= 5 and applicant_matches_institute(b.get("applicants") or [], institute)
-    ][:max_patents]
-    if inst_kept:
-        kept = inst_kept
-    if not kept and not prefer_academic:
+    # Prefer assignee=institute or academic. Hits are already inventor-name matched.
+    # When academic/institute filter keeps nothing but OPS returned inventor hits
+    # (spinouts / pharma co-filings — Comoglio/Metis class), fall back to those
+    # filings so desk "~N patents" can become N product cards.
+    if prefer_academic:
+        kept = [b for s, b in hits if s >= 3][:max_patents]
+        inst_kept = [
+            b
+            for s, b in hits
+            if s >= 5 and applicant_matches_institute(b.get("applicants") or [], institute)
+        ][:max_patents]
+        if inst_kept:
+            kept = inst_kept
+        if not kept and hits:
+            kept = [b for _, b in hits[:max_patents]]
+            log(
+                f"    academic/institute filter empty — "
+                f"industry/spinout fallback {len(kept)} inventor-matched"
+            )
+    else:
         kept = [b for _, b in hits[:max_patents]]
 
     patents = [to_desk_patent(b, name) for b in kept if b.get("title") or b.get("number")]
@@ -790,7 +798,12 @@ def main() -> None:
     ap.add_argument("--max-patents", type=int, default=8)
     ap.add_argument("--problems-only", action="store_true")
     ap.add_argument("--has-openalex", action="store_true")
-    ap.add_argument("--prefer-academic", action="store_true", default=True)
+    ap.add_argument(
+        "--prefer-academic",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Keep academic/institute assignees (default). Use --no-prefer-academic for industry spinouts.",
+    )
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--sleep", type=float, default=6.0)

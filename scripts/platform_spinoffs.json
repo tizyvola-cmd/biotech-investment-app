@@ -1,0 +1,282 @@
+{
+  "asof": "2026-10-28",
+  "note": "Curated IT/UK university-linked spin-offs / venture companies for Platforms OPS pa= screen. TTOs (Cambridge Enterprise, Imperial Innovations, OUI, UCLB) stay on the university screen — not listed here.",
+  "spinoffs": [
+    {
+      "id": "myricx",
+      "name": "Myricx Pharma",
+      "country": "uk",
+      "universityName": "Imperial College London",
+      "universityId": "imperial",
+      "opsPa": "myricx",
+      "aliases": ["myricx pharma", "myricx"],
+      "href": "https://www.myricxpharma.com",
+      "focus": { "en": "NMT inhibitor ADCs", "it": "ADC con inibitore NMT" }
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle Therapeutics",
+      "country": "uk",
+      "universityName": "University of Cambridge",
+      "universityId": "cambridge",
+      "opsPa": "bicycle therapeutics",
+      "aliases": ["bicycle therapeutics", "bicycle tx"],
+      "href": "https://www.bicycletherapeutics.com",
+      "focus": { "en": "Bicyclic peptide conjugates", "it": "Coniugati a peptidi biciclici" }
+    },
+    {
+      "id": "immunocore",
+      "name": "Immunocore",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "immunocore",
+      "aliases": ["immunocore"],
+      "href": "https://www.immunocore.com",
+      "focus": { "en": "TCR bispecifics / ImmTAC", "it": "Bispecifici TCR / ImmTAC" }
+    },
+    {
+      "id": "evox",
+      "name": "Evox Therapeutics",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "evox therapeutics",
+      "aliases": ["evox therapeutics", "evox"],
+      "href": "https://www.evoxtherapeutics.com",
+      "focus": { "en": "Exosome delivery", "it": "Delivery con esosomi" }
+    },
+    {
+      "id": "oxford-biomedica",
+      "name": "Oxford Biomedica",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "oxford biomedica",
+      "aliases": ["oxford biomedica", "oxb"],
+      "href": "https://www.oxb.com",
+      "focus": { "en": "Viral vector delivery", "it": "Delivery con vettori virali" }
+    },
+    {
+      "id": "spybiotech",
+      "name": "SpyBiotech",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "spybiotech",
+      "aliases": ["spybiotech", "spy biotech"],
+      "href": "https://www.spybiotech.com",
+      "focus": { "en": "SpyTag conjugation platform", "it": "Piattaforma di coniugazione SpyTag" }
+    },
+    {
+      "id": "grey-wolf",
+      "name": "Grey Wolf Therapeutics",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "grey wolf therapeutics",
+      "aliases": ["grey wolf therapeutics", "greywolf"],
+      "href": "https://greywolftherapeutics.com",
+      "focus": { "en": "ERAP antigen modulation", "it": "Modulazione antigenica ERAP" }
+    },
+    {
+      "id": "storm-tx",
+      "name": "STORM Therapeutics",
+      "country": "uk",
+      "universityName": "University of Cambridge",
+      "universityId": "cambridge",
+      "opsPa": "storm therapeutics",
+      "aliases": ["storm therapeutics"],
+      "href": "https://www.stormtherapeutics.com",
+      "focus": { "en": "RNA-modifying enzyme drugs", "it": "Farmaci su enzimi di modifica dell’RNA" }
+    },
+    {
+      "id": "mission-tx",
+      "name": "Mission Therapeutics",
+      "country": "uk",
+      "universityName": "University of Cambridge",
+      "universityId": "cambridge",
+      "opsPa": "mission therapeutics",
+      "aliases": ["mission therapeutics"],
+      "href": "https://missiontherapeutics.com",
+      "focus": { "en": "DUB / ubiquitin pathway", "it": "DUB / pathway ubiquitina" }
+    },
+    {
+      "id": "bitbio",
+      "name": "bit.bio",
+      "country": "uk",
+      "universityName": "University of Cambridge",
+      "universityId": "cambridge",
+      "opsPa": "bit bio",
+      "aliases": ["bit.bio", "bit bio", "bitbio"],
+      "href": "https://www.bit.bio",
+      "focus": { "en": "Programmable cells", "it": "Celle programmabili" }
+    },
+    {
+      "id": "autolus",
+      "name": "Autolus",
+      "country": "uk",
+      "universityName": "University College London",
+      "universityId": "ucl",
+      "opsPa": "autolus",
+      "aliases": ["autolus"],
+      "href": "https://www.autolus.com",
+      "focus": { "en": "Engineered T-cell therapies", "it": "Terapie con cellule T ingegnerizzate" }
+    },
+    {
+      "id": "orchard",
+      "name": "Orchard Therapeutics",
+      "country": "uk",
+      "universityName": "University College London",
+      "universityId": "ucl",
+      "opsPa": "orchard therapeutics",
+      "aliases": ["orchard therapeutics"],
+      "href": "https://www.orchardtx.com",
+      "focus": { "en": "HSC gene therapy", "it": "Gene therapy su HSC" }
+    },
+    {
+      "id": "freeline",
+      "name": "Freeline Therapeutics",
+      "country": "uk",
+      "universityName": "University College London",
+      "universityId": "ucl",
+      "opsPa": "freeline",
+      "aliases": ["freeline therapeutics", "freeline"],
+      "href": "https://www.freeline.life",
+      "focus": { "en": "AAV gene therapy", "it": "Gene therapy AAV" }
+    },
+    {
+      "id": "quell",
+      "name": "Quell Therapeutics",
+      "country": "uk",
+      "universityName": "King's College London",
+      "universityId": "kcl",
+      "opsPa": "quell therapeutics",
+      "aliases": ["quell therapeutics"],
+      "href": "https://www.quell-tx.com",
+      "focus": { "en": "Engineered Treg cell therapy", "it": "Terapia cellulare Treg" }
+    },
+    {
+      "id": "adaptimmune",
+      "name": "Adaptimmune",
+      "country": "uk",
+      "universityName": "University of Oxford",
+      "universityId": "oxford",
+      "opsPa": "adaptimmune",
+      "aliases": ["adaptimmune"],
+      "href": "https://www.adaptimmune.com",
+      "focus": { "en": "SPEAR T-cell therapies", "it": "Terapie T-cell SPEAR" }
+    },
+    {
+      "id": "exscientia",
+      "name": "Exscientia",
+      "country": "uk",
+      "universityName": "University of Dundee",
+      "universityId": "dundee",
+      "opsPa": "exscientia",
+      "aliases": ["exscientia"],
+      "href": "https://www.exscientia.ai",
+      "focus": { "en": "AI-designed small molecules", "it": "Small molecule progettate con AI" }
+    },
+    {
+      "id": "mediapharma",
+      "name": "Mediapharma",
+      "country": "it",
+      "universityName": "Università G. d'Annunzio Chieti–Pescara",
+      "universityId": "chieti",
+      "opsPa": "mediapharma",
+      "aliases": ["mediapharma", "media pharma"],
+      "href": "https://www.mediapharma.it",
+      "focus": { "en": "ADC / oncology biologics", "it": "ADC / biologici oncologici" }
+    },
+    {
+      "id": "novavido",
+      "name": "Novavido",
+      "country": "it",
+      "universityName": "Istituto Italiano di Tecnologia",
+      "universityId": "iit",
+      "opsPa": "novavido",
+      "aliases": ["novavido"],
+      "href": "",
+      "focus": { "en": "Polymeric nanoparticles / retinal", "it": "Nanoparticelle polimeriche / retina" }
+    },
+    {
+      "id": "philogen",
+      "name": "Philogen",
+      "country": "it",
+      "universityName": "Università di Siena",
+      "universityId": "siena",
+      "opsPa": "philogen",
+      "aliases": ["philogen"],
+      "href": "https://www.philogen.com",
+      "focus": { "en": "Antibody / cytokine conjugates", "it": "Coniugati anticorpo / citochina" }
+    },
+    {
+      "id": "genenta",
+      "name": "Genenta Science",
+      "country": "it",
+      "universityName": "Università Vita-Salute San Raffaele",
+      "universityId": "sanraffaele",
+      "opsPa": "genenta",
+      "aliases": ["genenta science", "genenta"],
+      "href": "https://www.genenta.com",
+      "focus": { "en": "Gene therapy immuno-oncology", "it": "Gene therapy immuno-oncologica" }
+    },
+    {
+      "id": "checkmab",
+      "name": "CheckmAb",
+      "country": "it",
+      "universityName": "Università Vita-Salute San Raffaele",
+      "universityId": "sanraffaele",
+      "opsPa": "checkmab",
+      "aliases": ["checkmab"],
+      "href": "https://www.checkmab.eu",
+      "focus": { "en": "Tumor-associated macrophage antibodies", "it": "Anticorpi su macrofagi tumor-associati" }
+    },
+    {
+      "id": "takis",
+      "name": "Takis Biotech",
+      "country": "it",
+      "universityName": "Sapienza Università di Roma",
+      "universityId": "sapienza",
+      "opsPa": "takis",
+      "aliases": ["takis biotech", "takis"],
+      "href": "https://www.takisbiotech.it",
+      "focus": { "en": "DNA / cancer vaccines & delivery", "it": "Vaccini DNA / delivery oncologico" }
+    },
+    {
+      "id": "nanomnia",
+      "name": "Nanomnia",
+      "country": "it",
+      "universityName": "Università di Verona",
+      "universityId": "verona",
+      "opsPa": "nanomnia",
+      "aliases": ["nanomnia"],
+      "href": "https://www.nanomnia.eu",
+      "focus": { "en": "Nanoencapsulation delivery", "it": "Delivery per nanoincapsulazione" }
+    },
+    {
+      "id": "erydel",
+      "name": "EryDel",
+      "country": "it",
+      "universityName": "Università degli Studi di Urbino",
+      "universityId": "urbino",
+      "opsPa": "erydel",
+      "aliases": ["erydel", "ery del"],
+      "href": "https://www.erydel.com",
+      "focus": { "en": "Red-blood-cell drug delivery", "it": "Delivery con eritrociti" }
+    },
+    {
+      "id": "hdac",
+      "name": "Italfarmaco / HDAC programmes",
+      "country": "it",
+      "universityName": "Università degli Studi di Milano",
+      "universityId": "milano",
+      "opsPa": "italfarmaco",
+      "aliases": ["italfarmaco"],
+      "href": "https://www.italfarmaco.com",
+      "focus": { "en": "HDAC / specialty pharma (uni-linked filings)", "it": "HDAC / specialty pharma (filing legati all’uni)" },
+      "active": false
+    }
+  ]
+}

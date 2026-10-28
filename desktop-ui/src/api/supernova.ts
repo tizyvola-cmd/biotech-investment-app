@@ -4794,9 +4794,11 @@ export type PlatformsNewHit = {
   id: string;
   batchId?: string;
   detectedAt?: string;
-  kind?: "patent" | "paper" | string;
+  kind?: "patent" | "paper" | "company" | string;
   patentNumber?: string;
   paperHref?: string;
+  companyId?: string;
+  companyNumber?: string;
   title?: string;
   universityId?: string;
   universityName?: string;
@@ -4814,6 +4816,12 @@ export type PlatformsDeskPayload = {
   patents?: unknown[];
   papers?: unknown[];
   universities?: unknown[];
+  /** Deep-dive researcher bios / OpenAlex stats, keyed by inventor id. */
+  profiles?: Record<string, unknown>;
+  /** Curated university spin-off / venture catalog for product-card badges. */
+  spinoffs?: unknown[];
+  /** Newly incorporated biotech companies (UK Companies House watcher). */
+  companies?: unknown[];
   newHits?: PlatformsNewHit[];
   baselinePatentCount?: number;
 };

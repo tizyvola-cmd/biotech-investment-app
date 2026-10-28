@@ -237,7 +237,7 @@ export type NextGenEvidenceProduct = {
   /**
    * public_patent — product identified from a published patent.
    * unpublished_project — patent text is not public; project taken from a
-   * paper in the last 12 months only.
+   * paper in the last 2 years only.
    */
   evidenceOrigin?: "public_patent" | "unpublished_project";
   /** found = at least one published paper on this product; none = searched, nothing matched. */
@@ -284,7 +284,7 @@ export type NextGenEvidencePerson = {
    * Papers where this person is last / corresponding author,
    * with PubMed abstract from the article page.
    * On a public patent they are only evidence for that patent's product.
-   * When no public patent exists, only the last 12 months may identify a project.
+   * When no public patent ≤5 years exists, only papers from the last 2 years may identify a project.
    */
   correspondingPapers?: NextGenEvidencePaper[];
   /** Patents screened for this inventor, with abstract/claim note when public. */
@@ -292,7 +292,7 @@ export type NextGenEvidencePerson = {
   /**
    * Deep-dive assets. Public patents: one or more products per patent
    * (innovation + indication from the filing, papers only if they describe
-   * that product). No public patent: projects from papers in the last 12 months.
+   * that product). No public patent ≤5 years: projects from papers in the last 2 years.
    */
   products?: NextGenEvidenceProduct[];
   /** Desk note on screening window / method. */

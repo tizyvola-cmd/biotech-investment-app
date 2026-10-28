@@ -1,5 +1,5 @@
 {
-  "asof": "2026-10-18",
+  "asof": "2026-10-23",
   "title": {
     "en": "Founders — who to talk to",
     "it": "Founders — con chi parlare"
@@ -166,7 +166,7 @@
           ],
           "hIndex": 95,
           "publications": 320,
-          "patents": 25,
+          "patents": 24,
           "startups": [
             {
               "name": "MetMAb / MET-targeting programmes",
@@ -197,18 +197,172 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Paolo Comoglio",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Paolo%20Comoglio",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "NOVEL PLEXINS AND USES THEREOF",
+              "year": 2001,
+              "number": "US19990150576P",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS19990150576P",
+              "note": "Assignee: UNIV TORINO [IT] (+13)"
             },
             {
-              "title": "Espacenet search — Paolo Comoglio",
-              "year": null,
-              "number": "~25 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Paolo%20Comoglio%22",
-              "note": "Espacenet inventor search"
+              "title": "ANTI-MET FAB-FC FOR THE TREATMENT OF A TUMOR AND/OR METASTASIS",
+              "year": 2021,
+              "number": "IT20180009282",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT20180009282",
+              "note": "Assignee: METIS PREC MEDICINE SB S R L [IT] (+3)"
+            },
+            {
+              "title": "NUOVA COMBINAZIONE DI AGENTI TERAPEUTICI PER IL TRATTAMENTO DI UN TUMORE E/O METASTASI",
+              "year": 2019,
+              "number": "WO2007090807",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2007090807",
+              "note": "Assignee: METIS PREC MEDICINE SB S R L [IT] (+1)"
+            },
+            {
+              "title": "NEW ANTIBODY FRAGMENTS, COMPOSITIONS AND USES THEREOF",
+              "year": 2015,
+              "number": "IT2013TO00012",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT2013TO00012",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES SA [CH] (+3)"
+            },
+            {
+              "title": "MET INHIBITORS FOR ENHANCING RADIOTHERAPY EFFICACY",
+              "year": 2012,
+              "number": "EP20110158861",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DEP20110158861",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES SA [CH] (+3)"
+            },
+            {
+              "title": "High affinity combined sites of hgfr and method for identifying its antagonist",
+              "year": 2010,
+              "number": "EP20080159754",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DEP20080159754",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES S (+1)"
+            },
+            {
+              "title": "Anti-met monoclonal antibody, fragments and derivatives thereof for use in tumor diagnosis, corresponding compositions and kits",
+              "year": 2009,
+              "number": "US20080155330",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20080155330",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES S [CH] (+1)"
+            },
+            {
+              "title": "ANTI-MET MONOCLONAL ANTIBODY, FRAGMENTS AND DERIVATIVES THEREOF FOR USE IN TUMOR DIAGNOSIS, CORRESPONDING COMPOSITIONS AND KITS",
+              "year": 2009,
+              "number": "EP20080157163",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DEP20080157163",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES SA [CH] (+1)"
+            },
+            {
+              "title": "HIGH AFFINITY BINDING SITE OF HGFR AND METHODS FOR IDENTIFICATION OF ANTAGONISTS THEREOF",
+              "year": 2009,
+              "number": "US6207152",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS6207152",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES S [CH] (+11)"
+            },
+            {
+              "title": "ANTI-MET MONOCLONAL ANTIBODY, FRAGMENTS AND VECTORS THEREOF, FOR THE TREATMENT OF TUMORS AND CORRESPONDING PRODUCTS",
+              "year": 2008,
+              "number": "WO2007EP51066",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2007EP51066",
+              "note": "Assignee: METHERESIS TRANSLATIONAL RES S [CH] (+2)"
+            },
+            {
+              "title": "RECOMBINANT PROTEINS DERIVED FROM HGF AND MSP",
+              "year": 1999,
+              "number": "IT1998MI00179",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1998MI00179",
+              "note": "Assignee: DOMPE SPA [IT] (+2)"
+            },
+            {
+              "title": "PROTEINE RICOMBINANTI DERIVATE DA HGF E MSP",
+              "year": 1999,
+              "number": "IT1998MI00180",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1998MI00180",
+              "note": "Assignee: DOMPE SPA [IT] (+1)"
+            },
+            {
+              "title": "PROTEINA STIMOLANTE I MACROFAGI COME AGENTE PROTETTIVO DELLA  TOSSICITA' RENALE INDOTTA DA FARMACI",
+              "year": 1998,
+              "number": "IT1997MI01248",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1997MI01248",
+              "note": "Assignee: DOMPE SPA [IT] (+1)"
+            },
+            {
+              "title": "Macrophage stimulating protein for the treatment of pathologies of the nervous system",
+              "year": 1998,
+              "number": "IT1997MI01247",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1997MI01247",
+              "note": "Assignee: DOMPE SPA [IT] (+1)"
+            },
+            {
+              "title": "COMPOSIZIONI FARMACEUTICHE UTILI NEL TRATTAMENTO DEL DISMETABOLISMO  OSSEO",
+              "year": 1998,
+              "number": "IT1996MI02321",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1996MI02321",
+              "note": "Assignee: DOMPE SPA [IT] (+1)"
+            },
+            {
+              "title": "COMPOSIZIONI FARMACEUTICHE CONTENENTI FATTORE DI CRESCITA DEGLI  EPATOCITI,UTILI NEI PROCESSI DI RIPARAZIONE OSSEA",
+              "year": 1998,
+              "number": "IT1996MI02320",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1996MI02320",
+              "note": "Assignee: DOMPE SPA [IT] (+1)"
+            },
+            {
+              "title": "PEPTIDE ANTAGONISTS OF CELLULAR MITOGENESIS AND MOTOGENESIS AND THEIR THERAPEUTIC USE",
+              "year": 1997,
+              "number": "GB19960003227",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19960003227",
+              "note": "Assignee: PHARMACIA & UPJOHN SPA [IT] (+1)"
+            },
+            {
+              "title": "COMPOSIZIONI FARMACEUTICHE UTILI NEL TRATTAMENTO DEL DISMETABOLISMO OSSEO",
+              "year": 1997,
+              "number": "IT1995MI02488",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1995MI02488",
+              "note": "Assignee: DOMPE SPA (+1)"
+            },
+            {
+              "title": "COMPOSIZIONI FARMACEUTICHE CONTENENTI FATTORE DI CRESCITA DEGLI EPATOCITI UTILI NEI PROCESSI DI RIPARAZIONE OSSEA",
+              "year": 1997,
+              "number": "IT1995MI02420",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1995MI02420",
+              "note": "Assignee: DOMPE SPA (+1)"
+            },
+            {
+              "title": "USE OF THE HEPATOCYTE GROWTH FACTOR TO INDUCE PROLIFERATION AND DIFFERENTIATION OF HEMOPOIETIC CELLS",
+              "year": 1996,
+              "number": "IT1994MI02382",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT1994MI02382",
+              "note": "Assignee: DOMPE SPA [IT] (+2)"
+            },
+            {
+              "title": "Peptide inhibitors of mitogenesis and motogenesis",
+              "year": 1995,
+              "number": "GB19930013528",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19930013528",
+              "note": "Assignee: ERBA CARLO SPA (+1)"
+            },
+            {
+              "title": "PEPTIDE INHIBITORS OF MITOGENESIS AND MOTOGENESIS",
+              "year": 1995,
+              "number": "GB19940007673",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19940007673",
+              "note": "Assignee: PHARMACIA SPA [IT] (+2)"
+            },
+            {
+              "title": "TRUNCATED FORMS OF THE HEPATOCYTE GROWTH FACTOR(HGF)RECEPTOR",
+              "year": 1993,
+              "number": "GB19910010202",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19910010202",
+              "note": "Assignee: ERBA CARLO SPA (+1)"
+            },
+            {
+              "title": "TRUNCATED FORMS OF THE HEPATOCYTE GROWTH FACTOR (HGF) RECEPTOR",
+              "year": 1992,
+              "number": "GB19910024896",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19910024896",
+              "note": "Assignee: ERBA CARLO SPA [IT] (+2)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Paolo%20Comoglio%22",
@@ -777,7 +931,7 @@
           ],
           "hIndex": 200,
           "publications": 1200,
-          "patents": 30,
+          "patents": 8,
           "startups": [
             {
               "name": "Multiple biotech advisory roles historically in innate immunity",
@@ -809,18 +963,60 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Alberto Mantovani",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Alberto%20Mantovani",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "MOLECULES FOR USE IN THE TREATMENT AND/OR PREVENTION OF COVID-19",
+              "year": 2022,
+              "number": "IT20210002738",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DIT20210002738",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+5)"
             },
             {
-              "title": "Espacenet search — Alberto Mantovani",
-              "year": null,
-              "number": "~30 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Alberto%20Mantovani%22",
-              "note": "Espacenet inventor search"
+              "title": "PTX3 AS PROGNOSTIC MARKER IN COVID-19",
+              "year": 2021,
+              "number": "US2008261251",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2008261251",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+3)"
+            },
+            {
+              "title": "USE OF SAP FOR THE TREATMENT OF EUROTIOMYCETES FUNGI INFECTIONS",
+              "year": 2020,
+              "number": "WO2005107791",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2005107791",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+3)"
+            },
+            {
+              "title": "CELLULE NK O CELLULE T E LORO USI",
+              "year": 2019,
+              "number": "US2006292119",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2006292119",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+3)"
+            },
+            {
+              "title": "ANTICORPI E USI DEGLI STESSI",
+              "year": 2019,
+              "number": "WO9931233",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO9931233",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA (+3)"
+            },
+            {
+              "title": "BIOMARKER FOR THE MONITORING AND PROGNOSIS OF CHRONIC MYELOPROLIFERATIVE DISORDERS",
+              "year": 2012,
+              "number": "US20100832608",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS20100832608",
+              "note": "Assignee: BOTTAZZI BARBARA [IT] (+11)"
+            },
+            {
+              "title": "A METHOD FOR MEASURING PLASMA LEVELS OF LONG PENTRAXIN PTX3",
+              "year": 2008,
+              "number": "WO2006IT00872",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2006IT00872",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+1)"
+            },
+            {
+              "title": "METHOD FOR SCREENING DRUG CANDIDATES FOR INFLAMMATORY DISEASES MEDIATED BY LPS-INDUCIBLE CC CHEMOKINE RECEPTOR MECHANISM",
+              "year": 2008,
+              "number": "EP20060018661",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DEP20060018661",
+              "note": "Assignee: HUMANITAS MIRASOLE SPA [IT] (+11)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Alberto%20Mantovani%22",
@@ -869,13 +1065,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Maria Rescigno",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Maria%20Rescigno",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Maria Rescigno",
               "year": null,
               "number": "~9 filings reported (desk)",
@@ -920,13 +1109,6 @@
             }
           ],
           "patentList": [
-            {
-              "title": "Inventor portfolio — Cecilia Garlanda",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Cecilia%20Garlanda",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
             {
               "title": "Espacenet search — Cecilia Garlanda",
               "year": null,
@@ -1228,15 +1410,7 @@
               "href": "https://scholar.google.com/scholar?q=Humoral%20pattern%20recognition%20in%20tumours"
             }
           ],
-          "patentList": [
-            {
-              "title": "Inventor portfolio — Barbara Bottazzi",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Barbara%20Bottazzi",
-              "note": "Google Patents inventor search"
-            }
-          ],
+          "patentList": [],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Barbara%20Bottazzi%22",
           "pubmedHref": "https://pubmed.ncbi.nlm.nih.gov/?term=Bottazzi%20B%5BAuthor%5D"
         },
@@ -1273,15 +1447,7 @@
               "href": "https://scholar.google.com/scholar?q=GPCR%20trafficking%20in%20immune%20cells"
             }
           ],
-          "patentList": [
-            {
-              "title": "Inventor portfolio — Massimo Locati",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Massimo%20Locati",
-              "note": "Google Patents inventor search"
-            }
-          ],
+          "patentList": [],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Massimo%20Locati%22",
           "pubmedHref": "https://pubmed.ncbi.nlm.nih.gov/?term=Locati%20M%5BAuthor%5D"
         },
@@ -1861,6 +2027,13 @@
           ],
           "recentPublications": [
             {
+              "year": 2024,
+              "title": "Trastuzumab deruxtecan versus trastuzumab emtansine in HER2-positive metastatic breast cancer: long-term survival analysis of the DESTINY-Breast03 trial",
+              "venue": "Nature Medicine",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1038/s41591-024-03021-7"
+            },
+            {
               "year": 2025,
               "title": "ADC sequencing in metastatic breast cancer",
               "venue": "NEJM / Lancet Oncol",
@@ -2293,7 +2466,36 @@
           "achievements": [
             "Ranked among top-cited biomedical authors at this institute (OpenAlex Life/Health Sciences)."
           ],
-          "recentPublications": [],
+          "recentPublications": [
+            {
+              "year": 2024,
+              "title": "Intestinal Blastocystis is linked to healthier diets and more favorable cardiometabolic outcomes in 56,989 individuals from 32 countries",
+              "venue": "Cell",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1016/j.cell.2024.06.018"
+            },
+            {
+              "year": 2025,
+              "title": "Pooled analysis of 3,741 stool metagenomes from 18 cohorts for cross-stage and strain-level reproducible microbial biomarkers of colorectal cancer",
+              "venue": "Nature Medicine",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1038/s41591-025-03693-9"
+            },
+            {
+              "year": 2025,
+              "title": "Gut microbiome signatures of vegan, vegetarian and omnivore diets and associated health outcomes across 21,561 individuals",
+              "venue": "Nature Microbiology",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1038/s41564-024-01870-z"
+            },
+            {
+              "year": 2024,
+              "title": "Longitudinal gut microbiome changes in immune checkpoint blockade-treated advanced melanoma",
+              "venue": "Nature Medicine",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1038/s41591-024-02803-3"
+            }
+          ],
           "profileHref": "https://orcid.org/0000-0002-1583-5794",
           "openalexId": "https://openalex.org/A5068576885",
           "source": "openalex"
@@ -2417,6 +2619,60 @@
           "profileHref": "https://orcid.org/0000-0002-5036-7439",
           "openalexId": "https://openalex.org/A5026437921",
           "source": "openalex"
+        },
+        {
+          "id": "antonio-passaro",
+          "name": "Antonio Passaro",
+          "title": "Researcher (institute search)",
+          "focus": "",
+          "areas": [
+            "Oncology & haem-onc"
+          ],
+          "hIndex": null,
+          "publications": null,
+          "patents": null,
+          "startups": [],
+          "achievements": [
+            "Discovered via institute search: 1 high-IF paper(s) ≤2y."
+          ],
+          "recentPublications": [
+            {
+              "year": 2024,
+              "title": "Cancer biomarkers: Emerging trends and clinical implications for personalized treatment",
+              "venue": "Cell",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1016/j.cell.2024.02.041"
+            }
+          ],
+          "profileHref": "https://orcid.org/0000-0002-7575-3870",
+          "source": "institute_search"
+        },
+        {
+          "id": "elisa-piperni",
+          "name": "Elisa Piperni",
+          "title": "Researcher (institute search)",
+          "focus": "",
+          "areas": [
+            "Oncology & haem-onc"
+          ],
+          "hIndex": null,
+          "publications": null,
+          "patents": null,
+          "startups": [],
+          "achievements": [
+            "Discovered via institute search: 1 high-IF paper(s) ≤2y."
+          ],
+          "recentPublications": [
+            {
+              "year": 2024,
+              "title": "Intestinal Blastocystis is linked to healthier diets and more favorable cardiometabolic outcomes in 56,989 individuals from 32 countries",
+              "venue": "Cell",
+              "note": "high-IF ≤2y (OpenAlex)",
+              "href": "https://doi.org/10.1016/j.cell.2024.06.018"
+            }
+          ],
+          "profileHref": "https://orcid.org/0000-0001-9361-7875",
+          "source": "institute_search"
         }
       ]
     },
@@ -2957,7 +3213,7 @@
           ],
           "hIndex": 70,
           "publications": 300,
-          "patents": 20,
+          "patents": 1,
           "startups": [
             {
               "name": "IIT technology transfer portfolio — robotics/neurotech spin-outs",
@@ -2988,18 +3244,11 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Giorgio Metta",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Giorgio%20Metta",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
-              "title": "Espacenet search — Giorgio Metta",
-              "year": null,
-              "number": "~20 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Giorgio%20Metta%22",
-              "note": "Espacenet inventor search"
+              "title": "PERFEZIONAMENTI NEI DISPOSITIVI SENSORI TATTILI BASATI SULL'INTEGRAZIONE TRA UN FILM PIEZOELETTRICO TRASDUTTORE E UN TRANSISTORE FET DI CONDIZIONAMENTO LOCALE",
+              "year": 2010,
+              "number": "US4611260",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS4611260",
+              "note": "Assignee: FOND BRUNO KESSLER [IT] (+9)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Giorgio%20Metta%22",
@@ -4558,13 +4807,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Lorenzo Piemonti",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Lorenzo%20Piemonti",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Lorenzo Piemonti",
               "year": null,
               "number": "~10 filings reported (desk)",
@@ -4768,13 +5010,6 @@
             }
           ],
           "patentList": [
-            {
-              "title": "Inventor portfolio — Vito Lampasona",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Vito%20Lampasona",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
             {
               "title": "Espacenet search — Vito Lampasona",
               "year": null,
@@ -5387,13 +5622,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Luigi Naldini",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Luigi%20Naldini",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Luigi Naldini",
               "year": null,
               "number": "~40 filings reported (desk)",
@@ -5416,7 +5644,7 @@
           ],
           "hIndex": 75,
           "publications": 200,
-          "patents": 15,
+          "patents": 5,
           "startups": [
             {
               "name": "T-cell engineering spin activity in SR ecosystem",
@@ -5447,18 +5675,39 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Chiara Bonini",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Chiara%20Bonini",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "ENGINEERED REGULATORY T CELLS AND USES THEREOF",
+              "year": 2025,
+              "number": "US2022273712",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2022273712",
+              "note": "Assignee: OSPEDALE SAN RAFFAELE SRL [IT] (+1)"
             },
             {
-              "title": "Espacenet search — Chiara Bonini",
-              "year": null,
-              "number": "~15 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Chiara%20Bonini%22",
-              "note": "Espacenet inventor search"
+              "title": "T-CELL RECEPTORS",
+              "year": 2025,
+              "number": "US2023138309",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2023138309",
+              "note": "Assignee: OSPEDALE SAN RAFFAELE SRL [IT] (+3)"
+            },
+            {
+              "title": "T-CELL RECEPTORS",
+              "year": 2025,
+              "number": "WO0179518",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO0179518",
+              "note": "Assignee: OSPEDALE SAN RAFFAELE SRL [IT] (+3)"
+            },
+            {
+              "title": "T-CELL RECEPTORS",
+              "year": 2024,
+              "number": "WO2011101173",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2011101173",
+              "note": "Assignee: OSPEDALE SAN RAFFAELE SRL [IT] (+3)"
+            },
+            {
+              "title": "CDH17 CAR",
+              "year": 2024,
+              "number": "WO2012054084",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2012054084",
+              "note": "Assignee: OSPEDALE SAN RAFFAELE SRL [IT] (+3)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Chiara%20Bonini%22",
@@ -5762,15 +6011,7 @@
               "href": "https://scholar.google.com/scholar?q=Immunotherapy%20of%20HBV-related%20HCC"
             }
           ],
-          "patentList": [
-            {
-              "title": "Inventor portfolio — Matteo Iannacone",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Matteo%20Iannacone",
-              "note": "Google Patents inventor search"
-            }
-          ],
+          "patentList": [],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Matteo%20Iannacone%22",
           "pubmedHref": "https://pubmed.ncbi.nlm.nih.gov/?term=Iannacone%20M%5BAuthor%5D"
         },
@@ -7512,13 +7753,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Caetano Reis e Sousa",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Caetano%20Reis%20e%20Sousa",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Caetano Reis e Sousa",
               "year": null,
               "number": "~8 filings reported (desk)",
@@ -7539,7 +7773,7 @@
           ],
           "hIndex": 120,
           "publications": 280,
-          "patents": 15,
+          "patents": 1,
           "startups": [
             {
               "name": "Historical RAS-pathway advisory / IP activity",
@@ -7570,18 +7804,11 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Julian Downward",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Julian%20Downward",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
-              "title": "Espacenet search — Julian Downward",
-              "year": null,
-              "number": "~15 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Julian%20Downward%22",
-              "note": "Espacenet inventor search"
+              "title": "COMBINATION THERAPY FOR TREATING ABNORMAL CELL GROWTH",
+              "year": 2023,
+              "number": "WO2022US38434",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2022US38434",
+              "note": "Assignee: VERASTEM INC [US] (+3)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Julian%20Downward%22",
@@ -9006,7 +9233,7 @@
           ],
           "hIndex": 151,
           "publications": 942,
-          "patents": null,
+          "patents": 1,
           "startups": [],
           "achievements": [
             "Ranked among top-cited biomedical authors at this institute (OpenAlex Life/Health Sciences)."
@@ -9014,7 +9241,8 @@
           "recentPublications": [],
           "profileHref": "https://orcid.org/0000-0002-1619-8328",
           "openalexId": "https://openalex.org/A5070529061",
-          "source": "openalex"
+          "source": "openalex",
+          "patentList": []
         },
         {
           "id": "majid-ezzati",
@@ -9704,7 +9932,7 @@
           ],
           "hIndex": 151,
           "publications": 942,
-          "patents": null,
+          "patents": 1,
           "startups": [],
           "achievements": [
             "Ranked among top-cited biomedical authors at this institute (OpenAlex Life/Health Sciences)."
@@ -9712,7 +9940,8 @@
           "recentPublications": [],
           "profileHref": "https://orcid.org/0000-0002-1619-8328",
           "openalexId": "https://openalex.org/A5070529061",
-          "source": "openalex"
+          "source": "openalex",
+          "patentList": []
         },
         {
           "id": "majid-ezzati",
@@ -9838,7 +10067,7 @@
           ],
           "hIndex": 110,
           "publications": 450,
-          "patents": 15,
+          "patents": 3,
           "startups": [],
           "achievements": [
             "Prostate cancer translational trials; PARP and AR pathway",
@@ -9862,18 +10091,25 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Johann de Bono",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Johann%20de%20Bono",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "A JMJD6 TARGETING AGENT FOR TREATING PROSTATE CANCER",
+              "year": 2022,
+              "number": "US202063126812P",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS202063126812P",
+              "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+9)"
             },
             {
-              "title": "Espacenet search — Johann de Bono",
-              "year": null,
-              "number": "~15 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Johann%20de%20Bono%22",
-              "note": "Espacenet inventor search"
+              "title": "Methods of treating androgen deprivation therapy resistant prostate cancer",
+              "year": 2020,
+              "number": "US201916574828",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS201916574828",
+              "note": "Assignee: FOND PER LISTITUTO ONCOLOGICO DI RICERCA IOR [CH] (+3)"
+            },
+            {
+              "title": "MARKERS FOR PROSTATE CANCER",
+              "year": 2009,
+              "number": "GB20080009689",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB20080009689",
+              "note": "Assignee: CANCER RES INST ROYAL [GB] (+11)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Johann%20de%20Bono%22",
@@ -9998,7 +10234,7 @@
           ],
           "hIndex": 80,
           "publications": 220,
-          "patents": 12,
+          "patents": 5,
           "startups": [
             {
               "name": "DNA-repair / synthetic-lethality related advisory",
@@ -10029,18 +10265,39 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Chris Lord",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Chris%20Lord",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "ADAR1 INHIBITORS FOR TREATING CANCER",
+              "year": 2024,
+              "number": "WO2023000708",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2023000708",
+              "note": "Assignee: INSTITUE OF CANCER RES ROYAL CANCER HOSPITAL [GB] (+7)"
             },
             {
-              "title": "Espacenet search — Chris Lord",
-              "year": null,
-              "number": "~12 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Chris%20Lord%22",
-              "note": "Espacenet inventor search"
+              "title": "METHODS OF TREATING CANCER USING REPLICATION STRESS MODULATORS",
+              "year": 2023,
+              "number": "LU20220102932",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DLU20220102932",
+              "note": "Assignee: THE INSTITUTE OF CANCER RES [GB] (+5)"
+            },
+            {
+              "title": "HORMAD1 THERAPEUTICS",
+              "year": 2022,
+              "number": "US2011177079",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2011177079",
+              "note": "Assignee: THE INSTITUTE OF CANCER RES [GB] (+3)"
+            },
+            {
+              "title": "ANTI-CANCER VACCINES AND RELATED THERAPY",
+              "year": 2021,
+              "number": "GB20200006254",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB20200006254",
+              "note": "Assignee: THE INSTITUTE OF CANCER RES ROYAL CANCER HOSPITAL [GB] (+1)"
+            },
+            {
+              "title": "PARP INHIBITORS FOR USE IN TREATING CANCER",
+              "year": 2018,
+              "number": "WO2016086197",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016086197",
+              "note": "Assignee: THE INSTITUTE OF CANCER RES ROYAL CANCER HOSPITAL [GB] (+3)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Chris%20Lord%22",
@@ -14858,7 +15115,7 @@
           ],
           "hIndex": 110,
           "publications": 500,
-          "patents": 12,
+          "patents": 3,
           "startups": [
             {
               "name": "Vaccine / AMR related advisory historically",
@@ -14889,18 +15146,25 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Gordon Dougan",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Gordon%20Dougan",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "High level expression of immunogenic proteins in the plastids of higher plants",
+              "year": 2003,
+              "number": "US6149919",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS6149919",
+              "note": "Assignee: UNIV RUTGERS [US] (+5)"
             },
             {
-              "title": "Espacenet search — Gordon Dougan",
-              "year": null,
-              "number": "~12 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Gordon%20Dougan%22",
-              "note": "Espacenet inventor search"
+              "title": "BIOLOGICAL MATERIALS AND METHODS FOR USE IN THE PREVENTION OR TREATMENT OF INFECTIONS: I",
+              "year": 2002,
+              "number": "GB20010007840",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB20010007840",
+              "note": "Assignee: IMP COLLEGE INNOVATIONS LTD [GB] (+5)"
+            },
+            {
+              "title": "BIOLOGICAL MATERIALS AND METHODS FOR USE IN THE PREVENTION OR TREATMENT OF INFECTIONS",
+              "year": 2001,
+              "number": "WO9718471",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO9718471",
+              "note": "Assignee: IMP COLLEGE INNOVATIONS LTD [GB] (+7)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Gordon%20Dougan%22",
@@ -15586,13 +15850,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Richard Gilbertson",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Richard%20Gilbertson",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Richard Gilbertson",
               "year": null,
               "number": "~8 filings reported (desk)",
@@ -15676,7 +15933,7 @@
           ],
           "hIndex": 130,
           "publications": 300,
-          "patents": 20,
+          "patents": 4,
           "startups": [
             {
               "name": "Historical RNAi / genomics platform companies",
@@ -15707,18 +15964,32 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Greg Hannon",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Greg%20Hannon",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "METHODS FOR SPATIAL GENOMIC, EPIGENOMIC AND MULTI-OMIC PROFILING USING TRANSPOSASES AND LIGHT-ACTIVATED SPATIAL BARCODING",
+              "year": 2023,
+              "number": "WO2016130704",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2016130704",
+              "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)"
             },
             {
-              "title": "Espacenet search — Greg Hannon",
-              "year": null,
-              "number": "~20 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Greg%20Hannon%22",
-              "note": "Espacenet inventor search"
+              "title": "BIOMARKERS",
+              "year": 2023,
+              "number": "WO2014075067",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2014075067",
+              "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)"
+            },
+            {
+              "title": "SPATIAL BARCODING",
+              "year": 2021,
+              "number": "WO2015128272",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DWO2015128272",
+              "note": "Assignee: CANCER RESEARCH TECH LTD [GB] (+3)"
+            },
+            {
+              "title": "NOVEL LINKER COMPOUNDS",
+              "year": 2021,
+              "number": "JPS4714744",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DJPS4714744",
+              "note": "Assignee: CAMBRIDGE ENTPR LTD [GB] (+1)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Greg%20Hannon%22",
@@ -18992,13 +19263,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Xin Lu",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Xin%20Lu",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Xin Lu",
               "year": null,
               "number": "~9 filings reported (desk)",
@@ -19078,7 +19342,7 @@
           ],
           "hIndex": 130,
           "publications": 700,
-          "patents": 15,
+          "patents": 3,
           "startups": [],
           "achievements": [
             "Hypoxia and angiogenesis in solid tumours",
@@ -19102,18 +19366,25 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Adrian Harris",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Adrian%20Harris",
-              "note": "Google Patents inventor search (verify individual filings)"
+              "title": "CANCER TREATMENT",
+              "year": 2026,
+              "number": "US2022202950",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2022202950",
+              "note": "Assignee: UNIV OXFORD INNOVATION LTD [GB] (+1)"
             },
             {
-              "title": "Espacenet search — Adrian Harris",
-              "year": null,
-              "number": "~15 filings reported (desk)",
-              "href": "https://worldwide.espacenet.com/patent/search?q=inventor%3D%22Adrian%20Harris%22",
-              "note": "Espacenet inventor search"
+              "title": "Mononuclear phagocytes in therapeutic drug delivery",
+              "year": 2002,
+              "number": "AU20010097404",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DAU20010097404",
+              "note": "Assignee: OXFORD BIOMEDICA LTD (+1)"
+            },
+            {
+              "title": "MONONUCLEAR PHAGOCYTES IN THERAPEUTIC DRUG DELIVERY",
+              "year": 2000,
+              "number": "GB19960020952",
+              "href": "https://worldwide.espacenet.com/patent/search?q=pn%3DGB19960020952",
+              "note": "Assignee: OXFORD BIOMEDICA UNITED KINGDO (+1)"
             }
           ],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Adrian%20Harris%22",
@@ -22555,13 +22826,6 @@
           ],
           "patentList": [
             {
-              "title": "Inventor portfolio — Giulio Pompilio",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Giulio%20Pompilio",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
-            {
               "title": "Espacenet search — Giulio Pompilio",
               "year": null,
               "number": "~8 filings reported (desk)",
@@ -22605,13 +22869,6 @@
             }
           ],
           "patentList": [
-            {
-              "title": "Inventor portfolio — Elena Tremoli",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Elena%20Tremoli",
-              "note": "Google Patents inventor search (verify individual filings)"
-            },
             {
               "title": "Espacenet search — Elena Tremoli",
               "year": null,
@@ -22808,15 +23065,7 @@
               "href": "https://scholar.google.com/scholar?q=Cell%20retention%20after%20intramyocardial%20delivery"
             }
           ],
-          "patentList": [
-            {
-              "title": "Inventor portfolio — Maurizio Pesce",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Maurizio%20Pesce",
-              "note": "Google Patents inventor search"
-            }
-          ],
+          "patentList": [],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Maurizio%20Pesce%22",
           "pubmedHref": "https://pubmed.ncbi.nlm.nih.gov/?term=Pesce%20M%5BAuthor%5D"
         },
@@ -22830,7 +23079,7 @@
           ],
           "hIndex": 45,
           "publications": 150,
-          "patents": 2,
+          "patents": 3,
           "startups": [],
           "achievements": [
             "Platelet proteomics",
@@ -22852,15 +23101,7 @@
               "href": "https://scholar.google.com/scholar?q=Residual%20platelet%20reactivity%20mechanisms"
             }
           ],
-          "patentList": [
-            {
-              "title": "Inventor portfolio — Marina Camera",
-              "year": null,
-              "number": "",
-              "href": "https://patents.google.com/?inventor=Marina%20Camera",
-              "note": "Google Patents inventor search"
-            }
-          ],
+          "patentList": [],
           "profileHref": "https://scholar.google.com/scholar?q=author%3A%22Marina%20Camera%22",
           "pubmedHref": "https://pubmed.ncbi.nlm.nih.gov/?term=Camera%20M%5BAuthor%5D"
         },
@@ -24931,7 +25172,7 @@
           ],
           "hIndex": 127,
           "publications": 1448,
-          "patents": null,
+          "patents": 1,
           "startups": [],
           "achievements": [
             "Ranked among top-cited biomedical authors at this institute (OpenAlex Life/Health Sciences)."
@@ -24939,7 +25180,8 @@
           "recentPublications": [],
           "profileHref": "https://orcid.org/0000-0002-3739-7502",
           "openalexId": "https://openalex.org/A5055401685",
-          "source": "openalex"
+          "source": "openalex",
+          "patentList": []
         },
         {
           "id": "carmine-maria-pariante",

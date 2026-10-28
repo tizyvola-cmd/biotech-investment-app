@@ -3,7 +3,8 @@
  * Deep-dive assets start from patents:
  * - Public patent → products (innovation + indication) → papers on that product,
  *   or an explicit "no paper found".
- * - Patent not yet public → projects only from papers in the last 12 months.
+ * - Patent not yet public (or all filings older than 5 years) → projects only
+ *   from papers in the last 2 years.
  * Researchers still list when they have patents or disease-target papers.
  */
 import type {
@@ -319,14 +320,27 @@ export function isPublicPatent(pat: {
   return !PATENT_STUB_RE.test(`${title} ${pat.note || ""} ${number}`);
 }
 
+/** Desk windows (year-only dates). */
+export const DESK_PAPER_MAX_AGE_YEARS = 2;
+export const DESK_PATENT_MAX_AGE_YEARS = 5;
+
+export function isRecentPublicPatent(
+  pat: { title?: string; number?: string; note?: string; year?: number | null },
+  now: Date = new Date(),
+): boolean {
+  if (!isPublicPatent(pat)) return false;
+  const year = pat.year;
+  if (year == null || !Number.isFinite(year)) return false;
+  return year >= now.getFullYear() - DESK_PATENT_MAX_AGE_YEARS;
+}
+
 export function patentMatchKey(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 }
 
 /**
- * Paper year is the only date we store. A record is inside the last 12 months
- * when its publication year is the current calendar year (or later). The
- * previous calendar year is outside that window for most of its months.
+ * Paper year is the only date we store. In-window = up to 2 years old
+ * (year >= NOW-2). Kept name for call-site stability.
  */
 export function paperPublishedWithinLast12Months(
   paper: { year?: number | null },
@@ -334,7 +348,7 @@ export function paperPublishedWithinLast12Months(
 ): boolean {
   const year = paper.year;
   if (year == null || !Number.isFinite(year)) return false;
-  return year >= now.getFullYear();
+  return year >= now.getFullYear() - DESK_PAPER_MAX_AGE_YEARS;
 }
 
 function patentKeysOf(pat: { number?: string; title?: string }): string[] {
@@ -401,9 +415,19 @@ export type DeepDiveMode = "public_patent" | "unpublished_patent";
 
 function dedupedPatents(
   person: NextGenEvidencePerson,
-  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
-): Array<{ title?: string; number?: string; note?: string }> {
-  const out: Array<{ title?: string; number?: string; note?: string }> = [];
+  knownPatents?: Array<{
+    title?: string;
+    number?: string;
+    note?: string;
+    year?: number | null;
+  }>,
+): Array<{ title?: string; number?: string; note?: string; year?: number | null }> {
+  const out: Array<{
+    title?: string;
+    number?: string;
+    note?: string;
+    year?: number | null;
+  }> = [];
   const seen = new Set<string>();
   for (const pat of [...(person.inventorPatents ?? []), ...(knownPatents ?? [])]) {
     const key = `${patentMatchKey(pat.number || "")}|${patentMatchKey(pat.title || "")}`;
@@ -414,20 +438,28 @@ function dedupedPatents(
   return out;
 }
 
-/** Public filings drive the card. Otherwise the patent is treated as not yet public. */
+/** In-window public filings drive the card (≤5y). Else unpublished / paper projects. */
 export function deepDiveMode(
   person: NextGenEvidencePerson,
-  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
+  knownPatents?: Array<{
+    title?: string;
+    number?: string;
+    note?: string;
+    year?: number | null;
+  }>,
+  now: Date = new Date(),
 ): DeepDiveMode {
   const patents = dedupedPatents(person, knownPatents);
-  if (patents.some((p) => isPublicPatent(p))) return "public_patent";
+  if (patents.some((p) => isRecentPublicPatent(p, now))) return "public_patent";
   if (
     (person.products ?? []).some(
       (p) =>
         p.evidenceOrigin === "public_patent" && (p.sourcePatents?.length ?? 0) > 0,
     )
   ) {
-    return "public_patent";
+    // Product may still be shown only if its source patent is in-window below.
+    const recent = patents.filter((p) => isRecentPublicPatent(p, now));
+    if (recent.length) return "public_patent";
   }
   return "unpublished_patent";
 }
@@ -476,19 +508,24 @@ function asRecentProject(
 
 /**
  * Assets shown on the deep-dive card.
- * Public patent: only products anchored to that filing.
- * No public patent: projects whose cited papers fall in the last 12 months.
+ * Public patent (≤5y): only products anchored to that filing.
+ * No in-window public patent: projects whose cited papers fall in the last 2 years.
  */
 export function selectDeepDiveProducts(
   person: NextGenEvidencePerson,
-  knownPatents?: Array<{ title?: string; number?: string; note?: string }>,
+  knownPatents?: Array<{
+    title?: string;
+    number?: string;
+    note?: string;
+    year?: number | null;
+  }>,
   now: Date = new Date(),
 ): NextGenEvidenceProduct[] {
   const patents = dedupedPatents(person, knownPatents);
-  const publicPats = patents.filter((p) => isPublicPatent(p));
+  const publicPats = patents.filter((p) => isRecentPublicPatent(p, now));
   const papers = person.correspondingPapers ?? [];
   const raw = (person.products ?? []).filter((p) => !isThinProgrammeStub(p));
-  const mode = deepDiveMode(person, knownPatents);
+  const mode = deepDiveMode(person, knownPatents, now);
   if (mode === "public_patent") {
     return raw
       .filter((p) => productAnchoredToPublicPatent(p, publicPats))
@@ -562,7 +599,7 @@ export function paperDescribesDiseaseTarget(paper: NextGenEvidencePaper): boolea
 
 /**
  * Papers cited by the deep-dive assets. Unpublished projects stay inside
- * the last 12 months. Never the full author dump.
+ * the last 2 years. Never the full author dump.
  */
 export function papersForDeepDive(
   person: NextGenEvidencePerson,
@@ -590,19 +627,88 @@ export function papersForDeepDive(
 
 export type FoundersPatentHint = {
   patents?: number | null;
+  recentPublications?: Array<{
+    year?: number | null;
+    title?: string;
+    venue?: string;
+    journal?: string;
+  }>;
 };
 
-/** Researcher worth listing on the desk (patents / products / disease-target papers). */
+/**
+ * High-impact venues for institute researcher selection:
+ * Nature / Science / Cell families + PNAS (Cell Press flagships included).
+ */
+export function isHighImpactJournal(journalOrVenue?: string | null): boolean {
+  const j = (journalOrVenue || "").trim().toLowerCase();
+  if (!j) return false;
+  // MDPI lookalikes — not Cell / Nature family
+  if (j === "cells" || j === "cancers" || j === "life science alliance") return false;
+  if (/\bpnas\b/.test(j) || /proc(?:eedings)?\.?\s+nat(?:iona)?l\.?\s+acad/.test(j)) {
+    return true;
+  }
+  if (/^nature\b/.test(j) || /^nat[\.\s]/.test(j)) return true;
+  if (/^science\b/.test(j) || /^sci[\.\s](transl|immunol|adv|signal)/.test(j)) return true;
+  if (/^cell\b/.test(j)) return true;
+  if (/^(cancer|molecular|developmental)\s+cell\b/.test(j)) return true;
+  if (/^immunity\b/.test(j) || /^neuron\b/.test(j)) return true;
+  return false;
+}
+
+/** Paper in Nature/Science/Cell/PNAS family within the desk 2-year window. */
+export function paperIsRecentHighImpact(
+  paper: {
+    year?: number | null;
+    journal?: string;
+    venue?: string;
+    title?: string;
+  },
+  now: Date = new Date(),
+): boolean {
+  if (!paperPublishedWithinLast12Months(paper, now)) return false;
+  return isHighImpactJournal(paper.journal || paper.venue);
+}
+
+function personHasRecentHighImpactPaper(
+  person: NextGenEvidencePerson,
+  founders?: FoundersPatentHint | null,
+  now: Date = new Date(),
+): boolean {
+  if ((person.correspondingPapers ?? []).some((p) => paperIsRecentHighImpact(p, now))) {
+    return true;
+  }
+  return (founders?.recentPublications ?? []).some((p) =>
+    paperIsRecentHighImpact(
+      { year: p.year, journal: p.journal || p.venue, title: p.title },
+      now,
+    ),
+  );
+}
+
+function personHasPatentDeskSignal(
+  person: NextGenEvidencePerson,
+  founders?: FoundersPatentHint | null,
+  now: Date = new Date(),
+): boolean {
+  if ((person.inventorPatents ?? []).some((p) => isRecentPublicPatent(p, now))) return true;
+  if ((person.inventorPatents ?? []).some((p) => isPublicPatent(p))) return true;
+  if (founders?.patents != null && founders.patents > 0) return true;
+  if ((person.patents ?? 0) > 0) return true;
+  return false;
+}
+
+/**
+ * Institute listing gate: patents and/or recent high-IF papers (Nature / Science /
+ * Cell groups / PNAS, ≤2y). Loose OpenAlex disease-target papers alone no longer qualify.
+ */
 export function personHasAssetSignal(
   person: NextGenEvidencePerson,
   founders?: FoundersPatentHint | null,
+  now: Date = new Date(),
 ): boolean {
   if ((person.products ?? []).length > 0) return true;
-  if ((person.inventorPatents ?? []).length > 0) return true;
-  if (founders?.patents != null && founders.patents > 0) return true;
-  const papers = person.correspondingPapers ?? [];
-  if (papers.some((p) => isProductLinkedPaper(p, person.products ?? []))) return true;
-  if (papers.some(paperDescribesDiseaseTarget)) return true;
+  if (personHasPatentDeskSignal(person, founders, now)) return true;
+  if (personHasRecentHighImpactPaper(person, founders, now)) return true;
   return false;
 }
 

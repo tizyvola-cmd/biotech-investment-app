@@ -1,14 +1,12 @@
 /**
  * Start-ups desk — biotech newcos (UK + IT).
  * Opens on incorporations from the last 2 weeks (area, patent cliff, $ at risk,
- * modality, country, city / institute). Sections below: full desk by area and modality.
+ * modality, country, city / institute). The indication pie opens modality and technology bars.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
 import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
-import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
 import { fetchPlatformsDesk } from "../api/supernova";
 import {
   applyPlatformsDeskOverlay,
@@ -21,13 +19,9 @@ import {
   STARTUP_ACTIVITY_ORDER,
   emptyActivityCounts,
   STARTUP_MODALITY_LABEL,
-  STARTUP_MODALITY_PIE_COLOR,
-  STARTUP_MODALITY_PIE_LABEL,
-  STARTUP_MODALITY_PIE_ORDER,
   STARTUP_ACTIVITY_LABEL,
   STARTUP_FORTNIGHT_DAYS,
   STARTUP_RECENT_DAYS,
-  STARTUP_UNCATEGORIZED,
   classifyStartupActivityKind,
   classifyStartupArea,
   classifyStartupModality,
@@ -37,7 +31,6 @@ import {
   type StartupActivityKind,
   type StartupAreaId,
   type StartupModalityId,
-  type StartupModalityPieId,
 } from "../sheet/platformStartupVerticals";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
 import { StartupCompanyCardBody } from "./StartupCompanyCard";
@@ -54,311 +47,6 @@ type Classified = {
 
 type ActivityFilter = StartupActivityKind | "all";
 
-type AxisKind = "area" | "modality";
-
-function StartupAxisSection<T extends string>({
-  it,
-  lang,
-  title,
-  blurb,
-  order,
-  label,
-  color,
-  groups,
-  keepEmpty,
-  selectedId,
-  onSelect,
-  rowsFor,
-  selectedCity,
-  onSelectCity,
-  openId,
-  onOpenId,
-}: {
-  it: boolean;
-  lang: "en" | "it";
-  title: string;
-  blurb: string;
-  order: readonly T[];
-  label: Record<T, { en: string; it: string }>;
-  color: Record<T, string>;
-  /** Legend sections. Slices outside `keepEmpty` hide when the count is zero. */
-  groups?: readonly { label: string; ids: readonly T[] }[];
-  keepEmpty?: readonly T[];
-  selectedId: T | null;
-  onSelect: (id: T) => void;
-  rowsFor: (id: T) => Classified[];
-  selectedCity: string | null;
-  onSelectCity: (city: string | null) => void;
-  openId: string | null;
-  onOpenId: (id: string | null) => void;
-}) {
-  const slices = order.map((id) => {
-    const rows = rowsFor(id);
-    return { id, rows, value: rows.length };
-  });
-  const total = slices.reduce((sum, s) => sum + s.value, 0) || 1;
-  const chartData = slices
-    .filter((s) => s.value > 0)
-    .map((s) => ({
-      id: s.id,
-      name: label[s.id][lang],
-      value: s.value,
-      pct: Math.round((s.value / total) * 1000) / 10,
-      fill: color[s.id],
-    }));
-
-  const selected = slices.find((s) => s.id === selectedId) ?? null;
-  const inSlice = selected?.rows ?? [];
-
-  const citiesFor = (country: "it" | "uk") => {
-    const cities = new Set<string>();
-    for (const item of inSlice) {
-      if (item.country !== country) continue;
-      cities.add(item.row.mapCity || item.city);
-    }
-    return cities;
-  };
-  const filtered = inSlice.filter((item) => {
-    if (!selectedCity) return true;
-    const pin = item.row.mapCity || item.city;
-    return pin === selectedCity || item.city === selectedCity;
-  });
-
-  return (
-    <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
-      <div className="mb-2 min-w-0">
-        <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">{title}</p>
-        <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">{blurb}</p>
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,200px)_minmax(0,0.95fr)_minmax(0,1.15fr)]">
-        <div className="h-[220px] min-w-0">
-          {chartData.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={48}
-                  outerRadius={80}
-                  paddingAngle={1.4}
-                  style={{ cursor: "pointer" }}
-                  onClick={(_, index) => {
-                    const row = chartData[index];
-                    if (row) onSelect(row.id);
-                  }}
-                >
-                  {chartData.map((row) => (
-                    <Cell
-                      key={row.id}
-                      fill={row.fill}
-                      stroke={selectedId === row.id ? "#0f172a" : "#fff"}
-                      strokeWidth={selectedId === row.id ? 2 : 1}
-                      opacity={selectedId && selectedId !== row.id ? 0.45 : 1}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value: number, _name, item) => {
-                    const pct = (item?.payload as { pct?: number } | undefined)?.pct;
-                    return [`${value} (${pct ?? 0}%)`, it ? "Newco" : "Newcos"];
-                  }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <p className="m-0 flex h-full items-center justify-center px-2 text-center text-[12px] text-ink-muted">
-              {it ? "Nessuna newco sul desk per questa torta." : "No newcos on the desk for this pie."}
-            </p>
-          )}
-        </div>
-
-        <ul className="m-0 grid list-none grid-cols-1 gap-1 p-0 content-start">
-          {(groups && groups.length ? groups : [{ label: "", ids: order }]).map((group) => {
-            const groupSlices = group.ids
-              .map((id) => slices.find((slice) => slice.id === id))
-              .filter((slice): slice is (typeof slices)[number] => Boolean(slice))
-              .filter((slice) => slice.value > 0 || keepEmpty?.includes(slice.id));
-            if (!groupSlices.length) return null;
-            return (
-              <li key={group.label || "all"} className="contents">
-                {group.label ? (
-                  <p className="mb-0 mt-1 px-2 text-[10px] font-semibold uppercase tracking-wide text-black/45">
-                    {group.label}
-                  </p>
-                ) : null}
-                {groupSlices.map((slice) => {
-                  const on = selectedId === slice.id;
-                  const pct = Math.round((slice.value / total) * 1000) / 10;
-                  return (
-                    <button
-                      key={slice.id}
-                      type="button"
-                      className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left ${
-                        on ? "border-slate-800/40 bg-slate-900/5" : "border-transparent hover:bg-black/5"
-                      }`}
-                      onClick={() => onSelect(slice.id)}
-                    >
-                      <span
-                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
-                        style={{ background: color[slice.id] }}
-                      />
-                      <span className="min-w-0 flex-1 text-[12px] font-medium text-ink">
-                        {label[slice.id][lang]}
-                      </span>
-                      <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">
-                        {slice.value}
-                        <span className="ml-1 text-ink-muted/70">{pct}%</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <TargetCoverageCountryMap
-            country="uk"
-            it={it}
-            activeCities={citiesFor("uk")}
-            instituteCount={inSlice.filter((r) => r.country === "uk").length}
-            selectedCity={selectedCity}
-            onSelectCity={(city) => onSelectCity(selectedCity === city ? null : city)}
-            pinColor={selectedId ? color[selectedId] : "#64748b"}
-            entityNoun={{
-              singular: { en: "newco", it: "newco" },
-              plural: { en: "newcos", it: "newco" },
-            }}
-          />
-          <TargetCoverageCountryMap
-            country="it"
-            it={it}
-            activeCities={citiesFor("it")}
-            instituteCount={inSlice.filter((r) => r.country === "it").length}
-            selectedCity={selectedCity}
-            onSelectCity={(city) => onSelectCity(selectedCity === city ? null : city)}
-            pinColor={selectedId ? color[selectedId] : "#64748b"}
-            entityNoun={{
-              singular: { en: "newco", it: "newco" },
-              plural: { en: "newcos", it: "newco" },
-            }}
-          />
-        </div>
-      </div>
-
-      {selectedId ? (
-        <div className="mt-3 border-t border-black/10 pt-3">
-          <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <p className="m-0 text-[12px] font-semibold text-ink">
-                {label[selectedId][lang]}
-                {selectedCity ? ` · ${selectedCity}` : ""}
-              </p>
-              <p className="mb-0 mt-0.5 text-[11.5px] text-ink-muted">
-                {it
-                  ? `${filtered.length} società · verde Italia / azzurro Regno Unito`
-                  : `${filtered.length} companies · green Italy / azure United Kingdom`}
-              </p>
-            </div>
-            {selectedCity ? (
-              <button
-                type="button"
-                className="rounded-md border border-[rgb(var(--border))] px-2 py-1 text-[11px] text-ink-muted hover:bg-black/5"
-                onClick={() => onSelectCity(null)}
-              >
-                {it ? "Tutte le città" : "All cities"}
-              </button>
-            ) : null}
-          </div>
-
-          <ul className="m-0 max-h-[360px] list-none space-y-1.5 overflow-auto p-0">
-            {filtered.map(({ row, country, city, area, modalities, activity }) => {
-              const chrome = ukItCountryChrome(country);
-              const open = openId === row.id;
-              const patents = row.patentNumbers || [];
-              return (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    className={`w-full rounded-md border px-2.5 py-2 text-left text-black ${chrome.card} ${
-                      open ? chrome.headerOpen : chrome.header
-                    }`}
-                    onClick={() => onOpenId(open ? null : row.id)}
-                    aria-expanded={open}
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`inline-block rounded px-1.5 py-0 text-[10px] font-semibold ${chrome.badge}`}>
-                        {country.toUpperCase()}
-                      </span>
-                      <span className="font-mono text-[10.5px] text-black/70">
-                        {row.incorporatedOn || "—"} · {city}
-                      </span>
-                      <span className="rounded border border-black/15 bg-white/80 px-1 text-[10px] font-medium text-black/75">
-                        {STARTUP_ACTIVITY_LABEL[activity][lang]}
-                      </span>
-                      {area ? (
-                        <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
-                          {STARTUP_AREA_LABEL[area][lang]}
-                        </span>
-                      ) : null}
-                      {modalities.map((m) => (
-                        <span
-                          key={m}
-                          className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80"
-                        >
-                          {STARTUP_MODALITY_LABEL[m][lang]}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
-                      {row.href ? (
-                        <a
-                          href={row.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[rgb(var(--accent))] hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {row.name}
-                        </a>
-                      ) : (
-                        row.name
-                      )}
-                    </p>
-                    <p className="mb-0 mt-0.5 text-[11px] text-black/75">
-                      {(row.techHints || []).join(", ") ||
-                        (row.sicCodes || []).slice(0, 3).join(", ") ||
-                        "—"}
-                      {row.developmentStage && row.developmentStage !== "unknown"
-                        ? ` · ${row.developmentStage}`
-                        : ""}
-                      {patents.length ? ` · ${patents.length} OPS` : ""}
-                      {(row.founders || []).length ? ` · ${row.founders!.length} founders` : ""}
-                      {row.website ? " · web" : ""}
-                    </p>
-                    {open ? <StartupCompanyCardBody row={row} lang={lang} area={area} /> : null}
-                  </button>
-                </li>
-              );
-            })}
-            {!filtered.length ? (
-              <li className="px-1 py-3 text-[12.5px] text-ink-muted">
-                {it
-                  ? "Nessuna newco in questa fetta / città."
-                  : "No newcos in this slice / city."}
-              </li>
-            ) : null}
-          </ul>
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 function normalizeSearch(s: string): string {
   return s
@@ -430,10 +118,6 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
 export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
-  const [activeAxis, setActiveAxis] = useState<AxisKind>("modality");
-  const [modalityId, setModalityId] = useState<StartupModalityPieId | null>("platform");
-  const [selectedCity, setSelectedCity] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
   /** Default therapeutics — hide diagnostics / lab tools noise on pies + opening list. */
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
   const [companyQuery, setCompanyQuery] = useState("");
@@ -573,21 +257,6 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     return map;
   }, [classified]);
 
-  const rowsForModality = (id: StartupModalityPieId) => {
-    const base =
-      id === STARTUP_UNCATEGORIZED
-        ? classified.filter((c) => !c.modality)
-        : classified.filter((c) => c.modalities.includes(id) || c.modality === id);
-    return searchActive ? base.filter((c) => companyMatchesQuery(c, queryNorm)) : base;
-  };
-
-  const pickModality = (id: StartupModalityPieId) => {
-    setActiveAxis("modality");
-    setModalityId((prev) => (prev === id && activeAxis === "modality" ? null : id));
-    setSelectedCity(null);
-    setOpenId(null);
-  };
-
   return (
     <DeskPageScroll data-page="platformStartups" className="bg-[rgb(var(--bg-deep))]">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
@@ -597,8 +266,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           </h1>
           <p className="mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Si apre con le newco delle ultime 2 settimane. Sotto, il desk completo per area terapeutica e modality."
-              : "Opens on newcos from the last 2 weeks. Below, the full desk by therapeutic area and modality."}
+              ? "Si apre con le newco delle ultime 2 settimane. Sotto, le indicazioni: clicca una fetta, poi modality o tecnologia."
+              : "Opens on newcos from the last 2 weeks. Below, indications: click a slice, then a modality or a technology."}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
@@ -620,12 +289,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                     ? "border-black/30 bg-black/[0.06] font-semibold text-black"
                     : "border-black/10 text-black/70 hover:bg-black/[0.03]"
                 }`}
-                onClick={() => {
-                  setActivityFilter(id);
-                  setModalityId(null);
-                  setSelectedCity(null);
-                  setOpenId(null);
-                }}
+                onClick={() => setActivityFilter(id)}
               >
                 {label} ({n})
               </button>
@@ -803,8 +467,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           lang={lang}
           title={
             it
-              ? "1 · Indicazioni · Top 5 LOE + Alzheimer, poi le altre aree"
-              : "1 · Indications · Top 5 LOE + Alzheimer, then the other areas"
+              ? "Indicazioni · Top 5 LOE + Alzheimer, poi le altre aree"
+              : "Indications · Top 5 LOE + Alzheimer, then the other areas"
           }
           blurb={
             it
@@ -821,31 +485,6 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
             if (!found) return null;
             return <StartupCompanyCardBody row={found.row} lang={lang} area={found.area} />;
           }}
-        />
-
-        <StartupAxisSection
-          it={it}
-          lang={lang}
-          title={
-            it
-              ? "2 · Totale per modality · oligo / protein / small molecule / platform + non ancora arricchite"
-              : "2 · Full desk by modality · oligo / protein / small molecule / platform + not yet enriched"
-          }
-          blurb={
-            it
-              ? "Platform technology solo con keyword di delivery (ADC, LNP, linker, …). Senza cue modality → «Non ancora arricchite»."
-              : "Platform technology only on delivery keywords (ADC, LNP, linker, …). No modality cue → «Not yet enriched»."
-          }
-          order={STARTUP_MODALITY_PIE_ORDER}
-          label={STARTUP_MODALITY_PIE_LABEL}
-          color={STARTUP_MODALITY_PIE_COLOR}
-          selectedId={activeAxis === "modality" ? modalityId : null}
-          onSelect={pickModality}
-          rowsFor={rowsForModality}
-          selectedCity={activeAxis === "modality" ? selectedCity : null}
-          onSelectCity={setSelectedCity}
-          openId={activeAxis === "modality" ? openId : null}
-          onOpenId={setOpenId}
         />
       </div>
     </DeskPageScroll>

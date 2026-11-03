@@ -3,7 +3,7 @@
  * Last 2 weeks, one row per item: area or indication, patent-cliff
  * membership, LOE revenue at risk, modality, country, city and/or institute.
  */
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import type { StartupActivityKind } from "../sheet/platformStartupVerticals";
 
@@ -22,6 +22,8 @@ export type SessionOpeningRow = {
   place: string;
   /** Therapeutics / diagnostics / lab tools / other. Used by the activity filter. */
   activity?: StartupActivityKind;
+  /** 🔖 — screened / detected today (Europe/Rome). */
+  newToday?: boolean;
 };
 
 type CountryFilter = "all" | "it" | "uk";
@@ -34,6 +36,7 @@ export function SessionOpeningList({
   empty,
   renderDetail,
   onOpen,
+  expandId,
 }: {
   it: boolean;
   title: string;
@@ -42,9 +45,17 @@ export function SessionOpeningList({
   empty: string;
   renderDetail?: (id: string) => ReactNode;
   onOpen?: (row: SessionOpeningRow) => void;
+  /** Force-open a row (e.g. from the biweekly modal deep-dive button). */
+  expandId?: string | null;
 }) {
   const [country, setCountry] = useState<CountryFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!expandId) return;
+    setCountry("all");
+    setOpenId(expandId);
+  }, [expandId]);
 
   const shown = useMemo(
     () => (country === "all" ? rows : rows.filter((row) => row.country === country)),
@@ -57,11 +68,19 @@ export function SessionOpeningList({
     ? ["Data", "Nome", "Area / indicazione", "Patent cliff", "Revenue a rischio", "Modality", "Paese", "Città / istituto"]
     : ["Date", "Name", "Area / indication", "Patent cliff", "Revenue at risk", "Modality", "Country", "City / institute"];
 
+  const todayN = rows.filter((row) => row.newToday).length;
+
   return (
-    <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
+    <section
+      id="session-opening-list"
+      className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3"
+    >
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">{title}</p>
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">
+            {title}
+            {todayN ? ` · 🔖 ${todayN}` : ""}
+          </p>
           <p className="m-0 mt-0.5 max-w-[90ch] text-[11.5px] leading-snug text-black/70" title={blurb}>
             {blurb}
           </p>
@@ -135,11 +154,26 @@ export function SessionOpeningList({
                   >
                     <td className="px-2 py-1.5 font-mono text-[11px] text-black/70">{row.when || "—"}</td>
                     <td className="px-2 py-1.5">
-                      {row.kind ? (
-                        <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-black/45">
-                          {row.kind}
-                        </span>
-                      ) : null}
+                      <div className="mb-0.5 flex flex-wrap items-center gap-1">
+                        {row.kind ? (
+                          <span className="text-[10px] font-semibold uppercase tracking-wide text-black/45">
+                            {row.kind}
+                          </span>
+                        ) : null}
+                        {row.newToday ? (
+                          <span
+                            className="text-[11px] leading-none"
+                            title={
+                              it
+                                ? "Nuovo oggi — sparisce da solo a mezzanotte (Roma)"
+                                : "New today — clears at midnight (Rome)"
+                            }
+                            aria-label={it ? "Segnalibro nuovo oggi" : "New today bookmark"}
+                          >
+                            🔖
+                          </span>
+                        ) : null}
+                      </div>
                       <span className="block text-[12.5px] font-semibold leading-snug">{row.title}</span>
                     </td>
                     <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.areaOrIndication}</td>

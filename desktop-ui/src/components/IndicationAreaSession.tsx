@@ -13,6 +13,7 @@ import {
   PLATFORM_FAMILY_SHORT,
   type PlatformFamilyId,
 } from "../sheet/modalityPlatformPatentScreen";
+import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   STARTUP_AREA_EXTENDED,
   STARTUP_AREA_PIE_COLOR,
@@ -510,10 +511,11 @@ function IndicationTable({
           <tbody>
             {rows.map((row) => {
               const open = openId === row.id;
+              const chrome = ukItCountryChrome(row.country);
               return (
                 <Fragment key={row.id}>
                   <tr
-                    className={`cursor-pointer border-b border-black/5 ${open ? "bg-black/[0.04]" : "hover:bg-black/[0.03]"}`}
+                    className={`cursor-pointer border-b border-black/5 ${open ? chrome.headerOpen : chrome.header}`}
                     onClick={() => onOpen(row.id)}
                   >
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
@@ -525,15 +527,19 @@ function IndicationTable({
                     <td className="px-3 py-2 text-[12.5px] text-slate-800">
                       {technologyNames(row.technologies, lang)}
                     </td>
-                    <td className="px-3 py-2 text-[12.5px] font-medium text-slate-800">
-                      {row.country.toUpperCase()}
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${chrome.badge}`}
+                      >
+                        {row.country.toUpperCase()}
+                      </span>
                     </td>
                     <td className="px-3 py-2 text-[12.5px] text-slate-800">
                       {[row.city, row.meta].filter(Boolean).join(" · ") || "—"}
                     </td>
                   </tr>
                   {open && renderDive ? (
-                    <tr>
+                    <tr className={chrome.card}>
                       <td colSpan={5} className="session-opening-sheet px-3 py-3">
                         {renderDive(row)}
                       </td>

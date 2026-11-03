@@ -2,7 +2,7 @@
  * Patents VC desk — fortnight list, then indication pie with maps, modality /
  * technology bars, full-width project table and product deep dive.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
@@ -20,6 +20,7 @@ import {
   writeBiweeklyNotice,
   type BiweeklyNotice,
 } from "../sheet/platformsBiweeklyNotice";
+import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
 import {
   STARTUP_ACTIVITY_LABEL,
@@ -576,6 +577,14 @@ function universitiesOf(people: PlatformInventorRow[]): PlatformUniversity[] {
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function openingRowId(hit: PlatformsNewHit): string {
+  if (hit.kind === "paper" || (!hit.patentNumber && hit.paperHref)) {
+    return `paper:${hit.paperHref || hit.id || hit.title || "unknown"}`;
+  }
+  if (hit.patentNumber) return hit.patentNumber;
+  return hit.id || String(hit.title || "unknown");
+}
+
 function rowFromHit(hit: PlatformsNewHit, lang: "en" | "it"): { row: SessionOpeningRow; focus: OpeningFocus | null } {
   const title = String(hit.title || hit.patentNumber || hit.paperHref || "—");
   const located = placeForUniversity(hit.universityId, hit.universityName);
@@ -587,20 +596,53 @@ function rowFromHit(hit: PlatformsNewHit, lang: "en" | "it"): { row: SessionOpen
     hit.universityId && hit.personId && sliceId
       ? { axis, sliceId, universityId: hit.universityId, openId: hit.personId }
       : null;
+  const isPaper = hit.kind === "paper" || (!hit.patentNumber && Boolean(hit.paperHref));
   return {
     focus,
     row: {
-      id: hit.id || `${hit.patentNumber || hit.paperHref || title}`,
+      id: openingRowId(hit),
       when: String(hit.detectedAt || "").slice(0, 10),
       title,
-      kind: hit.kind === "paper" ? "Paper" : lang === "it" ? "Brevetto" : "Patent",
+      kind: isPaper ? "Paper" : lang === "it" ? "Brevetto" : "Patent",
       modality: modalityLabelForHit(title, sliceId, lang),
       country,
       place: located.place,
       activity: classifyActivityFromText(title),
+      newToday: isSameRomeDay(String(hit.detectedAt || "")),
       ...fields,
     },
   };
+}
+
+function openingDiveFromId(
+  id: string,
+  rows: SessionOpeningRow[],
+  it: boolean,
+  lang: "en" | "it",
+): ReactNode {
+  const row = rows.find((item) => item.id === id);
+  if (id.startsWith("paper:") || row?.kind === "Paper") {
+    return (
+      <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
+        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{row?.title || id}</h4>
+        <p className="mb-0 mt-1 text-[12px] text-ink-muted">
+          {it
+            ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
+            : "Screened paper. The product card stays on numbered patents."}
+          {row?.place ? ` ${row.place}` : ""}
+        </p>
+      </article>
+    );
+  }
+  const number = id.startsWith("filing-") ? id.slice("filing-".length) : id;
+  const patent = patentByNumber(number);
+  if (patent) return <PatentCard patent={patent} it={it} lang={lang} />;
+  return (
+    <p className="m-0 text-[12.5px] text-slate-700">
+      {row?.title ||
+        (it ? "Scheda prodotto non disponibile per questa riga." : "Product card not available for this row.")}
+    </p>
+  );
 }
 
 function rowsFromRecentFilings(lang: "en" | "it"): SessionOpeningRow[] {
@@ -620,7 +662,7 @@ function rowsFromRecentFilings(lang: "en" | "it"): SessionOpeningRow[] {
         );
         const mods = modalitiesOfPatent(patent);
         rows.push({
-          id: `filing-${patent.number}`,
+          id: patent.number,
           when: String(patent.filingDate || "").slice(0, 10),
           title: patent.title,
           kind: lang === "it" ? "Brevetto" : "Patent",
@@ -649,6 +691,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
   const [deskQuery, setDeskQuery] = useState("");
   const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
+  const [openingExpandId, setOpeningExpandId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -831,6 +874,14 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     const windowed = hasDates
       ? research.filter((hit) => incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS))
       : research;
+    const todayIds = new Set(
+      windowed
+        .filter((hit) => isSameRomeDay(String(hit.detectedAt || "")))
+        .flatMap((hit) => {
+          const id = openingRowId(hit);
+          return hit.patentNumber ? [id, hit.patentNumber] : [id];
+        }),
+    );
     const focusById = new Map<string, OpeningFocus>();
     const rows: SessionOpeningRow[] = [];
     const seen = new Set<string>();
@@ -838,13 +889,16 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       const built = rowFromHit(hit, lang);
       if (seen.has(built.row.id)) continue;
       seen.add(built.row.id);
-      if (hit.patentNumber) seen.add(`filing-${hit.patentNumber}`);
+      if (hit.patentNumber) seen.add(hit.patentNumber);
       rows.push(built.row);
       if (built.focus) focusById.set(built.row.id, built.focus);
     }
     for (const row of rowsFromRecentFilings(lang)) {
       if (seen.has(row.id)) continue;
-      rows.push(row);
+      rows.push({
+        ...row,
+        newToday: todayIds.has(row.id),
+      });
     }
     rows.sort((a, b) => String(b.when).localeCompare(String(a.when)));
     const visible = rows.filter(
@@ -871,10 +925,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         onClose={() => {
           void dismissNewHits();
         }}
-        onOpenDeepDive={() => {
-          setNewHitsOpen(false);
-          setDeskRevision((n) => n + 1);
+        onOpenDeepDive={(hit) => {
+          setOpeningExpandId(openingRowId(hit));
         }}
+        renderPatentDive={(patent) => <PatentCard patent={patent} it={it} lang={lang} />}
       />
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
         <header>
@@ -973,8 +1027,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Un clic apre la torta delle indicazioni."
-              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. A click opens the indication pie."
+              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Clicca una riga per aprire la scheda deep dive."
+              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. Click a row to open the deep-dive sheet."
           }
           rows={visibleOpeningRows}
           empty={
@@ -986,11 +1040,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                 ? "Nessun brevetto o paper nelle ultime 2 settimane."
                 : "No patents or papers in the last 2 weeks."
           }
-          onOpen={() => {
-            requestAnimationFrame(() => {
-              document.getElementById("indication-area-session")?.scrollIntoView({ behavior: "smooth", block: "start" });
-            });
-          }}
+          renderDetail={(id) => openingDiveFromId(id, visibleOpeningRows, it, lang)}
+          expandId={openingExpandId}
         />
 
         {searchActive ? (

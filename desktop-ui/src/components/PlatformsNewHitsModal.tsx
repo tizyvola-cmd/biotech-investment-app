@@ -1,8 +1,13 @@
+import { useState, type ReactNode } from "react";
 import { AppModal, AppModalCloseButton } from "./AppModal";
 import type { PlatformsNewHit } from "../api/supernova";
-import { stashModalityPlatformFocus } from "../sheet/modalityPlatformFocus";
+import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
-import { PLATFORM_UNIVERSITIES } from "../sheet/modalityPlatformPatentScreen";
+import {
+  PLATFORM_UNIVERSITIES,
+  patentByNumber,
+  type PlatformPatent,
+} from "../sheet/modalityPlatformPatentScreen";
 
 const IT_UNI_HINT =
   /\b(universit[aà]|sapienza|federico|padova|padua|milano|milan|torino|turin|bologna|roma|rome|napoli|naples|firenze|florence|genova|genoa|pisa|siena|chieti|catanzaro|aquila|trieste|pavia|bari|palermo|catania|verona|parma|modena|ferrara|brescia|bergamo|venezia|venice)\b/i;
@@ -22,6 +27,10 @@ function kindLabel(hit: PlatformsNewHit, it: boolean): string {
   return it ? "Brevetto" : "Patent";
 }
 
+function hitIsPaper(hit: PlatformsNewHit): boolean {
+  return hit.kind === "paper" || (!hit.patentNumber && Boolean(hit.paperHref));
+}
+
 export function PlatformsNewHitsModal({
   open,
   hits,
@@ -29,6 +38,7 @@ export function PlatformsNewHitsModal({
   it = false,
   onClose,
   onOpenDeepDive,
+  renderPatentDive,
 }: {
   open: boolean;
   hits: PlatformsNewHit[];
@@ -36,13 +46,18 @@ export function PlatformsNewHitsModal({
   startupCount?: number;
   it?: boolean;
   onClose: () => void;
-  onOpenDeepDive: () => void;
+  /** Called after choosing a hit — parent expands the same row on the fortnight list. */
+  onOpenDeepDive: (hit: PlatformsNewHit) => void;
+  /** Optional rich patent card (same as the Patents desk). */
+  renderPatentDive?: (patent: PlatformPatent) => ReactNode;
 }) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const companyHits = hits.filter((hit) => hit.kind === "company");
   const researchHits = hits.filter((hit) => hit.kind !== "company");
   const startupN = startupCount ?? companyHits.length;
   const itCount = researchHits.filter((hit) => hitCountry(hit) === "it").length;
   const ukCount = researchHits.length - itCount;
+  const todayN = researchHits.filter((hit) => isSameRomeDay(String(hit.detectedAt || ""))).length;
 
   if (!researchHits.length && startupN <= 0) return null;
 
@@ -53,6 +68,7 @@ export function PlatformsNewHitsModal({
           <div className="min-w-0">
             <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
               {it ? "Screening biweekly" : "Biweekly screen"}
+              {todayN ? ` · 🔖 ${todayN}` : ""}
             </p>
             <h2 className="m-0 mt-0.5 text-[16px] font-semibold text-ink">
               {researchHits.length
@@ -66,8 +82,8 @@ export function PlatformsNewHitsModal({
             <p className="mb-0 mt-1 text-[12px] leading-snug text-ink-muted">
               {researchHits.length
                 ? it
-                  ? `Verde = Italia (${itCount}) · Azzurro = Regno Unito (${ukCount}). Scorri, apri deep dive, chiudi con la X.`
-                  : `Green = Italy (${itCount}) · Azure = United Kingdom (${ukCount}). Scroll, open deep dive, close with the X.`
+                  ? `Verde = Italia (${itCount}) · Azzurro = Regno Unito (${ukCount}). 🔖 = new entry di oggi. Apri deep dive, chiudi con la X.`
+                  : `Green = Italy (${itCount}) · Azure = United Kingdom (${ukCount}). 🔖 = new today. Open deep dive, close with the X.`
                 : it
                   ? "Le newco stanno nella tab Start-ups (verticali patent cliff + platform technology)."
                   : "Newcos live under the Start-ups tab (patent-cliff verticals + platform technology)."}
@@ -99,7 +115,9 @@ export function PlatformsNewHitsModal({
             {researchHits.map((hit) => {
               const country = hitCountry(hit);
               const chrome = ukItCountryChrome(country);
-              const canDeepDive = Boolean(hit.universityId && hit.personId && hit.sliceId);
+              const open = openId === hit.id;
+              const newToday = isSameRomeDay(String(hit.detectedAt || ""));
+              const patent = hit.patentNumber ? patentByNumber(hit.patentNumber) : undefined;
               return (
                 <li key={hit.id} className={`rounded-lg border px-3 py-2.5 text-black ${chrome.card}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -110,6 +128,19 @@ export function PlatformsNewHitsModal({
                         >
                           {country.toUpperCase()}
                         </span>
+                        {newToday ? (
+                          <span
+                            className="text-[12px] leading-none"
+                            title={
+                              it
+                                ? "Nuovo oggi — sparisce da solo a mezzanotte (Roma)"
+                                : "New today — clears at midnight (Rome)"
+                            }
+                            aria-label={it ? "Segnalibro nuovo oggi" : "New today bookmark"}
+                          >
+                            🔖
+                          </span>
+                        ) : null}
                         <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-black/70">
                           {kindLabel(hit, it)}
                           {hit.sliceId ? ` · ${hit.sliceId}` : ""}
@@ -124,24 +155,43 @@ export function PlatformsNewHitsModal({
                         {hit.patentNumber ? ` · ${hit.patentNumber}` : ""}
                       </p>
                     </div>
-                    {canDeepDive ? (
-                      <button
-                        type="button"
-                        className="shrink-0 rounded-md border border-black/25 bg-white/70 px-2.5 py-1 text-[11.5px] font-semibold text-black hover:bg-white"
-                        onClick={() => {
-                          stashModalityPlatformFocus({
-                            axis: hit.axis === "modality" ? "modality" : "family",
-                            sliceId: hit.sliceId!,
-                            universityId: hit.universityId!,
-                            openId: hit.personId!,
-                          });
-                          onOpenDeepDive();
-                        }}
-                      >
-                        {it ? "Apri deep dive" : "Open deep dive"}
-                      </button>
-                    ) : null}
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-md border border-black/25 bg-white/70 px-2.5 py-1 text-[11.5px] font-semibold text-black hover:bg-white"
+                      onClick={() => {
+                        setOpenId(open ? null : hit.id);
+                        if (!open) onOpenDeepDive(hit);
+                      }}
+                      aria-expanded={open}
+                    >
+                      {it ? "Apri deep dive" : "Open deep dive"}
+                    </button>
                   </div>
+                  {open ? (
+                    <div className="session-opening-sheet mt-2 rounded-md border border-slate-200 px-3 py-2">
+                      {hitIsPaper(hit) ? (
+                        <article>
+                          <h4 className="m-0 text-[13px] font-semibold leading-snug text-slate-900">
+                            {hit.title || hit.paperHref || hit.id}
+                          </h4>
+                          <p className="mb-0 mt-1 text-[12px] text-slate-700">
+                            {it
+                              ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
+                              : "Screened paper. The product card stays on numbered patents."}{" "}
+                            {hit.universityName || hit.universityId || ""}
+                          </p>
+                        </article>
+                      ) : patent && renderPatentDive ? (
+                        renderPatentDive(patent)
+                      ) : patent ? (
+                        <p className="m-0 text-[12.5px] font-semibold text-slate-900">{patent.title}</p>
+                      ) : (
+                        <p className="m-0 text-[12.5px] text-slate-700">
+                          {hit.title || hit.patentNumber || hit.id}
+                        </p>
+                      )}
+                    </div>
+                  ) : null}
                 </li>
               );
             })}

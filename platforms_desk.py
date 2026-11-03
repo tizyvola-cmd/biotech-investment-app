@@ -119,6 +119,21 @@ def unread_new_hits(desk: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     return [h for h in (desk.get("newHits") or []) if isinstance(h, dict) and not h.get("seen")]
 
 
+def biweekly_notice(desk: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Latest batch, including hits already marked seen, so the Patents button can reopen the screen."""
+    desk = desk or load_desk()
+    hits = [h for h in (desk.get("newHits") or []) if isinstance(h, dict)]
+    batch = str(desk.get("lastBatchId") or "")
+    batch_hits = [h for h in hits if batch and h.get("batchId") == batch] or hits
+    research = [h for h in batch_hits if h.get("kind") != "company"]
+    startup_count = sum(1 for h in batch_hits if h.get("kind") == "company")
+    return {
+        "batchId": batch,
+        "research": research,
+        "startupCount": startup_count,
+    }
+
+
 def ack_new_hits(*, hit_ids: list[str] | None = None, batch_id: str | None = None, all_unread: bool = False) -> dict[str, Any]:
     desk = load_desk()
     hits = list(desk.get("newHits") or [])
@@ -653,6 +668,7 @@ def ingest_patent_hits(hits: list[dict[str, Any]], *, batch_id: str | None = Non
                 "universityName": uni.get("name"),
                 "personId": primary,
                 "personName": inventors[0] if inventors else primary,
+                "country": "it" if str(uni.get("country") or country).lower() == "it" else "uk",
                 "axis": "family",
                 "sliceId": family,
                 "seen": False,
@@ -743,6 +759,7 @@ def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None
                 "universityName": uni.get("name"),
                 "personId": person_ids[0],
                 "personName": author_names[0],
+                "country": "it" if str(uni.get("country") or country).lower() == "it" else "uk",
                 "axis": "family",
                 "sliceId": family,
                 "seen": False,
@@ -791,6 +808,7 @@ def desk_payload_for_api() -> dict[str, Any]:
         "spinoffs": spinoffs,
         "companies": desk.get("companies") or [],
         "newHits": unread_new_hits(desk),
+        "biweeklyNotice": biweekly_notice(desk),
         "baselinePatentCount": len(load_baseline().get("patentNumbers") or []),
     }
 
@@ -841,13 +859,18 @@ def known_company_ids(desk: dict[str, Any] | None = None) -> set[str]:
         if cid:
             out.add(cid)
         num = re.sub(r"\s+", "", str(row.get("companyNumber") or "").upper())
-        if num:
+        if not num:
+            continue
+        country = str(row.get("country") or "uk").lower()
+        if country == "it":
+            out.add(f"it-{num}")
+        else:
             out.add(f"uk-{num}")
     return out
 
 
 def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None) -> dict[str, Any]:
-    """Append newly incorporated biotech companies from Companies House screen."""
+    """Append newly screened biotech companies (UK Companies House + IT startup innovative)."""
     desk = load_desk()
     batch = batch_id or date.today().isoformat()
     known = known_company_ids(desk)
@@ -860,15 +883,18 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
             continue
         cid = str(hit.get("id") or "").strip()
         number = re.sub(r"\s+", "", str(hit.get("companyNumber") or "").upper())
+        country = str(hit.get("country") or "uk").lower()
+        if country not in ("it", "uk"):
+            country = "uk"
         if not cid and number:
-            cid = f"uk-{number}"
+            cid = f"it-{number}" if country == "it" else f"uk-{number}"
         if not cid or cid in known:
             continue
         row = {
             "id": cid,
             "companyNumber": number or str(hit.get("companyNumber") or ""),
             "name": str(hit.get("name") or cid),
-            "country": str(hit.get("country") or "uk"),
+            "country": country,
             "incorporatedOn": str(hit.get("incorporatedOn") or "")[:10],
             "sicCodes": list(hit.get("sicCodes") or []),
             "status": str(hit.get("status") or "active"),
@@ -878,10 +904,38 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
             "patentNumbers": list(hit.get("patentNumbers") or []),
             "universityId": hit.get("universityId"),
             "universityName": hit.get("universityName"),
-            "source": str(hit.get("source") or "companies_house"),
+            "source": str(hit.get("source") or ("startup_innovative" if country == "it" else "companies_house")),
             "batchId": batch,
             "ingestedAt": _utc_now(),
         }
+        for opt in (
+            "website",
+            "city",
+            "mapCity",
+            "province",
+            "sectionOn",
+            "postalCode",
+            "addressLine",
+            "developmentStage",
+            "therapeuticArea",
+            "indications",
+            "valueProposition",
+            "technology",
+            "ipSummary",
+            "founders",
+            "team",
+            "investments",
+            "investors",
+            "totalRaised",
+            "profileEnrichedAt",
+            "webSnippet",
+            "vertical",
+            "verticalSource",
+            "indication",
+        ):
+            val = hit.get(opt)
+            if val:
+                row[opt] = val
         companies.append(row)
         known.add(cid)
         added += 1
@@ -898,6 +952,7 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
                 "universityName": row.get("universityName") or "",
                 "personId": "",
                 "personName": "",
+                "country": country,
                 "axis": "family",
                 "sliceId": (row.get("families") or ["conjugate"])[0]
                 if row.get("families")

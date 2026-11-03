@@ -49,15 +49,26 @@ const WORKSPACES: {
       { id: "patentCliff", labelKey: "sidebar.item.patentCliff" },
       { id: "vi26Top5", labelKey: "sidebar.item.vi26Top5" },
       { id: "vi26UkItaly", labelKey: "sidebar.item.vi26UkItaly" },
-      { id: "nextGenScout", labelKey: "sidebar.item.nextGenScout" },
       { id: "modalityPlatforms", labelKey: "sidebar.item.modalityPlatforms" },
+      { id: "platformStartups", labelKey: "sidebar.item.platformStartups" },
     ],
   },
 ];
 
-const SCREEN_TO_WORKSPACE: Partial<Record<AppScreen, WorkspaceId>> = Object.fromEntries(
-  WORKSPACES.flatMap((w) => w.items.map((item) => [item.id, w.id])),
-) as Partial<Record<AppScreen, WorkspaceId>>;
+/**
+ * Reachable screens that stay in a workspace but are not sidebar tabs.
+ * Next Gen Scout is the researcher deep dive opened from Top 6 and UK & IT.
+ */
+const WORKSPACE_DESTINATIONS: Partial<Record<AppScreen, WorkspaceId>> = {
+  nextGenScout: "vc",
+};
+
+const SCREEN_TO_WORKSPACE: Partial<Record<AppScreen, WorkspaceId>> = {
+  ...(Object.fromEntries(
+    WORKSPACES.flatMap((w) => w.items.map((item) => [item.id, w.id])),
+  ) as Partial<Record<AppScreen, WorkspaceId>>),
+  ...WORKSPACE_DESTINATIONS,
+};
 
 const WORKSPACE_LS = "sn-workspace-v1";
 const WORKSPACE_TAB_LS = "sn-workspace-tab-v1";
@@ -111,6 +122,7 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   vi26UkItaly: "sidebar.item.vi26UkItaly",
   nextGenScout: "sidebar.item.nextGenScout",
   modalityPlatforms: "sidebar.item.modalityPlatforms",
+  platformStartups: "sidebar.item.platformStartups",
   vi26Founders: "sidebar.item.vi26Founders",
   testerMonitor: "sidebar.item.testerMonitor",
   system: "sidebar.item.system",
@@ -118,9 +130,12 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
 
 export { SCREEN_LABEL_KEYS };
 
-const VC_SCREENS = new Set<AppScreen>(
-  WORKSPACES.find((w) => w.id === "vc")?.items.map((i) => i.id) ?? [],
-);
+const VC_SCREENS = new Set<AppScreen>([
+  ...(WORKSPACES.find((w) => w.id === "vc")?.items.map((i) => i.id) ?? []),
+  ...Object.entries(WORKSPACE_DESTINATIONS)
+    .filter((entry): entry is [string, WorkspaceId] => entry[1] === "vc")
+    .map(([id]) => id as AppScreen),
+]);
 
 /** True when the active screen belongs to the VC workspace. */
 export function isVcWorkspaceScreen(screen: AppScreen): boolean {
@@ -201,6 +216,10 @@ export const AppSidebar = memo(function AppSidebar({
     } catch {
       /* ignore */
     }
+    const visible = WORKSPACES.some(
+      (w) => w.id === ws && w.items.some((item) => item.id === screen),
+    );
+    if (!visible) return;
     const prev = readWorkspaceTabMemory();
     if (prev[ws] === screen) return;
     writeWorkspaceTabMemory({ ...prev, [ws]: screen });

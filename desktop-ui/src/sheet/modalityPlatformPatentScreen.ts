@@ -1388,25 +1388,82 @@ export type PlatformSpinoff = {
   focus?: { en: string; it: string };
 };
 
-/** Newly incorporated biotech company from Companies House (UK for now). */
+/** Person listed on a newco card (founder / exec / advisor). */
+export type PlatformCompanyPerson = {
+  name: string;
+  role?: string;
+  founder?: boolean;
+};
+
+/** Funding round / raise snippet for a newco card. */
+export type PlatformCompanyInvestment = {
+  round?: string | null;
+  amount?: string;
+  date?: string;
+  investors?: string[];
+};
+
+/** Newly incorporated biotech company (UK Companies House / IT startup innovative). */
 export type PlatformCompany = {
   id: string;
   companyNumber?: string;
   name: string;
   country?: "it" | "uk" | string;
   incorporatedOn?: string;
+  sectionOn?: string;
   sicCodes?: string[];
   status?: string;
   href?: string;
+  /** Registered-office locality from Companies House (or IT registry later). */
+  city?: string;
+  /** Pin city for UK/IT coverage maps (aliased from locality). */
+  mapCity?: string;
+  postalCode?: string;
+  addressLine?: string;
+  province?: string;
   techHints?: string[];
   families?: PlatformFamilyId[];
   patentNumbers?: string[];
   patentTitles?: string[];
   indication?: { en: string; it: string };
+  /** Official site when discovered (homepage enrich). */
+  website?: string;
+  /** Truncated homepage / about text used for vertical classification. */
+  webSnippet?: string;
+  /**
+   * Patent-cliff vertical from website / patent enrich
+   * (`oncology` … `alzheimer` | `platform`).
+   */
+  vertical?: string;
+  verticalSource?: string;
+  webCheckedAt?: string;
+  /** discovery | preclinical | clinical | phase1–3 | approved | unknown */
+  developmentStage?: string;
+  /** Disease vertical id when known (mirrors `vertical` when not platform). */
+  therapeuticArea?: string;
+  /** Short disease / indication labels. */
+  indications?: string[];
+  valueProposition?: { en: string; it: string };
+  technology?: { en: string; it: string };
+  ipSummary?: { en: string; it: string };
+  founders?: PlatformCompanyPerson[];
+  team?: PlatformCompanyPerson[];
+  investments?: PlatformCompanyInvestment[];
+  investors?: string[];
+  totalRaised?: string | null;
+  profileEnrichedAt?: string;
   universityId?: string | null;
   universityName?: string | null;
   opsCheckedAt?: string;
   opsHitTotal?: number;
+  opsNote?: string;
+  /** Companies House officers pull timestamp (UK). */
+  officersCheckedAt?: string;
+  /** Cascade enrich stamp: pending | partial | enriched */
+  enrichStatus?: "pending" | "partial" | "enriched" | string;
+  enrichStatusAt?: string;
+  /** Optional override: therapeutics | diagnostics | lab_tools | other */
+  activityKind?: string;
   source?: string;
 };
 

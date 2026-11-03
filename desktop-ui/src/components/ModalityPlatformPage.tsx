@@ -5,7 +5,7 @@
  * (composition of matter). Each has its own pie + IT/UK maps, then
  * university → researchers → deep dive.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
@@ -14,8 +14,14 @@ import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   ackPlatformsNewHits,
   fetchPlatformsDesk,
-  type PlatformsNewHit,
 } from "../api/supernova";
+import {
+  claimBiweeklyAutoOpen,
+  noticeFromHits,
+  readBiweeklyNotice,
+  writeBiweeklyNotice,
+  type BiweeklyNotice,
+} from "../sheet/platformsBiweeklyNotice";
 import {
   clearModalityPlatformFocus,
   peekModalityPlatformFocus,
@@ -33,7 +39,6 @@ import {
   PLATFORM_UNIVERSITIES,
   PLATFORM_PROFILE_ASOF,
   applyPlatformsDeskOverlay,
-  deskCompanies,
   deskPeopleForFamily,
   deskPeopleForModality,
   deskUniversitiesForFamily,
@@ -43,7 +48,6 @@ import {
   patentInWindow,
   profileForInventor,
   spinoffsForPatent,
-  type PlatformCompany,
   type PlatformFamilyId,
   type PlatformInventorRow,
   type PlatformModalityId,
@@ -878,172 +882,10 @@ function CoverageAxisSection<T extends AxisSliceId>({
   );
 }
 
-function NewBiotechCompaniesPanel({
-  companies,
-  it,
-  lang,
-}: {
-  companies: PlatformCompany[];
-  it: boolean;
-  lang: "en" | "it";
-}) {
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "hinted" | "patents">("hinted");
-  const rows = companies.filter((row) => {
-    if (filter === "hinted") return (row.techHints || []).length > 0 || (row.patentNumbers || []).length > 0;
-    if (filter === "patents") return (row.patentNumbers || []).length > 0;
-    return true;
-  });
-  return (
-    <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3.5">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2 className="m-0 text-[15px] font-semibold text-ink">
-            {it ? "3 · Nuove biotech UK (Companies House)" : "3 · New UK biotech cos (Companies House)"}
-          </h2>
-          <p className="mb-0 mt-1 max-w-[90ch] text-[12.5px] leading-relaxed text-ink-muted">
-            {it
-              ? "Incorporation recenti filtrate per SIC biotech / nome terapeutico. I brevetti arrivano dal bridge OPS (pa= company) quando esistono — molte newco non hanno ancora filing a proprio nome."
-              : "Recent incorporations filtered by biotech SIC / therapeutic name. Patents come from the OPS bridge (pa= company) when they exist — many newcos do not yet file under their own name."}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {(
-            [
-              ["hinted", it ? "Con segnale" : "Signalled"],
-              ["patents", it ? "Con brevetti" : "With patents"],
-              ["all", it ? "Tutte" : "All"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`rounded-md border px-2 py-1 text-[11.5px] font-medium ${
-                filter === id
-                  ? "border-[rgb(var(--accent))] bg-[rgb(var(--accent))]/10 text-[rgb(var(--accent))]"
-                  : "border-[rgb(var(--border))] text-ink-muted hover:bg-[rgb(var(--bg-deep))]/40"
-              }`}
-              onClick={() => setFilter(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="mb-0 mt-2 text-[11.5px] text-ink-muted">
-        {it ? `Mostra ${rows.length} di ${companies.length}` : `Showing ${rows.length} of ${companies.length}`}
-      </p>
-      <div className="mt-2 max-h-[420px] overflow-auto rounded-md border border-[rgb(var(--border))]/70">
-        <table className="w-full border-collapse text-left text-[12.5px]">
-          <thead className="sticky top-0 bg-[rgb(var(--panel-lab-card-bg))] text-[10.5px] uppercase tracking-wide text-ink-muted">
-            <tr>
-              <th className="px-2.5 py-2 font-semibold">{it ? "Data" : "Date"}</th>
-              <th className="px-2.5 py-2 font-semibold">{it ? "Società" : "Company"}</th>
-              <th className="px-2.5 py-2 font-semibold">SIC</th>
-              <th className="px-2.5 py-2 font-semibold">{it ? "Segnali" : "Hints"}</th>
-              <th className="px-2.5 py-2 font-semibold text-right">{it ? "Brevetti" : "Patents"}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const open = openId === row.id;
-              const patents = row.patentNumbers || [];
-              return (
-                <Fragment key={row.id}>
-                  <tr
-                    className="cursor-pointer border-t border-[rgb(var(--border))]/50 hover:bg-[rgb(var(--bg-deep))]/35"
-                    onClick={() => setOpenId(open ? null : row.id)}
-                  >
-                    <td className="px-2.5 py-2 font-mono text-[11.5px] text-ink-muted">
-                      {row.incorporatedOn || "—"}
-                    </td>
-                    <td className="px-2.5 py-2">
-                      {row.href ? (
-                        <a
-                          href={row.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-medium text-[rgb(var(--accent))] hover:underline"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {row.name}
-                        </a>
-                      ) : (
-                        <span className="font-medium text-ink">{row.name}</span>
-                      )}
-                      <div className="font-mono text-[10.5px] text-ink-muted">{row.companyNumber}</div>
-                    </td>
-                    <td className="px-2.5 py-2 font-mono text-[11px] text-ink-muted">
-                      {(row.sicCodes || []).slice(0, 3).join(", ") || "—"}
-                    </td>
-                    <td className="px-2.5 py-2 text-ink-muted">
-                      {(row.techHints || []).join(", ") || (row.families || []).join(", ") || "—"}
-                    </td>
-                    <td className="px-2.5 py-2 text-right font-mono tabular-nums text-ink">
-                      {patents.length}
-                    </td>
-                  </tr>
-                  {open ? (
-                    <tr className="border-t border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))]/25">
-                      <td colSpan={5} className="px-3 py-2.5 text-[12px] leading-relaxed text-ink">
-                        {textOf(row.indication, lang) ? (
-                          <p className="mb-1.5 mt-0">
-                            <span className="font-semibold">{it ? "Indicazione / filing. " : "Indication / filing. "}</span>
-                            {textOf(row.indication, lang)}
-                          </p>
-                        ) : null}
-                        {patents.length ? (
-                          <p className="mb-0 mt-0">
-                            <span className="font-semibold">{it ? "Brevetti OPS. " : "OPS patents. "}</span>
-                            {patents.map((num, idx) => (
-                              <span key={num}>
-                                {idx > 0 ? " · " : null}
-                                <a
-                                  href={`https://patents.google.com/patent/${num}`}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="font-mono text-[rgb(var(--accent))] hover:underline"
-                                >
-                                  {num}
-                                </a>
-                              </span>
-                            ))}
-                          </p>
-                        ) : (
-                          <p className="mb-0 mt-0 text-ink-muted">
-                            {row.opsCheckedAt
-                              ? it
-                                ? "Nessun filing OPS a nome company (ancora tipico per newco / IP universitaria)."
-                                : "No OPS filing under the company name yet (typical for newcos / university-held IP)."
-                              : it
-                                ? "Bridge OPS non ancora eseguito su questa società."
-                                : "OPS bridge not run on this company yet."}
-                          </p>
-                        )}
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
-              );
-            })}
-            {!rows.length ? (
-              <tr>
-                <td colSpan={5} className="px-3 py-4 text-ink-muted">
-                  {it ? "Nessuna società in questo filtro." : "No companies in this filter."}
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
-  const [newHits, setNewHits] = useState<PlatformsNewHit[]>([]);
+  const [notice, setNotice] = useState<BiweeklyNotice | null>(() => readBiweeklyNotice());
   const [newHitsOpen, setNewHitsOpen] = useState(false);
 
   useEffect(() => {
@@ -1069,9 +911,25 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           >["papers"],
         });
         setDeskRevision((n) => n + 1);
-        const hits = desk.newHits || [];
-        setNewHits(hits);
-        if (hits.length) setNewHitsOpen(true);
+        const unread = desk.newHits || [];
+        if (unread.length) {
+          const next = noticeFromHits(unread);
+          writeBiweeklyNotice(next);
+          setNotice(next);
+          if (claimBiweeklyAutoOpen(next.batchId)) setNewHitsOpen(true);
+          return;
+        }
+        const saved = desk.biweeklyNotice;
+        const research = saved?.research || [];
+        const startupCount = Number(saved?.startupCount) || 0;
+        if (!research.length && startupCount <= 0) return;
+        const next: BiweeklyNotice = {
+          batchId: String(saved?.batchId || ""),
+          research,
+          startupCount,
+        };
+        writeBiweeklyNotice(next);
+        setNotice(next);
       } catch {
         /* offline / local — curated TS desk only */
       }
@@ -1086,9 +944,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     try {
       await ackPlatformsNewHits({ all: true });
     } catch {
-      /* ignore */
+      /* ignore — the session copy stays on the Patents button */
     }
-    setNewHits([]);
   };
 
   const deskAll = deskPeopleForFamily("all");
@@ -1119,13 +976,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     () => (id: PlatformModalityId) => deskUniversitiesForModality(id),
     [deskRevision],
   );
-  const companies = useMemo(() => deskCompanies(), [deskRevision]);
-
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
       <PlatformsNewHitsModal
-        open={newHitsOpen && newHits.length > 0}
-        hits={newHits}
+        open={newHitsOpen && Boolean(notice && (notice.research.length > 0 || notice.startupCount > 0))}
+        hits={notice?.research || []}
+        startupCount={notice?.startupCount || 0}
         it={it}
         onClose={() => {
           void dismissNewHits();
@@ -1137,13 +993,26 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       />
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
         <header>
-          <h1 className="m-0 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
-            {it ? "Brevetti" : "Patents"}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="m-0 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
+              {it ? "Brevetti" : "Patents"}
+            </h1>
+            {notice && (notice.research.length > 0 || notice.startupCount > 0) ? (
+              <button
+                type="button"
+                className="mt-1 shrink-0 rounded-full border border-[rgb(var(--border))] px-3 py-1 text-[12px] font-semibold text-ink hover:bg-[rgb(var(--accent))]/10"
+                onClick={() => setNewHitsOpen(true)}
+              >
+                {it
+                  ? `Screening biweekly · ${notice.research.length}`
+                  : `Biweekly screen · ${notice.research.length}`}
+              </button>
+            ) : null}
+          </div>
           <p className="mb-0 mt-1.5 max-w-[82ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito. Screening automatico ogni 2 settimane: i nuovi hit appaiono in popup."
-              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom. Automatic screen every 2 weeks: new hits open in a popup."}{" "}
+              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito. Screening automatico ogni 2 settimane: il popup si apre una volta, poi la lista resta sul pulsante Screening biweekly."
+              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom. Automatic screen every 2 weeks: the popup opens once, then the list stays on the Biweekly screen button."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -1216,9 +1085,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           universitiesFor={modalityUnis}
         />
 
-        {companies.length ? (
-          <NewBiotechCompaniesPanel companies={companies} it={it} lang={lang} />
-        ) : null}
       </div>
     </DeskPageScroll>
   );

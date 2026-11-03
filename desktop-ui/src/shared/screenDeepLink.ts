@@ -25,6 +25,7 @@ const VALID_SCREENS = new Set<string>([
   "vi26UkItaly",
   "nextGenScout",
   "modalityPlatforms",
+  "platformStartups",
   "vi26Founders",
   "testerMonitor",
   "system",

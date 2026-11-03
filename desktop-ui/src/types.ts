@@ -131,6 +131,7 @@ export type AppScreen =
   | "vi26UkItaly"
   | "nextGenScout"
   | "modalityPlatforms"
+  | "platformStartups"
   | "vi26Founders"
   | "testerMonitor"
   | "system";

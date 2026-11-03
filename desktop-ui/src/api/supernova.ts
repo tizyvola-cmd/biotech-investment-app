@@ -4804,6 +4804,8 @@ export type PlatformsNewHit = {
   universityName?: string;
   personId?: string;
   personName?: string;
+  /** Italy = green cards, UK = azure cards in the biweekly modal. */
+  country?: "it" | "uk" | string;
   axis?: "family" | "modality" | string;
   sliceId?: string;
   seen?: boolean;
@@ -4823,6 +4825,12 @@ export type PlatformsDeskPayload = {
   /** Newly incorporated biotech companies (UK Companies House watcher). */
   companies?: unknown[];
   newHits?: PlatformsNewHit[];
+  /** Latest biweekly batch, including hits already dismissed. Research rows only. */
+  biweeklyNotice?: {
+    batchId?: string;
+    research?: PlatformsNewHit[];
+    startupCount?: number;
+  };
   baselinePatentCount?: number;
 };
 

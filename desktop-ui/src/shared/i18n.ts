@@ -644,6 +644,10 @@ const DICT = {
     en: "Patents",
     it: "Brevetti",
   },
+  "sidebar.item.platformStartups": {
+    en: "Start-ups",
+    it: "Start-ups",
+  },
   "sidebar.item.vi26Founders": {
     en: "Founders",
     it: "Founders",

@@ -34,7 +34,10 @@ import {
   STARTUP_ACTIVITY_LABEL,
   STARTUP_ACTIVITY_ORDER,
   STARTUP_AREA_LABEL,
+  STARTUP_AREA_PIE_LABEL,
   STARTUP_FORTNIGHT_DAYS,
+  STARTUP_MODALITY_LABEL,
+  STARTUP_MODALITY_ORDER,
   classifyActivityFromText,
   classifyAreaFromText,
   emptyActivityCounts,
@@ -42,9 +45,11 @@ import {
   isPlatformTechnologyText,
   incorporatedWithinDays,
   type StartupActivityKind,
+  type StartupModalityId,
 } from "../sheet/platformStartupVerticals";
 import {
   PLATFORM_FAMILY_COLOR,
+  PLATFORM_FAMILY_ORDER,
   PLATFORM_FAMILY_SHORT,
   PLATFORM_MODALITY_COLOR,
   PLATFORM_MODALITY_ORDER,
@@ -71,6 +76,52 @@ import {
 
 function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
   return (value?.[lang] || value?.en || "").trim();
+}
+
+function normalizeSearch(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolean {
+  if (!qNorm) return true;
+  const modalityBits = item.modalities.flatMap((id) => {
+    if (!(STARTUP_MODALITY_ORDER as readonly string[]).includes(id)) return [id];
+    const mid = id as StartupModalityId;
+    return [id, STARTUP_MODALITY_LABEL[mid].en, STARTUP_MODALITY_LABEL[mid].it];
+  });
+  const techBits = item.technologies.flatMap((id) => {
+    if (!(PLATFORM_FAMILY_ORDER as readonly string[]).includes(id)) return [id];
+    const fid = id as PlatformFamilyId;
+    return [id, PLATFORM_FAMILY_SHORT[fid].en, PLATFORM_FAMILY_SHORT[fid].it];
+  });
+  const areaBits = item.area
+    ? [
+        item.area,
+        STARTUP_AREA_PIE_LABEL[item.area]?.en || "",
+        STARTUP_AREA_PIE_LABEL[item.area]?.it || "",
+      ]
+    : ["uncategorized", STARTUP_AREA_PIE_LABEL.uncategorized.en, STARTUP_AREA_PIE_LABEL.uncategorized.it];
+  const hay = normalizeSearch(
+    [item.id, item.title, item.city, item.meta, ...modalityBits, ...techBits, ...areaBits]
+      .filter(Boolean)
+      .join(" "),
+  );
+  return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
+}
+
+function openingMatchesQuery(row: SessionOpeningRow, qNorm: string): boolean {
+  if (!qNorm) return true;
+  const hay = normalizeSearch(
+    [row.id, row.title, row.kind, row.areaOrIndication, row.modality, row.place, row.country]
+      .filter(Boolean)
+      .join(" "),
+  );
+  return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
 }
 
 function PatentCard({
@@ -1077,6 +1128,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [newHitsOpen, setNewHitsOpen] = useState(false);
   /** Same activity session as Start-ups. Default keeps diagnostics and lab tools off the LOE view. */
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
+  const [deskQuery, setDeskQuery] = useState("");
+  const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1174,10 +1227,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     filteredPeople.flatMap((person) => person.papers.map((paper) => paper.href || paper.title)),
   );
 
-  const indicationItems = useMemo(() => {
+  const buildIndicationItems = (people: PlatformInventorRow[]): IndicationDeskItem[] => {
     const seen = new Set<string>();
     const items: IndicationDeskItem[] = [];
-    for (const person of filteredPeople) {
+    for (const person of people) {
       for (const patent of person.patents) {
         if (seen.has(patent.number)) continue;
         seen.add(patent.number);
@@ -1216,7 +1269,42 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       }
     }
     return items;
-  }, [filteredPeople]);
+  };
+
+  const indicationItems = useMemo(
+    () => buildIndicationItems(filteredPeople),
+    [filteredPeople],
+  );
+
+  const allIndicationItems = useMemo(
+    () => buildIndicationItems(deskPeopleForFamily("all")),
+    [deskRevision],
+  );
+
+  const queryNorm = normalizeSearch(deskQuery);
+  const searchActive = queryNorm.length >= 2;
+
+  const searchHits = useMemo(() => {
+    if (!searchActive) return [];
+    const hits = allIndicationItems.filter((item) => indicationMatchesQuery(item, queryNorm));
+    hits.sort((a, b) => {
+      const an = normalizeSearch(a.title);
+      const bn = normalizeSearch(b.title);
+      const aStarts = an.startsWith(queryNorm) ? 0 : 1;
+      const bStarts = bn.startsWith(queryNorm) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+      return an.localeCompare(bn);
+    });
+    return hits.slice(0, 100);
+  }, [allIndicationItems, queryNorm, searchActive]);
+
+  const visibleIndicationItems = useMemo(
+    () =>
+      searchActive
+        ? indicationItems.filter((item) => indicationMatchesQuery(item, queryNorm))
+        : indicationItems,
+    [indicationItems, searchActive, queryNorm],
+  );
 
   const opening = useMemo(() => {
     const research = (notice?.research || []).filter((hit) => hit.kind !== "company");
@@ -1245,6 +1333,14 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     );
     return { rows: visible, focusById };
   }, [notice, deskRevision, lang, activityFilter]);
+
+  const visibleOpeningRows = useMemo(
+    () =>
+      searchActive
+        ? opening.rows.filter((row) => openingMatchesQuery(row, queryNorm))
+        : opening.rows,
+    [opening.rows, searchActive, queryNorm],
+  );
 
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
@@ -1279,14 +1375,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               </button>
             ) : null}
           </div>
-          <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted" title={
-            it
-              ? "Sotto la lista: famiglie di delivery e modality di composition of matter. In ciascuna, torta → mappa IT/UK → università → ricercatori → deep dive. Il popup di screening si apre una volta; la lista delle ultime 2 settimane resta in pagina."
-              : "Below the list: delivery families and composition-of-matter modalities. In each, pie → IT/UK map → universities → researchers → deep dive. The screen popup opens once; the last-2-weeks list stays on the page."
-          }>
+          <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Si apre con brevetti e paper delle ultime 2 settimane. Sotto, piattaforme e modality degli istituti IT/UK."
-              : "Opens on patents and papers from the last 2 weeks. Below, platforms and modalities at IT/UK institutes."}{" "}
+              ? "Si apre con brevetti e paper delle ultime 2 settimane. Sotto, le indicazioni: clicca una fetta, poi modality o tecnologia."
+              : "Opens on patents and papers from the last 2 weeks. Below, indications: click a slice, then a modality or a technology."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -1317,25 +1409,63 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               </button>
             ))}
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="patent-desk-search">
+              {it ? "Cerca brevetto, paper o modality" : "Search patent, paper or modality"}
+            </label>
+            <input
+              id="patent-desk-search"
+              type="search"
+              value={deskQuery}
+              onChange={(e) => {
+                setDeskQuery(e.target.value);
+                setSearchOpenId(null);
+              }}
+              placeholder={
+                it
+                  ? "Cerca brevetto, paper, modality o istituto…"
+                  : "Search patent, paper, modality or institute…"
+              }
+              className="min-w-[min(100%,320px)] flex-1 rounded-md border border-[rgb(var(--border))] bg-white px-3 py-2 text-[13px] text-ink outline-none ring-[rgb(var(--accent))]/30 placeholder:text-ink-muted focus:ring-2"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            {deskQuery ? (
+              <button
+                type="button"
+                className="rounded-md border border-black/10 px-2.5 py-2 text-[12px] text-ink-muted hover:bg-black/5"
+                onClick={() => {
+                  setDeskQuery("");
+                  setSearchOpenId(null);
+                }}
+              >
+                {it ? "Pulisci" : "Clear"}
+              </button>
+            ) : null}
+          </div>
         </header>
 
         <SessionOpeningList
           it={it}
           title={
             it
-              ? `Ultime 2 settimane · ${opening.rows.length} brevetti / paper`
-              : `Last 2 weeks · ${opening.rows.length} patents / papers`
+              ? `Ultime 2 settimane · ${visibleOpeningRows.length} brevetti / paper`
+              : `Last 2 weeks · ${visibleOpeningRows.length} patents / papers`
           }
           blurb={
             it
               ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Un clic apre la torta delle indicazioni."
               : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. A click opens the indication pie."
           }
-          rows={opening.rows}
+          rows={visibleOpeningRows}
           empty={
-            it
-              ? "Nessun brevetto o paper nelle ultime 2 settimane."
-              : "No patents or papers in the last 2 weeks."
+            searchActive
+              ? it
+                ? "Nessun brevetto o paper nelle ultime 2 settimane per questa ricerca."
+                : "No patents or papers in the last 2 weeks for this search."
+              : it
+                ? "Nessun brevetto o paper nelle ultime 2 settimane."
+                : "No patents or papers in the last 2 weeks."
           }
           onOpen={() => {
             requestAnimationFrame(() => {
@@ -1343,6 +1473,114 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             });
           }}
         />
+
+        {searchActive ? (
+          <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
+            <div className="mb-2">
+              <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">
+                {it ? "Ricerca brevetti / paper / modality (desk intero)" : "Patent / paper / modality search (full desk)"}
+              </p>
+              <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">
+                {it
+                  ? `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} risultati per «${deskQuery.trim()}» · titolo, numero, modality, tecnologia, istituto`
+                  : `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} results for “${deskQuery.trim()}” · title, number, modality, technology, institute`}
+              </p>
+            </div>
+            <ul className="m-0 max-h-[420px] list-none space-y-1.5 overflow-auto p-0">
+              {searchHits.map((item) => {
+                const chrome = ukItCountryChrome(item.country);
+                const open = searchOpenId === item.id;
+                const areaLabel = item.area
+                  ? STARTUP_AREA_PIE_LABEL[item.area][lang]
+                  : STARTUP_AREA_PIE_LABEL.uncategorized[lang];
+                return (
+                  <li key={`search-${item.id}`}>
+                    <button
+                      type="button"
+                      className={`w-full rounded-md border px-2.5 py-2 text-left text-black ${chrome.card} ${
+                        open ? chrome.headerOpen : chrome.header
+                      }`}
+                      onClick={() => setSearchOpenId(open ? null : item.id)}
+                      aria-expanded={open}
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`inline-block rounded px-1.5 py-0 text-[10px] font-semibold ${chrome.badge}`}>
+                          {item.country.toUpperCase()}
+                        </span>
+                        <span className="rounded border border-black/15 bg-white/80 px-1 text-[10px] font-medium text-black/75">
+                          {item.id.startsWith("paper:") ? "Paper" : "Patent"}
+                        </span>
+                        <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
+                          {areaLabel}
+                        </span>
+                        {item.modalities.map((m) => (
+                          <span
+                            key={m}
+                            className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80"
+                          >
+                            {(STARTUP_MODALITY_ORDER as readonly string[]).includes(m)
+                              ? STARTUP_MODALITY_LABEL[m as StartupModalityId][lang]
+                              : m}
+                          </span>
+                        ))}
+                        {item.technologies.map((t) => (
+                          <span
+                            key={t}
+                            className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80"
+                          >
+                            {(PLATFORM_FAMILY_ORDER as readonly string[]).includes(t)
+                              ? PLATFORM_FAMILY_SHORT[t as PlatformFamilyId][lang]
+                              : t}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
+                        {item.title}
+                      </p>
+                      <p className="mb-0 mt-0.5 text-[11px] text-black/65">
+                        {[item.city, item.meta].filter(Boolean).join(" · ") || "—"}
+                        {!item.id.startsWith("paper:") ? ` · ${item.id}` : ""}
+                      </p>
+                      {open ? (
+                        <div className="session-opening-sheet mt-2 rounded-md border border-slate-200 px-3 py-2">
+                          {item.id.startsWith("paper:") ? (
+                            <article>
+                              <h4 className="m-0 text-[13px] font-semibold leading-snug text-slate-900">
+                                {item.title}
+                              </h4>
+                              <p className="mb-0 mt-1 text-[12px] text-slate-700">
+                                {it
+                                  ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
+                                  : "Screened paper. The product card stays on numbered patents."}{" "}
+                                {item.meta}
+                              </p>
+                            </article>
+                          ) : (
+                            (() => {
+                              const patent = patentByNumber(item.id);
+                              return patent ? (
+                                <PatentCard patent={patent} it={it} lang={lang} />
+                              ) : (
+                                <p className="m-0 text-[12px] text-slate-700">{item.title}</p>
+                              );
+                            })()
+                          )}
+                        </div>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+              {!searchHits.length ? (
+                <li className="px-1 py-3 text-[12.5px] text-ink-muted">
+                  {it
+                    ? "Nessun brevetto o paper sul desk. Prova un titolo, un numero o una modality (es. protein, oligo)."
+                    : "No patent or paper on the desk. Try a title, a number, or a modality (e.g. protein, oligo)."}
+                </li>
+              ) : null}
+            </ul>
+          </section>
+        ) : null}
 
         <section
           className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--border))] sm:grid-cols-4"
@@ -1365,7 +1603,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         </section>
 
         <IndicationAreaSession
-          key={activityFilter}
+          key={`${activityFilter}-${searchActive ? queryNorm : "all"}`}
           it={it}
           lang={lang}
           title={
@@ -1378,7 +1616,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               ? "Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform technology è trasversale: la stessa piattaforma può valere per più indicazioni. Not yet enriched = né area né cue di piattaforma. Solo l’attività scelta in alto."
               : "Vivid colors = Top 5 + Alzheimer, then the other areas. Platform technology sits across indications: the same platform can apply to more than one area. Not yet enriched = neither a disease area nor a platform cue. Only the activity selected above."
           }
-          items={indicationItems}
+          items={visibleIndicationItems}
           noun={{
             singular: { en: "patent or paper", it: "brevetto o paper" },
             plural: { en: "patents or papers", it: "brevetti o paper" },

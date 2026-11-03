@@ -26,7 +26,6 @@ import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
 import {
   STARTUP_ACTIVITY_LABEL,
-  STARTUP_ACTIVITY_ORDER,
   STARTUP_AREA_LABEL,
   STARTUP_AREA_PIE_LABEL,
   STARTUP_FORTNIGHT_DAYS,
@@ -746,6 +745,9 @@ function placeForUniversity(universityId: string | undefined, universityName: st
 
 type ActivityFilter = StartupActivityKind | "all";
 
+/** Patents desk screens therapeutics by design — no Dx / device / lab chips. */
+const PATENT_ACTIVITY_CHIPS = ["therapeutics", "other"] as const satisfies readonly StartupActivityKind[];
+
 function patentActivityText(patent: PlatformPatent): string {
   return [
     patent.title,
@@ -1167,8 +1169,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </div>
           <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "I chip Activity contano brevetti UK/IT (ultimi 5 anni) e paper (ultimi 2 anni); default terapeutici. La lista in alto è solo le ultime 2 settimane. Sotto: indicazioni → modality o tecnologia."
-              : "Activity chips count UK/IT institute patents (last 5 years) and papers (last 2 years), therapeutics by default. The opening list is the last 2 weeks. Below: indications → modality or technology."}{" "}
+              ? "Brevetti UK/IT (ultimi 5 anni) e paper (ultimi 2 anni), focus terapeutici. La lista in alto è solo le ultime 2 settimane. Sotto: indicazioni → modality o tecnologia."
+              : "UK/IT institute patents (last 5 years) and papers (last 2 years), therapeutics focus. The opening list is the last 2 weeks. Below: indications → modality or technology."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -1179,7 +1181,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             </span>
             {(
               [
-                ...STARTUP_ACTIVITY_ORDER.map(
+                ...PATENT_ACTIVITY_CHIPS.map(
                   (id) => [id, STARTUP_ACTIVITY_LABEL[id][lang], activityCounts.counts[id]] as const,
                 ),
                 ["all", it ? "Tutte" : "All", activityCounts.total] as const,

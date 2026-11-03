@@ -335,7 +335,75 @@ function paperNeedsLiveEnrich(paper: PlatformPaper): boolean {
   return false;
 }
 
-function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lang: "en" | "it" }) {
+function AuthorNameLink({
+  name,
+  role,
+  universityName,
+  it,
+  onOpen,
+}: {
+  name: string;
+  role: "first" | "corresponding";
+  universityName?: string;
+  it: boolean;
+  onOpen?: (authorId: string, authorName: string) => void;
+}) {
+  const want = String(name || "").trim();
+  if (!want || want === "—" || want === "…") {
+    return <span>{name || "—"}</span>;
+  }
+  const person = deskPersonByName(want, { universityName }) || undefined;
+  const hIndex = person ? profileForInventor(person.id)?.hIndex ?? null : null;
+  const authorId = person?.id || `paper-author-${want.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  if (!onOpen) {
+    return (
+      <span>
+        {want}
+        <span className="ml-1 font-mono text-[10px] text-ink-muted">
+          H {hIndex == null ? "–" : hIndex}
+        </span>
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="rounded px-1 py-0.5 text-left font-medium text-[rgb(var(--accent))] hover:bg-black/[0.04] hover:underline"
+      title={
+        role === "corresponding"
+          ? it
+            ? "Corresponding author — apri deep dive"
+            : "Corresponding author — open deep dive"
+          : it
+            ? "Primo autore — apri deep dive"
+            : "First author — open deep dive"
+      }
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(authorId, want);
+      }}
+    >
+      {want}
+      <span className="ml-1 font-mono text-[10px] font-normal text-ink-muted">
+        H {hIndex == null ? "–" : hIndex}
+      </span>
+    </button>
+  );
+}
+
+function PaperCard({
+  paper,
+  it,
+  lang,
+  universityName,
+  onAuthorOpen,
+}: {
+  paper: PlatformPaper;
+  it: boolean;
+  lang: "en" | "it";
+  universityName?: string;
+  onAuthorOpen?: (authorId: string, authorName: string) => void;
+}) {
   const [live, setLive] = useState<PlatformPaper | null>(null);
   const [loading, setLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -449,13 +517,25 @@ function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lan
       ) : null}
       <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
         <span className="font-semibold">{it ? "Primo autore. " : "First author. "}</span>
-        {firstAuthor}
+        <AuthorNameLink
+          name={firstAuthor}
+          role="first"
+          universityName={universityName}
+          it={it}
+          onOpen={onAuthorOpen}
+        />
       </p>
       <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
         <span className="font-semibold">
           {it ? "Corresponding author. " : "Corresponding author. "}
         </span>
-        {corresponding}
+        <AuthorNameLink
+          name={corresponding}
+          role="corresponding"
+          universityName={universityName}
+          it={it}
+          onOpen={onAuthorOpen}
+        />
       </p>
       <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
         <span className="font-semibold">{it ? "Data di pubblicazione. " : "Publication date. "}</span>
@@ -493,6 +573,7 @@ function paperDiveFromItem(
   item: { id: string; title: string; meta: string },
   it: boolean,
   lang: "en" | "it",
+  onAuthorOpen?: (authorId: string, authorName: string) => void,
 ): ReactNode {
   const href = item.id.startsWith("paper:") ? item.id.slice("paper:".length) : "";
   const paper =
@@ -502,7 +583,15 @@ function paperDiveFromItem(
       paperHref: href,
       universityName: item.meta,
     });
-  return <PaperCard paper={paper} it={it} lang={lang} />;
+  return (
+    <PaperCard
+      paper={paper}
+      it={it}
+      lang={lang}
+      universityName={item.meta}
+      onAuthorOpen={onAuthorOpen}
+    />
+  );
 }
 
 function ProfileMetric({ label, value }: { label: string; value: number | null }) {
@@ -950,11 +1039,18 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [openingExpandId, setOpeningExpandId] = useState<string | null>(null);
   /** Researcher deep dive opened from an author/inventor chip in the indication table. */
   const [authorDiveId, setAuthorDiveId] = useState<string | null>(null);
+  const [authorDiveName, setAuthorDiveName] = useState<string | null>(null);
   /** Survives Vite HMR of the sheet module so All does not collapse to curated-only. */
   const deskOverlayRef = useRef<Parameters<typeof applyPlatformsDeskOverlay>[0] | null>(null);
 
+  const openAuthorDive = (authorId: string, authorName?: string) => {
+    setAuthorDiveId(authorId);
+    setAuthorDiveName(authorName || null);
+  };
+
   useEffect(() => {
     setAuthorDiveId(null);
+    setAuthorDiveName(null);
   }, [activityFilter, deskQuery]);
 
   const [deskLoadError, setDeskLoadError] = useState<string | null>(null);
@@ -1265,7 +1361,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             <h1 className="m-0 flex flex-wrap items-baseline gap-2 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
               <span>{it ? "Brevetti" : "Patents"}</span>
               <span className="rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-normal text-emerald-900">
-                deploy inventors
+                deploy authorH
               </span>
             </h1>
             {notice &&
@@ -1543,11 +1639,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             singular: { en: "patent or paper", it: "brevetto o paper" },
             plural: { en: "patents or papers", it: "brevetti o paper" },
           }}
-          onAuthorOpen={(authorId) => setAuthorDiveId(authorId)}
+          onAuthorOpen={(authorId, item) => {
+            const name = item.authors?.find((a) => a.id === authorId)?.name;
+            openAuthorDive(authorId, name);
+          }}
           renderDive={(item) => {
             if (authorDiveId) {
               const person =
                 deskPeopleForFamily("all").find((row) => row.id === authorDiveId) ||
+                deskPersonByName(authorDiveName || "", { universityName: item.meta }) ||
                 deskPersonByName(
                   item.authors?.find((a) => a.id === authorDiveId)?.name || "",
                   { universityName: item.meta },
@@ -1558,7 +1658,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                     <button
                       type="button"
                       className="w-fit rounded-md border border-black/15 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:bg-black/[0.03]"
-                      onClick={() => setAuthorDiveId(null)}
+                      onClick={() => {
+                        setAuthorDiveId(null);
+                        setAuthorDiveName(null);
+                      }}
                     >
                       {it ? "← Torna alla scheda prodotto" : "← Back to product sheet"}
                     </button>
@@ -1571,14 +1674,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             if (item.id.startsWith("paper:")) {
               return (
                 <div className="flex flex-col gap-2">
-                  {paperDiveFromItem(item, it, lang)}
-                  {(item.authors || []).length ? (
-                    <p className="mb-0 text-[11.5px] text-ink-muted">
-                      {it
-                        ? "Clicca Corresponding author nella tabella per bio, H-index e schede prodotto."
-                        : "Click Corresponding author in the table for bio, H-index and product cards."}
-                    </p>
-                  ) : null}
+                  {paperDiveFromItem(item, it, lang, openAuthorDive)}
+                  <p className="mb-0 text-[11.5px] text-ink-muted">
+                    {it
+                      ? "Clicca il corresponding author (o il primo autore) per bio, H-index e schede collegate."
+                      : "Click the corresponding author (or first author) for bio, H-index and linked cards."}
+                  </p>
                 </div>
               );
             }
@@ -1598,7 +1699,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                           key={author.id}
                           type="button"
                           className="rounded-full border border-black/10 bg-[rgb(var(--bg-deep))] px-2.5 py-1 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
-                          onClick={() => setAuthorDiveId(author.id)}
+                          onClick={() => openAuthorDive(author.id, author.name)}
                         >
                           {author.name}
                           <span className="ml-1 font-mono text-[10px] text-ink-muted">

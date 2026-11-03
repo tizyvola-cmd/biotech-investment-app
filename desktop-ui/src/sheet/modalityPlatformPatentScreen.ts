@@ -1109,12 +1109,22 @@ export type PlatformScreenPaper = {
   impactFactor?: number | null;
 };
 
+/** Normalise paper.authors whether the API sent a string or [{name}] rows. */
+export function authorsListText(
+  authors: string | Array<string | { name?: string }> | undefined | null,
+): string {
+  if (typeof authors === "string") return authors.trim();
+  return normalizeOverlayAuthors(authors || undefined);
+}
+
 /** Split "First, …, Last" into first + corresponding (last) author names. */
-export function paperAuthorEnds(authors: string | undefined | null): {
+export function paperAuthorEnds(
+  authors: string | Array<string | { name?: string }> | undefined | null,
+): {
   firstAuthor: string;
   correspondingAuthor: string;
 } {
-  const parts = String(authors || "")
+  const parts = authorsListText(authors)
     .split(",")
     .map((part) => part.trim())
     .filter(Boolean);
@@ -2109,7 +2119,7 @@ export function paperCorrespondingChip(
   return { id: chip.id, name: chip.name, hIndex: chip.hIndex, person: chip.person };
 }
 
-/** First / corresponding / listed authors for the indication table. */
+/** Corresponding first, then first author, then other listed names — for the indication table. */
 export function paperAuthorChips(
   paper: PlatformPaper,
   universityName?: string,
@@ -2128,12 +2138,13 @@ export function paperAuthorChips(
     if (ordered.some((row) => nameKey(row.name) === nameKey(want))) return;
     ordered.push({ name: want, role });
   };
-  push(String(paper.firstAuthor || "").trim() || ends.firstAuthor, "first");
+  // Corresponding leads the column — that is the deep-dive entry point.
   push(
     String(paper.correspondingAuthor || "").trim() || ends.correspondingAuthor,
     "corresponding",
   );
-  for (const part of String(paper.authors || "")
+  push(String(paper.firstAuthor || "").trim() || ends.firstAuthor, "first");
+  for (const part of authorsListText(paper.authors || "")
     .split(",")
     .map((row) => row.trim())
     .filter(Boolean)

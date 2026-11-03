@@ -651,26 +651,38 @@ def fetch_google_scholar(full_name: str) -> dict:
     """
     Google Scholar first (SerpAPI → HTML), then Semantic Scholar graph fallback.
     Always returns a Google Scholar search profileHref for the UI.
+    If Scholar HTML/SerpAPI returns titles but no h-index, still pull metrics from S2.
     """
     out: dict = {"papers": [], "profileHref": scholar_search_url(full_name), "via": None}
     # 1) SerpAPI
     serp = fetch_scholar_serpapi(full_name)
     if serp.get("papers"):
         out.update(serp)
-        return out
-    # 2) HTML scrape
-    html = fetch_scholar_html(full_name)
-    if html.get("papers"):
-        out.update(html)
-        return out
-    # 3) Semantic Scholar fallback (fills metrics + papers)
-    s2 = fetch_semantic_scholar(full_name)
-    out.update(s2)
+    else:
+        # 2) HTML scrape
+        html = fetch_scholar_html(full_name)
+        if html.get("papers"):
+            out.update(html)
+        else:
+            out["scholarNote"] = (
+                f"Google Scholar HTML blocked ({html.get('error') or serp.get('error')}); "
+                f"used Semantic Scholar graph for titles/metrics."
+            )
+    # 3) Semantic Scholar for h-index / works when Scholar path did not provide metrics
+    if out.get("hIndex") is None:
+        s2 = fetch_semantic_scholar(full_name)
+        if s2.get("hIndex") is not None:
+            out["hIndex"] = s2.get("hIndex")
+        if out.get("publications") is None and s2.get("publications") is not None:
+            out["publications"] = s2.get("publications")
+        if out.get("citedBy") is None and s2.get("citedBy") is not None:
+            out["citedBy"] = s2.get("citedBy")
+        if not out.get("papers") and s2.get("papers"):
+            out["papers"] = s2.get("papers")
+        out["via"] = out.get("via") or s2.get("via") or "semantic_scholar"
+        if s2.get("via"):
+            out["scholarViaMetrics"] = s2.get("via")
     out["profileHref"] = scholar_search_url(full_name)
-    out["scholarNote"] = (
-        f"Google Scholar HTML blocked ({html.get('error') or serp.get('error')}); "
-        f"used Semantic Scholar graph for titles/metrics."
-    )
     return out
 
 

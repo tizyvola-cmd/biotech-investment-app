@@ -257,6 +257,26 @@ def build_profile(
                 f"Autore di {paper_n} paper screening su questo desk Platforms."
             )
         it_parts.append("Nessuna start-up nominata su questo desk.")
+        if h_index is None:
+            try:
+                scripts = str(ROOT / "scripts")
+                if scripts not in sys.path:
+                    sys.path.insert(0, scripts)
+                import enrich_sources_pubmed_scholar as scholar_src  # type: ignore
+
+                scholar = scholar_src.fetch_google_scholar(str(person.get("name") or display))
+                if isinstance(scholar, dict) and scholar.get("hIndex") is not None:
+                    h_index = int(scholar["hIndex"])
+                    if works is None and scholar.get("publications") is not None:
+                        works = int(scholar["publications"])
+                    via = str(scholar.get("via") or "scholar")
+                    en_parts.append(f"h-index filled via Scholar stack ({via}).")
+                    it_parts.append(f"h-index da Scholar stack ({via}).")
+                    if scholar.get("profileHref"):
+                        # kept below on profile
+                        pass
+            except Exception as exc:  # noqa: BLE001
+                print(f"  scholar fill fail {person.get('id')}: {type(exc).__name__}", flush=True)
         profile: dict[str, Any] = {
             "openAlexId": oa_id,
             "hIndex": int(h_index) if h_index is not None else None,
@@ -269,7 +289,29 @@ def build_profile(
             profile["orcid"] = oid
         return profile
 
-    # No OpenAlex match — still give a usable deep-dive bio.
+    # No OpenAlex match — try Google Scholar (SerpAPI/HTML) then Semantic Scholar.
+    scholar_h = None
+    scholar_works = None
+    scholar_href = ""
+    scholar_via = ""
+    try:
+        scripts = str(ROOT / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        import enrich_sources_pubmed_scholar as scholar_src  # type: ignore
+
+        scholar = scholar_src.fetch_google_scholar(str(person.get("name") or ""))
+        if isinstance(scholar, dict):
+            if scholar.get("hIndex") is not None:
+                scholar_h = int(scholar["hIndex"])
+            if scholar.get("publications") is not None:
+                scholar_works = int(scholar["publications"])
+            scholar_href = str(scholar.get("profileHref") or "")
+            scholar_via = str(scholar.get("via") or "")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  scholar fallback fail {person.get('id')}: {type(exc).__name__}", flush=True)
+
+    # Still give a usable deep-dive bio.
     en = (
         f"{person['name']} appears on the Platforms desk at {uni} as an inventor/author "
         f"from the biweekly screen."
@@ -284,17 +326,31 @@ def build_profile(
     elif paper_n:
         en += f" Linked to {paper_n} screened paper(s)."
         it += f" Collegato a {paper_n} paper screening."
-    en += " OpenAlex did not return a unique author match for this name at the desk university, so h-index and works stay blank."
-    it += " OpenAlex non ha restituito un autore univoco per questo nome presso l’università del desk, quindi h-index e lavori restano vuoti."
+    if scholar_h is not None:
+        src_label = (
+            "Google Scholar"
+            if scholar_via in ("serpapi", "html")
+            else "Semantic Scholar (Google Scholar search link kept)"
+        )
+        en += f" h-index {scholar_h}" + (f" / {scholar_works} works" if scholar_works is not None else "") + f" via {src_label}."
+        it += f" h-index {scholar_h}" + (f" / {scholar_works} lavori" if scholar_works is not None else "") + f" via {src_label}."
+    else:
+        en += " OpenAlex did not return a unique author match for this name at the desk university, so h-index and works stay blank."
+        it += " OpenAlex non ha restituito un autore univoco per questo nome presso l’università del desk, quindi h-index e lavori restano vuoti."
     en += " No named start-up is recorded on this desk."
     it += " Nessuna start-up nominata su questo desk."
-    return {
+    profile = {
         "openAlexId": "",
-        "hIndex": None,
-        "works": None,
+        "hIndex": scholar_h,
+        "works": scholar_works,
         "bio": {"en": en, "it": it},
         "startups": [],
     }
+    if scholar_href:
+        profile["profileHref"] = scholar_href
+    if scholar_via:
+        profile["scholarVia"] = scholar_via
+    return profile
 
 
 def profile_is_rich(profile: dict[str, Any] | None) -> bool:

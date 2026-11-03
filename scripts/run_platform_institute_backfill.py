@@ -97,18 +97,14 @@ def main() -> int:
     do_papers = not args.patents_only
 
     if do_patents:
-        # Full roster assignee deep search (not desk subset), last 5y, therapeutics.
-        code = _run(
-            "screen_platform_ops_patents.py",
-            ["--all-unis", "--fresh", "--therapeutics-only"],
-        )
+        # Prefer Google assignee sweep (full roster, last 5y, therapeutics) —
+        # EPO OPS family-chunk screen is slow under robot throttle.
+        code = _run("screen_platform_institute_patents_google.py", ["--fresh"])
         if code != 0:
-            print(f"WARN patent OPS exit {code}", flush=True)
-        # Keyword-first still catches filings the assignee CQL misses.
-        code = _run("screen_platform_keyword_first.py")
+            print(f"WARN google institute patents exit {code}", flush=True)
+        code = _run("screen_platform_institute_patents.py", ["--fresh"])
         if code != 0:
-            print(f"WARN keyword-first Google exit {code} — trying OPS keyword-first", flush=True)
-            _run("screen_platform_keyword_first_ops.py")
+            print(f"WARN OPS institute CPC patents exit {code}", flush=True)
 
     if do_papers:
         code = _run("screen_platform_openalex_papers.py")
@@ -120,6 +116,8 @@ def main() -> int:
 
     patent_hits: list[dict] = []
     for name in (
+        "_platform_institute_patent_hits_google.json",
+        "_platform_institute_patent_hits.json",
         "_platform_ops_hits.json",
         "_platform_keyword_first_hits.json",
         "_platform_assignee_hits.json",

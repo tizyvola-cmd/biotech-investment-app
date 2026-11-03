@@ -117,6 +117,7 @@ function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolea
       item.city,
       item.meta,
       item.source || "",
+      item.year != null ? String(item.year) : "",
       ...sourceBits,
       ...modalityBits,
       ...techBits,
@@ -1015,6 +1016,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           modalities: modalitiesOfPatent(patent),
           technologies: patent.families || [],
           source: "patent",
+          year: patent.year || patent.filingYear || null,
         });
       }
       for (const paper of person.papers) {
@@ -1023,6 +1025,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         seen.add(`paper:${key}`);
         const paperText = paperActivityText(paper);
         const paperArea = classifyAreaFromText(paperText);
+        const pubYear = paper.year
+          ? paper.year
+          : (() => {
+              const m = String(paper.publishedDate || "").match(/^(\d{4})/);
+              return m ? Number(m[1]) : null;
+            })();
         items.push({
           id: `paper:${key}`,
           title: paper.title,
@@ -1033,6 +1041,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           modalities: modalitiesOfPaper(paper),
           technologies: [],
           source: "paper",
+          year: pubYear,
         });
       }
     }

@@ -44,6 +44,8 @@ export type IndicationDeskItem = {
   technologies: string[];
   /** Initial evidence that put the row on the desk. */
   source?: "patent" | "paper" | "company";
+  /** Publication / filing year of the source patent or paper. */
+  year?: number | null;
 };
 
 type BarPick =
@@ -500,17 +502,18 @@ function IndicationTable({
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
             <col className="w-[8%]" />
-            <col className="w-[34%]" />
-            <col className="w-[15%]" />
-            <col className="w-[15%]" />
-            <col className="w-[8%]" />
+            <col className="w-[7%]" />
+            <col className="w-[30%]" />
+            <col className="w-[14%]" />
+            <col className="w-[14%]" />
+            <col className="w-[7%]" />
             <col className="w-[20%]" />
           </colgroup>
           <thead className="sticky top-0 z-[1] bg-white">
             <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
               {(it
-                ? ["Source", "Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
-                : ["Source", "Project / company", "Modality", "Technology", "Country", "City / institute"]
+                ? ["Source", "Anno", "Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
+                : ["Source", "Year", "Project / company", "Modality", "Technology", "Country", "City / institute"]
               ).map((label) => (
                 <th key={label} className="px-3 py-2 font-semibold">
                   {label}
@@ -522,6 +525,8 @@ function IndicationTable({
             {rows.map((row) => {
               const open = openId === row.id;
               const chrome = ukItCountryChrome(row.country);
+              const year =
+                row.year && Number.isFinite(row.year) && row.year >= 1980 ? String(row.year) : "—";
               return (
                 <Fragment key={row.id}>
                   <tr
@@ -543,6 +548,7 @@ function IndicationTable({
                         {sourceLabel(row.source, it)}
                       </span>
                     </td>
+                    <td className="px-3 py-2 font-mono text-[12px] tabular-nums text-slate-800">{year}</td>
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
                       {row.title}
                     </td>
@@ -565,7 +571,7 @@ function IndicationTable({
                   </tr>
                   {open && renderDive ? (
                     <tr className={chrome.card}>
-                      <td colSpan={6} className="session-opening-sheet px-3 py-3">
+                      <td colSpan={7} className="session-opening-sheet px-3 py-3">
                         {renderDive(row)}
                       </td>
                     </tr>

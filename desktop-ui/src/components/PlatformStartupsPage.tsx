@@ -199,6 +199,10 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
         modalities: item.modalities,
         technologies: item.row.families || [],
         source: "company" as const,
+        year: (() => {
+          const m = String(item.row.incorporatedOn || "").match(/^(\d{4})/);
+          return m ? Number(m[1]) : null;
+        })(),
       })),
     [classified],
   );

@@ -4809,6 +4809,16 @@ export type PlatformsNewHit = {
   axis?: "family" | "modality" | string;
   sliceId?: string;
   seen?: boolean;
+  /** Paper deep-dive fields when kind=paper (from OpenAlex / ingest). */
+  abstract?: string;
+  authors?: Array<string | { name?: string; position?: string }>;
+  firstAuthor?: string;
+  correspondingAuthor?: string;
+  venue?: string;
+  year?: number;
+  publishedDate?: string;
+  citations?: number | null;
+  impactFactor?: number | null;
 };
 
 export type PlatformsDeskPayload = {

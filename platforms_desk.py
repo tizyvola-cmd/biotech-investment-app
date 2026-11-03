@@ -495,15 +495,57 @@ def paper_is_platform_tech(hit: dict[str, Any]) -> bool:
     return True
 
 
+def _paper_author_ends(authors: Any) -> tuple[str, str]:
+    names: list[str] = []
+    if isinstance(authors, list):
+        for author in authors:
+            if isinstance(author, dict) and author.get("name"):
+                names.append(str(author["name"]).strip())
+            elif isinstance(author, str) and author.strip():
+                names.append(author.strip())
+    elif isinstance(authors, str) and authors.strip():
+        names = [part.strip() for part in authors.split(",") if part.strip()]
+    if not names:
+        return "", ""
+    if len(names) == 1:
+        return names[0], names[0]
+    return names[0], names[-1]
+
+
 def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
     href = str(hit.get("href") or "").strip()
     title = str(hit.get("title") or href).strip()
     year = int(hit.get("year") or date.today().year)
     venue = str(hit.get("venue") or hit.get("doi") or "Screened paper").strip()
+    abstract = str(hit.get("abstract") or "").strip()
     note = {
-        "en": f"Auto-ingested {batch_id} from Platforms biweekly paper screen.",
-        "it": f"Inserito automaticamente {batch_id} dallo screening paper biweekly.",
+        "en": abstract[:500]
+        if abstract
+        else f"Auto-ingested {batch_id} from Platforms biweekly paper screen.",
+        "it": abstract[:500]
+        if abstract
+        else f"Inserito automaticamente {batch_id} dallo screening paper biweekly.",
     }
+    authors = hit.get("authors") or []
+    first_author = str(hit.get("firstAuthor") or "").strip()
+    corresponding = str(hit.get("correspondingAuthor") or "").strip()
+    if not first_author or not corresponding:
+        ends = _paper_author_ends(authors)
+        first_author = first_author or ends[0]
+        corresponding = corresponding or ends[1]
+    published = str(hit.get("publishedDate") or hit.get("publication_date") or "").strip()
+    if not published and year:
+        published = f"{year}-01-01"
+    citations = hit.get("citations", hit.get("cited_by_count"))
+    try:
+        citations_n = int(citations) if citations is not None and str(citations) != "" else None
+    except (TypeError, ValueError):
+        citations_n = None
+    impact = hit.get("impactFactor", hit.get("impact_factor"))
+    try:
+        impact_n = float(impact) if impact is not None and str(impact) != "" else None
+    except (TypeError, ValueError):
+        impact_n = None
     return {
         "year": year,
         "title": title,
@@ -511,10 +553,16 @@ def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
         "href": href,
         "note": note,
         "family": str(hit.get("family") or "conjugate"),
-        "authors": hit.get("authors") or [],
+        "authors": authors,
         "university": hit.get("university") or hit.get("institution"),
         "place": hit.get("place") or hit.get("city"),
         "country": hit.get("country"),
+        "abstract": abstract,
+        "firstAuthor": first_author,
+        "correspondingAuthor": corresponding,
+        "publishedDate": published,
+        "citations": citations_n,
+        "impactFactor": impact_n,
     }
 
 
@@ -763,6 +811,16 @@ def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None
                 "axis": "family",
                 "sliceId": family,
                 "seen": False,
+                "abstract": paper.get("abstract") or "",
+                "authors": authors if isinstance(authors, list) else author_names,
+                "firstAuthor": paper.get("firstAuthor") or (author_names[0] if author_names else ""),
+                "correspondingAuthor": paper.get("correspondingAuthor")
+                or (author_names[-1] if author_names else ""),
+                "venue": paper.get("venue") or "",
+                "year": paper.get("year"),
+                "publishedDate": paper.get("publishedDate") or "",
+                "citations": paper.get("citations"),
+                "impactFactor": paper.get("impactFactor"),
             }
         )
         added += 1

@@ -54,6 +54,8 @@ import {
   modalitiesOfPaper,
   modalitiesOfPatent,
   modalitiesOfText,
+  paperByHref,
+  paperFromHitLike,
   patentByNumber,
   patentInWindow,
   profileForInventor,
@@ -284,6 +286,84 @@ function PaperRow({ paper, lang }: { paper: PlatformPaper; lang: "en" | "it" }) 
       {note ? <p className="mb-0 mt-1 text-[12px] leading-relaxed text-ink-muted">{note}</p> : null}
     </li>
   );
+}
+
+function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lang: "en" | "it" }) {
+  const abstract =
+    (paper.abstract || "").trim() || textOf(paper.note, lang) || (it ? "Abstract non disponibile." : "Abstract not available.");
+  const firstAuthor = (paper.firstAuthor || "").trim() || "—";
+  const corresponding = (paper.correspondingAuthor || "").trim() || "—";
+  const published =
+    (paper.publishedDate || "").trim() || (paper.year ? String(paper.year) : "—");
+  const citations =
+    paper.citations == null || Number.isNaN(paper.citations) ? "—" : String(paper.citations);
+  const impactFactor =
+    paper.impactFactor == null || Number.isNaN(paper.impactFactor)
+      ? "—"
+      : paper.impactFactor.toFixed(1);
+  return (
+    <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{paper.title}</h4>
+        <span className="font-mono text-[11px] text-ink-muted">{published}</span>
+      </div>
+      <p className="mb-0 mt-1 text-[11.5px] text-ink-muted">{paper.venue}</p>
+      <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
+        <span className="font-semibold">{it ? "Primo autore. " : "First author. "}</span>
+        {firstAuthor}
+      </p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+        <span className="font-semibold">
+          {it ? "Corresponding author. " : "Corresponding author. "}
+        </span>
+        {corresponding}
+      </p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+        <span className="font-semibold">{it ? "Data di pubblicazione. " : "Publication date. "}</span>
+        {published}
+      </p>
+      <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+        <span className="font-semibold">{it ? "Citazioni. " : "Citations. "}</span>
+        {citations}
+        <span className="text-ink-muted">
+          {it ? " · Impact factor giornale. " : " · Journal impact factor. "}
+        </span>
+        <span className="font-semibold text-ink">{impactFactor}</span>
+      </p>
+      <p className="mb-0 mt-2 text-[12px] leading-relaxed text-ink">
+        <span className="font-semibold">{it ? "Abstract. " : "Abstract. "}</span>
+        {abstract}
+      </p>
+      {paper.href ? (
+        <p className="mb-0 mt-2 text-[12px]">
+          <a
+            href={paper.href}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-[rgb(var(--accent))] hover:underline"
+          >
+            {it ? "Apri il paper" : "Open paper"}
+          </a>
+        </p>
+      ) : null}
+    </article>
+  );
+}
+
+function paperDiveFromItem(
+  item: { id: string; title: string; meta: string },
+  it: boolean,
+  lang: "en" | "it",
+): ReactNode {
+  const href = item.id.startsWith("paper:") ? item.id.slice("paper:".length) : "";
+  const paper =
+    (href ? paperByHref(href) : undefined) ||
+    paperFromHitLike({
+      title: item.title,
+      paperHref: href,
+      universityName: item.meta,
+    });
+  return <PaperCard paper={paper} it={it} lang={lang} />;
 }
 
 function ProfileMetric({ label, value }: { label: string; value: number | null }) {
@@ -622,16 +702,10 @@ function openingDiveFromId(
 ): ReactNode {
   const row = rows.find((item) => item.id === id);
   if (id.startsWith("paper:") || row?.kind === "Paper") {
-    return (
-      <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
-        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{row?.title || id}</h4>
-        <p className="mb-0 mt-1 text-[12px] text-ink-muted">
-          {it
-            ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
-            : "Screened paper. The product card stays on numbered patents."}
-          {row?.place ? ` ${row.place}` : ""}
-        </p>
-      </article>
+    return paperDiveFromItem(
+      { id, title: row?.title || id, meta: row?.place || "" },
+      it,
+      lang,
     );
   }
   const number = id.startsWith("filing-") ? id.slice("filing-".length) : id;
@@ -929,6 +1003,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           setOpeningExpandId(openingRowId(hit));
         }}
         renderPatentDive={(patent) => <PatentCard patent={patent} it={it} lang={lang} />}
+        renderPaperDive={(paper) => <PaperCard paper={paper} it={it} lang={lang} />}
       />
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-5 pb-12 sm:px-5">
         <header>
@@ -1114,17 +1189,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                       {open ? (
                         <div className="session-opening-sheet mt-2 rounded-md border border-slate-200 px-3 py-2">
                           {item.id.startsWith("paper:") ? (
-                            <article>
-                              <h4 className="m-0 text-[13px] font-semibold leading-snug text-slate-900">
-                                {item.title}
-                              </h4>
-                              <p className="mb-0 mt-1 text-[12px] text-slate-700">
-                                {it
-                                  ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
-                                  : "Screened paper. The product card stays on numbered patents."}{" "}
-                                {item.meta}
-                              </p>
-                            </article>
+                            paperDiveFromItem(item, it, lang)
                           ) : (
                             (() => {
                               const patent = patentByNumber(item.id);
@@ -1193,17 +1258,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }}
           renderDive={(item) => {
             if (item.id.startsWith("paper:")) {
-              return (
-                <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
-                  <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{item.title}</h4>
-                  <p className="mb-0 mt-1 text-[12px] text-ink-muted">
-                    {it
-                      ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
-                      : "Screened paper. The product card stays on numbered patents."}{" "}
-                    {item.meta}
-                  </p>
-                </article>
-              );
+              return paperDiveFromItem(item, it, lang);
             }
             const patent = patentByNumber(item.id);
             if (!patent) return null;

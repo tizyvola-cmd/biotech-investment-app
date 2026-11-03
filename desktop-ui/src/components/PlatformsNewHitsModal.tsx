@@ -5,7 +5,9 @@ import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   PLATFORM_UNIVERSITIES,
+  paperFromHitLike,
   patentByNumber,
+  type PlatformPaper,
   type PlatformPatent,
 } from "../sheet/modalityPlatformPatentScreen";
 
@@ -39,6 +41,7 @@ export function PlatformsNewHitsModal({
   onClose,
   onOpenDeepDive,
   renderPatentDive,
+  renderPaperDive,
 }: {
   open: boolean;
   hits: PlatformsNewHit[];
@@ -50,6 +53,8 @@ export function PlatformsNewHitsModal({
   onOpenDeepDive: (hit: PlatformsNewHit) => void;
   /** Optional rich patent card (same as the Patents desk). */
   renderPatentDive?: (patent: PlatformPatent) => ReactNode;
+  /** Optional rich paper card (abstract, authors, citations, IF). */
+  renderPaperDive?: (paper: PlatformPaper) => ReactNode;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const companyHits = hits.filter((hit) => hit.kind === "company");
@@ -170,17 +175,21 @@ export function PlatformsNewHitsModal({
                   {open ? (
                     <div className="session-opening-sheet mt-2 rounded-md border border-slate-200 px-3 py-2">
                       {hitIsPaper(hit) ? (
-                        <article>
-                          <h4 className="m-0 text-[13px] font-semibold leading-snug text-slate-900">
-                            {hit.title || hit.paperHref || hit.id}
-                          </h4>
-                          <p className="mb-0 mt-1 text-[12px] text-slate-700">
-                            {it
-                              ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
-                              : "Screened paper. The product card stays on numbered patents."}{" "}
-                            {hit.universityName || hit.universityId || ""}
-                          </p>
-                        </article>
+                        renderPaperDive ? (
+                          renderPaperDive(paperFromHitLike(hit))
+                        ) : (
+                          <article>
+                            <h4 className="m-0 text-[13px] font-semibold leading-snug text-slate-900">
+                              {hit.title || hit.paperHref || hit.id}
+                            </h4>
+                            <p className="mb-0 mt-1 text-[12px] text-slate-700">
+                              {it
+                                ? "Paper in screening. Metadati abstract/autori non ancora arricchiti."
+                                : "Screened paper. Abstract/author metadata not yet enriched."}{" "}
+                              {hit.universityName || hit.universityId || ""}
+                            </p>
+                          </article>
+                        )
                       ) : patent && renderPatentDive ? (
                         renderPatentDive(patent)
                       ) : patent ? (

@@ -268,6 +268,20 @@ export type PlatformPaper = {
   href: string;
   /** Sentence taken from the paper. Not a substitute for the patent card. */
   note?: { en: string; it: string };
+  /** Full abstract when available (OpenAlex / PubMed / curated). */
+  abstract?: string;
+  /** First author display name. */
+  firstAuthor?: string;
+  /** Corresponding author (usually last author). */
+  correspondingAuthor?: string;
+  /** All authors, comma-separated (optional). */
+  authors?: string;
+  /** ISO publication date when known (YYYY-MM-DD). */
+  publishedDate?: string;
+  /** Citation count when known. */
+  citations?: number | null;
+  /** Journal impact factor when known. */
+  impactFactor?: number | null;
 };
 
 export type PlatformInventor = {
@@ -722,9 +736,26 @@ export type PlatformsDeskOverlay = {
       university?: string;
       place?: string;
       country?: "it" | "uk" | string;
+      abstract?: string;
+      firstAuthor?: string;
+      correspondingAuthor?: string;
+      publishedDate?: string;
+      citations?: number | null;
+      impactFactor?: number | null;
     }
   >;
 };
+
+function normalizeOverlayAuthors(
+  authors: Array<string | { name?: string }> | string | undefined,
+): string {
+  if (typeof authors === "string") return authors;
+  if (!Array.isArray(authors)) return "";
+  return authors
+    .map((row) => (typeof row === "string" ? row : row?.name || ""))
+    .filter(Boolean)
+    .join(", ");
+}
 
 export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
   OVERLAY_PATENTS = [...(overlay?.patents || [])];
@@ -733,9 +764,8 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
   OVERLAY_SPINOFFS = [...(overlay?.spinoffs || [])];
   OVERLAY_COMPANIES = [...(overlay?.companies || [])];
   OVERLAY_SCREEN_PAPERS = (overlay?.papers || []).map((paper) => {
-    const authorNames = (paper.authors || [])
-      .map((row) => (typeof row === "string" ? row : row?.name || ""))
-      .filter(Boolean);
+    const authorNames = normalizeOverlayAuthors(paper.authors) || "Screened author";
+    const ends = paperAuthorEnds(authorNames);
     return {
       year: paper.year,
       title: paper.title,
@@ -745,8 +775,14 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
       university: paper.university || "Screened institute",
       country: paper.country === "it" ? "it" : "uk",
       place: paper.place || "",
-      authors: authorNames.join(", ") || "Screened author",
+      authors: authorNames,
       note: paper.note || { en: "", it: "" },
+      abstract: paper.abstract || paper.note?.en || "",
+      firstAuthor: paper.firstAuthor || ends.firstAuthor,
+      correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+      publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
+      citations: paper.citations ?? null,
+      impactFactor: paper.impactFactor ?? null,
     };
   });
   for (const patent of OVERLAY_PATENTS) {
@@ -820,6 +856,11 @@ const STEALTH_LIPOSOME_2024: PlatformPaper = {
     en: "Doxorubicin loaded in super-stealth liposomes. This paper is not the KillerTRAIL filing.",
     it: "Doxorubicina in liposomi super-stealth. Questo paper non è il brevetto su KillerTRAIL.",
   },
+  firstAuthor: "Serena Renzi",
+  correspondingAuthor: "Giulio Caracciolo",
+  authors: "Serena Renzi, Giulio Caracciolo",
+  publishedDate: "2024-01-01",
+  impactFactor: 5.8,
 };
 
 const PENDANT_PEG_2024: PlatformPaper = {
@@ -831,6 +872,11 @@ const PENDANT_PEG_2024: PlatformPaper = {
     en: "Pendant PEG linker on trastuzumab, with Val-Ala-Gly or Phe-Gly cathepsin triggers, DM1, and DAR 4 or 8. Compared with Kadcyla.",
     it: "Linker PEG a pendente su trastuzumab, con trigger catepsinici Val-Ala-Gly o Phe-Gly, DM1 e DAR 4 o 8. Confrontato con Kadcyla.",
   },
+  firstAuthor: "Tommaso Tedeschini",
+  correspondingAuthor: "Gianfranco Pasut",
+  authors: "Tommaso Tedeschini, Gianfranco Pasut",
+  publishedDate: "2024-01-01",
+  impactFactor: 10.5,
 };
 
 const Y_PEG_2026: PlatformPaper = {
@@ -843,6 +889,15 @@ const Y_PEG_2026: PlatformPaper = {
     en: "Y-shaped pendant PEG12 linkers on trastuzumab, DAR 8, Val-Cit-PABC-MMAE, against HER2.",
     it: "Linker PEG12 a pendente a Y su trastuzumab, DAR 8, Val-Cit-PABC-MMAE, contro HER2.",
   },
+  abstract:
+    "A high drug-to-antibody ratio (DAR) is a desirable attribute for enhancing the clinical performance of antibody-drug conjugates (ADCs). However, most approved ADCs are constrained to a DAR of 4 due to the high hydrophobicity of the cytotoxic drugs used. To overcome this limitation, alternative strategies rely on incorporating hydrophilic linkers to offset drug-borne hydrophobicity. Here, a novel linker comprising a Y-shaped PEG pendant is introduced to enable the generation of trastuzumab-based ADCs with a DAR of 8 while fully preserving the structural integrity of the clinically approved VC-pABC-MMAE payload. Systematic evaluation of PEG lengths reveals that the Y-shaped pendant architecture, when combined with PEG12 oligomers, is sufficient to effectively counterbalance the payload's hydrophobicity, yielding an ADC with excellent tumor accumulation and in vivo efficacy. This innovative hydrophilic configuration presented here expands the applicability of the VC-pABC-MMAE payload to high-DAR ADCs without altering its core structure, supporting a straightforward path toward clinical translation.",
+  firstAuthor: "Benedetta Campara",
+  correspondingAuthor: "Gianfranco Pasut",
+  authors:
+    "Benedetta Campara, Tommaso Tedeschini, Antonella Grigoletto, Daniela Gabbia, Ilaria Zanotto, Marika Salvalaio, Nouran Said Fathalla Zahran, Yuki Matsuno, Minori Takino, Kota Tange, Yosuke Matsuoka, Sara De Martin, Gianfranco Pasut",
+  publishedDate: "2026-01-18",
+  citations: 3,
+  impactFactor: 8.5,
 };
 
 const DM4_ASSAY_2025: PlatformPaper = {
@@ -855,6 +910,8 @@ const DM4_ASSAY_2025: PlatformPaper = {
     en: "HPLC–DAD assay for DM4 and S-methyl-DM4 released from the anti-LGALS3BP antibody–drug conjugate.",
     it: "Metodo HPLC–DAD per DM4 e S-metil-DM4 rilasciati dal coniugato anticorpo–farmaco anti-LGALS3BP.",
   },
+  publishedDate: "2025-01-01",
+  impactFactor: 4.3,
 };
 
 const OX26_LIPOSOME_2024: PlatformPaper = {
@@ -867,6 +924,13 @@ const OX26_LIPOSOME_2024: PlatformPaper = {
     en: "OX26-conjugated ganglioside liposomes aimed at the post-ischemic effect of CDP-choline. The abstract presents them as a liposome nanomedicine for brain ischemic stroke.",
     it: "Liposomi gangliosidici coniugati a OX26 per l’effetto post-ischemico della CDP-colina. L’abstract li presenta come nanomedicina liposomiale per l’ictus ischemico.",
   },
+  abstract:
+    "OX26-conjugated ganglioside liposomes aimed at the post-ischemic effect of CDP-choline. The abstract presents them as a liposome nanomedicine for brain ischemic stroke.",
+  firstAuthor: "Nicola d’Avanzo",
+  correspondingAuthor: "Massimo Fresta",
+  authors: "Nicola d’Avanzo, Massimo Fresta",
+  publishedDate: "2024-01-01",
+  impactFactor: 5.7,
 };
 
 export type PlatformScreenPaper = {
@@ -878,13 +942,46 @@ export type PlatformScreenPaper = {
   country: "it" | "uk";
   university: string;
   place: string;
+  /** "First author, …, corresponding/last author" */
   authors: string;
   note: { en: string; it: string };
+  abstract?: string;
+  firstAuthor?: string;
+  correspondingAuthor?: string;
+  publishedDate?: string;
+  citations?: number | null;
+  impactFactor?: number | null;
 };
 
+/** Split "First, …, Last" into first + corresponding (last) author names. */
+export function paperAuthorEnds(authors: string | undefined | null): {
+  firstAuthor: string;
+  correspondingAuthor: string;
+} {
+  const parts = String(authors || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (!parts.length) return { firstAuthor: "", correspondingAuthor: "" };
+  if (parts.length === 1) return { firstAuthor: parts[0], correspondingAuthor: parts[0] };
+  return { firstAuthor: parts[0], correspondingAuthor: parts[parts.length - 1] };
+}
+
 /** Papers whose first and last author are at the university. No patent number, so no product card. */
+function withAuthorEnds<T extends { authors: string; firstAuthor?: string; correspondingAuthor?: string }>(
+  paper: T,
+): T {
+  if (paper.firstAuthor && paper.correspondingAuthor) return paper;
+  const ends = paperAuthorEnds(paper.authors);
+  return {
+    ...paper,
+    firstAuthor: paper.firstAuthor || ends.firstAuthor,
+    correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+  };
+}
+
 export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
-  {
+  withAuthorEnds({
     year: 2025,
     title: "MMP-cleavable linker platform for tumour-responsive homo- and heterobivalent antibody–drug conjugates",
     venue: "Chemical Science",
@@ -898,8 +995,12 @@ export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
       en: "Linker platform for homo- and heterobivalent BisFab conjugates. An MMP-cleavable peptide splits the conjugate into two smaller cytotoxic species in the tumour microenvironment.",
       it: "Piattaforma di linker per coniugati BisFab omo- ed eterobivalenti. Un peptide tagliabile da MMP scinde il coniugato in due specie citotossiche più piccole nel microambiente tumorale.",
     },
-  },
-  {
+    abstract:
+      "Linker platform for homo- and heterobivalent BisFab conjugates. An MMP-cleavable peptide splits the conjugate into two smaller cytotoxic species in the tumour microenvironment.",
+    publishedDate: "2025-01-01",
+    impactFactor: 7.6,
+  }),
+  withAuthorEnds({
     year: 2025,
     title: "Towards a glutathione-cleavable azobenzene linker for antibody–drug conjugates",
     venue: "Chemical Communications",
@@ -913,8 +1014,12 @@ export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
       en: "Azobenzene linker for antibody–drug conjugates, designed to be cleaved by glutathione.",
       it: "Linker azobenzene per coniugati anticorpo–farmaco, progettato per essere scisso dal glutatione.",
     },
-  },
-  {
+    abstract:
+      "Azobenzene linker for antibody–drug conjugates, designed to be cleaved by glutathione.",
+    publishedDate: "2025-01-01",
+    impactFactor: 4.3,
+  }),
+  withAuthorEnds({
     year: 2026,
     title: "Bis-prodrug cryopreserved lipid nanoparticles with enzymatically triggered release",
     venue: "Nanoscale Advances",
@@ -928,8 +1033,12 @@ export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
       en: "Cryopreservable lipid nanoparticle carrying a hydrophobically modified bis-prodrug of lamivudine. The surfactant mix combines PEGylated Brij S20 with an unPEGylated zwitterionic lipid.",
       it: "Nanoparticella lipidica crioconservabile con un bis-profarmaco idrofobo di lamivudina. Il tensioattivo unisce Brij S20 PEGilato a un lipide zwitterionico non PEGilato.",
     },
-  },
-  {
+    abstract:
+      "Cryopreservable lipid nanoparticle carrying a hydrophobically modified bis-prodrug of lamivudine. The surfactant mix combines PEGylated Brij S20 with an unPEGylated zwitterionic lipid.",
+    publishedDate: "2026-01-01",
+    impactFactor: 4.7,
+  }),
+  withAuthorEnds({
     year: 2024,
     title: "Structuring lipid nanoparticles, DNA, and protein corona into stealth bionanoarchitectures for in vivo gene delivery",
     venue: "Nature Communications",
@@ -943,8 +1052,12 @@ export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
       en: "PEGylated lipid nanoparticles designed to encapsulate large DNA, which the abstract says standard LNPs have not carried well.",
       it: "Nanoparticelle lipidiche PEGilate progettate per incapsulare DNA di grandi dimensioni, che l’abstract dice le LNP standard non trasportano bene.",
     },
-  },
-  {
+    abstract:
+      "PEGylated lipid nanoparticles designed to encapsulate large DNA, which the abstract says standard LNPs have not carried well.",
+    publishedDate: "2024-01-01",
+    impactFactor: 14.7,
+  }),
+  withAuthorEnds({
     year: 2024,
     title: "PEGylation-Dependent Cell Uptake of Lipid Nanoparticles Revealed by Spatiotemporal Correlation Spectroscopy",
     venue: "ACS Pharmacology & Translational Science",
@@ -958,21 +1071,53 @@ export const PLATFORM_SCREEN_PAPERS: PlatformScreenPaper[] = [
       en: "Comparison of plain and PEGylated lipid nanoparticles to measure how PEGylation changes cellular uptake.",
       it: "Confronto tra nanoparticelle lipidiche nude e PEGilate per misurare come la PEGilazione cambia l’uptake cellulare.",
     },
-  },
-  {
+    abstract:
+      "Comparison of plain and PEGylated lipid nanoparticles to measure how PEGylation changes cellular uptake.",
+    publishedDate: "2024-01-01",
+    impactFactor: 5.2,
+  }),
+  withAuthorEnds({
     year: OX26_LIPOSOME_2024.year,
     title: OX26_LIPOSOME_2024.title,
     venue: OX26_LIPOSOME_2024.venue,
     href: OX26_LIPOSOME_2024.href,
     note: OX26_LIPOSOME_2024.note!,
-    family: "barrier",
-    country: "it",
+    family: "barrier" as PlatformFamilyId,
+    country: "it" as const,
     university: "Università Magna Graecia di Catanzaro",
     place: "Catanzaro",
     authors: "Nicola d’Avanzo, Massimo Fresta",
-  },
+    abstract: textOfLang(OX26_LIPOSOME_2024.note, "en"),
+    publishedDate: "2024-01-01",
+    impactFactor: 5.7,
+  }),
+  withAuthorEnds({
+    year: 2026,
+    title: "8P Expression landscape of antibody-drug conjugates in gliomas",
+    venue: "ESMO Rare Cancers",
+    href: "https://doi.org/10.1016/j.esmorc.2026.100149",
+    family: "conjugate",
+    country: "uk",
+    university: "University of Birmingham",
+    place: "Birmingham",
+    authors: "M.K. Hashki, M.A. Al-Asadi, M.B. Ghanameh, R. Abu Othamn, H. Khudhur, S.K. Alhushki",
+    firstAuthor: "M.K. Hashki",
+    correspondingAuthor: "S.K. Alhushki",
+    note: {
+      en: "ADC target expression landscape in gliomas; MUC1, FOLR1 and FN1 highlighted as malignant-specific candidates.",
+      it: "Landscape di espressione dei target ADC nei gliomi; MUC1, FOLR1 e FN1 evidenziati come candidati specifici delle cellule maligne.",
+    },
+    abstract:
+      "Antibody-drug conjugates (ADCs) are an emerging therapeutic modality that enable targeted delivery of cytotoxic chemotherapy to tumor cells, thereby improving antitumor specificity while minimizing systemic toxicity. Here, we investigate the expression and landscape of ADC targets in gliomas. A total of 60 ADC targets were retrieved; 23 were significantly upregulated in both GBM and LGG. Single-cell DEA identified malignant cluster-upregulated targets including DLL3, EGFR, CD38, FN1, SLC39A6, FOLR1 and CDH6. MUC1, FOLR1 and FN1 correlated with ADC sensitivity markers and with worse survival in LGG and GBM, supporting their therapeutic potential.",
+    publishedDate: "2026-03-01",
+    citations: 0,
+    impactFactor: null,
+  }),
 ];
 
+function textOfLang(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
+  return (value?.[lang] || value?.en || "").trim();
+}
 export const PLATFORM_UNIVERSITIES: PlatformUniversity[] = [
   {
     id: "padova",
@@ -1686,6 +1831,101 @@ export function patentByNumber(number: string): PlatformPatent | undefined {
   return PATENT_BY_NUMBER.get(number);
 }
 
+function normalizePaperHref(href: string): string {
+  return String(href || "")
+    .trim()
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
+/** Lookup a paper (curated inventor papers or screened papers) by DOI/href. */
+export function paperByHref(href: string): PlatformPaper | undefined {
+  const needle = normalizePaperHref(href);
+  if (!needle) return undefined;
+  for (const university of allUniversities()) {
+    for (const inventor of university.inventors) {
+      const found = inventor.papers.find((paper) => normalizePaperHref(paper.href) === needle);
+      if (found) return found;
+    }
+  }
+  for (const paper of allScreenPapers()) {
+    if (normalizePaperHref(paper.href) !== needle) continue;
+    const ends = paperAuthorEnds(paper.authors);
+    return {
+      year: paper.year,
+      title: paper.title,
+      venue: paper.venue,
+      href: paper.href,
+      note: paper.note,
+      abstract: paper.abstract || paper.note?.en || "",
+      firstAuthor: paper.firstAuthor || ends.firstAuthor,
+      correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+      authors: paper.authors,
+      publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
+      citations: paper.citations ?? null,
+      impactFactor: paper.impactFactor ?? null,
+    };
+  }
+  return undefined;
+}
+
+/** Build a paper card payload from a biweekly / OpenAlex hit when desk lookup misses. */
+export function paperFromHitLike(hit: {
+  title?: string;
+  paperHref?: string;
+  href?: string;
+  venue?: string;
+  year?: number;
+  abstract?: string;
+  authors?: Array<string | { name?: string; position?: string }> | string;
+  firstAuthor?: string;
+  correspondingAuthor?: string;
+  publishedDate?: string;
+  citations?: number | null;
+  impactFactor?: number | null;
+  universityName?: string;
+}): PlatformPaper {
+  const href = String(hit.paperHref || hit.href || "").trim();
+  const fromDesk = href ? paperByHref(href) : undefined;
+  if (fromDesk) {
+    return {
+      ...fromDesk,
+      abstract: fromDesk.abstract || hit.abstract || fromDesk.note?.en || "",
+      firstAuthor: fromDesk.firstAuthor || hit.firstAuthor || fromDesk.firstAuthor,
+      correspondingAuthor:
+        fromDesk.correspondingAuthor || hit.correspondingAuthor || fromDesk.correspondingAuthor,
+      citations: fromDesk.citations ?? hit.citations ?? null,
+      impactFactor: fromDesk.impactFactor ?? hit.impactFactor ?? null,
+      publishedDate: fromDesk.publishedDate || hit.publishedDate || fromDesk.publishedDate,
+    };
+  }
+  const authorNames = Array.isArray(hit.authors)
+    ? hit.authors
+        .map((row) => (typeof row === "string" ? row : row?.name || ""))
+        .filter(Boolean)
+        .join(", ")
+    : String(hit.authors || "");
+  const ends = paperAuthorEnds(authorNames);
+  const year = hit.year || (hit.publishedDate ? Number(String(hit.publishedDate).slice(0, 4)) : new Date().getFullYear());
+  return {
+    year,
+    title: String(hit.title || href || "Paper"),
+    venue: String(hit.venue || hit.universityName || "Screened paper"),
+    href: href || "#",
+    note: {
+      en: hit.abstract || "",
+      it: hit.abstract || "",
+    },
+    abstract: hit.abstract || "",
+    firstAuthor: hit.firstAuthor || ends.firstAuthor,
+    correspondingAuthor: hit.correspondingAuthor || ends.correspondingAuthor,
+    authors: authorNames,
+    publishedDate: hit.publishedDate || (year ? `${year}-01-01` : undefined),
+    citations: hit.citations ?? null,
+    impactFactor: hit.impactFactor ?? null,
+  };
+}
+
 export function patentInWindow(patent: PlatformPatent, now = new Date()): boolean {
   return patent.year >= now.getFullYear() - 5;
 }
@@ -1798,12 +2038,20 @@ export function deskPeopleForFamily(
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);
+      const ends = paperAuthorEnds(paper.authors);
       const asPaper: PlatformPaper = {
         year: paper.year,
         title: paper.title,
         venue: paper.venue,
         href: paper.href,
         note: paper.note,
+        abstract: paper.abstract || paper.note?.en || "",
+        firstAuthor: paper.firstAuthor || ends.firstAuthor,
+        correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+        authors: paper.authors,
+        publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
+        citations: paper.citations ?? null,
+        impactFactor: paper.impactFactor ?? null,
       };
       if (existing) {
         if (!existing.papers.some((row) => row.href === paper.href)) {
@@ -1885,12 +2133,20 @@ export function deskPeopleForModality(
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);
+      const ends = paperAuthorEnds(paper.authors);
       const asPaper: PlatformPaper = {
         year: paper.year,
         title: paper.title,
         venue: paper.venue,
         href: paper.href,
         note: paper.note,
+        abstract: paper.abstract || paper.note?.en || "",
+        firstAuthor: paper.firstAuthor || ends.firstAuthor,
+        correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+        authors: paper.authors,
+        publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
+        citations: paper.citations ?? null,
+        impactFactor: paper.impactFactor ?? null,
       };
       if (existing) {
         if (!existing.papers.some((row) => row.href === paper.href)) {

@@ -159,6 +159,16 @@ def main() -> None:
             key = doi or work.get("id")
             if key in papers:
                 continue
+            abstract = abstract_text(work)
+            first = next((p for p in people if p.get("position") == "first"), None)
+            last = next((p for p in people if p.get("position") == "last"), None)
+            corresponding_name = ""
+            for authorship in work.get("authorships") or []:
+                if not authorship.get("is_corresponding"):
+                    continue
+                corresponding_name = str((authorship.get("author") or {}).get("display_name") or "")
+                if corresponding_name:
+                    break
             papers[key] = {
                 "year": work.get("publication_year"),
                 "title": title[:240],
@@ -167,6 +177,12 @@ def main() -> None:
                 "family": chosen,
                 "terms": terms,
                 "authors": people,
+                "abstract": abstract[:2000],
+                "publishedDate": work.get("publication_date") or "",
+                "citations": work.get("cited_by_count"),
+                "firstAuthor": (first or {}).get("name") or "",
+                "correspondingAuthor": corresponding_name or (last or {}).get("name") or "",
+                "impactFactor": None,
             }
             added += 1
         print(query, "page", len(works), "new", added, "total", len(papers))

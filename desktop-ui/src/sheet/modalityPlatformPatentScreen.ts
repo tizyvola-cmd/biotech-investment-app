@@ -306,6 +306,11 @@ export type PlatformUniversity = {
   inventors: PlatformInventor[];
 };
 
+export type PlatformInventorRow = PlatformInventor & {
+  university: PlatformUniversity;
+  patents: PlatformPatent[];
+};
+
 export const PLATFORM_PATENTS: PlatformPatent[] = [
   {
     number: "US12448488",
@@ -727,6 +732,21 @@ let OVERLAY_PROFILES: Record<string, PlatformProfile> = {};
 let OVERLAY_SPINOFFS: PlatformSpinoff[] = [];
 let OVERLAY_COMPANIES: PlatformCompany[] = [];
 
+/**
+ * Derived indexes — rebuilt when the overlay changes.
+ * Without these, indication pie called allUniversities()/inventorsForPatent()
+ * once per patent (structuredClone × ~900) and froze the UI on the curated ~28.
+ */
+let CACHED_UNIVERSITIES: PlatformUniversity[] | null = null;
+let INVENTORS_BY_PATENT: Map<string, PlatformInventorRow[]> | null = null;
+let UNIVERSITY_BY_NAME: Map<string, PlatformUniversity> | null = null;
+
+function invalidateDeskIndexes(): void {
+  CACHED_UNIVERSITIES = null;
+  INVENTORS_BY_PATENT = null;
+  UNIVERSITY_BY_NAME = null;
+}
+
 export type PlatformsDeskOverlay = {
   patents?: PlatformPatent[];
   universities?: PlatformUniversity[];
@@ -817,6 +837,7 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
     companies: "companies" in overlay ? overlay.companies : prev?.companies,
   };
   LAST_DESK_OVERLAY = merged;
+  invalidateDeskIndexes();
 
   if ("patents" in overlay) {
     OVERLAY_PATENTS = [...(merged.patents || [])];
@@ -882,6 +903,7 @@ export function clearPlatformsDeskOverlay(): void {
   OVERLAY_SPINOFFS = [];
   OVERLAY_COMPANIES = [];
   LAST_DESK_OVERLAY = null;
+  invalidateDeskIndexes();
   for (const patent of PLATFORM_PATENTS) {
     PATENT_BY_NUMBER.set(patent.number, patent);
   }
@@ -898,7 +920,11 @@ if (import.meta.hot) {
 }
 
 function allUniversities(): PlatformUniversity[] {
-  if (!OVERLAY_UNIVERSITIES.length) return PLATFORM_UNIVERSITIES;
+  if (CACHED_UNIVERSITIES) return CACHED_UNIVERSITIES;
+  if (!OVERLAY_UNIVERSITIES.length) {
+    CACHED_UNIVERSITIES = PLATFORM_UNIVERSITIES;
+    return CACHED_UNIVERSITIES;
+  }
   const byId = new Map(PLATFORM_UNIVERSITIES.map((row) => [row.id, structuredClone(row)]));
   for (const overlay of OVERLAY_UNIVERSITIES) {
     const existing = byId.get(overlay.id);
@@ -925,7 +951,45 @@ function allUniversities(): PlatformUniversity[] {
     }
     byId.set(overlay.id, { ...existing, inventors });
   }
-  return [...byId.values()];
+  CACHED_UNIVERSITIES = [...byId.values()];
+  return CACHED_UNIVERSITIES;
+}
+
+function universityByName(name: string): PlatformUniversity | undefined {
+  if (!UNIVERSITY_BY_NAME) {
+    UNIVERSITY_BY_NAME = new Map();
+    for (const row of allUniversities()) {
+      UNIVERSITY_BY_NAME.set(row.name, row);
+    }
+  }
+  return UNIVERSITY_BY_NAME.get(name);
+}
+
+/** Patent number → inventors (built once per overlay). */
+function inventorsByPatentIndex(now = new Date()): Map<string, PlatformInventorRow[]> {
+  if (INVENTORS_BY_PATENT) return INVENTORS_BY_PATENT;
+  const map = new Map<string, PlatformInventorRow[]>();
+  for (const university of allUniversities()) {
+    for (const inventor of university.inventors) {
+      const patents = inventor.patentNumbers
+        .map((id) => patentByNumber(id))
+        .filter((patent): patent is PlatformPatent => Boolean(patent));
+      if (!patents.length && !(inventor.papers || []).length) continue;
+      const row: PlatformInventorRow = {
+        ...inventor,
+        papers: (inventor.papers || []).filter((paper) => paperInWindow(paper, now)),
+        university,
+        patents,
+      };
+      for (const number of inventor.patentNumbers) {
+        const list = map.get(number);
+        if (list) list.push(row);
+        else map.set(number, [row]);
+      }
+    }
+  }
+  INVENTORS_BY_PATENT = map;
+  return map;
 }
 
 function allScreenPapers(): PlatformScreenPaper[] {
@@ -2183,28 +2247,8 @@ export function paperInWindow(paper: PlatformPaper, now = new Date()): boolean {
   return paper.year >= now.getFullYear() - 2;
 }
 
-export type PlatformInventorRow = PlatformInventor & {
-  university: PlatformUniversity;
-  patents: PlatformPatent[];
-};
-
-export function inventorsForPatent(number: string, now = new Date()): PlatformInventorRow[] {
-  const rows: PlatformInventorRow[] = [];
-  for (const university of allUniversities()) {
-    for (const inventor of university.inventors) {
-      if (!inventor.patentNumbers.includes(number)) continue;
-      const patents = inventor.patentNumbers
-        .map((id) => patentByNumber(id))
-        .filter((patent): patent is PlatformPatent => Boolean(patent));
-      rows.push({
-        ...inventor,
-        papers: inventor.papers.filter((paper) => paperInWindow(paper, now)),
-        university,
-        patents,
-      });
-    }
-  }
-  return rows;
+export function inventorsForPatent(number: string, _now = new Date()): PlatformInventorRow[] {
+  return inventorsByPatentIndex().get(String(number || "").trim()) || [];
 }
 
 export function inventorsForFamily(
@@ -2221,7 +2265,7 @@ export function inventorsForFamily(
       if (!patents.length) continue;
       rows.push({
         ...inventor,
-        papers: inventor.papers.filter((paper) => paperInWindow(paper, now)),
+        papers: (inventor.papers || []).filter((paper) => paperInWindow(paper, now)),
         university,
         patents,
       });
@@ -2282,8 +2326,7 @@ export function deskPeopleForFamily(
 
   for (const paper of papers) {
     if (!paperInWindow(paper, now)) continue;
-    const university =
-      allUniversities().find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+    const university = universityByName(paper.university) ?? paperUniversityStub(paper);
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);
@@ -2357,7 +2400,7 @@ export function deskPeopleForModality(
         .map((number) => patentByNumber(number))
         .filter((patent): patent is PlatformPatent => Boolean(patent))
         .filter((patent) => modality === "all" || modalitiesOfPatent(patent).includes(modality));
-      const papers = inventor.papers
+      const papers = (inventor.papers || [])
         .filter((paper) => paperInWindow(paper, now))
         .filter((paper) => modality === "all" || modalitiesOfPaper(paper).includes(modality));
       if (!patents.length && !papers.length) continue;
@@ -2378,7 +2421,7 @@ export function deskPeopleForModality(
       paperMods.length > 0 ? paperMods : [FAMILY_DEFAULT_MODALITY[paper.family]];
     if (modality !== "all" && !mods.includes(modality)) continue;
     const university =
-      allUniversities().find((row) => row.name === paper.university) ?? paperUniversityStub(paper);
+      universityByName(paper.university) ?? paperUniversityStub(paper);
     for (const name of screenPaperAuthors(paper.authors)) {
       const key = `${university.id}::${slugToken(name)}`;
       const existing = byKey.get(key);

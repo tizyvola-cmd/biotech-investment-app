@@ -243,6 +243,8 @@ export type PlatformPatent = {
   ipLifeTo?: number;
   /** Applicants / assignees (universities and companies), de-duplicated. */
   owners?: string[];
+  /** Named inventors from OPS / Google Patents (display + deep-dive chips). */
+  inventors?: string[];
   /** Curated university spin-off / venture ids matched on applicants. */
   spinoffIds?: string[];
   title: string;
@@ -1993,6 +1995,10 @@ export function deskPersonByName(
   return scored[0]?.row;
 }
 
+function isStubInventorName(name: string): boolean {
+  return /^screened\s+inventor$/i.test(String(name || "").trim());
+}
+
 /** Inventors on a patent with OpenAlex H-index when a profile exists. */
 export function patentAuthorChips(patentNumber: string): Array<{
   id: string;
@@ -2000,39 +2006,80 @@ export function patentAuthorChips(patentNumber: string): Array<{
   hIndex: number | null;
   person: PlatformInventorRow;
 }> {
-  return inventorsForPatent(patentNumber).map((person) => ({
-    id: person.id,
-    name: person.name,
-    hIndex: profileForInventor(person.id)?.hIndex ?? null,
-    person,
-  }));
+  ensurePlatformsDeskOverlay();
+  const number = String(patentNumber || "").trim();
+  const linked = inventorsForPatent(number).filter((person) => !isStubInventorName(person.name));
+  if (linked.length) {
+    return linked.map((person) => ({
+      id: person.id,
+      name: person.name,
+      hIndex: profileForInventor(person.id)?.hIndex ?? null,
+      person,
+    }));
+  }
+
+  // Fallback: names stored on the patent before university people were attached.
+  const patent = patentByNumber(number);
+  const uni =
+    allUniversities().find((row) =>
+      row.inventors.some((inv) => inv.patentNumbers.includes(number)),
+    ) || allUniversities()[0];
+  const fromPatent = (patent?.inventors || []).map((name) => String(name || "").trim()).filter(Boolean);
+  const names = fromPatent.filter((name) => !isStubInventorName(name));
+  return names.slice(0, 8).map((name) => {
+    const person =
+      deskPersonByName(name, { universityName: uni?.name, universityId: uni?.id }) ||
+      ({
+        id: `${uni?.id || "patent"}-${slugToken(name)}`,
+        name,
+        role: {
+          en: "Inventor on a screened patent",
+          it: "Inventore su un brevetto in screening",
+        },
+        patentNumbers: [number],
+        papers: [],
+        university: uni || {
+          id: "patent-institute",
+          name: "Screened institute",
+          country: "uk" as const,
+          place: "",
+          href: patent?.href || "#",
+          inventors: [],
+        },
+        patents: patent ? [patent] : [],
+      } satisfies PlatformInventorRow);
+    return {
+      id: person.id,
+      name: person.name,
+      hIndex: profileForInventor(person.id)?.hIndex ?? null,
+      person,
+    };
+  });
 }
 
-/** Corresponding author chip for a paper (fallback: last author / first). */
-export function paperCorrespondingChip(
+function paperAuthorChipForName(
+  name: string,
   paper: PlatformPaper,
-  universityName?: string,
-): { id: string; name: string; hIndex: number | null; person: PlatformInventorRow } | null {
-  const name =
-    String(paper.correspondingAuthor || "").trim() ||
-    paperAuthorEnds(paper.authors || "").correspondingAuthor ||
-    String(paper.firstAuthor || "").trim();
-  if (!name) return null;
+  universityName: string | undefined,
+  role: "corresponding" | "inventor" | "first",
+): { id: string; name: string; hIndex: number | null; person: PlatformInventorRow; role: "corresponding" | "inventor" | "first" } | null {
+  const want = String(name || "").trim();
+  if (!want || isStubInventorName(want)) return null;
   const person =
-    deskPersonByName(name, { universityName: universityName || undefined }) ||
+    deskPersonByName(want, { universityName: universityName || undefined }) ||
     ({
-      id: `paper-author-${slugToken(name)}`,
-      name,
+      id: `paper-author-${slugToken(want)}`,
+      name: want,
       role: {
-        en: "Corresponding author on a screened paper",
-        it: "Corresponding author su un paper in screening",
+        en: "Author on a screened paper",
+        it: "Autore su un paper in screening",
       },
       patentNumbers: [],
       papers: [paper],
       university: {
         id: `paper-${slugToken(universityName || "institute")}`,
         name: universityName || "Screened institute",
-        country: "uk",
+        country: "uk" as const,
         place: "",
         href: paper.href || "#",
         inventors: [],
@@ -2044,7 +2091,58 @@ export function paperCorrespondingChip(
     name: person.name,
     hIndex: profileForInventor(person.id)?.hIndex ?? null,
     person,
+    role,
   };
+}
+
+/** Corresponding author chip for a paper (fallback: last author / first). */
+export function paperCorrespondingChip(
+  paper: PlatformPaper,
+  universityName?: string,
+): { id: string; name: string; hIndex: number | null; person: PlatformInventorRow } | null {
+  const name =
+    String(paper.correspondingAuthor || "").trim() ||
+    paperAuthorEnds(paper.authors || "").correspondingAuthor ||
+    String(paper.firstAuthor || "").trim();
+  const chip = paperAuthorChipForName(name, paper, universityName, "corresponding");
+  if (!chip) return null;
+  return { id: chip.id, name: chip.name, hIndex: chip.hIndex, person: chip.person };
+}
+
+/** First / corresponding / listed authors for the indication table. */
+export function paperAuthorChips(
+  paper: PlatformPaper,
+  universityName?: string,
+): Array<{
+  id: string;
+  name: string;
+  hIndex: number | null;
+  person: PlatformInventorRow;
+  role: "corresponding" | "inventor" | "first";
+}> {
+  const ends = paperAuthorEnds(paper.authors || "");
+  const ordered: Array<{ name: string; role: "corresponding" | "inventor" | "first" }> = [];
+  const push = (name: string, role: "corresponding" | "inventor" | "first") => {
+    const want = String(name || "").trim();
+    if (!want) return;
+    if (ordered.some((row) => nameKey(row.name) === nameKey(want))) return;
+    ordered.push({ name: want, role });
+  };
+  push(String(paper.firstAuthor || "").trim() || ends.firstAuthor, "first");
+  push(
+    String(paper.correspondingAuthor || "").trim() || ends.correspondingAuthor,
+    "corresponding",
+  );
+  for (const part of String(paper.authors || "")
+    .split(",")
+    .map((row) => row.trim())
+    .filter(Boolean)
+    .slice(0, 6)) {
+    push(part, "inventor");
+  }
+  return ordered
+    .map((row) => paperAuthorChipForName(row.name, paper, universityName, row.role))
+    .filter((row): row is NonNullable<typeof row> => Boolean(row));
 }
 
 export function spinoffById(id: string): PlatformSpinoff | undefined {

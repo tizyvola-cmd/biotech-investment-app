@@ -58,7 +58,7 @@ import {
   modalitiesOfPatent,
   modalitiesOfText,
   paperByHref,
-  paperCorrespondingChip,
+  paperAuthorChips,
   paperFromHitLike,
   patentAuthorChips,
   findDeskPatent,
@@ -1139,7 +1139,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               const m = String(paper.publishedDate || "").match(/^(\d{4})/);
               return m ? Number(m[1]) : null;
             })();
-        const corr = paperCorrespondingChip(paper, person.university.name);
         items.push({
           id: `paper:${key}`,
           title: paper.title,
@@ -1151,16 +1150,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           technologies: [],
           source: "paper",
           year: pubYear,
-          authors: corr
-            ? [
-                {
-                  id: corr.id,
-                  name: corr.name,
-                  hIndex: corr.hIndex,
-                  role: "corresponding" as const,
-                },
-              ]
-            : [],
+          authors: paperAuthorChips(paper, person.university.name).map((row) => ({
+            id: row.id,
+            name: row.name,
+            hIndex: row.hIndex,
+            role: row.role,
+          })),
         });
       }
     }
@@ -1270,7 +1265,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             <h1 className="m-0 flex flex-wrap items-baseline gap-2 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
               <span>{it ? "Brevetti" : "Patents"}</span>
               <span className="rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-normal text-emerald-900">
-                deploy idx903
+                deploy inventors
               </span>
             </h1>
             {notice &&

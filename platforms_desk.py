@@ -463,6 +463,8 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
     if source == "spinoff_ops" or spinoff_ids:
         note_en = f"Auto-ingested {batch_id} from Platforms spin-off / uni screen."
         note_it = f"Inserito automaticamente {batch_id} dallo screening spin-off / uni Platforms."
+    inventor_names = _pick_university_inventors(hit)
+    inventor_names = [n for n in inventor_names if not re.match(r"^screened\s+inventor$", n, re.I)]
     return {
         "number": number,
         "year": year,
@@ -478,6 +480,7 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
         },
         "claims": card["claims"],
         "owners": card.get("owners") or [],
+        **({"inventors": inventor_names} if inventor_names else {}),
         **({"spinoffIds": spinoff_ids} if spinoff_ids else {}),
         **({"filingYear": card["filingYear"]} if card.get("filingYear") else {}),
         **({"ipLifeTo": card["ipLifeTo"]} if card.get("ipLifeTo") else {}),
@@ -906,6 +909,11 @@ def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
         "claims": {"en": "", "it": ""},
         "note": _trunc_lang(patent.get("note"), 180),
         "owners": patent.get("owners") or [],
+        "inventors": [
+            str(x).strip()
+            for x in (patent.get("inventors") or [])
+            if str(x).strip()
+        ][:8],
         "spinoffIds": patent.get("spinoffIds") or [],
         "modalities": patent.get("modalities"),
         "ipLifeTo": patent.get("ipLifeTo"),

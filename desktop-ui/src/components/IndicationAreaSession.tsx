@@ -584,20 +584,20 @@ function IndicationTable({
                     <td className="px-3 py-2 font-mono text-[12px] tabular-nums text-slate-800">{year}</td>
                     <td className="px-2 py-2 text-[11.5px] leading-snug text-slate-800">
                       {authors.length ? (
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex max-w-[16rem] flex-col gap-0.5">
                           {authors.map((author) => (
                             <button
-                              key={author.id}
+                              key={`${author.id}:${author.name}`}
                               type="button"
-                              className="w-fit max-w-full truncate rounded px-1 py-0.5 text-left font-medium text-[rgb(var(--accent))] hover:bg-black/[0.04] hover:underline"
+                              className="w-fit max-w-full rounded px-1 py-0.5 text-left font-medium text-[rgb(var(--accent))] hover:bg-black/[0.04] hover:underline"
                               title={
                                 author.role === "corresponding"
                                   ? it
-                                    ? "Corresponding author"
-                                    : "Corresponding author"
+                                    ? "Corresponding author — apri deep dive"
+                                    : "Corresponding author — open deep dive"
                                   : it
-                                    ? "Inventore"
-                                    : "Inventor"
+                                    ? "Inventore — apri deep dive (bio, H-index, schede prodotto)"
+                                    : "Inventor — open deep dive (bio, H-index, product cards)"
                               }
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -605,8 +605,8 @@ function IndicationTable({
                                 if (openId !== row.id) onOpen(row.id);
                               }}
                             >
-                              {author.name}
-                              <span className="ml-1 font-mono text-[10px] font-normal text-slate-500">
+                              <span className="break-words">{author.name}</span>
+                              <span className="ml-1 whitespace-nowrap font-mono text-[10px] font-normal text-slate-500">
                                 H {author.hIndex == null ? "–" : author.hIndex}
                               </span>
                             </button>

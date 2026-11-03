@@ -22,8 +22,11 @@ import {
   STARTUP_ACTIVITY_LABEL,
   STARTUP_FORTNIGHT_DAYS,
   STARTUP_RECENT_DAYS,
+  STARTUP_AREA_PIE_LABEL,
+  STARTUP_PLATFORM_SLICE,
   classifyStartupActivityKind,
   classifyStartupArea,
+  indicationAreaBucket,
   classifyStartupModality,
   incorporatedWithinDays,
   startupCity,
@@ -78,6 +81,15 @@ function companyMatchesQuery(item: Classified, qNorm: string): boolean {
   return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
 }
 
+function companyIsPlatform(row: PlatformCompany, modalities: readonly string[]): boolean {
+  return (
+    modalities.includes("platform") ||
+    (row.families || []).length > 0 ||
+    String(row.vertical || "") === "platform" ||
+    String(row.therapeuticArea || "") === "platform"
+  );
+}
+
 function areaOrIndication(item: Classified, lang: "en" | "it"): string {
   const area = item.area ? STARTUP_AREA_LABEL[item.area][lang] : "";
   const indication =
@@ -87,7 +99,10 @@ function areaOrIndication(item: Classified, lang: "en" | "it"): string {
   if (indication && area && indication.toLowerCase() !== area.toLowerCase()) {
     return `${indication} · ${area}`;
   }
-  return indication || area || (lang === "it" ? "Non classificata" : "Not classified");
+  if (indication || area) return indication || area;
+  return companyIsPlatform(item.row, item.modalities)
+    ? STARTUP_AREA_PIE_LABEL[STARTUP_PLATFORM_SLICE][lang]
+    : STARTUP_AREA_PIE_LABEL.uncategorized[lang];
 }
 
 function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
@@ -177,7 +192,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
       classified.map((item) => ({
         id: item.row.id,
         title: item.row.name,
-        area: item.area,
+        area: indicationAreaBucket(item.area, companyIsPlatform(item.row, item.modalities)),
         country: item.country,
         city: item.row.mapCity || item.city,
         meta: String(item.row.universityName || ""),
@@ -396,15 +411,13 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                         <span className="rounded border border-black/15 bg-white/80 px-1 text-[10px] font-medium text-black/75">
                           {STARTUP_ACTIVITY_LABEL[activity][lang]}
                         </span>
-                        {area ? (
-                          <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
-                            {STARTUP_AREA_LABEL[area][lang]}
-                          </span>
-                        ) : (
-                          <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/55">
-                            {it ? "senza area" : "no area"}
-                          </span>
-                        )}
+                        <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
+                          {area
+                            ? STARTUP_AREA_LABEL[area][lang]
+                            : companyIsPlatform(row, modalities)
+                              ? STARTUP_AREA_PIE_LABEL.platform[lang]
+                              : STARTUP_AREA_PIE_LABEL.uncategorized[lang]}
+                        </span>
                         {modalities.map((m) => (
                           <span
                             key={m}
@@ -472,8 +485,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? `Colori vivaci = Top 5 + Alzheimer. Le altre fette sono aree terapeutiche identificate, solo dentro l’attività scelta in alto. Clicca la fetta, poi una modality o una tecnologia. Grigio = ancora senza cue (${enrichFunnel.noArea}).`
-              : `Vivid colors = Top 5 + Alzheimer. The following slices are the other therapeutic areas we can identify, and only inside the activity selected above. Click the slice, then a modality or a technology. Grey = no cue yet (${enrichFunnel.noArea}).`
+              ? `Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform technology è trasversale: può coprire più indicazioni. Not yet enriched = né area né cue di piattaforma. Clicca la fetta, poi una modality o una tecnologia. Solo l’attività scelta in alto (${enrichFunnel.noArea} senza area disease).`
+              : `Vivid colors = Top 5 + Alzheimer, then the other areas. Platform technology sits across indications: one platform can cover several areas. Not yet enriched = neither a disease area nor a platform cue. Click the slice, then a modality or a technology. Only the activity selected above (${enrichFunnel.noArea} with no disease area).`
           }
           items={indicationItems}
           noun={{

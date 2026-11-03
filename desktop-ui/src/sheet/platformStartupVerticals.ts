@@ -116,27 +116,50 @@ export const STARTUP_MODALITY_COLOR: Record<StartupModalityId, string> = {
   platform: "#475569",
 };
 
-/** Pie catch-all for companies with no area / modality keyword hit. */
+/**
+ * Delivery platform with no single disease area. It sits on the indication pie
+ * because the same technology can apply across therapeutic areas.
+ */
+export const STARTUP_PLATFORM_SLICE = "platform" as const;
+
+/** Pie catch-all when there is neither a disease area nor a platform cue. */
 export const STARTUP_UNCATEGORIZED = "uncategorized" as const;
 export type StartupUncategorizedId = typeof STARTUP_UNCATEGORIZED;
 
-export type StartupAreaPieId = StartupAreaId | StartupUncategorizedId;
+export type StartupAreaPieId = StartupAreaId | typeof STARTUP_PLATFORM_SLICE | StartupUncategorizedId;
 export type StartupModalityPieId = StartupModalityId | StartupUncategorizedId;
 
 export const STARTUP_AREA_PIE_ORDER: readonly StartupAreaPieId[] = [
   ...STARTUP_AREA_ORDER,
+  STARTUP_PLATFORM_SLICE,
   STARTUP_UNCATEGORIZED,
 ] as const;
 
 export const STARTUP_AREA_PIE_LABEL: Record<StartupAreaPieId, { en: string; it: string }> = {
   ...STARTUP_AREA_LABEL,
-  uncategorized: { en: "Not yet enriched", it: "Non ancora arricchite" },
+  platform: { en: "Platform technology", it: "Platform technology" },
+  uncategorized: { en: "Not yet enriched", it: "Not yet enriched" },
 };
 
 export const STARTUP_AREA_PIE_COLOR: Record<StartupAreaPieId, string> = {
   ...STARTUP_AREA_COLOR,
+  platform: "#475569",
   uncategorized: "#94a3b8",
 };
+
+/** Disease area wins. Otherwise a delivery platform is its own slice. */
+export function indicationAreaBucket(
+  disease: StartupAreaId | null,
+  platform: boolean,
+): StartupAreaId | typeof STARTUP_PLATFORM_SLICE | null {
+  if (disease) return disease;
+  if (platform) return STARTUP_PLATFORM_SLICE;
+  return null;
+}
+
+export function isPlatformTechnologyText(text: string): boolean {
+  return PLATFORM_TECH_RE.test(text);
+}
 
 export const STARTUP_MODALITY_PIE_ORDER: readonly StartupModalityPieId[] = [
   ...STARTUP_MODALITY_ORDER,

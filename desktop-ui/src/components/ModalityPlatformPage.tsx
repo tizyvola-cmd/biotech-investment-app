@@ -39,6 +39,8 @@ import {
   classifyActivityFromText,
   classifyAreaFromText,
   emptyActivityCounts,
+  indicationAreaBucket,
+  isPlatformTechnologyText,
   incorporatedWithinDays,
   type StartupActivityKind,
 } from "../sheet/platformStartupVerticals";
@@ -1184,10 +1186,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       for (const patent of person.patents) {
         if (seen.has(patent.number)) continue;
         seen.add(patent.number);
+        const patentText = patentActivityText(patent);
+        const patentArea = classifyAreaFromText(patentText);
         items.push({
           id: patent.number,
           title: patent.title,
-          area: classifyAreaFromText(patentActivityText(patent)),
+          area: indicationAreaBucket(
+            patentArea,
+            (patent.families || []).length > 0 || isPlatformTechnologyText(patentText),
+          ),
           country: person.university.country,
           city: person.university.place,
           meta: person.university.name,
@@ -1199,10 +1206,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         const key = paper.href || paper.title;
         if (seen.has(`paper:${key}`)) continue;
         seen.add(`paper:${key}`);
+        const paperText = paperActivityText(paper);
+        const paperArea = classifyAreaFromText(paperText);
         items.push({
           id: `paper:${key}`,
           title: paper.title,
-          area: classifyAreaFromText(paperActivityText(paper)),
+          area: indicationAreaBucket(paperArea, isPlatformTechnologyText(paperText)),
           country: person.university.country,
           city: person.university.place,
           meta: person.university.name,
@@ -1398,8 +1407,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Colori vivaci = Top 5 + Alzheimer. Le altre fette sono le aree terapeutiche identificate. La torta contiene solo l’attività scelta in alto."
-              : "Vivid colors = Top 5 + Alzheimer. The following slices are the other therapeutic areas we can identify. The pie contains only the activity selected above."
+              ? "Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform technology è trasversale: la stessa piattaforma può valere per più indicazioni. Not yet enriched = né area né cue di piattaforma. Solo l’attività scelta in alto."
+              : "Vivid colors = Top 5 + Alzheimer, then the other areas. Platform technology sits across indications: the same platform can apply to more than one area. Not yet enriched = neither a disease area nor a platform cue. Only the activity selected above."
           }
           items={indicationItems}
           noun={{

@@ -21,6 +21,7 @@ import {
   STARTUP_MODALITY_COLOR,
   STARTUP_MODALITY_LABEL,
   STARTUP_MODALITY_ORDER,
+  STARTUP_PLATFORM_SLICE,
   STARTUP_UNCATEGORIZED,
   type StartupAreaId,
   type StartupAreaPieId,
@@ -30,7 +31,8 @@ import {
 export type IndicationDeskItem = {
   id: string;
   title: string;
-  area: StartupAreaId | null;
+  /** Disease area, `platform` when the technology is not pinned to one indication, or null when not yet enriched. */
+  area: StartupAreaId | typeof STARTUP_PLATFORM_SLICE | null;
   country: "it" | "uk";
   city: string;
   meta: string;
@@ -81,10 +83,7 @@ export function IndicationAreaSession({
   const slices = useMemo(
     () =>
       STARTUP_AREA_PIE_ORDER.map((id) => {
-        const rows =
-          id === STARTUP_UNCATEGORIZED
-            ? items.filter((item) => !item.area)
-            : items.filter((item) => item.area === id);
+        const rows = items.filter((item) => (item.area ?? STARTUP_UNCATEGORIZED) === id);
         return { id, rows, value: rows.length };
       }),
     [items],
@@ -113,7 +112,11 @@ export function IndicationAreaSession({
     { label: "Top 5 + Alzheimer", ids: STARTUP_AREA_VIVID },
     {
       label: it ? "Altre aree terapeutiche" : "Other therapeutic areas",
-      ids: [...STARTUP_AREA_EXTENDED, STARTUP_UNCATEGORIZED] as StartupAreaPieId[],
+      ids: [...STARTUP_AREA_EXTENDED],
+    },
+    {
+      label: it ? "Trasversali" : "Across indications",
+      ids: [STARTUP_PLATFORM_SLICE, STARTUP_UNCATEGORIZED],
     },
   ];
 

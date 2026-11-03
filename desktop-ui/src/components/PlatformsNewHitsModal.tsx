@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { AppModal, AppModalCloseButton } from "./AppModal";
 import type { PlatformsNewHit } from "../api/supernova";
 import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
+import { isFortnightNewHit } from "../sheet/platformsBiweeklyNotice";
 import {
   PLATFORM_UNIVERSITIES,
   paperFromHitLike,
@@ -33,6 +34,20 @@ function hitIsPaper(hit: PlatformsNewHit): boolean {
   return hit.kind === "paper" || (!hit.patentNumber && Boolean(hit.paperHref));
 }
 
+/** Publication / filing date for the card (not the screen detectedAt). */
+function publicationLabel(hit: PlatformsNewHit): string {
+  const patent = hit.patentNumber ? patentByNumber(hit.patentNumber) : undefined;
+  const raw =
+    String(hit.publishedDate || "").trim() ||
+    (hit.year ? String(hit.year) : "") ||
+    (patent?.year ? String(patent.year) : "") ||
+    String(patent?.filingDate || "").trim();
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  if (/^\d{4}$/.test(raw)) return raw;
+  return raw.slice(0, 10);
+}
+
 export function PlatformsNewHitsModal({
   open,
   hits,
@@ -57,9 +72,11 @@ export function PlatformsNewHitsModal({
   renderPaperDive?: (paper: PlatformPaper) => ReactNode;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
-  const companyHits = hits.filter((hit) => hit.kind === "company");
-  const researchHits = hits.filter((hit) => hit.kind !== "company");
-  const startupN = startupCount ?? companyHits.length;
+  const fortnightHits = useMemo(() => hits.filter(isFortnightNewHit), [hits]);
+  const companyHits = fortnightHits.filter((hit) => hit.kind === "company");
+  const researchHits = fortnightHits.filter((hit) => hit.kind !== "company");
+  // Count only companies that are real fortnight new entries (never the historical dump).
+  const startupN = companyHits.length || (startupCount && startupCount <= 50 ? startupCount : 0);
   const itCount = researchHits.filter((hit) => hitCountry(hit) === "it").length;
   const ukCount = researchHits.length - itCount;
   const todayN = researchHits.filter((hit) => isSameRomeDay(String(hit.detectedAt || ""))).length;
@@ -123,6 +140,7 @@ export function PlatformsNewHitsModal({
               const open = openId === hit.id;
               const newToday = isSameRomeDay(String(hit.detectedAt || ""));
               const patent = hit.patentNumber ? patentByNumber(hit.patentNumber) : undefined;
+              const published = publicationLabel(hit);
               return (
                 <li key={hit.id} className={`rounded-lg border px-3 py-2.5 text-black ${chrome.card}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -149,6 +167,7 @@ export function PlatformsNewHitsModal({
                         <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-black/70">
                           {kindLabel(hit, it)}
                           {hit.sliceId ? ` · ${hit.sliceId}` : ""}
+                          {published ? ` · ${published}` : ""}
                         </p>
                       </div>
                       <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
@@ -159,6 +178,11 @@ export function PlatformsNewHitsModal({
                         {hit.personName ? ` · ${hit.personName}` : ""}
                         {hit.patentNumber ? ` · ${hit.patentNumber}` : ""}
                       </p>
+                      {published ? (
+                        <p className="mb-0 mt-0.5 text-[11px] text-black/65">
+                          {it ? "Pubblicazione" : "Published"} · {published}
+                        </p>
+                      ) : null}
                     </div>
                     <button
                       type="button"

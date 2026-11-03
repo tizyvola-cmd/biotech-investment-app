@@ -179,9 +179,9 @@ def main() -> int:
 
     batch = date.today().isoformat()
     if new_p:
-        print(pd.ingest_patent_hits(new_p, batch_id=batch), flush=True)
+        print(pd.ingest_patent_hits(new_p, batch_id=batch, backfill=True), flush=True)
     if new_papers:
-        print(pd.ingest_paper_hits(new_papers, batch_id=batch), flush=True)
+        print(pd.ingest_paper_hits(new_papers, batch_id=batch, backfill=True), flush=True)
     print("DONE institute backfill", flush=True)
     return 0
 

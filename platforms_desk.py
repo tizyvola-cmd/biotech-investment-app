@@ -10,7 +10,7 @@ import json
 import re
 import sys
 import threading
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -119,11 +119,30 @@ def unread_new_hits(desk: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     return [h for h in (desk.get("newHits") or []) if isinstance(h, dict) and not h.get("seen")]
 
 
+def _hit_in_fortnight(hit: dict[str, Any], *, days: int = 14) -> bool:
+    """True when detectedAt falls inside the biweekly window (not a historical backfill dump)."""
+    if hit.get("backfill"):
+        return False
+    raw = str(hit.get("detectedAt") or "").strip()
+    if len(raw) < 10:
+        return False
+    try:
+        detected = date.fromisoformat(raw[:10])
+    except ValueError:
+        return False
+    return detected >= date.today() - timedelta(days=days)
+
+
 def biweekly_notice(desk: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Latest batch, including hits already marked seen, so the Patents button can reopen the screen."""
+    """Fortnight new entries only (excl. bulk backfill), including seen so Patents can reopen."""
     desk = desk or load_desk()
-    hits = [h for h in (desk.get("newHits") or []) if isinstance(h, dict)]
+    hits = [
+        h
+        for h in (desk.get("newHits") or [])
+        if isinstance(h, dict) and _hit_in_fortnight(h)
+    ]
     batch = str(desk.get("lastBatchId") or "")
+    # Prefer the latest batch inside the window; else all fortnight hits.
     batch_hits = [h for h in hits if batch and h.get("batchId") == batch] or hits
     research = [h for h in batch_hits if h.get("kind") != "company"]
     startup_count = sum(1 for h in batch_hits if h.get("kind") == "company")
@@ -679,7 +698,12 @@ def _pick_university_inventors(hit: dict[str, Any]) -> list[str]:
     return names[:4] or ["Screened inventor"]
 
 
-def ingest_patent_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None) -> dict[str, Any]:
+def ingest_patent_hits(
+    hits: list[dict[str, Any]],
+    *,
+    batch_id: str | None = None,
+    backfill: bool = False,
+) -> dict[str, Any]:
     desk = load_desk()
     batch = batch_id or date.today().isoformat()
     known = known_patent_numbers(desk)
@@ -714,24 +738,30 @@ def ingest_patent_hits(hits: list[dict[str, Any]], *, batch_id: str | None = Non
 
         family = str((patent.get("families") or ["conjugate"])[0])
         primary = person_ids[0] if person_ids else f"{uni_id}-screened"
-        new_hits.append(
-            {
-                "id": f"{batch}:{number}",
-                "batchId": batch,
-                "detectedAt": _utc_now(),
-                "kind": "patent",
-                "patentNumber": number,
-                "title": patent.get("title"),
-                "universityId": uni_id,
-                "universityName": uni.get("name"),
-                "personId": primary,
-                "personName": inventors[0] if inventors else primary,
-                "country": "it" if str(uni.get("country") or country).lower() == "it" else "uk",
-                "axis": "family",
-                "sliceId": family,
-                "seen": False,
-            }
-        )
+        year = patent.get("year")
+        pub = ""
+        if year:
+            pub = f"{int(year)}-01-01"
+        row = {
+            "id": f"{batch}:{number}",
+            "batchId": batch,
+            "detectedAt": _utc_now(),
+            "kind": "patent",
+            "patentNumber": number,
+            "title": patent.get("title"),
+            "universityId": uni_id,
+            "universityName": uni.get("name"),
+            "personId": primary,
+            "personName": inventors[0] if inventors else primary,
+            "country": "it" if str(uni.get("country") or country).lower() == "it" else "uk",
+            "axis": "family",
+            "sliceId": family,
+            "year": year,
+            "publishedDate": pub,
+            "seen": bool(backfill),
+            "backfill": bool(backfill),
+        }
+        new_hits.append(row)
         added += 1
 
     desk["newHits"] = new_hits
@@ -741,7 +771,12 @@ def ingest_patent_hits(hits: list[dict[str, Any]], *, batch_id: str | None = Non
     return {"ok": True, "addedPatents": added, "batchId": batch, "unread": len(unread_new_hits(desk))}
 
 
-def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None) -> dict[str, Any]:
+def ingest_paper_hits(
+    hits: list[dict[str, Any]],
+    *,
+    batch_id: str | None = None,
+    backfill: bool = False,
+) -> dict[str, Any]:
     desk = load_desk()
     batch = batch_id or date.today().isoformat()
     known = known_paper_hrefs(desk)
@@ -820,7 +855,8 @@ def ingest_paper_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None
                 "country": "it" if str(uni.get("country") or country).lower() == "it" else "uk",
                 "axis": "family",
                 "sliceId": family,
-                "seen": False,
+                "seen": bool(backfill),
+                "backfill": bool(backfill),
                 "abstract": paper.get("abstract") or "",
                 "authors": authors if isinstance(authors, list) else author_names,
                 "firstAuthor": paper.get("firstAuthor") or (author_names[0] if author_names else ""),

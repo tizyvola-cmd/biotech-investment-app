@@ -16,6 +16,7 @@ import {
 } from "../api/supernova";
 import {
   claimBiweeklyAutoOpen,
+  isFortnightNewHit,
   noticeFromHits,
   readBiweeklyNotice,
   writeBiweeklyNotice,
@@ -1074,11 +1075,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   );
 
   const opening = useMemo(() => {
-    const research = (notice?.research || []).filter((hit) => hit.kind !== "company");
-    const hasDates = research.some((hit) => Boolean(hit.detectedAt));
-    const windowed = hasDates
-      ? research.filter((hit) => incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS))
-      : research;
+    const research = (notice?.research || []).filter(
+      (hit) => hit.kind !== "company" && isFortnightNewHit(hit),
+    );
+    const windowed = research;
     const todayIds = new Set(
       windowed
         .filter((hit) => isSameRomeDay(String(hit.detectedAt || "")))
@@ -1124,7 +1124,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
       <PlatformsNewHitsModal
         open={newHitsOpen && Boolean(notice && (notice.research.length > 0 || notice.startupCount > 0))}
-        hits={notice?.research || []}
+        hits={(notice?.research || []).filter(isFortnightNewHit)}
         startupCount={notice?.startupCount || 0}
         it={it}
         onClose={() => {
@@ -1142,15 +1142,17 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             <h1 className="m-0 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
               {it ? "Brevetti" : "Patents"}
             </h1>
-            {notice && (notice.research.length > 0 || notice.startupCount > 0) ? (
+            {notice &&
+            (notice.research.filter(isFortnightNewHit).length > 0 ||
+              (notice.startupCount > 0 && notice.startupCount <= 50)) ? (
               <button
                 type="button"
                 className="mt-1 shrink-0 rounded-full border border-[rgb(var(--border))] px-3 py-1 text-[12px] font-semibold text-ink hover:bg-[rgb(var(--accent))]/10"
                 onClick={() => setNewHitsOpen(true)}
               >
                 {it
-                  ? `Screening biweekly · ${notice.research.length}`
-                  : `Biweekly screen · ${notice.research.length}`}
+                  ? `Screening biweekly · ${notice.research.filter(isFortnightNewHit).length}`
+                  : `Biweekly screen · ${notice.research.filter(isFortnightNewHit).length}`}
               </button>
             ) : null}
           </div>

@@ -264,6 +264,7 @@ export function IndicationAreaSession({
             />
           ) : null}
         </div>
+      </div>
     </section>
   );
 }

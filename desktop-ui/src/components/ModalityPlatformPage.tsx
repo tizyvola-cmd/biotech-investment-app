@@ -955,11 +955,21 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     setAuthorDiveId(null);
   }, [activityFilter, deskQuery]);
 
+  const [deskLoadError, setDeskLoadError] = useState<string | null>(null);
+  const [deskCorpus, setDeskCorpus] = useState<{ patents: number; papers: number } | null>(null);
+
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    let attempt = 0;
+    const load = async () => {
+      attempt += 1;
       try {
-        const desk = await fetchPlatformsDesk();
+        // Skip companies (thousands of rows) — Patents only needs institute patents/papers.
+        const desk = await fetchPlatformsDesk({
+          include:
+            "patents,papers,universities,profiles,spinoffs,newHits,biweeklyNotice",
+          timeoutMs: 90_000,
+        });
         if (cancelled) return;
         const overlay = {
           patents: (desk.patents || []) as PlatformPatent[],
@@ -970,9 +980,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           spinoffs: (desk.spinoffs || []) as NonNullable<
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["spinoffs"],
-          companies: (desk.companies || []) as NonNullable<
-            Parameters<typeof applyPlatformsDeskOverlay>[0]
-          >["companies"],
           papers: (desk.papers || []) as NonNullable<
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["papers"],
@@ -980,6 +987,11 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         deskOverlayRef.current = overlay;
         applyPlatformsDeskOverlay(overlay);
         setDeskRevision((n) => n + 1);
+        setDeskLoadError(null);
+        setDeskCorpus({
+          patents: overlay.patents.length,
+          papers: overlay.papers?.length || 0,
+        });
         const unread = desk.newHits || [];
         if (unread.length) {
           const next = noticeFromHits(unread);
@@ -999,10 +1011,18 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         };
         writeBiweeklyNotice(next);
         setNotice(next);
-      } catch {
-        /* offline / local — curated TS desk only */
+      } catch (err) {
+        if (cancelled) return;
+        if (attempt < 3) {
+          window.setTimeout(() => {
+            if (!cancelled) void load();
+          }, 800 * attempt);
+          return;
+        }
+        setDeskLoadError(err instanceof Error ? err.message : String(err || "desk_load_failed"));
       }
-    })();
+    };
+    void load();
     return () => {
       cancelled = true;
     };
@@ -1253,6 +1273,20 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
+            {deskCorpus ? (
+              <span className="text-ink-muted/80">
+                {it
+                  ? ` Corpus desk: ${deskCorpus.patents} brevetti · ${deskCorpus.papers} paper.`
+                  : ` Desk corpus: ${deskCorpus.patents} patents · ${deskCorpus.papers} papers.`}
+              </span>
+            ) : null}
+            {deskLoadError ? (
+              <span className="text-red-700">
+                {it
+                  ? ` Overlay desk non caricato (${deskLoadError}). Mostro solo il set curato.`
+                  : ` Desk overlay failed to load (${deskLoadError}). Showing curated set only.`}
+              </span>
+            ) : null}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">

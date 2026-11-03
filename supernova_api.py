@@ -1135,11 +1135,16 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
     # ── Platforms desk (biweekly patent/paper screen + new-hit inbox) ────────
 
     @application.get("/api/platforms/desk")
-    def platforms_desk_get() -> dict[str, Any]:
-        """Runtime overlay on top of the curated Platforms TypeScript desk."""
+    def platforms_desk_get(include: str = "") -> dict[str, Any]:
+        """Runtime overlay on top of the curated Platforms TypeScript desk.
+
+        Optional ``include`` comma-list (patents,papers,universities,profiles,
+        spinoffs,companies,newHits,biweeklyNotice) keeps payloads small — the
+        Patents desk omits companies so ~900 institute patents load reliably.
+        """
         import platforms_desk as _pd
 
-        return _json_safe(_pd.desk_payload_for_api())
+        return _json_safe(_pd.desk_payload_for_api(include=include or None))
 
     @application.get("/api/platforms/paper-meta")
     def platforms_paper_meta_get(href: str = "", doi: str = "") -> dict[str, Any]:

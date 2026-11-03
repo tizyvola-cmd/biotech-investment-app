@@ -878,42 +878,62 @@ def ingest_paper_hits(
     return {"ok": True, "addedPapers": added, "batchId": batch, "unread": len(unread_new_hits(desk))}
 
 
-def desk_payload_for_api() -> dict[str, Any]:
-    desk = load_desk()
-    spinoffs: list[dict[str, Any]] = []
-    try:
-        scripts = str(ROOT / "scripts")
-        if scripts not in sys.path:
-            sys.path.insert(0, scripts)
-        from platform_spinoffs import load_spinoffs  # type: ignore
+def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
+    """Build the Platforms desk API payload.
 
-        for row in load_spinoffs():
-            spinoffs.append(
-                {
-                    "id": row.get("id"),
-                    "name": row.get("name"),
-                    "country": row.get("country"),
-                    "universityId": row.get("universityId"),
-                    "universityName": row.get("universityName"),
-                    "href": row.get("href") or "",
-                    "focus": row.get("focus") or {},
-                }
-            )
-    except Exception:
-        spinoffs = []
+    ``include`` is an optional comma list (e.g. ``patents,papers,universities``).
+    When set, only those collections are populated — Patents desk skips the
+    multi-MB ``companies`` array so the overlay loads reliably.
+    """
+    desk = load_desk()
+    wanted = {x.strip().lower() for x in (include or "").split(",") if x.strip()} or None
+
+    def _want(key: str) -> bool:
+        return wanted is None or key in wanted
+
+    spinoffs: list[dict[str, Any]] = []
+    if _want("spinoffs"):
+        try:
+            scripts = str(ROOT / "scripts")
+            if scripts not in sys.path:
+                sys.path.insert(0, scripts)
+            from platform_spinoffs import load_spinoffs  # type: ignore
+
+            for row in load_spinoffs():
+                spinoffs.append(
+                    {
+                        "id": row.get("id"),
+                        "name": row.get("name"),
+                        "country": row.get("country"),
+                        "universityId": row.get("universityId"),
+                        "universityName": row.get("universityName"),
+                        "href": row.get("href") or "",
+                        "focus": row.get("focus") or {},
+                    }
+                )
+        except Exception:
+            spinoffs = []
     return {
         "version": desk.get("version", 1),
         "lastScreenAt": desk.get("lastScreenAt"),
         "lastBatchId": desk.get("lastBatchId"),
-        "patents": desk.get("patents") or [],
-        "papers": desk.get("papers") or [],
-        "universities": desk.get("universities") or [],
-        "profiles": desk.get("profiles") or {},
-        "spinoffs": spinoffs,
-        "companies": desk.get("companies") or [],
-        "newHits": unread_new_hits(desk),
-        "biweeklyNotice": biweekly_notice(desk),
+        "patents": (desk.get("patents") or []) if _want("patents") else [],
+        "papers": (desk.get("papers") or []) if _want("papers") else [],
+        "universities": (desk.get("universities") or []) if _want("universities") else [],
+        "profiles": (desk.get("profiles") or {}) if _want("profiles") else {},
+        "spinoffs": spinoffs if _want("spinoffs") else [],
+        "companies": (desk.get("companies") or []) if _want("companies") else [],
+        "newHits": unread_new_hits(desk) if _want("newhits") or _want("new_hits") or wanted is None else [],
+        "biweeklyNotice": biweekly_notice(desk)
+        if _want("biweeklynotice") or _want("biweekly_notice") or wanted is None
+        else {"batchId": "", "research": [], "startupCount": 0},
         "baselinePatentCount": len(load_baseline().get("patentNumbers") or []),
+        "counts": {
+            "patents": len(desk.get("patents") or []),
+            "papers": len(desk.get("papers") or []),
+            "universities": len(desk.get("universities") or []),
+            "companies": len(desk.get("companies") or []),
+        },
     }
 
 

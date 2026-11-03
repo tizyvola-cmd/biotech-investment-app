@@ -769,15 +769,10 @@ function isStubPaperNote(value: string | undefined | null): boolean {
 /** Last overlay payload — restored after Vite HMR so the desk does not shrink to curated-only. */
 let LAST_DESK_OVERLAY: PlatformsDeskOverlay | null = null;
 
-export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
-  if (overlay) LAST_DESK_OVERLAY = overlay;
-  const src = overlay ?? LAST_DESK_OVERLAY;
-  OVERLAY_PATENTS = [...(src?.patents || [])];
-  OVERLAY_UNIVERSITIES = [...(src?.universities || [])];
-  OVERLAY_PROFILES = { ...(src?.profiles || {}) };
-  OVERLAY_SPINOFFS = [...(src?.spinoffs || [])];
-  OVERLAY_COMPANIES = [...(src?.companies || [])];
-  OVERLAY_SCREEN_PAPERS = (src?.papers || []).map((paper) => {
+function mapOverlayPapers(
+  papers: NonNullable<PlatformsDeskOverlay["papers"]>,
+): PlatformScreenPaper[] {
+  return papers.map((paper) => {
     const authorNames = normalizeOverlayAuthors(paper.authors) || "Screened author";
     const ends = paperAuthorEnds(authorNames);
     return {
@@ -799,8 +794,70 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
       impactFactor: paper.impactFactor ?? null,
     };
   });
-  for (const patent of OVERLAY_PATENTS) {
-    PATENT_BY_NUMBER.set(patent.number, patent);
+}
+
+/**
+ * Merge patch into the runtime overlay. Partial updates (e.g. Start-ups passing
+ * only ``companies``) must NOT wipe patents/papers/universities already loaded
+ * by the Patents desk — that was collapsing All(~900) back to curated (~28).
+ */
+export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
+  if (!overlay) {
+    if (LAST_DESK_OVERLAY) applyPlatformsDeskOverlay(LAST_DESK_OVERLAY);
+    return;
+  }
+
+  const prev = LAST_DESK_OVERLAY;
+  const merged: PlatformsDeskOverlay = {
+    patents: "patents" in overlay ? overlay.patents : prev?.patents,
+    universities: "universities" in overlay ? overlay.universities : prev?.universities,
+    papers: "papers" in overlay ? overlay.papers : prev?.papers,
+    profiles: "profiles" in overlay ? overlay.profiles : prev?.profiles,
+    spinoffs: "spinoffs" in overlay ? overlay.spinoffs : prev?.spinoffs,
+    companies: "companies" in overlay ? overlay.companies : prev?.companies,
+  };
+  LAST_DESK_OVERLAY = merged;
+
+  if ("patents" in overlay) {
+    OVERLAY_PATENTS = [...(merged.patents || [])];
+    for (const patent of OVERLAY_PATENTS) {
+      PATENT_BY_NUMBER.set(patent.number, patent);
+    }
+  } else if (!OVERLAY_PATENTS.length && merged.patents?.length) {
+    OVERLAY_PATENTS = [...merged.patents];
+    for (const patent of OVERLAY_PATENTS) {
+      PATENT_BY_NUMBER.set(patent.number, patent);
+    }
+  }
+
+  if ("universities" in overlay) {
+    OVERLAY_UNIVERSITIES = [...(merged.universities || [])];
+  } else if (!OVERLAY_UNIVERSITIES.length && merged.universities?.length) {
+    OVERLAY_UNIVERSITIES = [...merged.universities];
+  }
+
+  if ("profiles" in overlay) {
+    OVERLAY_PROFILES = { ...(merged.profiles || {}) };
+  } else if (!Object.keys(OVERLAY_PROFILES).length && merged.profiles) {
+    OVERLAY_PROFILES = { ...merged.profiles };
+  }
+
+  if ("spinoffs" in overlay) {
+    OVERLAY_SPINOFFS = [...(merged.spinoffs || [])];
+  } else if (!OVERLAY_SPINOFFS.length && merged.spinoffs?.length) {
+    OVERLAY_SPINOFFS = [...merged.spinoffs];
+  }
+
+  if ("companies" in overlay) {
+    OVERLAY_COMPANIES = [...(merged.companies || [])];
+  } else if (!OVERLAY_COMPANIES.length && merged.companies?.length) {
+    OVERLAY_COMPANIES = [...merged.companies];
+  }
+
+  if ("papers" in overlay) {
+    OVERLAY_SCREEN_PAPERS = mapOverlayPapers(merged.papers || []);
+  } else if (!OVERLAY_SCREEN_PAPERS.length && merged.papers?.length) {
+    OVERLAY_SCREEN_PAPERS = mapOverlayPapers(merged.papers);
   }
 }
 

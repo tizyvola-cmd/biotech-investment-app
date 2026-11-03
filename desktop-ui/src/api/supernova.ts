@@ -4846,8 +4846,15 @@ export type PlatformsDeskPayload = {
   baselinePatentCount?: number;
 };
 
-export function fetchPlatformsDesk(): Promise<PlatformsDeskPayload> {
-  return api<PlatformsDeskPayload>("/api/platforms/desk", undefined, { timeoutMs: 30_000 });
+export function fetchPlatformsDesk(opts?: {
+  /** Comma list — omit heavy slices (e.g. companies) when not needed. */
+  include?: string;
+  timeoutMs?: number;
+}): Promise<PlatformsDeskPayload> {
+  const q = opts?.include ? `?include=${encodeURIComponent(opts.include)}` : "";
+  return api<PlatformsDeskPayload>(`/api/platforms/desk${q}`, undefined, {
+    timeoutMs: opts?.timeoutMs ?? 90_000,
+  });
 }
 
 /** On-demand PubMed/Crossref enrichment for a paper deep-dive card. */

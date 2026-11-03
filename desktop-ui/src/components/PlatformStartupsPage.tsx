@@ -142,8 +142,12 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     let cancelled = false;
     (async () => {
       try {
-        const desk = await fetchPlatformsDesk();
+        const desk = await fetchPlatformsDesk({
+          include: "companies",
+          timeoutMs: 90_000,
+        });
         if (cancelled) return;
+        // Partial overlay — must not wipe Patents patents/papers already loaded.
         applyPlatformsDeskOverlay({
           companies: (desk.companies || []) as PlatformCompany[],
         });

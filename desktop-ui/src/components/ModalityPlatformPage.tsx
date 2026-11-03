@@ -288,9 +288,17 @@ function PaperRow({ paper, lang }: { paper: PlatformPaper; lang: "en" | "it" }) 
   );
 }
 
+function isStubPaperBlurb(value: string | undefined | null): boolean {
+  const s = String(value || "").trim().toLowerCase();
+  return !s || s.startsWith("auto-ingested") || s.startsWith("inserito automaticamente");
+}
+
 function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lang: "en" | "it" }) {
+  const noteText = textOf(paper.note, lang);
   const abstract =
-    (paper.abstract || "").trim() || textOf(paper.note, lang) || (it ? "Abstract non disponibile." : "Abstract not available.");
+    (!isStubPaperBlurb(paper.abstract) ? String(paper.abstract).trim() : "") ||
+    (!isStubPaperBlurb(noteText) ? noteText : "") ||
+    (it ? "Abstract non disponibile (PubMed/Crossref in arricchimento)." : "Abstract not available (PubMed/Crossref enrichment pending).");
   const firstAuthor = (paper.firstAuthor || "").trim() || "—";
   const corresponding = (paper.correspondingAuthor || "").trim() || "—";
   const published =
@@ -301,13 +309,19 @@ function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lan
     paper.impactFactor == null || Number.isNaN(paper.impactFactor)
       ? "—"
       : paper.impactFactor.toFixed(1);
+  const venue =
+    paper.venue && !String(paper.venue).startsWith("10.")
+      ? paper.venue
+      : it
+        ? "Rivista non ancora arricchita"
+        : "Journal not yet enriched";
   return (
     <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{paper.title}</h4>
         <span className="font-mono text-[11px] text-ink-muted">{published}</span>
       </div>
-      <p className="mb-0 mt-1 text-[11.5px] text-ink-muted">{paper.venue}</p>
+      <p className="mb-0 mt-1 text-[11.5px] text-ink-muted">{venue}</p>
       <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
         <span className="font-semibold">{it ? "Primo autore. " : "First author. "}</span>
         {firstAuthor}

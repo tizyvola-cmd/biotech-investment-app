@@ -757,6 +757,11 @@ function normalizeOverlayAuthors(
     .join(", ");
 }
 
+function isStubPaperNote(value: string | undefined | null): boolean {
+  const s = String(value || "").trim().toLowerCase();
+  return !s || s.startsWith("auto-ingested") || s.startsWith("inserito automaticamente");
+}
+
 export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
   OVERLAY_PATENTS = [...(overlay?.patents || [])];
   OVERLAY_UNIVERSITIES = [...(overlay?.universities || [])];
@@ -777,7 +782,7 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
       place: paper.place || "",
       authors: authorNames,
       note: paper.note || { en: "", it: "" },
-      abstract: paper.abstract || paper.note?.en || "",
+      abstract: paper.abstract || (isStubPaperNote(paper.note?.en) ? "" : paper.note?.en || ""),
       firstAuthor: paper.firstAuthor || ends.firstAuthor,
       correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
       publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
@@ -1838,35 +1843,72 @@ function normalizePaperHref(href: string): string {
     .toLowerCase();
 }
 
+function screenPaperAsPlatformPaper(paper: PlatformScreenPaper): PlatformPaper {
+  const ends = paperAuthorEnds(paper.authors);
+  const noteEn = paper.note?.en || "";
+  return {
+    year: paper.year,
+    title: paper.title,
+    venue: paper.venue,
+    href: paper.href,
+    note: paper.note,
+    abstract: paper.abstract || (isStubPaperNote(noteEn) ? "" : noteEn),
+    firstAuthor: paper.firstAuthor || ends.firstAuthor,
+    correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
+    authors: paper.authors,
+    publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
+    citations: paper.citations ?? null,
+    impactFactor: paper.impactFactor ?? null,
+  };
+}
+
+function mergePaperPreferRich(base: PlatformPaper, rich: PlatformPaper): PlatformPaper {
+  const baseAbs = isStubPaperNote(base.abstract) ? "" : (base.abstract || "");
+  const richAbs = isStubPaperNote(rich.abstract) ? "" : (rich.abstract || "");
+  return {
+    ...base,
+    ...rich,
+    abstract: richAbs || baseAbs || "",
+    firstAuthor: rich.firstAuthor || base.firstAuthor,
+    correspondingAuthor: rich.correspondingAuthor || base.correspondingAuthor,
+    authors: rich.authors || base.authors,
+    publishedDate: rich.publishedDate || base.publishedDate,
+    citations: rich.citations ?? base.citations ?? null,
+    impactFactor: rich.impactFactor ?? base.impactFactor ?? null,
+    venue:
+      rich.venue && !String(rich.venue).startsWith("10.")
+        ? rich.venue
+        : base.venue && !String(base.venue).startsWith("10.")
+          ? base.venue
+          : rich.venue || base.venue,
+    note: isStubPaperNote(rich.note?.en) ? base.note || rich.note : rich.note || base.note,
+  };
+}
+
 /** Lookup a paper (curated inventor papers or screened papers) by DOI/href. */
 export function paperByHref(href: string): PlatformPaper | undefined {
   const needle = normalizePaperHref(href);
   if (!needle) return undefined;
+  let inventorHit: PlatformPaper | undefined;
   for (const university of allUniversities()) {
     for (const inventor of university.inventors) {
       const found = inventor.papers.find((paper) => normalizePaperHref(paper.href) === needle);
-      if (found) return found;
+      if (found) {
+        inventorHit = {
+          ...found,
+          abstract: isStubPaperNote(found.abstract) ? "" : found.abstract,
+        };
+        break;
+      }
     }
+    if (inventorHit) break;
   }
   for (const paper of allScreenPapers()) {
     if (normalizePaperHref(paper.href) !== needle) continue;
-    const ends = paperAuthorEnds(paper.authors);
-    return {
-      year: paper.year,
-      title: paper.title,
-      venue: paper.venue,
-      href: paper.href,
-      note: paper.note,
-      abstract: paper.abstract || paper.note?.en || "",
-      firstAuthor: paper.firstAuthor || ends.firstAuthor,
-      correspondingAuthor: paper.correspondingAuthor || ends.correspondingAuthor,
-      authors: paper.authors,
-      publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
-      citations: paper.citations ?? null,
-      impactFactor: paper.impactFactor ?? null,
-    };
+    const asPaper = screenPaperAsPlatformPaper(paper);
+    return inventorHit ? mergePaperPreferRich(inventorHit, asPaper) : asPaper;
   }
-  return undefined;
+  return inventorHit;
 }
 
 /** Build a paper card payload from a biweekly / OpenAlex hit when desk lookup misses. */

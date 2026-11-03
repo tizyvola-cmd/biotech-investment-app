@@ -518,14 +518,17 @@ def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
     year = int(hit.get("year") or date.today().year)
     venue = str(hit.get("venue") or hit.get("doi") or "Screened paper").strip()
     abstract = str(hit.get("abstract") or "").strip()
+    # Keep ingest provenance out of the abstract field. Deep-dive cards read abstract first.
     note = {
-        "en": abstract[:500]
-        if abstract
-        else f"Auto-ingested {batch_id} from Platforms biweekly paper screen.",
-        "it": abstract[:500]
-        if abstract
-        else f"Inserito automaticamente {batch_id} dallo screening paper biweekly.",
+        "en": abstract[:500] if abstract else "",
+        "it": abstract[:500] if abstract else "",
     }
+    if not abstract:
+        # Provenance only — UI must not treat this as the paper abstract.
+        note = {
+            "en": f"Auto-ingested {batch_id} from Platforms biweekly paper screen.",
+            "it": f"Inserito automaticamente {batch_id} dallo screening paper biweekly.",
+        }
     authors = hit.get("authors") or []
     first_author = str(hit.get("firstAuthor") or "").strip()
     corresponding = str(hit.get("correspondingAuthor") or "").strip()
@@ -648,6 +651,13 @@ def _attach_inventor(
                     "venue": paper.get("venue"),
                     "href": href,
                     "note": paper.get("note"),
+                    "abstract": paper.get("abstract") or "",
+                    "authors": paper.get("authors") or [],
+                    "firstAuthor": paper.get("firstAuthor") or "",
+                    "correspondingAuthor": paper.get("correspondingAuthor") or "",
+                    "publishedDate": paper.get("publishedDate") or "",
+                    "citations": paper.get("citations"),
+                    "impactFactor": paper.get("impactFactor"),
                 }
             )
         person["papers"] = papers

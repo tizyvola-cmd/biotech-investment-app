@@ -3,7 +3,7 @@
  * Last 2 weeks, one row per item: area or indication, patent-cliff
  * membership, LOE revenue at risk, modality, country, city and/or institute.
  */
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import type { StartupActivityKind } from "../sheet/platformStartupVerticals";
 
@@ -50,12 +50,20 @@ export function SessionOpeningList({
 }) {
   const [country, setCountry] = useState<CountryFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const lastExpandRef = useRef<string | null>(null);
+  const detailRef = useRef<HTMLTableRowElement | null>(null);
 
   useEffect(() => {
-    if (!expandId) return;
+    if (!expandId || expandId === lastExpandRef.current) return;
+    lastExpandRef.current = expandId;
     setCountry("all");
     setOpenId(expandId);
   }, [expandId]);
+
+  useEffect(() => {
+    if (!openId || !detailRef.current) return;
+    detailRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [openId]);
 
   const shown = useMemo(
     () => (country === "all" ? rows : rows.filter((row) => row.country === country)),
@@ -128,7 +136,9 @@ export function SessionOpeningList({
               const chrome = ukItCountryChrome(row.country);
               const open = openId === row.id;
               const interactive = Boolean(renderDetail || onOpen);
-              const activate = () => {
+              const activate = (event?: { preventDefault?: () => void; stopPropagation?: () => void }) => {
+                event?.preventDefault?.();
+                event?.stopPropagation?.();
                 if (renderDetail) setOpenId(open ? null : row.id);
                 onOpen?.(row);
               };
@@ -140,13 +150,13 @@ export function SessionOpeningList({
                     } ${interactive ? "cursor-pointer" : ""}`}
                     role={interactive ? "button" : undefined}
                     tabIndex={interactive ? 0 : undefined}
-                    onClick={interactive ? activate : undefined}
+                    aria-expanded={interactive ? open : undefined}
+                    onClick={interactive ? (event) => activate(event) : undefined}
                     onKeyDown={
                       interactive
                         ? (event) => {
                             if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              activate();
+                              activate(event);
                             }
                           }
                         : undefined
@@ -192,7 +202,12 @@ export function SessionOpeningList({
                     <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.place}</td>
                   </tr>
                   {open && renderDetail ? (
-                    <tr key={`${row.id}-detail`} className="border-b border-black/5">
+                    <tr
+                      key={`${row.id}-detail`}
+                      ref={detailRef}
+                      className="border-b border-black/5"
+                      onClick={(event) => event.stopPropagation()}
+                    >
                       <td colSpan={8} className="session-opening-sheet px-3 py-2">
                         {renderDetail(row.id)}
                       </td>

@@ -188,21 +188,25 @@ export function modalitiesOfText(blob: string): PlatformModalityId[] {
 }
 
 export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[] {
-  if (patent.modalities?.length) return patent.modalities;
+  const stored = (patent.modalities || []).filter((id): id is PlatformModalityId =>
+    (PLATFORM_MODALITY_ORDER as readonly string[]).includes(id),
+  );
+  if (stored.length) return stored;
   const fromText = modalitiesOfText(
     [
       patent.title,
-      patent.short.en,
-      patent.technology.en,
-      patent.indication.en,
-      patent.valueProposition.en,
+      patent.short?.en || "",
+      patent.technology?.en || "",
+      patent.indication?.en || "",
+      patent.valueProposition?.en || "",
       patent.note?.en || "",
     ].join("\n"),
   );
   if (fromText.length) return fromText;
   const defaults = new Set<PlatformModalityId>();
-  for (const family of patent.families) {
-    defaults.add(FAMILY_DEFAULT_MODALITY[family]);
+  for (const family of patent.families || []) {
+    const mod = FAMILY_DEFAULT_MODALITY[family];
+    if (mod) defaults.add(mod);
   }
   return [...defaults];
 }
@@ -762,13 +766,18 @@ function isStubPaperNote(value: string | undefined | null): boolean {
   return !s || s.startsWith("auto-ingested") || s.startsWith("inserito automaticamente");
 }
 
+/** Last overlay payload — restored after Vite HMR so the desk does not shrink to curated-only. */
+let LAST_DESK_OVERLAY: PlatformsDeskOverlay | null = null;
+
 export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null | undefined): void {
-  OVERLAY_PATENTS = [...(overlay?.patents || [])];
-  OVERLAY_UNIVERSITIES = [...(overlay?.universities || [])];
-  OVERLAY_PROFILES = { ...(overlay?.profiles || {}) };
-  OVERLAY_SPINOFFS = [...(overlay?.spinoffs || [])];
-  OVERLAY_COMPANIES = [...(overlay?.companies || [])];
-  OVERLAY_SCREEN_PAPERS = (overlay?.papers || []).map((paper) => {
+  if (overlay) LAST_DESK_OVERLAY = overlay;
+  const src = overlay ?? LAST_DESK_OVERLAY;
+  OVERLAY_PATENTS = [...(src?.patents || [])];
+  OVERLAY_UNIVERSITIES = [...(src?.universities || [])];
+  OVERLAY_PROFILES = { ...(src?.profiles || {}) };
+  OVERLAY_SPINOFFS = [...(src?.spinoffs || [])];
+  OVERLAY_COMPANIES = [...(src?.companies || [])];
+  OVERLAY_SCREEN_PAPERS = (src?.papers || []).map((paper) => {
     const authorNames = normalizeOverlayAuthors(paper.authors) || "Screened author";
     const ends = paperAuthorEnds(authorNames);
     return {
@@ -795,6 +804,14 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
   }
 }
 
+/** Re-apply cached overlay after HMR / accidental clear. No-op when nothing was loaded. */
+export function ensurePlatformsDeskOverlay(): boolean {
+  if (!LAST_DESK_OVERLAY) return false;
+  if (OVERLAY_PATENTS.length > 0 || OVERLAY_UNIVERSITIES.length > 0) return true;
+  applyPlatformsDeskOverlay(LAST_DESK_OVERLAY);
+  return true;
+}
+
 export function clearPlatformsDeskOverlay(): void {
   for (const patent of OVERLAY_PATENTS) {
     if (!PLATFORM_PATENTS.some((row) => row.number === patent.number)) {
@@ -807,9 +824,20 @@ export function clearPlatformsDeskOverlay(): void {
   OVERLAY_PROFILES = {};
   OVERLAY_SPINOFFS = [];
   OVERLAY_COMPANIES = [];
+  LAST_DESK_OVERLAY = null;
   for (const patent of PLATFORM_PATENTS) {
     PATENT_BY_NUMBER.set(patent.number, patent);
   }
+}
+
+if (import.meta.hot) {
+  const hotData = import.meta.hot.data as { deskOverlay?: PlatformsDeskOverlay | null };
+  if (hotData.deskOverlay) {
+    applyPlatformsDeskOverlay(hotData.deskOverlay);
+  }
+  import.meta.hot.dispose(() => {
+    hotData.deskOverlay = LAST_DESK_OVERLAY;
+  });
 }
 
 function allUniversities(): PlatformUniversity[] {
@@ -1916,7 +1944,46 @@ export function deskCompanies(): PlatformCompany[] {
 }
 
 export function patentByNumber(number: string): PlatformPatent | undefined {
-  return PATENT_BY_NUMBER.get(number);
+  const key = String(number || "").trim();
+  if (!key) return undefined;
+  return PATENT_BY_NUMBER.get(key) || PATENT_BY_NUMBER.get(key.toUpperCase());
+}
+
+/** Resolve a patent for opening-list deep dive (number first, then title). */
+export function findDeskPatent(opts: {
+  number?: string | null;
+  title?: string | null;
+}): PlatformPatent | undefined {
+  ensurePlatformsDeskOverlay();
+  const byNumber = patentByNumber(String(opts.number || ""));
+  if (byNumber) return byNumber;
+  const want = String(opts.title || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  if (!want) return undefined;
+  const pool = [...OVERLAY_PATENTS, ...PLATFORM_PATENTS];
+  const exact = pool.find((patent) => {
+    const title = String(patent.title || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    return title === want;
+  });
+  if (exact) return exact;
+  return pool.find((patent) => {
+    const title = String(patent.title || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    return title.startsWith(want.slice(0, Math.min(48, want.length))) || want.startsWith(title.slice(0, 48));
+  });
 }
 
 function normalizePaperHref(href: string): string {

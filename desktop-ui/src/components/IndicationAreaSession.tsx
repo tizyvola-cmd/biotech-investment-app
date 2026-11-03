@@ -394,8 +394,8 @@ function IndicationBars({
       <p className="m-0 text-[12px] font-semibold text-ink">{areaLabel}</p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it
-          ? `${rows.length} in questa indicazione. Clicca una modality o una tecnologia: la tabella si apre sotto a tutta larghezza.`
-          : `${rows.length} in this indication. Click a modality or a technology: the table opens full-width below.`}
+          ? `${rows.length} in questa fetta. Modality = composizione (oligo / protein / small mol); Technology = famiglie di delivery. La platform non è una modality.`
+          : `${rows.length} in this slice. Modality = composition of matter (oligo / protein / small mol); Technology = delivery families. Platform is not a modality.`}
       </p>
       {bars.length ? (
         <div className="flex flex-col gap-1">

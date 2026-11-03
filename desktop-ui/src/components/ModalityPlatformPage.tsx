@@ -2,7 +2,7 @@
  * Patents VC desk — fortnight list, then indication pie with maps, modality /
  * technology bars, full-width project table and product deep dive.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
@@ -51,6 +51,7 @@ import {
   PLATFORM_UNIVERSITIES,
   PLATFORM_PROFILE_ASOF,
   applyPlatformsDeskOverlay,
+  ensurePlatformsDeskOverlay,
   deskPeopleForFamily,
   deskPersonByName,
   modalitiesOfPaper,
@@ -60,6 +61,7 @@ import {
   paperCorrespondingChip,
   paperFromHitLike,
   patentAuthorChips,
+  findDeskPatent,
   patentByNumber,
   patentInWindow,
   profileForInventor,
@@ -222,30 +224,34 @@ function PatentCard({
             {row.name}
           </span>
         ))}
-        {modalitiesOfPatent(patent).map((modality) => (
-          <span
-            key={modality}
-            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{
-              color: PLATFORM_MODALITY_COLOR[modality],
-              background: `${PLATFORM_MODALITY_COLOR[modality]}18`,
-            }}
-          >
-            {PLATFORM_MODALITY_SHORT[modality][lang]}
-          </span>
-        ))}
-        {patent.families.map((family) => (
-          <span
-            key={family}
-            className="rounded-full px-2 py-0.5 text-[11px] font-medium"
-            style={{
-              color: PLATFORM_FAMILY_COLOR[family],
-              background: `${PLATFORM_FAMILY_COLOR[family]}18`,
-            }}
-          >
-            {PLATFORM_FAMILY_SHORT[family][lang]}
-          </span>
-        ))}
+        {modalitiesOfPatent(patent).map((modality) => {
+          const color = PLATFORM_MODALITY_COLOR[modality];
+          const label = PLATFORM_MODALITY_SHORT[modality]?.[lang];
+          if (!label || !color) return null;
+          return (
+            <span
+              key={modality}
+              className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              style={{ color, background: `${color}18` }}
+            >
+              {label}
+            </span>
+          );
+        })}
+        {(patent.families || []).map((family) => {
+          const color = PLATFORM_FAMILY_COLOR[family];
+          const label = PLATFORM_FAMILY_SHORT[family]?.[lang];
+          if (!label || !color) return null;
+          return (
+            <span
+              key={family}
+              className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+              style={{ color, background: `${color}18` }}
+            >
+              {label}
+            </span>
+          );
+        })}
       </div>
       {technology ? (
         <p className="mb-0 mt-1.5 text-[12.5px] leading-relaxed text-ink">
@@ -713,13 +719,24 @@ function modalityLabelForHit(
 }
 
 function cliffFields(blob: string, indication: string, lang: "en" | "it") {
-  const area = classifyAreaFromText(`${blob}\n${indication}`);
+  const text = `${blob}\n${indication}`;
+  const area = classifyAreaFromText(text);
   const areaLabel = area ? STARTUP_AREA_LABEL[area][lang] : "";
+  const platformLabel = isPlatformTechnologyText(text)
+    ? STARTUP_AREA_PIE_LABEL.platform[lang]
+    : "";
   const specific = indication.trim();
+  // Skip generic auto-ingest “no named disease…” blurbs — they are not a real indication.
+  const specificOk =
+    specific &&
+    !/^no named disease/i.test(specific) &&
+    !/^nessuna malattia nominata/i.test(specific)
+      ? specific
+      : "";
   const areaOrIndication =
-    specific && areaLabel && specific.toLowerCase() !== areaLabel.toLowerCase()
-      ? `${specific} · ${areaLabel}`
-      : specific || areaLabel || (lang === "it" ? "Non classificata" : "Not classified");
+    specificOk && areaLabel && specificOk.toLowerCase() !== areaLabel.toLowerCase()
+      ? `${specificOk} · ${areaLabel}`
+      : specificOk || areaLabel || platformLabel || (lang === "it" ? "Non classificata" : "Not classified");
   const cliff = cliffRiskForArea(area);
   return {
     areaOrIndication,
@@ -734,15 +751,25 @@ function cliffFields(blob: string, indication: string, lang: "en" | "it") {
 }
 
 function placeForUniversity(universityId: string | undefined, universityName: string | undefined) {
-  const uni = universityId
-    ? PLATFORM_UNIVERSITIES.find((row) => row.id === universityId)
-    : undefined;
+  const name = String(universityName || "").trim();
+  const uni =
+    (universityId ? PLATFORM_UNIVERSITIES.find((row) => row.id === universityId) : undefined) ||
+    (name
+      ? PLATFORM_UNIVERSITIES.find((row) => row.name.toLowerCase() === name.toLowerCase())
+      : undefined);
   const city = uni?.place || "";
-  const name = String(universityName || uni?.name || "").trim();
-  const country: "it" | "uk" = uni?.country === "it" ? "it" : "uk";
+  const label = name || uni?.name || "";
+  let country: "it" | "uk" = uni?.country === "it" ? "it" : uni?.country === "uk" ? "uk" : "uk";
+  if (!uni) {
+    if (/\b(oxford|cambridge|imperial|ucl|edinburgh|manchester|king'?s college)\b/i.test(label)) {
+      country = "uk";
+    } else if (/\b(universit[aà]|milano|roma|siena|padova|torino|bologna|napoli)\b/i.test(label)) {
+      country = "it";
+    }
+  }
   return {
     country,
-    place: [city, name].filter(Boolean).join(" · ") || "—",
+    place: [city, label].filter(Boolean).join(" · ") || "—",
   };
 }
 
@@ -751,6 +778,8 @@ type ActivityFilter = StartupActivityKind | "all";
 /** Patents desk screens therapeutics by design — no Dx / device / lab chips. */
 const PATENT_ACTIVITY_CHIPS = ["therapeutics", "other"] as const satisfies readonly StartupActivityKind[];
 
+/** Title/abstract-style fields only — never append family ids (payload/conjugate),
+ *  or every filing without a disease cue is mis-tagged as platform technology. */
 function patentActivityText(patent: PlatformPatent): string {
   return [
     patent.title,
@@ -759,7 +788,6 @@ function patentActivityText(patent: PlatformPatent): string {
     patent.indication.en,
     patent.valueProposition.en,
     patent.note?.en || "",
-    ...(patent.families || []),
   ].join("\n");
 }
 
@@ -804,7 +832,8 @@ function openingRowId(hit: PlatformsNewHit): string {
 function rowFromHit(hit: PlatformsNewHit, lang: "en" | "it"): { row: SessionOpeningRow; focus: OpeningFocus | null } {
   const title = String(hit.title || hit.patentNumber || hit.paperHref || "—");
   const located = placeForUniversity(hit.universityId, hit.universityName);
-  const country: "it" | "uk" = hit.country === "it" || hit.country === "uk" ? hit.country : located.country;
+  // Prefer institute geography over a wrong hit.country tag (e.g. Oxford marked IT).
+  const country: "it" | "uk" = located.country;
   const fields = cliffFields(title, "", lang);
   const axis = hit.axis === "modality" ? "modality" : "family";
   const sliceId = String(hit.sliceId || "");
@@ -845,13 +874,28 @@ function openingDiveFromId(
     );
   }
   const number = id.startsWith("filing-") ? id.slice("filing-".length) : id;
-  const patent = patentByNumber(number);
+  const patent = findDeskPatent({ number, title: row?.title });
   if (patent) return <PatentCard patent={patent} it={it} lang={lang} />;
   return (
-    <p className="m-0 text-[12.5px] text-slate-700">
-      {row?.title ||
-        (it ? "Scheda prodotto non disponibile per questa riga." : "Product card not available for this row.")}
-    </p>
+    <article className="rounded-[8px] border border-amber-200/80 bg-amber-50/90 px-3.5 py-3">
+      <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{row?.title || number}</h4>
+      <p className="mb-0 mt-1 font-mono text-[11.5px] text-ink-muted">{number}</p>
+      <p className="mb-0 mt-2 text-[12.5px] leading-relaxed text-ink">
+        {it
+          ? "Scheda completa non ancora in cache sul desk — riprova tra un attimo o apri il filing su Google Patents."
+          : "Full product card is not in the desk cache yet — retry in a moment, or open the filing on Google Patents."}
+      </p>
+      {number && number !== "unknown" ? (
+        <a
+          href={`https://patents.google.com/patent/${encodeURIComponent(number)}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 inline-block text-[12px] font-medium text-[rgb(var(--accent))] hover:underline"
+        >
+          Google Patents
+        </a>
+      ) : null}
+    </article>
   );
 }
 
@@ -904,6 +948,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [openingExpandId, setOpeningExpandId] = useState<string | null>(null);
   /** Researcher deep dive opened from an author/inventor chip in the indication table. */
   const [authorDiveId, setAuthorDiveId] = useState<string | null>(null);
+  /** Survives Vite HMR of the sheet module so All does not collapse to curated-only. */
+  const deskOverlayRef = useRef<Parameters<typeof applyPlatformsDeskOverlay>[0] | null>(null);
 
   useEffect(() => {
     setAuthorDiveId(null);
@@ -915,7 +961,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       try {
         const desk = await fetchPlatformsDesk();
         if (cancelled) return;
-        applyPlatformsDeskOverlay({
+        const overlay = {
           patents: (desk.patents || []) as PlatformPatent[],
           universities: (desk.universities || []) as PlatformUniversity[],
           profiles: (desk.profiles || {}) as NonNullable<
@@ -930,7 +976,9 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           papers: (desk.papers || []) as NonNullable<
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["papers"],
-        });
+        };
+        deskOverlayRef.current = overlay;
+        applyPlatformsDeskOverlay(overlay);
         setDeskRevision((n) => n + 1);
         const unread = desk.newHits || [];
         if (unread.length) {
@@ -969,7 +1017,13 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     }
   };
 
+  const restoreDeskOverlay = () => {
+    if (deskOverlayRef.current) applyPlatformsDeskOverlay(deskOverlayRef.current);
+    else ensurePlatformsDeskOverlay();
+  };
+
   const activityCounts = useMemo(() => {
+    restoreDeskOverlay();
     const counts = emptyActivityCounts();
     const seen = new Set<string>();
     for (const person of deskPeopleForFamily("all")) {
@@ -988,13 +1042,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     return { counts, total: seen.size };
   }, [deskRevision]);
 
-  const filteredPeople = useMemo(
-    () =>
-      deskPeopleForFamily("all")
-        .map((person) => filterPersonByActivity(person, activityFilter))
-        .filter((person): person is PlatformInventorRow => Boolean(person)),
-    [deskRevision, activityFilter],
-  );
+  const filteredPeople = useMemo(() => {
+    restoreDeskOverlay();
+    return deskPeopleForFamily("all")
+      .map((person) => filterPersonByActivity(person, activityFilter))
+      .filter((person): person is PlatformInventorRow => Boolean(person));
+  }, [deskRevision, activityFilter]);
   const researcherCount = filteredPeople.length;
   const inWindowPatents = new Set(
     filteredPeople.flatMap((person) =>
@@ -1014,13 +1067,13 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         seen.add(patent.number);
         const patentText = patentActivityText(patent);
         const patentArea = classifyAreaFromText(patentText);
+        // Reclassify only — never drop. Families alone are not a platform cue
+        // (almost every screened patent is tagged payload/conjugate).
+        const platformCue = isPlatformTechnologyText(patentText);
         items.push({
           id: patent.number,
           title: patent.title,
-          area: indicationAreaBucket(
-            patentArea,
-            (patent.families || []).length > 0 || isPlatformTechnologyText(patentText),
-          ),
+          area: indicationAreaBucket(patentArea, platformCue),
           country: person.university.country,
           city: person.university.place,
           meta: person.university.name,
@@ -1081,10 +1134,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     [filteredPeople],
   );
 
-  const allIndicationItems = useMemo(
-    () => buildIndicationItems(deskPeopleForFamily("all")),
-    [deskRevision],
-  );
+  const allIndicationItems = useMemo(() => {
+    restoreDeskOverlay();
+    return buildIndicationItems(deskPeopleForFamily("all"));
+  }, [deskRevision]);
 
   const queryNorm = normalizeSearch(deskQuery);
   const searchActive = queryNorm.length >= 2;
@@ -1285,7 +1338,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                 ? "Nessun brevetto o paper nelle ultime 2 settimane."
                 : "No patents or papers in the last 2 weeks."
           }
-          renderDetail={(id) => openingDiveFromId(id, visibleOpeningRows, it, lang)}
+          renderDetail={(id) => {
+            restoreDeskOverlay();
+            return openingDiveFromId(id, visibleOpeningRows, it, lang);
+          }}
           expandId={openingExpandId}
         />
 

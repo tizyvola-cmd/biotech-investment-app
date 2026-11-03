@@ -28,6 +28,7 @@ import {
   classifyStartupArea,
   indicationAreaBucket,
   classifyStartupModality,
+  companyHasPlatformTechnology,
   incorporatedWithinDays,
   startupCity,
   startupModalities,
@@ -81,10 +82,9 @@ function companyMatchesQuery(item: Classified, qNorm: string): boolean {
   return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
 }
 
-function companyIsPlatform(row: PlatformCompany, modalities: readonly string[]): boolean {
+function companyIsPlatform(row: PlatformCompany): boolean {
   return (
-    modalities.includes("platform") ||
-    (row.families || []).length > 0 ||
+    companyHasPlatformTechnology(row) ||
     String(row.vertical || "") === "platform" ||
     String(row.therapeuticArea || "") === "platform"
   );
@@ -100,7 +100,7 @@ function areaOrIndication(item: Classified, lang: "en" | "it"): string {
     return `${indication} · ${area}`;
   }
   if (indication || area) return indication || area;
-  return companyIsPlatform(item.row, item.modalities)
+  return companyIsPlatform(item.row)
     ? STARTUP_AREA_PIE_LABEL[STARTUP_PLATFORM_SLICE][lang]
     : STARTUP_AREA_PIE_LABEL.uncategorized[lang];
 }
@@ -192,7 +192,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
       classified.map((item) => ({
         id: item.row.id,
         title: item.row.name,
-        area: indicationAreaBucket(item.area, companyIsPlatform(item.row, item.modalities)),
+        area: indicationAreaBucket(item.area, companyIsPlatform(item.row)),
         country: item.country,
         city: item.row.mapCity || item.city,
         meta: String(item.row.universityName || ""),
@@ -419,7 +419,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                         <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
                           {area
                             ? STARTUP_AREA_LABEL[area][lang]
-                            : companyIsPlatform(row, modalities)
+                            : companyIsPlatform(row)
                               ? STARTUP_AREA_PIE_LABEL.platform[lang]
                               : STARTUP_AREA_PIE_LABEL.uncategorized[lang]}
                         </span>
@@ -491,7 +491,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           blurb={
             it
               ? `Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform technology è trasversale: può coprire più indicazioni. Not yet enriched = né area né cue di piattaforma. Clicca la fetta, poi una modality o una tecnologia. Solo l’attività scelta in alto (${enrichFunnel.noArea} senza area disease).`
-              : `Vivid colors = Top 5 + Alzheimer, then the other areas. Platform technology sits across indications: one platform can cover several areas. Not yet enriched = neither a disease area nor a platform cue. Click the slice, then a modality or a technology. Only the activity selected above (${enrichFunnel.noArea} with no disease area).`
+              : `Vivid colors = Top 5 + Alzheimer, then the other areas. Platform = reusable / plug-and-play tech with no single indication (products for named diseases stay in that area). Modality = oligo / protein / small mol only — not platform. Only the activity selected above (${enrichFunnel.noArea} with no disease area).`
           }
           items={indicationItems}
           noun={{

@@ -1,8 +1,11 @@
 /**
- * Start-up desk — two independent axes (same idea as Patents):
- *   1) Indications: vivid Top 5 LOE + Alzheimer, then the other identified areas.
- *   2) Modality = oligo / protein / small_mol + platform technology
- *      (platform only when delivery / platform keywords match).
+ * Start-up / Patents desk — three independent axes:
+ *   1) Indications: disease areas, OR `platform` when the tech is cross-indication
+ *      (reusable / plug-and-play). A named therapeutic product for one or more
+ *      indications stays under that disease area — never under platform.
+ *   2) Modality = composition of matter only: oligo / protein / small_mol.
+ *      Platform is NOT a modality (a linker/payload platform can still be small_mol).
+ *   3) Technologies = delivery families (conjugate, linker, payload, …).
  */
 import {
   modalitiesOfText,
@@ -90,30 +93,27 @@ export const STARTUP_AREA_COLOR: Record<StartupAreaId, string> = {
 };
 
 /**
- * Modality pie slices: composition-of-matter modalities + platform technology
- * (delivery families) when keywords hit.
+ * Modality = composition of matter only. Platform technology is an indication-pie
+ * slice (and/or delivery-family bars), never a modality bar.
  */
-export type StartupModalityId = PlatformModalityId | "platform";
+export type StartupModalityId = PlatformModalityId;
 
 export const STARTUP_MODALITY_ORDER: readonly StartupModalityId[] = [
   "oligo",
   "protein",
   "small_mol",
-  "platform",
 ] as const;
 
 export const STARTUP_MODALITY_LABEL: Record<StartupModalityId, { en: string; it: string }> = {
   oligo: PLATFORM_MODALITY_SHORT.oligo,
   protein: PLATFORM_MODALITY_SHORT.protein,
   small_mol: PLATFORM_MODALITY_SHORT.small_mol,
-  platform: { en: "Platform technology", it: "Platform technology" },
 };
 
 export const STARTUP_MODALITY_COLOR: Record<StartupModalityId, string> = {
   oligo: PLATFORM_MODALITY_COLOR.oligo,
   protein: PLATFORM_MODALITY_COLOR.protein,
   small_mol: PLATFORM_MODALITY_COLOR.small_mol,
-  platform: "#475569",
 };
 
 /**
@@ -147,7 +147,10 @@ export const STARTUP_AREA_PIE_COLOR: Record<StartupAreaPieId, string> = {
   uncategorized: "#94a3b8",
 };
 
-/** Disease area wins. Otherwise a delivery platform is its own slice. */
+/**
+ * Disease area always wins. Platform slice only when there is no disease cue
+ * and the text (or family tags) look like reusable enabling technology.
+ */
 export function indicationAreaBucket(
   disease: StartupAreaId | null,
   platform: boolean,
@@ -157,8 +160,23 @@ export function indicationAreaBucket(
   return null;
 }
 
+/**
+ * True when text is reusable / plug-and-play platform tech (FDA-style strong cues).
+ * Component words alone (ADC, linker, LNP, payload…) do NOT put a row in the
+ * platform slice — those are delivery tags; without a disease cue the row stays
+ * uncategorized (still on the desk), and with a disease cue it stays in that area.
+ */
 export function isPlatformTechnologyText(text: string): boolean {
-  return PLATFORM_TECH_RE.test(text);
+  const t = String(text || "");
+  if (!t.trim()) return false;
+  if (areaFromText(t)) return false;
+  if (THERAPEUTIC_PRODUCT_CLAIM_RE.test(t) && !PLATFORM_STRONG_RE.test(t)) return false;
+  return PLATFORM_STRONG_RE.test(t);
+}
+
+/** Product-claim language that should leave the platform slice even with ADC/LNP cues. */
+export function isTherapeuticProductClaimText(text: string): boolean {
+  return THERAPEUTIC_PRODUCT_CLAIM_RE.test(String(text || ""));
 }
 
 export const STARTUP_MODALITY_PIE_ORDER: readonly StartupModalityPieId[] = [
@@ -221,12 +239,148 @@ const AREA_RE: Record<StartupAreaId, RegExp> = {
 };
 
 /**
- * Delivery / platform-technology keywords (Patents desk families).
- * Deliberately excludes generic biotech|pharma|therapeutics — those alone
- * must NOT inflate the platform slice.
+ * Platform vs product — aligned with FDA FD&C Act §506K(h)(1) and industry usage:
+ * a platform is reproducible tech adapted into *more than one* drug sharing
+ * structural elements (LNP, conjugation chemistry, vector, modular linker-payload…).
+ *
+ * Strong cues → platform even without disease absence (disease still wins in bucket).
+ * Component cues → platform only when not a therapeutic product claim.
+ * Product-claim cues → keep under therapeutic area / uncategorized, not platform.
+ *
+ * Deliberately excludes bare biotech|pharma|therapeutics.
+ *
+ * @see PLATFORM_*_KEYWORDS — same lists for patent Google/OPS queries.
  */
-const PLATFORM_TECH_RE =
-  /\b(conjugat|\badc\b|antibody.?drug|immunoconjugate|nanobody|galnac|lipid\s*nano|\blnp\b|liposom|exosome|nanoparticle|micelle|pegylat|linker|cleavab|payload|protac|degrader|drug\s*delivery|gene\s*delivery|rna\s*delivery|targeted\s*delivery|transcytosis|brainshuttle|fcrn|half[\s-]?life|platform\s*technolog|formulation\s*platform|delivery\s*platform)\b/i;
+
+/** FDA / industry: reusable across multiple products (“plug and play”). */
+export const PLATFORM_STRONG_KEYWORDS: readonly string[] = [
+  "platform technology",
+  "platform designation",
+  "delivery platform",
+  "delivery system",
+  "nanoparticle delivery",
+  "conjugation platform",
+  "formulation platform",
+  "linker platform",
+  "linker-payload platform",
+  "payload platform",
+  "mrna platform",
+  "gene therapy platform",
+  "vector platform",
+  "extracellular vesicle",
+  "engineered extracellular",
+  "plug and play",
+  "plug-and-play",
+  "modular platform",
+  "modular linker",
+  "modular scaffold",
+  "reusable scaffold",
+  "reusable linker",
+  "toolbox",
+  "toolkit",
+  "site-specific conjugation platform",
+  "across multiple drugs",
+  "across multiple products",
+  "more than one drug",
+  "multiple candidates",
+  "generate multiple",
+  "portfolio of adc",
+  "platform manufacturing",
+  "standardized production",
+  "common structural elements",
+  "master file",
+];
+
+/**
+ * Enabling / delivery components. Alone they are weak: an ADC *for treating X*
+ * is a product; an ADC linker chemistry without indication is a platform.
+ */
+export const PLATFORM_COMPONENT_KEYWORDS: readonly string[] = [
+  "antibody-drug conjugate",
+  "antibody drug conjugate",
+  "immunoconjugate",
+  "adc",
+  "conjugate",
+  "conjugation",
+  "site-specific conjugation",
+  "drug-to-antibody ratio",
+  "dar",
+  "linker",
+  "cleavable linker",
+  "non-cleavable linker",
+  "payload",
+  "cytotoxic payload",
+  "linker-payload",
+  "lipid nanoparticle",
+  "lnp",
+  "liposome",
+  "exosome",
+  "nanoparticle",
+  "micelle",
+  "galnac",
+  "nanobody",
+  "pegylation",
+  "pegylated",
+  "protac",
+  "molecular glue",
+  "degrader",
+  "drug delivery",
+  "gene delivery",
+  "rna delivery",
+  "targeted delivery",
+  "transcytosis",
+  "brainshuttle",
+  "fcrn",
+  "half-life extension",
+  "half life extension",
+  "aav vector",
+  "viral vector",
+  "capsid engineering",
+  "lipid formulation",
+];
+
+/** Claims that mark a therapeutic *product* for one or more indications. */
+export const THERAPEUTIC_PRODUCT_CLAIM_KEYWORDS: readonly string[] = [
+  "method of treating",
+  "method of treatment",
+  "methods of treating",
+  "treating a patient",
+  "treating a subject",
+  "treating a human",
+  "treatment of a patient",
+  "composition for the treatment",
+  "composition for treatment",
+  "composition for use in the treatment",
+  "use in the treatment",
+  "use for the treatment",
+  "medicament for the treatment",
+  "pharmaceutically acceptable composition for",
+  "therapeutic composition for",
+  "indicated for the treatment",
+  "for the treatment of",
+];
+
+function keywordsToAlternation(words: readonly string[]): string {
+  return words
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"))
+    .join("|");
+}
+
+const PLATFORM_STRONG_RE = new RegExp(`\\b(?:${keywordsToAlternation(PLATFORM_STRONG_KEYWORDS)})\\b`, "i");
+const PLATFORM_COMPONENT_RE = new RegExp(
+  `\\b(?:${keywordsToAlternation(PLATFORM_COMPONENT_KEYWORDS)}|conjugat\\w*|pegylat\\w*|cleavab\\w*|half[\\s-]?life)\\b`,
+  "i",
+);
+const THERAPEUTIC_PRODUCT_CLAIM_RE = new RegExp(
+  `\\b(?:${keywordsToAlternation(THERAPEUTIC_PRODUCT_CLAIM_KEYWORDS)})\\b`,
+  "i",
+);
+
+/** Union used only for therapeutics activity scoring (not platform slice). */
+const PLATFORM_TECH_RE = new RegExp(
+  `${PLATFORM_STRONG_RE.source}|${PLATFORM_COMPONENT_RE.source}`,
+  "i",
+);
 
 const DELIVERY_FAMILIES = new Set<string>([
   "conjugate",
@@ -430,30 +584,26 @@ export function classifyStartupArea(row: PlatformCompany): StartupAreaId | null 
   return areaFromText(companyBlob(row));
 }
 
-function hasPlatformTechKeywords(row: PlatformCompany, text: string): boolean {
-  if ((row.families || []).some((f) => DELIVERY_FAMILIES.has(f))) return true;
-  if ((row.techHints || []).some((h) => DELIVERY_FAMILIES.has(h))) return true;
-  return PLATFORM_TECH_RE.test(text);
+/**
+ * True when company text looks like enabling platform tech.
+ * Delivery family tags alone are not enough (same rule as Patents desk).
+ */
+export function companyHasPlatformTechnology(row: PlatformCompany): boolean {
+  return isPlatformTechnologyText(companyBlob(row));
 }
 
 /**
- * Primary modality slice for the pie, or null when neither composition-of-matter
- * nor platform-technology keywords match.
+ * Primary composition-of-matter modality, or null when none match.
+ * Platform is never returned here — use {@link companyHasPlatformTechnology}.
  */
 export function classifyStartupModality(row: PlatformCompany): StartupModalityId | null {
-  const text = companyBlob(row);
-  const modalities = modalitiesOfText(text);
-  if (modalities.length) return modalities[0];
-  if (hasPlatformTechKeywords(row, text)) return "platform";
-  return null;
+  const modalities = modalitiesOfText(companyBlob(row));
+  return modalities[0] ?? null;
 }
 
-/** All modality hits (a newco can be protein + platform). */
+/** All composition-of-matter modality hits (never includes platform). */
 export function startupModalities(row: PlatformCompany): StartupModalityId[] {
-  const text = companyBlob(row);
-  const out: StartupModalityId[] = [...modalitiesOfText(text)];
-  if (hasPlatformTechKeywords(row, text) && !out.includes("platform")) out.push("platform");
-  return out;
+  return [...modalitiesOfText(companyBlob(row))];
 }
 
 /** @deprecated kept for any leftover imports — prefer classifyStartupArea. */

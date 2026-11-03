@@ -1,6 +1,6 @@
 /**
  * Start-up desk — two independent axes (same idea as Patents):
- *   1) Therapeutic area = Top 5 LOE + Alzheimer (no platform dump).
+ *   1) Indications: vivid Top 5 LOE + Alzheimer, then the other identified areas.
  *   2) Modality = oligo / protein / small_mol + platform technology
  *      (platform only when delivery / platform keywords match).
  */
@@ -15,22 +15,46 @@ import {
   PLATFORM_MODALITY_SHORT,
 } from "./modalityPlatformPatentScreen";
 
-/** Patent-cliff therapeutic areas only — never a catch-all bucket. */
+/** Patent-cliff therapeutic areas. Vivid slices first, then the other identified areas. */
 export type StartupAreaId =
   | "oncology"
   | "cardio_renal"
   | "immuno_derm"
   | "diabetes_obesity"
   | "neuroscience"
-  | "alzheimer";
+  | "alzheimer"
+  | "infectious"
+  | "respiratory"
+  | "rare"
+  | "gastro"
+  | "vaccines"
+  | "ophthalmology"
+  | "womens_health";
 
-export const STARTUP_AREA_ORDER: readonly StartupAreaId[] = [
+/** Top 5 LOE + Alzheimer. These slices keep the vivid colors. */
+export const STARTUP_AREA_VIVID: readonly StartupAreaId[] = [
   "oncology",
   "cardio_renal",
   "immuno_derm",
   "diabetes_obesity",
   "neuroscience",
   "alzheimer",
+] as const;
+
+/** Other therapeutic areas identified on the desk, after the vivid set. */
+export const STARTUP_AREA_EXTENDED: readonly StartupAreaId[] = [
+  "infectious",
+  "respiratory",
+  "rare",
+  "gastro",
+  "vaccines",
+  "ophthalmology",
+  "womens_health",
+] as const;
+
+export const STARTUP_AREA_ORDER: readonly StartupAreaId[] = [
+  ...STARTUP_AREA_VIVID,
+  ...STARTUP_AREA_EXTENDED,
 ] as const;
 
 export const STARTUP_AREA_LABEL: Record<StartupAreaId, { en: string; it: string }> = {
@@ -40,6 +64,13 @@ export const STARTUP_AREA_LABEL: Record<StartupAreaId, { en: string; it: string 
   diabetes_obesity: { en: "Diabetes & obesity", it: "Diabete & obesità" },
   neuroscience: { en: "Neuroscience & psychiatry", it: "Neuroscienze & psichiatria" },
   alzheimer: { en: "Alzheimer & neurodegeneration", it: "Alzheimer & neurodegenerazione" },
+  infectious: { en: "Infectious diseases", it: "Malattie infettive" },
+  respiratory: { en: "Respiratory", it: "Respiratorio" },
+  rare: { en: "Rare diseases", it: "Malattie rare" },
+  gastro: { en: "Gastroenterology", it: "Gastroenterologia" },
+  vaccines: { en: "Vaccines", it: "Vaccini" },
+  ophthalmology: { en: "Ophthalmology", it: "Oftalmologia" },
+  womens_health: { en: "Women's health", it: "Salute della donna" },
 };
 
 export const STARTUP_AREA_COLOR: Record<StartupAreaId, string> = {
@@ -49,6 +80,13 @@ export const STARTUP_AREA_COLOR: Record<StartupAreaId, string> = {
   diabetes_obesity: "#c98a0b",
   neuroscience: "#7c3aed",
   alzheimer: "#0e7490",
+  infectious: "#5c6b7a",
+  respiratory: "#6d7f72",
+  rare: "#8a7355",
+  gastro: "#8d6b5c",
+  vaccines: "#5f6e66",
+  ophthalmology: "#6a7388",
+  womens_health: "#8a6d78",
 };
 
 /**
@@ -125,8 +163,11 @@ export function incorporatedWithinDays(iso: string | undefined | null, days: num
   return t >= cutoff;
 }
 
-/** Recent-newco window shown in the Start-ups roster (biweekly job still uses 14d lookback). */
+/** KPI window (last 4 weeks). The opening list uses {@link STARTUP_FORTNIGHT_DAYS}. */
 export const STARTUP_RECENT_DAYS = 28;
+
+/** Opening list on Start-ups and Patents: last 2 weeks. */
+export const STARTUP_FORTNIGHT_DAYS = 14;
 
 const AREA_RE: Record<StartupAreaId, RegExp> = {
   alzheimer:
@@ -141,6 +182,19 @@ const AREA_RE: Record<StartupAreaId, RegExp> = {
     /\b(diabetes|obesit|glp|incretin|metabolic|endocrin|insulin|glycaem|glycemic|weight\s*loss|nash|masld|mash)\b/i,
   neuroscience:
     /\b(neuro\w*|psychiatr\w*|ms\b|multiple sclerosis|depression|schizophren\w*|bipolar|cns|epilep\w*|stroke)\b/i,
+  infectious:
+    /\b(hiv|aids|hcv|hbv|hepatitis|influenza|covid|sars-cov|antivir\w*|antibiotic|antimicrobial|antibacterial|tuberculosis|\btb\b|malaria|sepsis|infectious\s+disease|viral\s+infection|bacterial\s+infection)\b/i,
+  respiratory:
+    /\b(respiratory|cystic\s+fibrosis|pulmonary\s+fibrosis|\bipf\b|bronchiectasis|lung\s+disease)\b/i,
+  rare:
+    /\b(rare\s+disease|orphan\s+drug|haemophilia|hemophilia|fabry|gaucher|pompe|lysosomal|mucopolysacchar|angioedema)\b/i,
+  gastro:
+    /\b(gastro|ibd|crohn|colitis|celiac|coeliac|cirrhosis|microbiome|hepatic)\b/i,
+  vaccines: /\b(vaccin\w*|immunis\w*|immuniz\w*)\b/i,
+  ophthalmology:
+    /\b(ophthalm\w*|glaucoma|macular|retina|retinal|ocular|uveitis|dry\s+eye)\b/i,
+  womens_health:
+    /\b(endometriosis|fertility|infertility|\bivf\b|menopause|contracepti\w*|preterm|obstetric|women'?s\s+health|polycystic\s+ovary|\bpcos\b)\b/i,
 };
 
 /**
@@ -185,11 +239,17 @@ function companyBlob(row: PlatformCompany): string {
  * Activity kind — separates drug developers from diagnostics / lab tools.
  * Used by the Start-ups desk filter (default: therapeutics).
  */
-export type StartupActivityKind = "therapeutics" | "diagnostics" | "lab_tools" | "other";
+export type StartupActivityKind =
+  | "therapeutics"
+  | "diagnostics"
+  | "medical_device"
+  | "lab_tools"
+  | "other";
 
 export const STARTUP_ACTIVITY_ORDER: readonly StartupActivityKind[] = [
   "therapeutics",
   "diagnostics",
+  "medical_device",
   "lab_tools",
   "other",
 ] as const;
@@ -197,9 +257,20 @@ export const STARTUP_ACTIVITY_ORDER: readonly StartupActivityKind[] = [
 export const STARTUP_ACTIVITY_LABEL: Record<StartupActivityKind, { en: string; it: string }> = {
   therapeutics: { en: "Therapeutics", it: "Terapeutici" },
   diagnostics: { en: "Diagnostics", it: "Diagnostici" },
+  medical_device: { en: "Medical devices", it: "Dispositivi medici" },
   lab_tools: { en: "Lab tools", it: "Lab tools" },
   other: { en: "Other / unclear", it: "Altro / non chiaro" },
 };
+
+export function emptyActivityCounts(): Record<StartupActivityKind, number> {
+  return {
+    therapeutics: 0,
+    diagnostics: 0,
+    medical_device: 0,
+    lab_tools: 0,
+    other: 0,
+  };
+}
 
 const THERAPEUTIC_RE =
   /\b(therapeut|pharma(?:ceutic)?|biopharm|drug|medicin|vaccine|vaccin|antibody|\bmab\b|\badc\b|pipeline|clinical[- ]stage|preclinical|\bind\b|\bcta\b|small\s*molecule|oligonucleotide|gene\s*therap|cell\s*therap|car-?t|immuno-?onc|agonist|inhibitor|activator|kv\d|ion\s*channel|protac|degrader|treatment\s+of|patients?\s+with)\b/i;
@@ -210,20 +281,35 @@ const DIAGNOSTIC_RE =
 const LAB_TOOL_RE =
   /\b(laboratory|lab\s*tool|lab\s*equip|research\s+tool|reagent|consumable|instrument(?:ation)?|analyser|analyzer|spectromet|sequenc(?:er|ing)\s+kit|kit\s+for|microfluid|organ[- ]on[- ]chip|culture\s+media|labware|bench(?:top)?\s+device|sensor\s+platform|metrolog|measuring\s+instrument)\b/i;
 
-/** UK SIC / IT ATECO that lean diagnostic or instruments rather than drug R&D. */
-const SIC_DIAGNOSTIC = new Set(["26511", "26600", "71200"]);
-const SIC_LAB_TOOL = new Set(["32500", "26511", "26600"]);
+const MEDICAL_DEVICE_RE =
+  /\b(medical\s+devices?|dispositiv[oi]\s+medic[oi]|med[\s-]?tech|implant\w*|stent|catheter|catetere|prosthes\w*|protes[ie]\w*|orthopae?dic|ortopedic\w*|pacemaker|defibrillator|hearing\s+aid|apparecchio\s+acustico|surgical|chirurgic\w*|strumento\s+chirurgico|wound\s+(?:dress|care)|dispositiv[oi]\s+impiantabil\w*|endoscop\w*|neurostim\w*)\b/i;
+
+/** UK SIC / IT ATECO that lean diagnostic, device, or lab tools rather than drug R&D. */
+const SIC_DIAGNOSTIC = new Set(["26511", "71200"]);
+const SIC_LAB_TOOL = new Set(["26511"]);
 const SIC_THERAPEUTIC_MFG = new Set(["21100", "21200"]);
+
+function sicDigits(code: string): string {
+  return String(code).replace(/\D/g, "");
+}
+
+/** UK 32500 / 26600 and IT ATECO 32.50.xx / 26.60.xx (medical instruments, electromedical). */
+function isMedicalDeviceSic(code: string): boolean {
+  const c = sicDigits(code);
+  return c.startsWith("3250") || c.startsWith("2660");
+}
 
 function scoreActivityKind(text: string, sic: string[]): Record<StartupActivityKind, number> {
   const scores: Record<StartupActivityKind, number> = {
     therapeutics: 0,
     diagnostics: 0,
+    medical_device: 0,
     lab_tools: 0,
     other: 0,
   };
   if (THERAPEUTIC_RE.test(text)) scores.therapeutics += 3;
   if (DIAGNOSTIC_RE.test(text)) scores.diagnostics += 3;
+  if (MEDICAL_DEVICE_RE.test(text)) scores.medical_device += 3;
   if (LAB_TOOL_RE.test(text)) scores.lab_tools += 3;
   // Name-only strong cues
   if (/\btherapeutics?\b/i.test(text)) scores.therapeutics += 2;
@@ -233,12 +319,37 @@ function scoreActivityKind(text: string, sic: string[]): Record<StartupActivityK
     scores.other += 1;
   }
   for (const code of sic) {
-    const c = String(code).replace(/\D/g, "");
+    const c = sicDigits(code);
     if (SIC_THERAPEUTIC_MFG.has(c) || c === "72110" || c === "721010") scores.therapeutics += 1;
     if (SIC_DIAGNOSTIC.has(c)) scores.diagnostics += 2;
+    if (isMedicalDeviceSic(c)) scores.medical_device += 4;
     if (SIC_LAB_TOOL.has(c)) scores.lab_tools += 2;
   }
   return scores;
+}
+
+function pickActivity(scores: Record<StartupActivityKind, number>): StartupActivityKind {
+  const ranked = (Object.entries(scores) as [StartupActivityKind, number][])
+    .filter(([k]) => k !== "other")
+    .sort((a, b) => b[1] - a[1]);
+  const best = ranked[0];
+  if (!best || best[1] <= 0) return "other";
+  if (best[1] < 2) return "other";
+  const second = ranked[1]?.[1] ?? 0;
+  if (best[1] === second && best[0] !== "therapeutics") {
+    if (scores.therapeutics === best[1]) return "therapeutics";
+  }
+  return best[0];
+}
+
+/** Classify free text (patent, paper, or company blob) into an activity. */
+export function classifyActivityFromText(text: string): StartupActivityKind {
+  const scores = scoreActivityKind(text, []);
+  if (classifyAreaFromText(text)) scores.therapeutics += 4;
+  if (PLATFORM_TECH_RE.test(text) && scores.diagnostics < 3 && scores.lab_tools < 3) {
+    scores.therapeutics += 2;
+  }
+  return pickActivity(scores);
 }
 
 /** Classify company as therapeutics / diagnostics / lab tools / other. */
@@ -247,6 +358,7 @@ export function classifyStartupActivityKind(row: PlatformCompany): StartupActivi
   if (
     stored === "therapeutics" ||
     stored === "diagnostics" ||
+    stored === "medical_device" ||
     stored === "lab_tools" ||
     stored === "other"
   ) {
@@ -257,11 +369,9 @@ export function classifyStartupActivityKind(row: PlatformCompany): StartupActivi
   const sic = (row.sicCodes || []).map((s) => String(s));
   const scores = scoreActivityKind(text, sic);
 
-  // Known disease vertical → therapeutics
   const vert = String(row.therapeuticArea || row.vertical || "").trim();
   if (AREA_IDS.has(vert)) scores.therapeutics += 4;
 
-  // Platform delivery families without diagnostic cues → therapeutics-adjacent
   if (
     (row.families || []).some((f) => DELIVERY_FAMILIES.has(f)) ||
     PLATFORM_TECH_RE.test(text)
@@ -269,30 +379,21 @@ export function classifyStartupActivityKind(row: PlatformCompany): StartupActivi
     if (scores.diagnostics < 3 && scores.lab_tools < 3) scores.therapeutics += 2;
   }
 
-  const ranked = (Object.entries(scores) as [StartupActivityKind, number][])
-    .filter(([k]) => k !== "other")
-    .sort((a, b) => b[1] - a[1]);
-  const best = ranked[0];
-  if (!best || best[1] <= 0) return "other";
-  // Require a clear winner over the runner-up when both are weak
-  if (best[1] < 2) return "other";
-  const second = ranked[1]?.[1] ?? 0;
-  if (best[1] === second && best[0] !== "therapeutics") {
-    // Prefer therapeutics on ties only if it also scored
-    if (scores.therapeutics === best[1]) return "therapeutics";
-  }
-  return best[0];
+  return pickActivity(scores);
+}
+
+/** Therapeutic area from free text, or null when there is no disease cue. */
+export function classifyAreaFromText(text: string): StartupAreaId | null {
+  return areaFromText(text);
 }
 
 function areaFromText(text: string): StartupAreaId | null {
   if (AREA_RE.alzheimer.test(text)) return "alzheimer";
-  for (const id of [
-    "oncology",
-    "cardio_renal",
-    "immuno_derm",
-    "diabetes_obesity",
-    "neuroscience",
-  ] as const) {
+  for (const id of STARTUP_AREA_VIVID) {
+    if (id === "alzheimer") continue;
+    if (AREA_RE[id].test(text)) return id;
+  }
+  for (const id of STARTUP_AREA_EXTENDED) {
     if (AREA_RE[id].test(text)) return id;
   }
   return null;

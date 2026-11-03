@@ -723,6 +723,12 @@ const EXTRA_CITY_PINS: Record<"it" | "uk", MapPinXY[]> = {
     { city: "Chieti", cx: 175, cy: 155 },
     { city: "L’Aquila", cx: 158, cy: 150 },
     { city: "Catanzaro", cx: 224, cy: 228 },
+    // Startup-innovative / Camere open-data localities (Piemonte).
+    { city: "Novara", cx: 68, cy: 58 },
+    { city: "Biella", cx: 62, cy: 48 },
+    { city: "Arona", cx: 58, cy: 52 },
+    { city: "Vercelli", cx: 72, cy: 62 },
+    { city: "Verbania", cx: 55, cy: 42 },
   ],
   uk: [
     { city: "Manchester", cx: 175, cy: 260 },
@@ -915,20 +921,25 @@ export function TargetCoverageCountryMap({
   selectedCity,
   onSelectCity,
   pinColor,
+  entityNoun,
 }: {
   country: "it" | "uk";
   it: boolean;
   activeCities: Set<string>;
-  /** Institutes in this country for the selected target (truth count). */
+  /** Institutes (or newcos) in this country for the selected target (truth count). */
   instituteCount: number;
   selectedCity: string | null;
   onSelectCity: (city: string | null) => void;
   pinColor: string;
+  /** Override default institute wording (e.g. startups desk). */
+  entityNoun?: { singular: { en: string; it: string }; plural: { en: string; it: string } };
 }) {
   const meta = UK_IT_MAP.countries[country];
   const pins = country === "it" ? PINS_IT : PINS_UK;
   const lang = it ? "it" : "en";
   const chrome = ukItCountryChrome(country);
+  const nounOne = entityNoun?.singular[lang] ?? (it ? "istituto" : "institute");
+  const nounMany = entityNoun?.plural[lang] ?? (it ? "istituti" : "institutes");
   return (
     <div className={`min-w-0 rounded-md border px-2 py-1.5 ${chrome.card}`}>
       <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-0.5">
@@ -937,11 +948,11 @@ export function TargetCoverageCountryMap({
       <p className="text-[10.5px] text-ink-muted m-0 mb-1 leading-snug normal-case font-medium">
         {instituteCount > 0
           ? it
-            ? `${instituteCount} ${instituteCount === 1 ? "istituto" : "istituti"} · ${activeCities.size} ${activeCities.size === 1 ? "città" : "città"} sulla mappa`
-            : `${instituteCount} ${instituteCount === 1 ? "institute" : "institutes"} · ${activeCities.size} ${activeCities.size === 1 ? "city" : "cities"} on the map`
+            ? `${instituteCount} ${instituteCount === 1 ? nounOne : nounMany} · ${activeCities.size} ${activeCities.size === 1 ? "città" : "città"} sulla mappa`
+            : `${instituteCount} ${instituteCount === 1 ? nounOne : nounMany} · ${activeCities.size} ${activeCities.size === 1 ? "city" : "cities"} on the map`
           : it
-            ? "Nessun istituto su questo target"
-            : "No institutes on this target"}
+            ? `Nessun ${nounOne} su questo target`
+            : `No ${nounMany} on this target`}
       </p>
       <svg
         viewBox={meta.viewBox}

@@ -649,14 +649,20 @@ class _DesktopWebStaticFiles:
                 response = await super().get_response(path, scope)
                 if response.status_code != 200:
                     return response
-                rel = (path or "index.html").lstrip("/")
-                if rel in ("", "index.html"):
+                rel = (path or "index.html").lstrip("/").split("?")[0]
+                # Starlette may pass "" / "." / "index.html" for the SPA shell.
+                is_shell = rel in ("", ".", "index.html") or rel.endswith("/index.html")
+                if is_shell:
                     # SPA shell must never stick on an old hashed bundle (mobile tab bar, etc.).
                     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
                     response.headers["Pragma"] = "no-cache"
                     response.headers["Expires"] = "0"
+                    response.headers["CDN-Cache-Control"] = "no-store"
+                    response.headers["Cloudflare-CDN-Cache-Control"] = "no-store"
                 elif rel.startswith("assets/"):
                     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                    # Vite emits crossorigin on hashed assets; allow CORS apply of CSS/JS.
+                    response.headers["Access-Control-Allow-Origin"] = "*"
                 return response
 
         return DesktopWebStaticFiles(directory=directory, html=True)

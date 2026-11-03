@@ -71,6 +71,10 @@ const ACTIVITY_LABEL: Record<string, { en: string; it: string }> = {
     en: "Medical / dental instruments & supplies",
     it: "Strumenti e forniture medico-dentali",
   },
+  "26600": {
+    en: "Electromedical / irradiation equipment",
+    it: "Apparecchi elettromedicali",
+  },
   "86900": {
     en: "Other human health activities",
     it: "Altre attività di assistenza sanitaria",
@@ -135,7 +139,15 @@ function investmentLine(inv: PlatformCompanyInvestment, it: boolean): string {
 
 function activityLines(codes: string[], lang: "en" | "it"): string[] {
   return codes.map((code) => {
-    const label = ACTIVITY_LABEL[code]?.[lang];
+    const digits = String(code).replace(/\D/g, "");
+    const key = digits.startsWith("3250")
+      ? "32500"
+      : digits.startsWith("2660")
+        ? "26600"
+        : digits === "721010" || digits.startsWith("72101")
+          ? "721010"
+          : digits;
+    const label = ACTIVITY_LABEL[code]?.[lang] || ACTIVITY_LABEL[key]?.[lang];
     return label ? `${code} — ${label}` : code;
   });
 }

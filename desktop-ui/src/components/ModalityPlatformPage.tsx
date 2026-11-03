@@ -10,10 +10,13 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
+import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
+import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   ackPlatformsNewHits,
   fetchPlatformsDesk,
+  type PlatformsNewHit,
 } from "../api/supernova";
 import {
   claimBiweeklyAutoOpen,
@@ -25,7 +28,20 @@ import {
 import {
   clearModalityPlatformFocus,
   peekModalityPlatformFocus,
+  stashModalityPlatformFocus,
 } from "../sheet/modalityPlatformFocus";
+import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
+import {
+  STARTUP_ACTIVITY_LABEL,
+  STARTUP_ACTIVITY_ORDER,
+  STARTUP_AREA_LABEL,
+  STARTUP_FORTNIGHT_DAYS,
+  classifyActivityFromText,
+  classifyAreaFromText,
+  emptyActivityCounts,
+  incorporatedWithinDays,
+  type StartupActivityKind,
+} from "../sheet/platformStartupVerticals";
 import {
   PLATFORM_FAMILY_COLOR,
   PLATFORM_FAMILY_LABEL,
@@ -41,9 +57,9 @@ import {
   applyPlatformsDeskOverlay,
   deskPeopleForFamily,
   deskPeopleForModality,
-  deskUniversitiesForFamily,
-  deskUniversitiesForModality,
+  modalitiesOfPaper,
   modalitiesOfPatent,
+  modalitiesOfText,
   patentByNumber,
   patentInWindow,
   profileForInventor,
@@ -882,11 +898,188 @@ function CoverageAxisSection<T extends AxisSliceId>({
   );
 }
 
+const FAMILY_MODALITY: Record<string, PlatformModalityId> = {
+  conjugate: "protein",
+  linker: "protein",
+  payload: "small_mol",
+  carrier: "oligo",
+  barrier: "protein",
+  half_life: "protein",
+};
+
+type OpeningFocus = {
+  axis: "family" | "modality";
+  sliceId: string;
+  universityId: string;
+  openId: string;
+};
+
+function modalityLabelForHit(
+  title: string,
+  sliceId: string | undefined,
+  lang: "en" | "it",
+): string {
+  const fromText = modalitiesOfText(title);
+  const fromSlice =
+    sliceId && (PLATFORM_MODALITY_ORDER as readonly string[]).includes(sliceId)
+      ? [sliceId as PlatformModalityId]
+      : sliceId && FAMILY_MODALITY[sliceId]
+        ? [FAMILY_MODALITY[sliceId]]
+        : [];
+  const ids = fromText.length ? fromText : fromSlice;
+  if (!ids.length) return lang === "it" ? "Non classificata" : "Not classified";
+  return [...new Set(ids)].map((id) => PLATFORM_MODALITY_SHORT[id][lang]).join(" · ");
+}
+
+function cliffFields(blob: string, indication: string, lang: "en" | "it") {
+  const area = classifyAreaFromText(`${blob}\n${indication}`);
+  const areaLabel = area ? STARTUP_AREA_LABEL[area][lang] : "";
+  const specific = indication.trim();
+  const areaOrIndication =
+    specific && areaLabel && specific.toLowerCase() !== areaLabel.toLowerCase()
+      ? `${specific} · ${areaLabel}`
+      : specific || areaLabel || (lang === "it" ? "Non classificata" : "Not classified");
+  const cliff = cliffRiskForArea(area);
+  return {
+    areaOrIndication,
+    inCliff: cliff.inCliff,
+    cliffHint: cliff.inCliff
+      ? lang === "it"
+        ? `LOE a rischio dell'area ${cliff.cliffArea}`
+        : `LOE revenue at risk for ${cliff.cliffArea}`
+      : "",
+    riskLabel: formatCliffRiskBn(cliff.riskMn),
+  };
+}
+
+function placeForUniversity(universityId: string | undefined, universityName: string | undefined) {
+  const uni = universityId
+    ? PLATFORM_UNIVERSITIES.find((row) => row.id === universityId)
+    : undefined;
+  const city = uni?.place || "";
+  const name = String(universityName || uni?.name || "").trim();
+  const country: "it" | "uk" = uni?.country === "it" ? "it" : "uk";
+  return {
+    country,
+    place: [city, name].filter(Boolean).join(" · ") || "—",
+  };
+}
+
+type ActivityFilter = StartupActivityKind | "all";
+
+function patentActivityText(patent: PlatformPatent): string {
+  return [
+    patent.title,
+    patent.short.en,
+    patent.technology.en,
+    patent.indication.en,
+    patent.valueProposition.en,
+    patent.note?.en || "",
+    ...(patent.families || []),
+  ].join("\n");
+}
+
+function paperActivityText(paper: PlatformPaper): string {
+  return [paper.title, paper.venue, paper.note?.en || ""].join("\n");
+}
+
+function filterPersonByActivity(
+  person: PlatformInventorRow,
+  activity: ActivityFilter,
+): PlatformInventorRow | null {
+  if (activity === "all") return person;
+  const patents = person.patents.filter(
+    (patent) => classifyActivityFromText(patentActivityText(patent)) === activity,
+  );
+  const papers = person.papers.filter(
+    (paper) => classifyActivityFromText(paperActivityText(paper)) === activity,
+  );
+  if (!patents.length && !papers.length) return null;
+  return {
+    ...person,
+    patents,
+    papers,
+    patentNumbers: patents.map((patent) => patent.number),
+  };
+}
+
+function universitiesOf(people: PlatformInventorRow[]): PlatformUniversity[] {
+  const byId = new Map<string, PlatformUniversity>();
+  for (const person of people) byId.set(person.university.id, person.university);
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function rowFromHit(hit: PlatformsNewHit, lang: "en" | "it"): { row: SessionOpeningRow; focus: OpeningFocus | null } {
+  const title = String(hit.title || hit.patentNumber || hit.paperHref || "—");
+  const located = placeForUniversity(hit.universityId, hit.universityName);
+  const country: "it" | "uk" = hit.country === "it" || hit.country === "uk" ? hit.country : located.country;
+  const fields = cliffFields(title, "", lang);
+  const axis = hit.axis === "modality" ? "modality" : "family";
+  const sliceId = String(hit.sliceId || "");
+  const focus =
+    hit.universityId && hit.personId && sliceId
+      ? { axis, sliceId, universityId: hit.universityId, openId: hit.personId }
+      : null;
+  return {
+    focus,
+    row: {
+      id: hit.id || `${hit.patentNumber || hit.paperHref || title}`,
+      when: String(hit.detectedAt || "").slice(0, 10),
+      title,
+      kind: hit.kind === "paper" ? "Paper" : lang === "it" ? "Brevetto" : "Patent",
+      modality: modalityLabelForHit(title, sliceId, lang),
+      country,
+      place: located.place,
+      activity: classifyActivityFromText(title),
+      ...fields,
+    },
+  };
+}
+
+function rowsFromRecentFilings(lang: "en" | "it"): SessionOpeningRow[] {
+  const seen = new Set<string>();
+  const rows: SessionOpeningRow[] = [];
+  for (const uni of PLATFORM_UNIVERSITIES) {
+    for (const inventor of uni.inventors) {
+      for (const number of inventor.patentNumbers) {
+        const patent = patentByNumber(number);
+        if (!patent || seen.has(patent.number)) continue;
+        if (!incorporatedWithinDays(patent.filingDate, STARTUP_FORTNIGHT_DAYS)) continue;
+        seen.add(patent.number);
+        const fields = cliffFields(
+          [patent.title, patent.technology.en, patent.indication.en].join("\n"),
+          textOf(patent.indication, lang),
+          lang,
+        );
+        const mods = modalitiesOfPatent(patent);
+        rows.push({
+          id: `filing-${patent.number}`,
+          when: String(patent.filingDate || "").slice(0, 10),
+          title: patent.title,
+          kind: lang === "it" ? "Brevetto" : "Patent",
+          modality: mods.length
+            ? mods.map((id) => PLATFORM_MODALITY_SHORT[id][lang]).join(" · ")
+            : lang === "it"
+              ? "Non classificata"
+              : "Not classified",
+          country: uni.country,
+          place: [uni.place, uni.name].filter(Boolean).join(" · ") || "—",
+          activity: classifyActivityFromText(patentActivityText(patent)),
+          ...fields,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
 export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
   const [notice, setNotice] = useState<BiweeklyNotice | null>(() => readBiweeklyNotice());
   const [newHitsOpen, setNewHitsOpen] = useState(false);
+  /** Same activity session as Start-ups. Default keeps diagnostics and lab tools off the LOE view. */
+  const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
 
   useEffect(() => {
     let cancelled = false;
@@ -948,33 +1141,128 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     }
   };
 
-  const deskAll = deskPeopleForFamily("all");
-  const researcherCount = deskAll.length;
-  const inWindowPatents = new Set(
-    PLATFORM_UNIVERSITIES.flatMap((university) =>
-      university.inventors.flatMap((inventor) => inventor.patentNumbers),
-    )
-      .map((number) => patentByNumber(number))
-      .filter((patent): patent is PlatformPatent => Boolean(patent && patentInWindow(patent)))
-      .map((patent) => patent.number),
+  const activityCounts = useMemo(() => {
+    const counts = emptyActivityCounts();
+    const seen = new Set<string>();
+    for (const person of deskPeopleForFamily("all")) {
+      for (const patent of person.patents) {
+        if (seen.has(`p:${patent.number}`)) continue;
+        seen.add(`p:${patent.number}`);
+        counts[classifyActivityFromText(patentActivityText(patent))] += 1;
+      }
+      for (const paper of person.papers) {
+        const key = `a:${paper.href || paper.title}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        counts[classifyActivityFromText(paperActivityText(paper))] += 1;
+      }
+    }
+    return { counts, total: seen.size };
+  }, [deskRevision]);
+
+  const filteredPeople = useMemo(
+    () =>
+      deskPeopleForFamily("all")
+        .map((person) => filterPersonByActivity(person, activityFilter))
+        .filter((person): person is PlatformInventorRow => Boolean(person)),
+    [deskRevision, activityFilter],
   );
-  const paperCount = new Set(deskAll.flatMap((row) => row.papers.map((paper) => paper.href)));
+  const researcherCount = filteredPeople.length;
+  const inWindowPatents = new Set(
+    filteredPeople.flatMap((person) =>
+      person.patents.filter((patent) => patentInWindow(patent)).map((patent) => patent.number),
+    ),
+  );
+  const paperCount = new Set(
+    filteredPeople.flatMap((person) => person.papers.map((paper) => paper.href || paper.title)),
+  );
+
+  const indicationItems = useMemo(() => {
+    const seen = new Set<string>();
+    const items: IndicationDeskItem[] = [];
+    for (const person of filteredPeople) {
+      for (const patent of person.patents) {
+        if (seen.has(patent.number)) continue;
+        seen.add(patent.number);
+        items.push({
+          id: patent.number,
+          title: patent.title,
+          area: classifyAreaFromText(patentActivityText(patent)),
+          country: person.university.country,
+          city: person.university.place,
+          meta: person.university.name,
+          modalities: modalitiesOfPatent(patent),
+          technologies: patent.families || [],
+        });
+      }
+      for (const paper of person.papers) {
+        const key = paper.href || paper.title;
+        if (seen.has(`paper:${key}`)) continue;
+        seen.add(`paper:${key}`);
+        items.push({
+          id: `paper:${key}`,
+          title: paper.title,
+          area: classifyAreaFromText(paperActivityText(paper)),
+          country: person.university.country,
+          city: person.university.place,
+          meta: person.university.name,
+          modalities: modalitiesOfPaper(paper),
+          technologies: [],
+        });
+      }
+    }
+    return items;
+  }, [filteredPeople]);
+
+  const opening = useMemo(() => {
+    const research = (notice?.research || []).filter((hit) => hit.kind !== "company");
+    const hasDates = research.some((hit) => Boolean(hit.detectedAt));
+    const windowed = hasDates
+      ? research.filter((hit) => incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS))
+      : research;
+    const focusById = new Map<string, OpeningFocus>();
+    const rows: SessionOpeningRow[] = [];
+    const seen = new Set<string>();
+    for (const hit of windowed) {
+      const built = rowFromHit(hit, lang);
+      if (seen.has(built.row.id)) continue;
+      seen.add(built.row.id);
+      if (hit.patentNumber) seen.add(`filing-${hit.patentNumber}`);
+      rows.push(built.row);
+      if (built.focus) focusById.set(built.row.id, built.focus);
+    }
+    for (const row of rowsFromRecentFilings(lang)) {
+      if (seen.has(row.id)) continue;
+      rows.push(row);
+    }
+    rows.sort((a, b) => String(b.when).localeCompare(String(a.when)));
+    const visible = rows.filter(
+      (row) => activityFilter === "all" || row.activity === activityFilter,
+    );
+    return { rows: visible, focusById };
+  }, [notice, deskRevision, lang, activityFilter]);
 
   const familyPeople = useMemo(
-    () => (id: PlatformFamilyId) => deskPeopleForFamily(id),
-    [deskRevision],
+    () => (id: PlatformFamilyId) =>
+      deskPeopleForFamily(id)
+        .map((person) => filterPersonByActivity(person, activityFilter))
+        .filter((person): person is PlatformInventorRow => Boolean(person)),
+    [deskRevision, activityFilter],
   );
   const familyUnis = useMemo(
-    () => (id: PlatformFamilyId) => deskUniversitiesForFamily(id),
-    [deskRevision],
+    () => (id: PlatformFamilyId) => universitiesOf(familyPeople(id)),
+    [familyPeople],
   );
   const modalityPeople = useMemo(
-    () => (id: PlatformModalityId) => deskPeopleForModality(id),
-    [deskRevision],
+    () => (id: PlatformModalityId) =>
+      deskPeopleForModality(id)
+        .map((person) => filterPersonByActivity(person, activityFilter))
+        .filter((person): person is PlatformInventorRow => Boolean(person)),
+    [deskRevision, activityFilter],
   );
   const modalityUnis = useMemo(
-    () => (id: PlatformModalityId) => deskUniversitiesForModality(id),
-    [deskRevision],
+    () => (id: PlatformModalityId) => universitiesOf(modalityPeople(id)),
+    [modalityPeople],
   );
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
@@ -1009,15 +1297,75 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               </button>
             ) : null}
           </div>
-          <p className="mb-0 mt-1.5 max-w-[82ch] text-[13px] leading-relaxed text-ink-muted">
+          <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted" title={
+            it
+              ? "Sotto la lista: famiglie di delivery e modality di composition of matter. In ciascuna, torta → mappa IT/UK → università → ricercatori → deep dive. Il popup di screening si apre una volta; la lista delle ultime 2 settimane resta in pagina."
+              : "Below the list: delivery families and composition-of-matter modalities. In each, pie → IT/UK map → universities → researchers → deep dive. The screen popup opens once; the last-2-weeks list stays on the page."
+          }>
             {it
-              ? "Qui identifichiamo piattaforme tecnologiche e composition of matter di nuovi prodotti negli istituti italiani e del Regno Unito. Due sessioni: sopra le famiglie di delivery (piattaforme), sotto le modality di composition of matter. In ciascuna: torta → mappa IT/UK → università → ricercatori → deep dive (schede prodotto dai brevetti ≤5 anni; paper ≤2 anni sul ricercatore, senza scheda prodotto). Schede verdi Italia, azzurre Regno Unito. Screening automatico ogni 2 settimane: il popup si apre una volta, poi la lista resta sul pulsante Screening biweekly."
-              : "Here we identify technology platforms and composition of matter for new products at Italian and UK institutes. Two sessions: delivery families (platforms) above, composition-of-matter modalities below. In each: pie → IT/UK map → universities → researchers → deep dive (product cards from patents ≤5 years; papers ≤2 years on the researcher, no product card). Green cards are Italy, azure cards are the United Kingdom. Automatic screen every 2 weeks: the popup opens once, then the list stays on the Biweekly screen button."}{" "}
+              ? "Si apre con brevetti e paper delle ultime 2 settimane. Sotto, piattaforme e modality degli istituti IT/UK."
+              : "Opens on patents and papers from the last 2 weeks. Below, platforms and modalities at IT/UK institutes."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+              {it ? "Attività" : "Activity"}
+            </span>
+            {(
+              [
+                ...STARTUP_ACTIVITY_ORDER.map(
+                  (id) => [id, STARTUP_ACTIVITY_LABEL[id][lang], activityCounts.counts[id]] as const,
+                ),
+                ["all", it ? "Tutte" : "All", activityCounts.total] as const,
+              ]
+            ).map(([id, label, n]) => (
+              <button
+                key={id}
+                type="button"
+                className={`rounded-md border px-2 py-1 text-[11px] ${
+                  activityFilter === id
+                    ? "border-black/30 bg-black/[0.06] font-semibold text-black"
+                    : "border-black/10 text-black/70 hover:bg-black/[0.03]"
+                }`}
+                onClick={() => setActivityFilter(id)}
+              >
+                {label} ({n})
+              </button>
+            ))}
+          </div>
         </header>
+
+        <SessionOpeningList
+          it={it}
+          title={
+            it
+              ? `Ultime 2 settimane · ${opening.rows.length} brevetti / paper`
+              : `Last 2 weeks · ${opening.rows.length} patents / papers`
+          }
+          blurb={
+            it
+              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Un clic con ricercatore apre il deep dive."
+              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. A click with a researcher opens the deep dive."
+          }
+          rows={opening.rows}
+          empty={
+            it
+              ? "Nessun brevetto o paper nelle ultime 2 settimane."
+              : "No patents or papers in the last 2 weeks."
+          }
+          onOpen={(row) => {
+            const focus = opening.focusById.get(row.id);
+            if (!focus) return;
+            stashModalityPlatformFocus(focus);
+            setDeskRevision((n) => n + 1);
+            const target = focus.axis === "modality" ? "platform-modality-session" : "platform-family-session";
+            requestAnimationFrame(() => {
+              document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }}
+        />
 
         <section
           className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--border))] sm:grid-cols-4"
@@ -1025,7 +1373,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         >
           {[
             [
-              String(deskUniversitiesForFamily("all").length),
+              String(universitiesOf(filteredPeople).length),
               it ? "Università con hit" : "Universities with a hit",
             ],
             [String(researcherCount), it ? "Ricercatori sul desk" : "Researchers on desk"],
@@ -1039,6 +1387,46 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           ))}
         </section>
 
+        <IndicationAreaSession
+          key={activityFilter}
+          it={it}
+          lang={lang}
+          title={
+            it
+              ? "Indicazioni · Top 5 LOE + Alzheimer, poi le altre aree"
+              : "Indications · Top 5 LOE + Alzheimer, then the other areas"
+          }
+          blurb={
+            it
+              ? "Colori vivaci = Top 5 + Alzheimer. Le altre fette sono le aree terapeutiche identificate. La torta contiene solo l’attività scelta in alto."
+              : "Vivid colors = Top 5 + Alzheimer. The following slices are the other therapeutic areas we can identify. The pie contains only the activity selected above."
+          }
+          items={indicationItems}
+          noun={{
+            singular: { en: "patent or paper", it: "brevetto o paper" },
+            plural: { en: "patents or papers", it: "brevetti o paper" },
+          }}
+          renderDive={(item) => {
+            if (item.id.startsWith("paper:")) {
+              return (
+                <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
+                  <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{item.title}</h4>
+                  <p className="mb-0 mt-1 text-[12px] text-ink-muted">
+                    {it
+                      ? "Paper in screening. La scheda prodotto resta sui brevetti numerati."
+                      : "Screened paper. The product card stays on numbered patents."}{" "}
+                    {item.meta}
+                  </p>
+                </article>
+              );
+            }
+            const patent = patentByNumber(item.id);
+            if (!patent) return null;
+            return <PatentCard patent={patent} it={it} lang={lang} />;
+          }}
+        />
+
+        <div id="platform-family-session" key={`family-${activityFilter}`}>
         <CoverageAxisSection
           it={it}
           lang={lang}
@@ -1061,7 +1449,9 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           peopleFor={familyPeople}
           universitiesFor={familyUnis}
         />
+        </div>
 
+        <div id="platform-modality-session" key={`modality-${activityFilter}`}>
         <CoverageAxisSection
           it={it}
           lang={lang}
@@ -1084,6 +1474,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           peopleFor={modalityPeople}
           universitiesFor={modalityUnis}
         />
+        </div>
 
       </div>
     </DeskPageScroll>

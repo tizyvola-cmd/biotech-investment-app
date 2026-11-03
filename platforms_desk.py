@@ -878,6 +878,66 @@ def ingest_paper_hits(
     return {"ok": True, "addedPapers": added, "batchId": batch, "unread": len(unread_new_hits(desk))}
 
 
+def _trunc_lang(value: Any, limit: int = 320) -> dict[str, str]:
+    if not isinstance(value, dict):
+        text = str(value or "").strip()
+        return {"en": text[:limit], "it": text[:limit]}
+    out: dict[str, str] = {}
+    for key in ("en", "it"):
+        text = str(value.get(key) or "").strip()
+        out[key] = text if len(text) <= limit else (text[: limit - 1] + "…")
+    return out
+
+
+def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
+    """Drop bulky claim/VP text from the list payload — keep enough for filters/cards."""
+    return {
+        "number": patent.get("number"),
+        "title": patent.get("title"),
+        "year": patent.get("year"),
+        "filingYear": patent.get("filingYear"),
+        "filingDate": patent.get("filingDate"),
+        "families": patent.get("families") or [],
+        "href": patent.get("href") or "",
+        "short": _trunc_lang(patent.get("short"), 160),
+        "technology": _trunc_lang(patent.get("technology"), 400),
+        "indication": _trunc_lang(patent.get("indication"), 240),
+        "valueProposition": _trunc_lang(patent.get("valueProposition"), 280),
+        "claims": {"en": "", "it": ""},
+        "note": _trunc_lang(patent.get("note"), 180),
+        "owners": patent.get("owners") or [],
+        "spinoffIds": patent.get("spinoffIds") or [],
+        "modalities": patent.get("modalities"),
+        "ipLifeTo": patent.get("ipLifeTo"),
+    }
+
+
+def _slim_university_for_desk(uni: dict[str, Any]) -> dict[str, Any]:
+    """Keep inventor↔patent links; papers arrive via the top-level papers list."""
+    inventors = []
+    for inv in uni.get("inventors") or []:
+        if not isinstance(inv, dict):
+            continue
+        inventors.append(
+            {
+                "id": inv.get("id"),
+                "name": inv.get("name"),
+                "role": inv.get("role") or {"en": "", "it": ""},
+                "patentNumbers": list(inv.get("patentNumbers") or []),
+                "papers": [],
+                "profileHref": inv.get("profileHref") or "",
+            }
+        )
+    return {
+        "id": uni.get("id"),
+        "name": uni.get("name"),
+        "country": uni.get("country"),
+        "place": uni.get("place") or "",
+        "href": uni.get("href") or "",
+        "inventors": inventors,
+    }
+
+
 def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
     """Build the Platforms desk API payload.
 
@@ -890,6 +950,8 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
 
     def _want(key: str) -> bool:
         return wanted is None or key in wanted
+
+    slim = wanted is not None  # selective Patents/Start-ups fetches get the light shape
 
     spinoffs: list[dict[str, Any]] = []
     if _want("spinoffs"):
@@ -913,13 +975,18 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
                 )
         except Exception:
             spinoffs = []
+
+    patents_raw = (desk.get("patents") or []) if _want("patents") else []
+    unis_raw = (desk.get("universities") or []) if _want("universities") else []
+    papers_raw = (desk.get("papers") or []) if _want("papers") else []
+
     return {
         "version": desk.get("version", 1),
         "lastScreenAt": desk.get("lastScreenAt"),
         "lastBatchId": desk.get("lastBatchId"),
-        "patents": (desk.get("patents") or []) if _want("patents") else [],
-        "papers": (desk.get("papers") or []) if _want("papers") else [],
-        "universities": (desk.get("universities") or []) if _want("universities") else [],
+        "patents": [_slim_patent_for_desk(p) for p in patents_raw] if slim else patents_raw,
+        "papers": papers_raw,
+        "universities": [_slim_university_for_desk(u) for u in unis_raw] if slim else unis_raw,
         "profiles": (desk.get("profiles") or {}) if _want("profiles") else {},
         "spinoffs": spinoffs if _want("spinoffs") else [],
         "companies": (desk.get("companies") or []) if _want("companies") else [],

@@ -902,35 +902,37 @@ function openingDiveFromId(
 function rowsFromRecentFilings(lang: "en" | "it"): SessionOpeningRow[] {
   const seen = new Set<string>();
   const rows: SessionOpeningRow[] = [];
-  for (const uni of PLATFORM_UNIVERSITIES) {
-    for (const inventor of uni.inventors) {
-      for (const number of inventor.patentNumbers) {
-        const patent = patentByNumber(number);
-        if (!patent || seen.has(patent.number)) continue;
-        if (!incorporatedWithinDays(patent.filingDate, STARTUP_FORTNIGHT_DAYS)) continue;
-        seen.add(patent.number);
-        const fields = cliffFields(
-          [patent.title, patent.technology.en, patent.indication.en].join("\n"),
-          textOf(patent.indication, lang),
-          lang,
-        );
-        const mods = modalitiesOfPatent(patent);
-        rows.push({
-          id: patent.number,
-          when: String(patent.filingDate || "").slice(0, 10),
-          title: patent.title,
-          kind: lang === "it" ? "Brevetto" : "Patent",
-          modality: mods.length
-            ? mods.map((id) => PLATFORM_MODALITY_SHORT[id][lang]).join(" · ")
-            : lang === "it"
-              ? "Non classificata"
-              : "Not classified",
-          country: uni.country,
-          place: [uni.place, uni.name].filter(Boolean).join(" · ") || "—",
-          activity: classifyActivityFromText(patentActivityText(patent)),
-          ...fields,
-        });
-      }
+  // Overlay universities (UK/IT institute screen), not only the curated TS seed.
+  for (const person of deskPeopleForFamily("all")) {
+    for (const patent of person.patents) {
+      if (seen.has(patent.number)) continue;
+      const when =
+        String(patent.filingDate || "").slice(0, 10) ||
+        (patent.year ? `${patent.year}-01-01` : "");
+      if (!incorporatedWithinDays(when || patent.filingDate, STARTUP_FORTNIGHT_DAYS)) continue;
+      seen.add(patent.number);
+      const fields = cliffFields(
+        [patent.title, patent.technology?.en || "", patent.indication?.en || ""].join("\n"),
+        textOf(patent.indication, lang),
+        lang,
+      );
+      const mods = modalitiesOfPatent(patent);
+      const uni = person.university;
+      rows.push({
+        id: patent.number,
+        when: when || "—",
+        title: patent.title,
+        kind: lang === "it" ? "Brevetto" : "Patent",
+        modality: mods.length
+          ? mods.map((id) => PLATFORM_MODALITY_SHORT[id][lang]).join(" · ")
+          : lang === "it"
+            ? "Non classificata"
+            : "Not classified",
+        country: uni.country === "it" ? "it" : "uk",
+        place: [uni.place, uni.name].filter(Boolean).join(" · ") || "—",
+        activity: classifyActivityFromText(patentActivityText(patent)),
+        ...fields,
+      });
     }
   }
   return rows;
@@ -957,20 +959,21 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
 
   const [deskLoadError, setDeskLoadError] = useState<string | null>(null);
   const [deskCorpus, setDeskCorpus] = useState<{ patents: number; papers: number } | null>(null);
+  const [deskLoading, setDeskLoading] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
+    let alive = true;
     let attempt = 0;
     const load = async () => {
       attempt += 1;
+      if (alive) setDeskLoading(true);
       try {
         // Skip companies (thousands of rows) — Patents only needs institute patents/papers.
         const desk = await fetchPlatformsDesk({
           include:
             "patents,papers,universities,profiles,spinoffs,newHits,biweeklyNotice",
-          timeoutMs: 90_000,
+          timeoutMs: 120_000,
         });
-        if (cancelled) return;
         const overlay = {
           patents: (desk.patents || []) as PlatformPatent[],
           universities: (desk.universities || []) as PlatformUniversity[],
@@ -984,14 +987,28 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["papers"],
         };
+        // Always materialize successful payload — even if this effect was cleaned up
+        // by Strict Mode, the module overlay must keep the UK/IT corpus.
         deskOverlayRef.current = overlay;
-        applyPlatformsDeskOverlay(overlay);
+        try {
+          applyPlatformsDeskOverlay(overlay);
+        } catch (applyErr) {
+          if (alive) {
+            setDeskLoadError(
+              applyErr instanceof Error ? applyErr.message : String(applyErr || "overlay_apply_failed"),
+            );
+            setDeskLoading(false);
+          }
+          return;
+        }
+        if (!alive) return;
         setDeskRevision((n) => n + 1);
         setDeskLoadError(null);
         setDeskCorpus({
           patents: overlay.patents.length,
           papers: overlay.papers?.length || 0,
         });
+        setDeskLoading(false);
         const unread = desk.newHits || [];
         if (unread.length) {
           const next = noticeFromHits(unread);
@@ -1012,19 +1029,20 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         writeBiweeklyNotice(next);
         setNotice(next);
       } catch (err) {
-        if (cancelled) return;
+        if (!alive) return;
         if (attempt < 3) {
           window.setTimeout(() => {
-            if (!cancelled) void load();
-          }, 800 * attempt);
+            if (alive) void load();
+          }, 1000 * attempt);
           return;
         }
+        setDeskLoading(false);
         setDeskLoadError(err instanceof Error ? err.message : String(err || "desk_load_failed"));
       }
     };
     void load();
     return () => {
-      cancelled = true;
+      alive = false;
     };
   }, []);
 
@@ -1276,21 +1294,32 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
-            {deskCorpus ? (
-              <span className="text-ink-muted/80">
-                {it
-                  ? ` Corpus desk: ${deskCorpus.patents} brevetti · ${deskCorpus.papers} paper.`
-                  : ` Desk corpus: ${deskCorpus.patents} patents · ${deskCorpus.papers} papers.`}
-              </span>
-            ) : null}
-            {deskLoadError ? (
-              <span className="text-red-700">
-                {it
-                  ? ` Overlay desk non caricato (${deskLoadError}). Mostro solo il set curato.`
-                  : ` Desk overlay failed to load (${deskLoadError}). Showing curated set only.`}
-              </span>
-            ) : null}
           </p>
+          <div
+            className={`mt-2 rounded-md border px-2.5 py-1.5 text-[12px] ${
+              deskLoadError
+                ? "border-red-300 bg-red-50 text-red-900"
+                : deskCorpus
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                  : "border-amber-300 bg-amber-50 text-amber-950"
+            }`}
+          >
+            {deskLoadError
+              ? it
+                ? `Desk UK/IT non caricato — resto sul set curato (~28). Errore: ${deskLoadError}`
+                : `UK/IT desk failed to load — showing curated set (~28). Error: ${deskLoadError}`
+              : deskCorpus
+                ? it
+                  ? `Desk UK/IT caricato: ${deskCorpus.patents} brevetti · ${deskCorpus.papers} paper (istituti in screening).`
+                  : `UK/IT desk loaded: ${deskCorpus.patents} patents · ${deskCorpus.papers} papers (screened institutes).`
+                : deskLoading
+                  ? it
+                    ? "Carico il corpus istituti UK/IT (brevetti 5y + paper 2y)…"
+                    : "Loading UK/IT institute corpus (patents 5y + papers 2y)…"
+                  : it
+                    ? "In attesa del corpus desk…"
+                    : "Waiting for desk corpus…"}
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
               {it ? "Attività" : "Activity"}

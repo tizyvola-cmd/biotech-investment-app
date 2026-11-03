@@ -1136,8 +1136,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </div>
           <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Si apre con brevetti e paper delle ultime 2 settimane. Sotto, le indicazioni: clicca una fetta, poi modality o tecnologia."
-              : "Opens on patents and papers from the last 2 weeks. Below, indications: click a slice, then a modality or a technology."}{" "}
+              ? "I chip Activity contano brevetti UK/IT (ultimi 5 anni) e paper (ultimi 2 anni); default terapeutici. La lista in alto è solo le ultime 2 settimane. Sotto: indicazioni → modality o tecnologia."
+              : "Activity chips count UK/IT institute patents (last 5 years) and papers (last 2 years), therapeutics by default. The opening list is the last 2 weeks. Below: indications → modality or technology."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>

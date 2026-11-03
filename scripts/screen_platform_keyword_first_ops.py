@@ -45,7 +45,9 @@ def main() -> None:
         for seed in seeds:
             phrase = seed.replace('"', "")
             # Title/abstract text search, recent pubs only.
-            cql = f'txt any "{phrase}" and pd>=20210101'
+            from platform_universities import patent_min_ymd
+
+            cql = f'txt any "{phrase}" and pd>={patent_min_ymd(years=5)}'
             queries += 1
             total, rows = base.search_biblio(client, cql, 1, 25)
             added = 0

@@ -63,7 +63,13 @@ def choose_family(found: dict[str, list[str]], query_family: str) -> str:
 
 
 def google(query: str, assignee: str) -> list[dict]:
-    raw = f"q={urllib.parse.quote_plus(query)}&assignee={urllib.parse.quote_plus(assignee)}&after=20210101&num=8"
+    from platform_universities import patent_min_ymd
+
+    raw = (
+        f"q={urllib.parse.quote_plus(query)}"
+        f"&assignee={urllib.parse.quote_plus(assignee)}"
+        f"&after={patent_min_ymd(years=5)}&num=8"
+    )
     url = "https://patents.google.com/xhr/query?url=" + urllib.parse.quote(raw, safe="") + "&exp="
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=40) as response:

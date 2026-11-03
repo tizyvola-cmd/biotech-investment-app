@@ -9,7 +9,7 @@
  * Review JSON is curated by hand into this file. Product cards = filings ≤5y.
  */
 
-export const PLATFORM_PATENT_ASOF = "2026-10-26";
+export const PLATFORM_PATENT_ASOF = "2026-11-03";
 
 export const PLATFORM_FAMILY_ORDER = [
   "conjugate",

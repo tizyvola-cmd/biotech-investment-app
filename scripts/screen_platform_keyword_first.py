@@ -77,7 +77,9 @@ def google_keyword(query: str, num: int = 40) -> list[dict]:
     """Keyword search only — no assignee. Prefer EP/WO/GB/IT publications in the query."""
     phrase = f'"{query}"' if " " in query else query
     scoped = f"({phrase}) (EP OR WO OR GB OR IT OR Cambridge OR Oxford OR Imperial OR Padova OR Sapienza)"
-    raw = f"q={urllib.parse.quote_plus(scoped)}&after=20210101&num={num}"
+    from platform_universities import patent_min_ymd
+
+    raw = f"q={urllib.parse.quote_plus(scoped)}&after={patent_min_ymd(years=5)}&num={num}"
     url = "https://patents.google.com/xhr/query?url=" + urllib.parse.quote(raw, safe="") + "&exp="
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=45) as response:

@@ -1,7 +1,8 @@
-"""Papers 2024–2026 at UK/IT universities, classified with the platform keywords.
+"""Papers at UK/IT institutes (rolling last 2 years), platform keywords + therapeutics.
 
-Keeps a paper only when a first or last author is at a whitelist university
-and the title or abstract matches a keyword. One family per paper.
+Keeps a paper only when a first or last author is at a whitelist institute,
+the title/abstract matches a delivery-platform keyword, and activity is
+therapeutics (unless --keep-all-activities).
 """
 from __future__ import annotations
 
@@ -11,55 +12,18 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from platform_activity import is_therapeutics  # noqa: E402
 from platform_family_keywords import API_SEED_QUERIES, FAMILIES  # noqa: E402
+from platform_universities import OPENALEX_NEEDLES, paper_year_from  # noqa: E402
 
 OUT = ROOT / "scripts" / "_platform_paper_hits.json"
 
-NEEDLES = [
-    ("uk", "university of oxford"),
-    ("uk", "university of cambridge"),
-    ("uk", "imperial college"),
-    ("uk", "university college london"),
-    ("uk", "king's college london"),
-    ("uk", "kings college london"),
-    ("uk", "queen mary university"),
-    ("uk", "institute of cancer research"),
-    ("uk", "francis crick"),
-    ("uk", "university of manchester"),
-    ("uk", "university of edinburgh"),
-    ("uk", "university of glasgow"),
-    ("uk", "university of birmingham"),
-    ("uk", "university of bristol"),
-    ("uk", "university of nottingham"),
-    ("uk", "university of southampton"),
-    ("uk", "newcastle university"),
-    ("uk", "cardiff university"),
-    ("uk", "university of dundee"),
-    ("it", "university of padua"),
-    ("it", "university of padova"),
-    ("it", "university of bologna"),
-    ("it", "university of milan"),
-    ("it", "university of turin"),
-    ("it", "university of siena"),
-    ("it", "university of pisa"),
-    ("it", "sapienza"),
-    ("it", "federico ii"),
-    ("it", "university of florence"),
-    ("it", "university of genoa"),
-    ("it", "university of pavia"),
-    ("it", "university of parma"),
-    ("it", "chieti"),
-    ("it", "magna graecia"),
-    ("it", "university of l'aquila"),
-    ("it", "university of verona"),
-    ("it", "humanitas"),
-    ("it", "san raffaele"),
-    ("it", "italian institute of technology"),
-]
+NEEDLES = list(OPENALEX_NEEDLES)
 
 QUERIES = [
     (family, seed) for family, seeds in API_SEED_QUERIES.items() for seed in seeds
@@ -123,12 +87,13 @@ def family_of(blob: str, fallback: str) -> tuple[str, list[str]]:
     return best, found[best][:4]
 
 
-def get_works(query: str) -> list[dict]:
+def get_works(query: str, year_from: int, year_to: int) -> list[dict]:
     url = (
         "https://api.openalex.org/works?search="
         + urllib.parse.quote(query)
-        + "&filter=publication_year:2024-2026,authorships.institutions.country_code:it|gb,type:article"
-        + "&per-page=20&mailto=tizyvola@gmail.com"
+        + f"&filter=publication_year:{year_from}-{year_to},"
+        + "authorships.institutions.country_code:it|gb,type:article"
+        + "&per-page=25&mailto=tizyvola@gmail.com"
     )
     req = urllib.request.Request(url, headers={"User-Agent": "mailto:tizyvola@gmail.com"})
     with urllib.request.urlopen(req, timeout=40) as response:
@@ -137,10 +102,19 @@ def get_works(query: str) -> list[dict]:
 
 
 def main() -> None:
-    papers = {}
+    therapeutics_only = "--keep-all-activities" not in sys.argv
+    year_from = paper_year_from(years=2)
+    year_to = date.today().year
+    papers: dict = {}
+    skipped_non_tx = 0
+    print(
+        f"openalex papers | needles={len(NEEDLES)} years={year_from}-{year_to} "
+        f"therapeutics_only={therapeutics_only}",
+        flush=True,
+    )
     for family, query in QUERIES:
         try:
-            works = get_works(query)
+            works = get_works(query, year_from, year_to)
         except Exception as exc:  # noqa: BLE001
             print("ERR", query, type(exc).__name__)
             time.sleep(0.3)
@@ -151,15 +125,21 @@ def main() -> None:
             if not people:
                 continue
             title = work.get("title") or ""
-            blob = f"{title}\n{abstract_text(work)}"
+            abstract = abstract_text(work)
+            blob = f"{title}\n{abstract}"
             chosen, terms = family_of(blob, family)
             if not chosen:
+                continue
+            year = int(work.get("publication_year") or 0)
+            if year and year < year_from:
+                continue
+            if therapeutics_only and not is_therapeutics(blob):
+                skipped_non_tx += 1
                 continue
             doi = ((work.get("ids") or {}).get("doi") or "").replace("https://doi.org/", "")
             key = doi or work.get("id")
             if key in papers:
                 continue
-            abstract = abstract_text(work)
             first = next((p for p in people if p.get("position") == "first"), None)
             last = next((p for p in people if p.get("position") == "last"), None)
             corresponding_name = ""
@@ -169,8 +149,8 @@ def main() -> None:
                 corresponding_name = str((authorship.get("author") or {}).get("display_name") or "")
                 if corresponding_name:
                     break
-            papers[key] = {
-                "year": work.get("publication_year"),
+            row = {
+                "year": year or work.get("publication_year"),
                 "title": title[:240],
                 "doi": doi,
                 "href": f"https://doi.org/{doi}" if doi else work.get("id"),
@@ -183,12 +163,31 @@ def main() -> None:
                 "firstAuthor": (first or {}).get("name") or "",
                 "correspondingAuthor": corresponding_name or (last or {}).get("name") or "",
                 "impactFactor": None,
+                "university": (first or last or {}).get("institution") or "",
+                "country": (first or last or {}).get("country") or "",
             }
+            if therapeutics_only:
+                row["activityKind"] = "therapeutics"
+            papers[key] = row
             added += 1
         print(query, "page", len(works), "new", added, "total", len(papers))
         time.sleep(0.2)
-    OUT.write_text(json.dumps({"asof": "2026-10-26", "papers": list(papers.values())}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print("WROTE", len(papers))
+    OUT.write_text(
+        json.dumps(
+            {
+                "asof": date.today().isoformat(),
+                "yearFrom": year_from,
+                "yearTo": year_to,
+                "therapeuticsOnly": therapeutics_only,
+                "skippedNonTherapeutics": skipped_non_tx,
+                "papers": list(papers.values()),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    print("WROTE", len(papers), "skipped_non_tx", skipped_non_tx)
 
 
 if __name__ == "__main__":

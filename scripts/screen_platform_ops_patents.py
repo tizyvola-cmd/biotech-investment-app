@@ -18,6 +18,7 @@ import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,10 +30,13 @@ from platform_family_keywords import (  # noqa: E402
     keep_for_com_screen,
     match_modalities,
 )
+from platform_activity import is_therapeutics  # noqa: E402
 from platform_universities import (  # noqa: E402
     OPS_ASSIGNEES,
     PLATFORM_DESK_NAMES,
     ops_rows_for_desk_names,
+    patent_min_year,
+    patent_min_ymd,
 )
 
 OUT = ROOT / "scripts" / "_platform_ops_hits.json"
@@ -231,8 +235,11 @@ def search_biblio(client: ops.OpsClient, cql: str, start: int, end: int) -> tupl
 
 
 def assignees_for_run() -> list[tuple[str, str, str, str, list[str]]]:
-    if "--platform-unis" not in sys.argv:
-        return list(ASSIGNEES)
+    # Default: full UK/IT institute roster. --platform-unis keeps the old desk subset.
+    if "--platform-unis" not in sys.argv or "--all-unis" in sys.argv:
+        rows = list(ASSIGNEES)
+        print(f"run2 all-institutes | {len(rows)} universities", flush=True)
+        return rows
     names = set(PLATFORM_DESK_NAMES)
     if RUN1.exists():
         prior = json.loads(RUN1.read_text(encoding="utf-8"))
@@ -249,7 +256,14 @@ def assignees_for_run() -> list[tuple[str, str, str, str, list[str]]]:
 
 def main() -> None:
     fresh = "--fresh" in sys.argv
-    only = {arg for arg in sys.argv[1:] if not arg.startswith("--")}
+    therapeutics_only = "--therapeutics-only" in sys.argv or "--all-unis" in sys.argv
+    only = {
+        arg
+        for arg in sys.argv[1:]
+        if not arg.startswith("--")
+    }
+    pd_min = patent_min_ymd(years=5)
+    year_min = patent_min_year(years=5)
     ops._bootstrap_env()
     key, secret = ops.ops_credentials()
     if len(key) < 8 or len(secret) < 8:
@@ -264,12 +278,14 @@ def main() -> None:
         kept = prior.get("hits") or []
         seen = {stem(row.get("number") or "") for row in kept}
     queries = 0
+    skipped_non_tx = 0
+    asof = date.today().isoformat()
     for country, city, desk, applicant, needles in assignees_for_run():
         if only and desk not in only and city not in only:
             continue
         for family in FAMILIES:
             for group in chunks_for(family):
-                cql = f'{applicant} and pd>=20210101 and ({group})'
+                cql = f"{applicant} and pd>={pd_min} and ({group})"
                 queries += 1
                 total, rows = search_biblio(client, cql, 1, 25)
                 page = rows
@@ -312,38 +328,63 @@ def main() -> None:
                         continue
                     year = row.get("year") or 0
                     priority = row.get("priority_year") or 0
-                    if year and year < 2021:
+                    if year and year < year_min:
                         continue
-                    if priority and priority < 2021:
+                    if priority and priority < year_min:
+                        continue
+                    if therapeutics_only and not is_therapeutics(blob):
+                        skipped_non_tx += 1
                         continue
                     seen.add(key_num)
-                    kept.append(
-                        {
-                            "number": number,
-                            "year": year,
-                            "priority_year": priority,
-                            "family_id": family_id,
-                            "title": title[:240],
-                            "abstract": abstract[:700],
-                            "applicants": applicants[:6],
-                            "inventors": (row.get("inventors") or [])[:8],
-                            "family": chosen,
-                            "also": sorted(set(found) - {chosen}),
-                            "terms": found.get(chosen) or [],
-                            "modalities": match_modalities(blob),
-                            "composition_of_matter": has_composition_of_matter(blob),
-                            "country": country,
-                            "city": city,
-                            "university": desk,
-                        }
-                    )
+                    hit = {
+                        "number": number,
+                        "year": year,
+                        "priority_year": priority,
+                        "family_id": family_id,
+                        "title": title[:240],
+                        "abstract": abstract[:700],
+                        "applicants": applicants[:6],
+                        "inventors": (row.get("inventors") or [])[:8],
+                        "family": chosen,
+                        "also": sorted(set(found) - {chosen}),
+                        "terms": found.get(chosen) or [],
+                        "modalities": match_modalities(blob),
+                        "composition_of_matter": has_composition_of_matter(blob),
+                        "country": country,
+                        "city": city,
+                        "university": desk,
+                    }
+                    if therapeutics_only:
+                        hit["activityKind"] = "therapeutics"
+                    kept.append(hit)
                     added += 1
                 print(f"{desk} | {family} | ops {total} | new {added} | kept {len(kept)}", flush=True)
                 OUT.write_text(
-                    json.dumps({"asof": "2026-10-26", "queries": queries, "hits": kept}, ensure_ascii=False, indent=2),
+                    json.dumps(
+                        {
+                            "asof": asof,
+                            "pdMin": pd_min,
+                            "queries": queries,
+                            "therapeuticsOnly": therapeutics_only,
+                            "skippedNonTherapeutics": skipped_non_tx,
+                            "hits": kept,
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
                     encoding="utf-8",
                 )
-    print("WROTE", len(kept), "queries", queries, flush=True)
+    print(
+        "WROTE",
+        len(kept),
+        "queries",
+        queries,
+        "skipped_non_tx",
+        skipped_non_tx,
+        "pd_min",
+        pd_min,
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

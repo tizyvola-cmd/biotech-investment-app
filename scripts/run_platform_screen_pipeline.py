@@ -40,6 +40,16 @@ def main() -> None:
     parser.add_argument("--run2-only", action="store_true")
     parser.add_argument("--with-google-run2", action="store_true", help="Also run Google Patents assignee deep search")
     parser.add_argument("--fresh", action="store_true", help="Pass --fresh to OPS run 2")
+    parser.add_argument(
+        "--all-unis",
+        action="store_true",
+        help="Run 2 against the full UK/IT institute roster (not only desk subset)",
+    )
+    parser.add_argument(
+        "--therapeutics-only",
+        action="store_true",
+        help="Keep only therapeutics-classified patent hits in run 2",
+    )
     args = parser.parse_args()
 
     do1 = not args.run2_only
@@ -63,14 +73,22 @@ def main() -> None:
                 raise SystemExit(code)
 
     if do2:
-        extra = ["--platform-unis"]
+        if args.all_unis:
+            extra = ["--all-unis"]
+        else:
+            extra = ["--platform-unis"]
         if args.fresh:
             extra.append("--fresh")
+        if args.therapeutics_only:
+            extra.append("--therapeutics-only")
         code = run("screen_platform_ops_patents.py", extra)
         if code != 0:
             raise SystemExit(code)
         if args.with_google_run2:
-            code = run("screen_platform_assignee_patents.py", ["--platform-unis"])
+            code = run(
+                "screen_platform_assignee_patents.py",
+                ["--all-unis"] if args.all_unis else ["--platform-unis"],
+            )
             if code != 0:
                 raise SystemExit(code)
 

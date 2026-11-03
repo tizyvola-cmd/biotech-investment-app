@@ -97,7 +97,9 @@ def main() -> int:
         needles = [str(a).lower() for a in (company.get("aliases") or []) if a]
         needles.append(ops_pa.lower())
         needles.append(name.lower())
-        cql = f'pa all "{ops_pa}" and pd>=20210101 and {PLATFORM_CQL}'
+        from platform_universities import patent_min_ymd
+
+        cql = f'pa all "{ops_pa}" and pd>={patent_min_ymd(years=5)} and {PLATFORM_CQL}'
         queries += 1
         total, page = search_biblio(client, cql, 1, 25)
         if total > 25:

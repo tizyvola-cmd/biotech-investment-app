@@ -198,6 +198,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
         meta: String(item.row.universityName || ""),
         modalities: item.modalities,
         technologies: item.row.families || [],
+        source: "company" as const,
       })),
     [classified],
   );

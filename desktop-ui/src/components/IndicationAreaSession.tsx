@@ -42,6 +42,8 @@ export type IndicationDeskItem = {
   modalities: string[];
   /** Delivery-family technologies (conjugate, linker, payload, carrier, barrier, half_life). */
   technologies: string[];
+  /** Initial evidence that put the row on the desk. */
+  source?: "patent" | "paper" | "company";
 };
 
 type BarPick =
@@ -286,6 +288,13 @@ function barMatches(row: IndicationDeskItem, pick: BarPick): boolean {
   return row.technologies.includes(pick.id);
 }
 
+function sourceLabel(source: IndicationDeskItem["source"], it: boolean): string {
+  if (source === "paper") return it ? "Paper" : "Paper";
+  if (source === "patent") return it ? "Brevetto" : "Patent";
+  if (source === "company") return it ? "Società" : "Company";
+  return "—";
+}
+
 function modalityNames(ids: string[], lang: "en" | "it"): string {
   const labels = ids
     .filter((id): id is StartupModalityId => (STARTUP_MODALITY_ORDER as readonly string[]).includes(id))
@@ -490,17 +499,18 @@ function IndicationTable({
       <div className="max-h-[min(55vh,520px)] w-full overflow-auto rounded-md border border-black/10 bg-white">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
-            <col className="w-[38%]" />
-            <col className="w-[16%]" />
-            <col className="w-[16%]" />
             <col className="w-[8%]" />
-            <col className="w-[22%]" />
+            <col className="w-[34%]" />
+            <col className="w-[15%]" />
+            <col className="w-[15%]" />
+            <col className="w-[8%]" />
+            <col className="w-[20%]" />
           </colgroup>
           <thead className="sticky top-0 z-[1] bg-white">
             <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
               {(it
-                ? ["Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
-                : ["Project / company", "Modality", "Technology", "Country", "City / institute"]
+                ? ["Source", "Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
+                : ["Source", "Project / company", "Modality", "Technology", "Country", "City / institute"]
               ).map((label) => (
                 <th key={label} className="px-3 py-2 font-semibold">
                   {label}
@@ -518,6 +528,21 @@ function IndicationTable({
                     className={`cursor-pointer border-b border-black/5 ${open ? chrome.headerOpen : chrome.header}`}
                     onClick={() => onOpen(row.id)}
                   >
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                          row.source === "paper"
+                            ? "bg-violet-100 text-violet-900"
+                            : row.source === "patent"
+                              ? "bg-sky-100 text-sky-900"
+                              : row.source === "company"
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {sourceLabel(row.source, it)}
+                      </span>
+                    </td>
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
                       {row.title}
                     </td>
@@ -540,7 +565,7 @@ function IndicationTable({
                   </tr>
                   {open && renderDive ? (
                     <tr className={chrome.card}>
-                      <td colSpan={5} className="session-opening-sheet px-3 py-3">
+                      <td colSpan={6} className="session-opening-sheet px-3 py-3">
                         {renderDive(row)}
                       </td>
                     </tr>

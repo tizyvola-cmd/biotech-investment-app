@@ -84,6 +84,14 @@ function normalizeSearch(s: string): string {
 
 function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolean {
   if (!qNorm) return true;
+  const sourceBits =
+    item.source === "paper"
+      ? ["paper", "articolo"]
+      : item.source === "patent"
+        ? ["patent", "brevetto"]
+        : item.source === "company"
+          ? ["company", "societa", "società", "startup"]
+          : [];
   const modalityBits = item.modalities.flatMap((id) => {
     if (!(STARTUP_MODALITY_ORDER as readonly string[]).includes(id)) return [id];
     const mid = id as StartupModalityId;
@@ -102,7 +110,17 @@ function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolea
       ]
     : ["uncategorized", STARTUP_AREA_PIE_LABEL.uncategorized.en, STARTUP_AREA_PIE_LABEL.uncategorized.it];
   const hay = normalizeSearch(
-    [item.id, item.title, item.city, item.meta, ...modalityBits, ...techBits, ...areaBits]
+    [
+      item.id,
+      item.title,
+      item.city,
+      item.meta,
+      item.source || "",
+      ...sourceBits,
+      ...modalityBits,
+      ...techBits,
+      ...areaBits,
+    ]
       .filter(Boolean)
       .join(" "),
   );
@@ -995,6 +1013,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           meta: person.university.name,
           modalities: modalitiesOfPatent(patent),
           technologies: patent.families || [],
+          source: "patent",
         });
       }
       for (const paper of person.papers) {
@@ -1012,6 +1031,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           meta: person.university.name,
           modalities: modalitiesOfPaper(paper),
           technologies: [],
+          source: "paper",
         });
       }
     }

@@ -64,8 +64,12 @@ def main() -> int:
             print(f"WARN pipeline exit {code} — continuing with whatever hit JSON exists", flush=True)
         if do_papers and (SCRIPTS / "screen_platform_openalex_papers.py").is_file():
             _run("screen_platform_openalex_papers.py")
+        # Newcos only: last 14 days (UK Companies House + IT startup innovative).
+        # Full 5-year backfill is a one-shot: --years 5 on each screen script.
         if (SCRIPTS / "screen_platform_companies_house.py").is_file():
-            _run("screen_platform_companies_house.py", ["--days", "45"])
+            _run("screen_platform_companies_house.py", ["--days", "14"])
+        if (SCRIPTS / "screen_platform_startup_innovative.py").is_file():
+            _run("screen_platform_startup_innovative.py", ["--days", "14"])
 
     patent_hits: list[dict] = []
     for name in (
@@ -115,6 +119,7 @@ def main() -> int:
     new_papers.sort(key=lambda h: int(h.get("year") or 0), reverse=True)
 
     company_hits = _load_hits(SCRIPTS / "_platform_company_hits.json", "hits")
+    company_hits.extend(_load_hits(SCRIPTS / "_platform_company_hits_it.json", "hits"))
     known_c = pd.known_company_ids()
     new_companies = [
         h
@@ -153,11 +158,30 @@ def main() -> int:
         _run("enrich_platforms_desk_profiles.py", ["--only-missing", "--limit", "20"])
     if (SCRIPTS / "enrich_platforms_desk_cards.py").is_file():
         _run("enrich_platforms_desk_cards.py")
+    # PubMed/Crossref: abstract, authors, date, citations, journal IF for paper cards.
+    if (SCRIPTS / "enrich_platforms_desk_papers_meta.py").is_file():
+        _run("enrich_platforms_desk_papers_meta.py", ["--limit", "40"])
+    # PubMed/Crossref: abstract, authors, date, citations, journal IF for paper cards.
+    if (SCRIPTS / "enrich_platforms_desk_papers_meta.py").is_file():
+        _run("enrich_platforms_desk_papers_meta.py", ["--limit", "40"])
     if (SCRIPTS / "enrich_platforms_desk_spinoffs.py").is_file():
         _run("enrich_platforms_desk_spinoffs.py")
     # OPS pa= bridge for newly incorporated Companies House rows (hinted first).
     if (SCRIPTS / "enrich_platforms_desk_companies_ops.py").is_file():
-        _run("enrich_platforms_desk_companies_ops.py", ["--only-hinted", "--limit", "40"])
+        _run(
+            "enrich_platforms_desk_companies_ops.py",
+            ["--prefer-named", "--limit", "40"],
+        )
+    if (SCRIPTS / "enrich_platforms_desk_company_cities.py").is_file():
+        _run("enrich_platforms_desk_company_cities.py", ["--limit", "80"])
+    # Homepage → disease vertical / indication (otherwise names collapse to platform).
+    if (SCRIPTS / "enrich_platforms_desk_company_websites.py").is_file():
+        _run(
+            "enrich_platforms_desk_company_websites.py",
+            ["--prefer-ready", "--limit", "40"],
+        )
+    if (SCRIPTS / "stamp_platform_company_enrich_status.py").is_file():
+        _run("stamp_platform_company_enrich_status.py", [])
     return 0
 
 

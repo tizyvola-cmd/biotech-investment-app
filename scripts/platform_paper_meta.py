@@ -1,7 +1,9 @@
 """
-Fetch paper metadata (abstract, authors, date, citations) from Crossref + PubMed.
+Fetch paper metadata (abstract, authors, date, citations) from Crossref + PubMed + OpenAlex.
 
 Used by desk paper enrichment so Patents deep-dive cards are not empty stubs.
+OpenAlex is the fallback when PubMed/Crossref only expose a graphical abstract stub
+("[Image: see text]").
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ UA = {"User-Agent": MAILTO}
 # Compact journal IF table for venues we see often on the Platforms desk.
 JOURNAL_IF: dict[str, float] = {
     "communications biology": 5.9,
+    "blood cancer journal": 12.9,
     "nature communications": 14.7,
     "nature biotechnology": 33.1,
     "chemical science": 7.6,
@@ -62,7 +65,16 @@ def _strip_html(value: str) -> str:
 
 def _is_stub_abstract(value: str) -> bool:
     s = (value or "").strip().lower()
-    return (not s) or s.startswith("auto-ingested") or s.startswith("inserito automaticamente")
+    if not s:
+        return True
+    if s.startswith("auto-ingested") or s.startswith("inserito automaticamente"):
+        return True
+    # Crossref sometimes returns a figure placeholder instead of text.
+    if s in {"[image: see text]", "image: see text", "[image]", "see text"}:
+        return True
+    if "image: see text" in s and len(s) < 40:
+        return True
+    return False
 
 
 def crossref_meta(doi: str) -> dict[str, Any]:
@@ -118,6 +130,12 @@ def crossref_meta(doi: str) -> dict[str, Any]:
     elif isinstance(container, str):
         venue = container
     abstract = _strip_html(str(msg.get("abstract") or ""))
+    if _is_stub_abstract(abstract):
+        abstract = ""
+    # Prefer explicit corresponding flag; otherwise first + last author ends.
+    corresponding = next((a["name"] for a in authors if a.get("corresponding")), "")
+    if not corresponding and authors:
+        corresponding = authors[-1]["name"]
     return {
         "title": (msg.get("title") or [""])[0] if isinstance(msg.get("title"), list) else str(msg.get("title") or ""),
         "venue": venue,
@@ -127,10 +145,7 @@ def crossref_meta(doi: str) -> dict[str, Any]:
         "abstract": abstract,
         "authors": authors,
         "firstAuthor": authors[0]["name"] if authors else "",
-        "correspondingAuthor": next(
-            (a["name"] for a in authors if a.get("corresponding")),
-            authors[-1]["name"] if authors else "",
-        ),
+        "correspondingAuthor": corresponding,
     }
 
 
@@ -225,6 +240,73 @@ def impact_factor_for_venue(venue: str) -> float | None:
     return None
 
 
+def _openalex_rebuild_abstract(inverted: dict[str, Any]) -> str:
+    positions: dict[int, str] = {}
+    for word, idxs in (inverted or {}).items():
+        if not isinstance(idxs, list):
+            continue
+        for i in idxs:
+            try:
+                positions[int(i)] = str(word)
+            except (TypeError, ValueError):
+                continue
+    if not positions:
+        return ""
+    return " ".join(positions[i] for i in sorted(positions))
+
+
+def openalex_meta(doi: str) -> dict[str, Any]:
+    """OpenAlex fallback — often has the prose abstract when PubMed only has a figure stub."""
+    doi = doi_from_href(doi)
+    if not doi:
+        return {}
+    data = _get_json(f"https://api.openalex.org/works/https://doi.org/{urllib.parse.quote(doi)}")
+    if not data or not isinstance(data, dict):
+        return {}
+    abstract = _openalex_rebuild_abstract(data.get("abstract_inverted_index") or {})
+    if _is_stub_abstract(abstract):
+        abstract = ""
+    authors: list[dict[str, Any]] = []
+    for row in data.get("authorships") or []:
+        if not isinstance(row, dict):
+            continue
+        author = row.get("author") if isinstance(row.get("author"), dict) else {}
+        name = str(author.get("display_name") or "").strip()
+        if not name:
+            continue
+        authors.append(
+            {
+                "name": name,
+                "position": "first" if row.get("author_position") == "first" else "middle",
+                "corresponding": bool(row.get("is_corresponding")),
+            }
+        )
+    if authors:
+        authors[0]["position"] = "first"
+        authors[-1]["position"] = "last"
+    corresponding = next((a["name"] for a in authors if a.get("corresponding")), "")
+    if not corresponding and authors:
+        corresponding = authors[-1]["name"]
+    venue = ""
+    primary = data.get("primary_location") if isinstance(data.get("primary_location"), dict) else {}
+    source = primary.get("source") if isinstance(primary.get("source"), dict) else {}
+    venue = str(source.get("display_name") or "").strip()
+    year = data.get("publication_year")
+    published = str(data.get("publication_date") or "").strip()
+    cites = data.get("cited_by_count")
+    return {
+        "abstract": abstract,
+        "authors": authors,
+        "firstAuthor": authors[0]["name"] if authors else "",
+        "correspondingAuthor": corresponding,
+        "venue": venue,
+        "year": int(year) if year else None,
+        "publishedDate": published,
+        "citations": int(cites) if cites is not None else None,
+        "openalexId": data.get("id"),
+    }
+
+
 def fetch_paper_meta(doi_or_href: str) -> dict[str, Any]:
     doi = doi_from_href(doi_or_href)
     out: dict[str, Any] = {"doi": doi, "href": f"https://doi.org/{doi}" if doi else str(doi_or_href or "")}
@@ -234,12 +316,21 @@ def fetch_paper_meta(doi_or_href: str) -> dict[str, Any]:
     if pmid:
         time.sleep(0.12)
         pm = pubmed_meta(pmid)
-        if _is_stub_abstract(str(out.get("abstract") or "")) and pm.get("abstract"):
-            out["abstract"] = pm["abstract"]
-        if not out.get("authors") and pm.get("authors"):
-            out["authors"] = pm["authors"]
-            out["firstAuthor"] = pm.get("firstAuthor") or ""
-            out["correspondingAuthor"] = pm.get("correspondingAuthor") or ""
+        # Prefer a real PubMed abstract over Crossref placeholders — but skip figure stubs.
+        pm_abs = str(pm.get("abstract") or "")
+        if pm_abs and not _is_stub_abstract(pm_abs) and (
+            _is_stub_abstract(str(out.get("abstract") or ""))
+            or len(pm_abs) > len(str(out.get("abstract") or ""))
+        ):
+            out["abstract"] = pm_abs
+        if pm.get("authors"):
+            # Desk often stores only the UK/IT endpoint author; replace with full list.
+            if (not out.get("authors")) or len(out.get("authors") or []) <= 2:
+                out["authors"] = pm["authors"]
+                out["firstAuthor"] = pm.get("firstAuthor") or out.get("firstAuthor") or ""
+                out["correspondingAuthor"] = (
+                    pm.get("correspondingAuthor") or out.get("correspondingAuthor") or ""
+                )
         if not out.get("publishedDate") and pm.get("publishedDate"):
             out["publishedDate"] = pm["publishedDate"]
         if not out.get("year") and pm.get("year"):
@@ -247,10 +338,31 @@ def fetch_paper_meta(doi_or_href: str) -> dict[str, Any]:
         if (not out.get("venue") or str(out.get("venue", "")).startswith("10.")) and pm.get("venue"):
             out["venue"] = pm["venue"]
         out["pmid"] = pmid
+    if _is_stub_abstract(str(out.get("abstract") or "")) and doi:
+        time.sleep(0.05)
+        oa = openalex_meta(doi)
+        if oa.get("abstract"):
+            out["abstract"] = oa["abstract"]
+        if oa.get("citations") is not None and out.get("citations") is None:
+            out["citations"] = oa["citations"]
+        if (not out.get("authors")) and oa.get("authors"):
+            out["authors"] = oa["authors"]
+            out["firstAuthor"] = oa.get("firstAuthor") or ""
+            out["correspondingAuthor"] = oa.get("correspondingAuthor") or ""
+        if (not out.get("venue") or str(out.get("venue", "")).startswith("10.")) and oa.get("venue"):
+            out["venue"] = oa["venue"]
+        if not out.get("publishedDate") and oa.get("publishedDate"):
+            out["publishedDate"] = oa["publishedDate"]
+        if not out.get("year") and oa.get("year"):
+            out["year"] = oa["year"]
+        if oa.get("openalexId"):
+            out["openalexId"] = oa["openalexId"]
     if out.get("venue"):
         iff = impact_factor_for_venue(str(out["venue"]))
         if iff is not None:
             out["impactFactor"] = iff
+    if _is_stub_abstract(str(out.get("abstract") or "")):
+        out["abstract"] = ""
     return out
 
 

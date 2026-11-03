@@ -11,6 +11,7 @@ import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   ackPlatformsNewHits,
   fetchPlatformsDesk,
+  fetchPlatformsPaperMeta,
   type PlatformsNewHit,
 } from "../api/supernova";
 import {
@@ -290,38 +291,134 @@ function PaperRow({ paper, lang }: { paper: PlatformPaper; lang: "en" | "it" }) 
 
 function isStubPaperBlurb(value: string | undefined | null): boolean {
   const s = String(value || "").trim().toLowerCase();
-  return !s || s.startsWith("auto-ingested") || s.startsWith("inserito automaticamente");
+  if (!s) return true;
+  if (s.startsWith("auto-ingested") || s.startsWith("inserito automaticamente")) return true;
+  if (s.includes("image: see text") && s.length < 40) return true;
+  return false;
+}
+
+function paperNeedsLiveEnrich(paper: PlatformPaper): boolean {
+  if (!paper.href || paper.href === "#") return false;
+  if (isStubPaperBlurb(paper.abstract) && isStubPaperBlurb(paper.note?.en)) return true;
+  if (!paper.firstAuthor || !paper.correspondingAuthor) return true;
+  if (paper.citations == null) return true;
+  if (!paper.venue || String(paper.venue).startsWith("10.")) return true;
+  if (!paper.publishedDate) return true;
+  return false;
 }
 
 function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lang: "en" | "it" }) {
-  const noteText = textOf(paper.note, lang);
+  const [live, setLive] = useState<PlatformPaper | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const view = live || paper;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!paperNeedsLiveEnrich(paper)) {
+      setLive(null);
+      setFetchError(null);
+      return;
+    }
+    setLoading(true);
+    setFetchError(null);
+    void (async () => {
+      try {
+        const res = await fetchPlatformsPaperMeta(paper.href);
+        if (cancelled) return;
+        if (!res?.ok || !res.paper) {
+          setFetchError(res?.error || (it ? "Arricchimento non riuscito" : "Enrichment failed"));
+          return;
+        }
+        const authors = Array.isArray(res.paper.authors)
+          ? res.paper.authors
+              .map((row) => (typeof row === "string" ? row : row?.name || ""))
+              .filter(Boolean)
+              .join(", ")
+          : paper.authors;
+        setLive({
+          ...paper,
+          title: res.paper.title || paper.title,
+          venue: res.paper.venue || paper.venue,
+          year: res.paper.year || paper.year,
+          href: res.paper.href || paper.href,
+          abstract: res.paper.abstract || "",
+          firstAuthor: res.paper.firstAuthor || paper.firstAuthor,
+          correspondingAuthor: res.paper.correspondingAuthor || paper.correspondingAuthor,
+          authors: authors || paper.authors,
+          publishedDate: res.paper.publishedDate || paper.publishedDate,
+          citations: res.paper.citations ?? paper.citations ?? null,
+          impactFactor: res.paper.impactFactor ?? paper.impactFactor ?? null,
+          note: {
+            en: res.paper.note?.en || paper.note?.en || "",
+            it: res.paper.note?.it || paper.note?.it || "",
+          },
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setFetchError(err instanceof Error ? err.message : String(err));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [paper.href, paper.title, paper.abstract, paper.firstAuthor, paper.citations, paper.venue, it]);
+
+  const noteText = textOf(view.note, lang);
   const abstract =
-    (!isStubPaperBlurb(paper.abstract) ? String(paper.abstract).trim() : "") ||
+    (!isStubPaperBlurb(view.abstract) ? String(view.abstract).trim() : "") ||
     (!isStubPaperBlurb(noteText) ? noteText : "") ||
-    (it ? "Abstract non disponibile (PubMed/Crossref in arricchimento)." : "Abstract not available (PubMed/Crossref enrichment pending).");
-  const firstAuthor = (paper.firstAuthor || "").trim() || "—";
-  const corresponding = (paper.correspondingAuthor || "").trim() || "—";
-  const published =
-    (paper.publishedDate || "").trim() || (paper.year ? String(paper.year) : "—");
-  const citations =
-    paper.citations == null || Number.isNaN(paper.citations) ? "—" : String(paper.citations);
-  const impactFactor =
-    paper.impactFactor == null || Number.isNaN(paper.impactFactor)
-      ? "—"
-      : paper.impactFactor.toFixed(1);
-  const venue =
-    paper.venue && !String(paper.venue).startsWith("10.")
-      ? paper.venue
+    (loading
+      ? it
+        ? "Lettura abstract da PubMed/Crossref…"
+        : "Reading abstract from PubMed/Crossref…"
       : it
-        ? "Rivista non ancora arricchita"
-        : "Journal not yet enriched";
+        ? "Abstract non disponibile."
+        : "Abstract not available.");
+  const firstAuthor = (view.firstAuthor || "").trim() || (loading ? "…" : "—");
+  const corresponding = (view.correspondingAuthor || "").trim() || (loading ? "…" : "—");
+  const published =
+    (view.publishedDate || "").trim() || (view.year ? String(view.year) : loading ? "…" : "—");
+  const citations =
+    view.citations == null || Number.isNaN(view.citations)
+      ? loading
+        ? "…"
+        : "—"
+      : String(view.citations);
+  const impactFactor =
+    view.impactFactor == null || Number.isNaN(view.impactFactor)
+      ? loading
+        ? "…"
+        : "—"
+      : view.impactFactor.toFixed(1);
+  const venue =
+    view.venue && !String(view.venue).startsWith("10.")
+      ? view.venue
+      : loading
+        ? it
+          ? "Ricerca rivista…"
+          : "Looking up journal…"
+        : it
+          ? "Rivista non trovata"
+          : "Journal not found";
   return (
     <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{paper.title}</h4>
+        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{view.title}</h4>
         <span className="font-mono text-[11px] text-ink-muted">{published}</span>
       </div>
       <p className="mb-0 mt-1 text-[11.5px] text-ink-muted">{venue}</p>
+      {loading ? (
+        <p className="mb-0 mt-1 text-[11px] text-ink-muted">
+          {it ? "Arricchimento live da PubMed / Crossref…" : "Live enrichment from PubMed / Crossref…"}
+        </p>
+      ) : null}
+      {fetchError ? (
+        <p className="mb-0 mt-1 text-[11px] text-rose-700">{fetchError}</p>
+      ) : null}
       <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
         <span className="font-semibold">{it ? "Primo autore. " : "First author. "}</span>
         {firstAuthor}
@@ -348,10 +445,10 @@ function PaperCard({ paper, it, lang }: { paper: PlatformPaper; it: boolean; lan
         <span className="font-semibold">{it ? "Abstract. " : "Abstract. "}</span>
         {abstract}
       </p>
-      {paper.href ? (
+      {view.href ? (
         <p className="mb-0 mt-2 text-[12px]">
           <a
-            href={paper.href}
+            href={view.href}
             target="_blank"
             rel="noreferrer"
             className="font-medium text-[rgb(var(--accent))] hover:underline"

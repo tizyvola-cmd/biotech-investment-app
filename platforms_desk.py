@@ -1036,3 +1036,106 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
     desk["lastBatchId"] = batch
     save_desk(desk)
     return {"ok": True, "addedCompanies": added, "batchId": batch, "unread": len(unread_new_hits(desk))}
+
+def _href_key(href: str) -> str:
+    return str(href or "").strip().rstrip("/").lower()
+
+
+def enrich_paper_by_href(href: str, *, persist: bool = True) -> dict[str, Any]:
+    """Fetch PubMed/Crossref meta for one paper and optionally write it onto the desk."""
+    scripts = str(ROOT / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from platform_paper_meta import (  # type: ignore
+        _is_stub_abstract,
+        doi_from_href,
+        fetch_paper_meta,
+        merge_paper_meta,
+    )
+
+    target = str(href or "").strip()
+    if not target:
+        return {"ok": False, "error": "missing_href"}
+    doi = doi_from_href(target)
+    meta = fetch_paper_meta(target if not doi else doi)
+    if not meta.get("abstract") and meta.get("citations") is None and not meta.get("authors"):
+        return {"ok": False, "error": "no_meta", "href": target, "doi": doi}
+
+    desk = load_desk()
+    key = _href_key(meta.get("href") or target)
+    matched = None
+    for paper in desk.get("papers") or []:
+        if not isinstance(paper, dict):
+            continue
+        if _href_key(paper.get("href") or "") == key or (
+            doi and doi_from_href(str(paper.get("href") or "")) == doi
+        ):
+            matched = merge_paper_meta(paper, meta)
+            paper.clear()
+            paper.update(matched)
+            break
+    if matched is None:
+        matched = merge_paper_meta(
+            {
+                "year": meta.get("year") or date.today().year,
+                "title": meta.get("title") or target,
+                "venue": meta.get("venue") or doi or "Screened paper",
+                "href": meta.get("href") or (f"https://doi.org/{doi}" if doi else target),
+                "note": {"en": "", "it": ""},
+                "family": "conjugate",
+                "authors": meta.get("authors") or [],
+                "country": "uk",
+            },
+            meta,
+        )
+        desk.setdefault("papers", []).append(matched)
+
+    # Keep inventor-attached copies in sync.
+    for uni in desk.get("universities") or []:
+        if not isinstance(uni, dict):
+            continue
+        for inv in uni.get("inventors") or []:
+            if not isinstance(inv, dict):
+                continue
+            papers = list(inv.get("papers") or [])
+            changed = False
+            for i, paper in enumerate(papers):
+                if not isinstance(paper, dict):
+                    continue
+                if _href_key(paper.get("href") or "") != key and not (
+                    doi and doi_from_href(str(paper.get("href") or "")) == doi
+                ):
+                    continue
+                papers[i] = merge_paper_meta(paper, meta)
+                changed = True
+            if changed:
+                inv["papers"] = papers
+
+    for hit in desk.get("newHits") or []:
+        if not isinstance(hit, dict) or hit.get("kind") != "paper":
+            continue
+        if _href_key(hit.get("paperHref") or "") != key:
+            continue
+        hit["abstract"] = meta.get("abstract") or hit.get("abstract")
+        hit["authors"] = meta.get("authors") or hit.get("authors")
+        hit["firstAuthor"] = meta.get("firstAuthor") or hit.get("firstAuthor")
+        hit["correspondingAuthor"] = meta.get("correspondingAuthor") or hit.get("correspondingAuthor")
+        hit["venue"] = meta.get("venue") or hit.get("venue")
+        hit["year"] = meta.get("year") or hit.get("year")
+        hit["publishedDate"] = meta.get("publishedDate") or hit.get("publishedDate")
+        hit["citations"] = meta.get("citations", hit.get("citations"))
+        hit["impactFactor"] = meta.get("impactFactor", hit.get("impactFactor"))
+
+    if persist:
+        save_desk(desk)
+
+    abs_text = str(matched.get("abstract") or "")
+    return {
+        "ok": True,
+        "href": matched.get("href"),
+        "doi": doi,
+        "pmid": meta.get("pmid"),
+        "paper": matched,
+        "abstractChars": len(abs_text),
+        "stubAbstract": _is_stub_abstract(abs_text),
+    }

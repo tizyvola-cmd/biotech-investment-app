@@ -4848,6 +4848,32 @@ export function fetchPlatformsDesk(): Promise<PlatformsDeskPayload> {
   return api<PlatformsDeskPayload>("/api/platforms/desk", undefined, { timeoutMs: 30_000 });
 }
 
+/** On-demand PubMed/Crossref enrichment for a paper deep-dive card. */
+export function fetchPlatformsPaperMeta(href: string): Promise<{
+  ok?: boolean;
+  error?: string;
+  href?: string;
+  doi?: string;
+  pmid?: string;
+  paper?: {
+    year?: number;
+    title?: string;
+    venue?: string;
+    href?: string;
+    abstract?: string;
+    firstAuthor?: string;
+    correspondingAuthor?: string;
+    authors?: Array<string | { name?: string }>;
+    publishedDate?: string;
+    citations?: number | null;
+    impactFactor?: number | null;
+    note?: { en?: string; it?: string };
+  };
+}> {
+  const q = encodeURIComponent(href);
+  return api(`/api/platforms/paper-meta?href=${q}`, undefined, { timeoutMs: 45_000 });
+}
+
 export function fetchPlatformsNewHits(): Promise<{
   lastScreenAt?: string | null;
   lastBatchId?: string | null;

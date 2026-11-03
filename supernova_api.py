@@ -1141,6 +1141,19 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(_pd.desk_payload_for_api())
 
+    @application.get("/api/platforms/paper-meta")
+    def platforms_paper_meta_get(href: str = "", doi: str = "") -> dict[str, Any]:
+        """On-demand PubMed/Crossref enrichment for a Platforms paper deep-dive card."""
+        import platforms_desk as _pd
+
+        target = (href or doi or "").strip()
+        if not target:
+            return _json_safe({"ok": False, "error": "missing_href"})
+        try:
+            return _json_safe(_pd.enrich_paper_by_href(target, persist=True))
+        except Exception as exc:  # noqa: BLE001
+            return _json_safe({"ok": False, "error": str(exc), "href": target})
+
     @application.get("/api/platforms/new-hits")
     def platforms_new_hits_get() -> dict[str, Any]:
         import platforms_desk as _pd

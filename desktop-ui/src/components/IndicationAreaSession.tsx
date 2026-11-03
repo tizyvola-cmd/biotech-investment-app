@@ -8,6 +8,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
 import {
   PLATFORM_FAMILY_COLOR,
+  PLATFORM_FAMILY_LABEL,
   PLATFORM_FAMILY_ORDER,
   PLATFORM_FAMILY_SHORT,
   type PlatformFamilyId,
@@ -308,6 +309,7 @@ function buildBars(rows: IndicationDeskItem[], lang: "en" | "it", it: boolean) {
   const technologyBars = PLATFORM_FAMILY_ORDER.map((id) => ({
     pick: { axis: "technology", id } as BarPick,
     name: PLATFORM_FAMILY_SHORT[id][lang],
+    fullName: PLATFORM_FAMILY_LABEL[id][lang],
     value: rows.filter((row) => row.technologies.includes(id)).length,
     fill: PLATFORM_FAMILY_COLOR[id],
   })).filter((bar) => bar.value > 0);
@@ -411,7 +413,7 @@ function IndicationBars({
             })}
           {technologyBars.length ? (
             <p className="m-0 mt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
-              {it ? "Tecnologie" : "Technologies"}
+              {it ? "Tecnologie · famiglie di delivery" : "Technologies · delivery families"}
             </p>
           ) : null}
           {technologyBars.map((bar) => {
@@ -426,8 +428,9 @@ function IndicationBars({
                 }`}
                 onClick={() => onPickBar(bar.pick)}
                 aria-pressed={on}
+                title={bar.fullName}
               >
-                <span className="w-[132px] shrink-0 truncate text-[11.5px] text-ink" title={bar.name}>
+                <span className="w-[148px] shrink-0 truncate text-[11.5px] text-ink" title={bar.fullName}>
                   {bar.name}
                 </span>
                 <span

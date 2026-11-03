@@ -28,7 +28,6 @@ import {
 import {
   clearModalityPlatformFocus,
   peekModalityPlatformFocus,
-  stashModalityPlatformFocus,
 } from "../sheet/modalityPlatformFocus";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
 import {
@@ -46,11 +45,8 @@ import {
 } from "../sheet/platformStartupVerticals";
 import {
   PLATFORM_FAMILY_COLOR,
-  PLATFORM_FAMILY_LABEL,
-  PLATFORM_FAMILY_ORDER,
   PLATFORM_FAMILY_SHORT,
   PLATFORM_MODALITY_COLOR,
-  PLATFORM_MODALITY_LABEL,
   PLATFORM_MODALITY_ORDER,
   PLATFORM_MODALITY_SHORT,
   PLATFORM_PATENT_ASOF,
@@ -58,7 +54,6 @@ import {
   PLATFORM_PROFILE_ASOF,
   applyPlatformsDeskOverlay,
   deskPeopleForFamily,
-  deskPeopleForModality,
   modalitiesOfPaper,
   modalitiesOfPatent,
   modalitiesOfText,
@@ -1251,28 +1246,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     return { rows: visible, focusById };
   }, [notice, deskRevision, lang, activityFilter]);
 
-  const familyPeople = useMemo(
-    () => (id: PlatformFamilyId) =>
-      deskPeopleForFamily(id)
-        .map((person) => filterPersonByActivity(person, activityFilter))
-        .filter((person): person is PlatformInventorRow => Boolean(person)),
-    [deskRevision, activityFilter],
-  );
-  const familyUnis = useMemo(
-    () => (id: PlatformFamilyId) => universitiesOf(familyPeople(id)),
-    [familyPeople],
-  );
-  const modalityPeople = useMemo(
-    () => (id: PlatformModalityId) =>
-      deskPeopleForModality(id)
-        .map((person) => filterPersonByActivity(person, activityFilter))
-        .filter((person): person is PlatformInventorRow => Boolean(person)),
-    [deskRevision, activityFilter],
-  );
-  const modalityUnis = useMemo(
-    () => (id: PlatformModalityId) => universitiesOf(modalityPeople(id)),
-    [modalityPeople],
-  );
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
       <PlatformsNewHitsModal
@@ -1355,8 +1328,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Un clic con ricercatore apre il deep dive."
-              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. A click with a researcher opens the deep dive."
+              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Un clic apre la torta delle indicazioni."
+              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. A click opens the indication pie."
           }
           rows={opening.rows}
           empty={
@@ -1364,14 +1337,9 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               ? "Nessun brevetto o paper nelle ultime 2 settimane."
               : "No patents or papers in the last 2 weeks."
           }
-          onOpen={(row) => {
-            const focus = opening.focusById.get(row.id);
-            if (!focus) return;
-            stashModalityPlatformFocus(focus);
-            setDeskRevision((n) => n + 1);
-            const target = focus.axis === "modality" ? "platform-modality-session" : "platform-family-session";
+          onOpen={() => {
             requestAnimationFrame(() => {
-              document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+              document.getElementById("indication-area-session")?.scrollIntoView({ behavior: "smooth", block: "start" });
             });
           }}
         />
@@ -1434,56 +1402,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             return <PatentCard patent={patent} it={it} lang={lang} />;
           }}
         />
-
-        <div id="platform-family-session" key={`family-${activityFilter}`}>
-        <CoverageAxisSection
-          it={it}
-          lang={lang}
-          axisKind="family"
-          axisWord={{ en: "family", it: "famiglia" }}
-          title={{
-            en: "1 · Platforms · coverage by delivery family",
-            it: "1 · Piattaforme · copertura per famiglia di delivery",
-          }}
-          blurb={{
-            en: "Technology platforms · IT/UK: family → map → universities → researchers → deep dive (patents ≤5y, papers ≤2y).",
-            it: "Piattaforme tecnologiche · IT/UK: famiglia → mappa → università → ricercatori → deep dive (brevetti ≤5y, paper ≤2y).",
-          }}
-          order={PLATFORM_FAMILY_ORDER}
-          label={PLATFORM_FAMILY_LABEL}
-          short={PLATFORM_FAMILY_SHORT}
-          color={PLATFORM_FAMILY_COLOR}
-          defaultId="carrier"
-          deskRevision={deskRevision}
-          peopleFor={familyPeople}
-          universitiesFor={familyUnis}
-        />
-        </div>
-
-        <div id="platform-modality-session" key={`modality-${activityFilter}`}>
-        <CoverageAxisSection
-          it={it}
-          lang={lang}
-          axisKind="modality"
-          axisWord={{ en: "modality", it: "modality" }}
-          title={{
-            en: "2 · Modalities · coverage by composition of matter",
-            it: "2 · Modalities · copertura per composition of matter",
-          }}
-          blurb={{
-            en: "Composition of matter · IT/UK: modality → map → universities → researchers → deep dive (patents ≤5y, papers ≤2y).",
-            it: "Composition of matter · IT/UK: modality → mappa → università → ricercatori → deep dive (brevetti ≤5y, paper ≤2y).",
-          }}
-          order={PLATFORM_MODALITY_ORDER}
-          label={PLATFORM_MODALITY_LABEL}
-          short={PLATFORM_MODALITY_SHORT}
-          color={PLATFORM_MODALITY_COLOR}
-          defaultId="protein"
-          deskRevision={deskRevision}
-          peopleFor={modalityPeople}
-          universitiesFor={modalityUnis}
-        />
-        </div>
 
       </div>
     </DeskPageScroll>

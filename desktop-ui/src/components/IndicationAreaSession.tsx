@@ -121,7 +121,7 @@ export function IndicationAreaSession({
   ];
 
   return (
-    <section className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
+    <section id="indication-area-session" className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
       <div className="mb-2 min-w-0">
         <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">{title}</p>
         <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">{blurb}</p>

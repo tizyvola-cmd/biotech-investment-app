@@ -213,56 +213,57 @@ export function IndicationAreaSession({
             );
           })}
         </ul>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <TargetCoverageCountryMap
-            country="uk"
-            it={it}
-            activeCities={citiesFor("uk")}
-            instituteCount={inSlice.filter((row) => row.country === "uk").length}
-            selectedCity={selectedCity}
-            onSelectCity={(city) => {
-              setSelectedCity(selectedCity === city ? null : city);
-              setBarPick(null);
-              setOpenId(null);
-            }}
-            pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
-            entityNoun={noun}
-          />
-          <TargetCoverageCountryMap
-            country="it"
-            it={it}
-            activeCities={citiesFor("it")}
-            instituteCount={inSlice.filter((row) => row.country === "it").length}
-            selectedCity={selectedCity}
-            onSelectCity={(city) => {
-              setSelectedCity(selectedCity === city ? null : city);
-              setBarPick(null);
-              setOpenId(null);
-            }}
-            pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
-            entityNoun={noun}
-          />
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <TargetCoverageCountryMap
+              country="uk"
+              it={it}
+              activeCities={citiesFor("uk")}
+              instituteCount={inSlice.filter((row) => row.country === "uk").length}
+              selectedCity={selectedCity}
+              onSelectCity={(city) => {
+                setSelectedCity(selectedCity === city ? null : city);
+                setBarPick(null);
+                setOpenId(null);
+              }}
+              pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
+              entityNoun={noun}
+            />
+            <TargetCoverageCountryMap
+              country="it"
+              it={it}
+              activeCities={citiesFor("it")}
+              instituteCount={inSlice.filter((row) => row.country === "it").length}
+              selectedCity={selectedCity}
+              onSelectCity={(city) => {
+                setSelectedCity(selectedCity === city ? null : city);
+                setBarPick(null);
+                setOpenId(null);
+              }}
+              pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
+              entityNoun={noun}
+            />
+          </div>
+          {selectedId ? (
+            <IndicationDrill
+              it={it}
+              lang={lang}
+              areaLabel={
+                STARTUP_AREA_PIE_LABEL[selectedId][lang] + (selectedCity ? ` · ${selectedCity}` : "")
+              }
+              rows={filtered}
+              barPick={barPick}
+              onPickBar={(pick) => {
+                setBarPick(pick);
+                setOpenId(null);
+              }}
+              openId={openId}
+              onOpen={(id) => setOpenId(openId === id ? null : id)}
+              noun={noun}
+              renderDive={renderDive}
+            />
+          ) : null}
         </div>
-      </div>
-      {selectedId ? (
-        <IndicationDrill
-          it={it}
-          lang={lang}
-          areaLabel={
-            STARTUP_AREA_PIE_LABEL[selectedId][lang] + (selectedCity ? ` · ${selectedCity}` : "")
-          }
-          rows={filtered}
-          barPick={barPick}
-          onPickBar={(pick) => {
-            setBarPick(pick);
-            setOpenId(null);
-          }}
-          openId={openId}
-          onOpen={(id) => setOpenId(openId === id ? null : id)}
-          noun={noun}
-          renderDive={renderDive}
-        />
-      ) : null}
     </section>
   );
 }
@@ -346,7 +347,7 @@ function IndicationDrill({
   )?.name;
 
   return (
-    <div className="mt-3 border-t border-black/10 pt-3">
+    <div className="border-t border-black/10 pt-3">
       <p className="m-0 text-[12px] font-semibold text-ink">{areaLabel}</p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it

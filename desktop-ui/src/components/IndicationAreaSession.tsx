@@ -46,6 +46,13 @@ export type IndicationDeskItem = {
   source?: "patent" | "paper" | "company";
   /** Publication / filing year of the source patent or paper. */
   year?: number | null;
+  /** Authors/inventors shown in the table (click → researcher deep dive). */
+  authors?: Array<{
+    id: string;
+    name: string;
+    hIndex?: number | null;
+    role?: "corresponding" | "inventor" | "first";
+  }>;
 };
 
 type BarPick =
@@ -61,6 +68,7 @@ export function IndicationAreaSession({
   items,
   noun,
   renderDive,
+  onAuthorOpen,
 }: {
   it: boolean;
   lang: "en" | "it";
@@ -73,6 +81,8 @@ export function IndicationAreaSession({
   };
   /** Product / company sheet opened from a table row. */
   renderDive?: (item: IndicationDeskItem) => ReactNode;
+  /** Author/inventor name clicked in the table (open researcher deep dive). */
+  onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
 }) {
   const [selectedId, setSelectedId] = useState<StartupAreaPieId | null>("oncology");
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
@@ -278,6 +288,7 @@ export function IndicationAreaSession({
           openId={openId}
           onOpen={(id) => setOpenId(openId === id ? null : id)}
           renderDive={renderDive}
+          onAuthorOpen={onAuthorOpen}
         />
       ) : null}
     </section>
@@ -478,6 +489,7 @@ function IndicationTable({
   openId,
   onOpen,
   renderDive,
+  onAuthorOpen,
 }: {
   it: boolean;
   lang: "en" | "it";
@@ -487,6 +499,7 @@ function IndicationTable({
   openId: string | null;
   onOpen: (id: string) => void;
   renderDive?: (item: IndicationDeskItem) => ReactNode;
+  onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
 }) {
   return (
     <div className="mt-4 w-full border-t border-black/10 pt-3">
@@ -495,25 +508,44 @@ function IndicationTable({
       </p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it
-          ? "Clicca una riga per aprire la scheda."
-          : "Click a row to open the sheet."}
+          ? "Clicca una riga per la scheda prodotto; clicca un autore per bio + H-index + schede collegate."
+          : "Click a row for the product sheet; click an author for bio + H-index + linked cards."}
       </p>
       <div className="max-h-[min(55vh,520px)] w-full overflow-auto rounded-md border border-black/10 bg-white">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
-            <col className="w-[8%]" />
             <col className="w-[7%]" />
-            <col className="w-[30%]" />
-            <col className="w-[14%]" />
-            <col className="w-[14%]" />
-            <col className="w-[7%]" />
-            <col className="w-[20%]" />
+            <col className="w-[5%]" />
+            <col className="w-[18%]" />
+            <col className="w-[24%]" />
+            <col className="w-[12%]" />
+            <col className="w-[12%]" />
+            <col className="w-[6%]" />
+            <col className="w-[16%]" />
           </colgroup>
           <thead className="sticky top-0 z-[1] bg-white">
             <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
               {(it
-                ? ["Source", "Anno", "Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
-                : ["Source", "Year", "Project / company", "Modality", "Technology", "Country", "City / institute"]
+                ? [
+                    "Source",
+                    "Anno",
+                    "Autore / inventori",
+                    "Progetto / società",
+                    "Modality",
+                    "Tecnologia",
+                    "Paese",
+                    "Città / istituto",
+                  ]
+                : [
+                    "Source",
+                    "Year",
+                    "Author / inventors",
+                    "Project / company",
+                    "Modality",
+                    "Technology",
+                    "Country",
+                    "City / institute",
+                  ]
               ).map((label) => (
                 <th key={label} className="px-3 py-2 font-semibold">
                   {label}
@@ -527,6 +559,7 @@ function IndicationTable({
               const chrome = ukItCountryChrome(row.country);
               const year =
                 row.year && Number.isFinite(row.year) && row.year >= 1980 ? String(row.year) : "—";
+              const authors = row.authors || [];
               return (
                 <Fragment key={row.id}>
                   <tr
@@ -549,6 +582,40 @@ function IndicationTable({
                       </span>
                     </td>
                     <td className="px-3 py-2 font-mono text-[12px] tabular-nums text-slate-800">{year}</td>
+                    <td className="px-2 py-2 text-[11.5px] leading-snug text-slate-800">
+                      {authors.length ? (
+                        <div className="flex flex-col gap-0.5">
+                          {authors.map((author) => (
+                            <button
+                              key={author.id}
+                              type="button"
+                              className="w-fit max-w-full truncate rounded px-1 py-0.5 text-left font-medium text-[rgb(var(--accent))] hover:bg-black/[0.04] hover:underline"
+                              title={
+                                author.role === "corresponding"
+                                  ? it
+                                    ? "Corresponding author"
+                                    : "Corresponding author"
+                                  : it
+                                    ? "Inventore"
+                                    : "Inventor"
+                              }
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onAuthorOpen?.(author.id, row);
+                                if (openId !== row.id) onOpen(row.id);
+                              }}
+                            >
+                              {author.name}
+                              <span className="ml-1 font-mono text-[10px] font-normal text-slate-500">
+                                H {author.hIndex == null ? "–" : author.hIndex}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
                       {row.title}
                     </td>
@@ -571,7 +638,7 @@ function IndicationTable({
                   </tr>
                   {open && renderDive ? (
                     <tr className={chrome.card}>
-                      <td colSpan={7} className="session-opening-sheet px-3 py-3">
+                      <td colSpan={8} className="session-opening-sheet px-3 py-3">
                         {renderDive(row)}
                       </td>
                     </tr>

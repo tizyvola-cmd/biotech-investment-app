@@ -52,11 +52,14 @@ import {
   PLATFORM_PROFILE_ASOF,
   applyPlatformsDeskOverlay,
   deskPeopleForFamily,
+  deskPersonByName,
   modalitiesOfPaper,
   modalitiesOfPatent,
   modalitiesOfText,
   paperByHref,
+  paperCorrespondingChip,
   paperFromHitLike,
+  patentAuthorChips,
   patentByNumber,
   patentInWindow,
   profileForInventor,
@@ -899,6 +902,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [deskQuery, setDeskQuery] = useState("");
   const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
   const [openingExpandId, setOpeningExpandId] = useState<string | null>(null);
+  /** Researcher deep dive opened from an author/inventor chip in the indication table. */
+  const [authorDiveId, setAuthorDiveId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAuthorDiveId(null);
+  }, [activityFilter, deskQuery]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1019,6 +1028,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           technologies: patent.families || [],
           source: "patent",
           year: patent.year || patent.filingYear || null,
+          authors: patentAuthorChips(patent.number).map((row) => ({
+            id: row.id,
+            name: row.name,
+            hIndex: row.hIndex,
+            role: "inventor" as const,
+          })),
         });
       }
       for (const paper of person.papers) {
@@ -1033,6 +1048,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               const m = String(paper.publishedDate || "").match(/^(\d{4})/);
               return m ? Number(m[1]) : null;
             })();
+        const corr = paperCorrespondingChip(paper, person.university.name);
         items.push({
           id: `paper:${key}`,
           title: paper.title,
@@ -1044,6 +1060,16 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           technologies: [],
           source: "paper",
           year: pubYear,
+          authors: corr
+            ? [
+                {
+                  id: corr.id,
+                  name: corr.name,
+                  hIndex: corr.hIndex,
+                  role: "corresponding" as const,
+                },
+              ]
+            : [],
         });
       }
     }
@@ -1400,13 +1426,74 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             singular: { en: "patent or paper", it: "brevetto o paper" },
             plural: { en: "patents or papers", it: "brevetti o paper" },
           }}
+          onAuthorOpen={(authorId) => setAuthorDiveId(authorId)}
           renderDive={(item) => {
+            if (authorDiveId) {
+              const person =
+                deskPeopleForFamily("all").find((row) => row.id === authorDiveId) ||
+                deskPersonByName(
+                  item.authors?.find((a) => a.id === authorDiveId)?.name || "",
+                  { universityName: item.meta },
+                );
+              if (person) {
+                return (
+                  <div className="flex flex-col gap-3">
+                    <button
+                      type="button"
+                      className="w-fit rounded-md border border-black/15 bg-white px-2.5 py-1 text-[11.5px] font-semibold text-ink hover:bg-black/[0.03]"
+                      onClick={() => setAuthorDiveId(null)}
+                    >
+                      {it ? "← Torna alla scheda prodotto" : "← Back to product sheet"}
+                    </button>
+                    <ResearcherProfile person={person} it={it} lang={lang} />
+                    <ResearcherDive person={person} it={it} lang={lang} />
+                  </div>
+                );
+              }
+            }
             if (item.id.startsWith("paper:")) {
-              return paperDiveFromItem(item, it, lang);
+              return (
+                <div className="flex flex-col gap-2">
+                  {paperDiveFromItem(item, it, lang)}
+                  {(item.authors || []).length ? (
+                    <p className="mb-0 text-[11.5px] text-ink-muted">
+                      {it
+                        ? "Clicca Corresponding author nella tabella per bio, H-index e schede prodotto."
+                        : "Click Corresponding author in the table for bio, H-index and product cards."}
+                    </p>
+                  ) : null}
+                </div>
+              );
             }
             const patent = patentByNumber(item.id);
             if (!patent) return null;
-            return <PatentCard patent={patent} it={it} lang={lang} />;
+            return (
+              <div className="flex flex-col gap-2">
+                <PatentCard patent={patent} it={it} lang={lang} />
+                {(item.authors || []).length ? (
+                  <div className="rounded-md border border-[rgb(var(--border))]/70 bg-white px-3 py-2">
+                    <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                      {it ? "Inventori · H-index" : "Inventors · H-index"}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {(item.authors || []).map((author) => (
+                        <button
+                          key={author.id}
+                          type="button"
+                          className="rounded-full border border-black/10 bg-[rgb(var(--bg-deep))] px-2.5 py-1 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
+                          onClick={() => setAuthorDiveId(author.id)}
+                        >
+                          {author.name}
+                          <span className="ml-1 font-mono text-[10px] text-ink-muted">
+                            H {author.hIndex == null ? "–" : author.hIndex}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
           }}
         />
 

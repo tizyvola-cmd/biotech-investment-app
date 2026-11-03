@@ -1815,6 +1815,89 @@ export function profileForInventor(id: string): PlatformProfile | undefined {
   return OVERLAY_PROFILES[id] || PLATFORM_PROFILES[id];
 }
 
+function nameKey(value: string): string {
+  return slugToken(value || "");
+}
+
+/**
+ * Resolve a display name to a desk inventor/author row (patents + papers).
+ * Prefers a university name match when provided.
+ */
+export function deskPersonByName(
+  name: string,
+  opts?: { universityName?: string; universityId?: string },
+): PlatformInventorRow | undefined {
+  const want = nameKey(name);
+  if (!want) return undefined;
+  const people = deskPeopleForFamily("all");
+  const uniWant = nameKey(opts?.universityName || "");
+  const uniId = String(opts?.universityId || "").trim();
+  const scored = people
+    .filter((row) => nameKey(row.name) === want)
+    .map((row) => {
+      let score = 1;
+      if (uniId && row.university.id === uniId) score += 3;
+      if (uniWant && nameKey(row.university.name) === uniWant) score += 2;
+      return { row, score };
+    })
+    .sort((a, b) => b.score - a.score);
+  return scored[0]?.row;
+}
+
+/** Inventors on a patent with OpenAlex H-index when a profile exists. */
+export function patentAuthorChips(patentNumber: string): Array<{
+  id: string;
+  name: string;
+  hIndex: number | null;
+  person: PlatformInventorRow;
+}> {
+  return inventorsForPatent(patentNumber).map((person) => ({
+    id: person.id,
+    name: person.name,
+    hIndex: profileForInventor(person.id)?.hIndex ?? null,
+    person,
+  }));
+}
+
+/** Corresponding author chip for a paper (fallback: last author / first). */
+export function paperCorrespondingChip(
+  paper: PlatformPaper,
+  universityName?: string,
+): { id: string; name: string; hIndex: number | null; person: PlatformInventorRow } | null {
+  const name =
+    String(paper.correspondingAuthor || "").trim() ||
+    paperAuthorEnds(paper.authors || "").correspondingAuthor ||
+    String(paper.firstAuthor || "").trim();
+  if (!name) return null;
+  const person =
+    deskPersonByName(name, { universityName: universityName || undefined }) ||
+    ({
+      id: `paper-author-${slugToken(name)}`,
+      name,
+      role: {
+        en: "Corresponding author on a screened paper",
+        it: "Corresponding author su un paper in screening",
+      },
+      patentNumbers: [],
+      papers: [paper],
+      university: {
+        id: `paper-${slugToken(universityName || "institute")}`,
+        name: universityName || "Screened institute",
+        country: "uk",
+        place: "",
+        href: paper.href || "#",
+        inventors: [],
+      },
+      patents: [],
+    } satisfies PlatformInventorRow);
+  return {
+    id: person.id,
+    name: person.name,
+    hIndex: profileForInventor(person.id)?.hIndex ?? null,
+    person,
+  };
+}
+
 export function spinoffById(id: string): PlatformSpinoff | undefined {
   const want = (id || "").trim();
   if (!want) return undefined;

@@ -245,7 +245,7 @@ export function IndicationAreaSession({
             />
           </div>
           {selectedId ? (
-            <IndicationDrill
+            <IndicationBars
               it={it}
               lang={lang}
               areaLabel={
@@ -257,14 +257,23 @@ export function IndicationAreaSession({
                 setBarPick(pick);
                 setOpenId(null);
               }}
-              openId={openId}
-              onOpen={(id) => setOpenId(openId === id ? null : id)}
               noun={noun}
-              renderDive={renderDive}
             />
           ) : null}
         </div>
       </div>
+      {selectedId && barPick ? (
+        <IndicationTable
+          it={it}
+          lang={lang}
+          rows={filtered.filter((row) => barMatches(row, barPick))}
+          pickedName={drillBarLabel(filtered, barPick, lang, it)}
+          noun={noun}
+          openId={openId}
+          onOpen={(id) => setOpenId(openId === id ? null : id)}
+          renderDive={renderDive}
+        />
+      ) : null}
     </section>
   );
 }
@@ -289,29 +298,7 @@ function technologyNames(ids: string[], lang: "en" | "it"): string {
   return labels.join(" · ") || "—";
 }
 
-function IndicationDrill({
-  it,
-  lang,
-  areaLabel,
-  rows,
-  barPick,
-  onPickBar,
-  openId,
-  onOpen,
-  noun,
-  renderDive,
-}: {
-  it: boolean;
-  lang: "en" | "it";
-  areaLabel: string;
-  rows: IndicationDeskItem[];
-  barPick: BarPick | null;
-  onPickBar: (pick: BarPick) => void;
-  openId: string | null;
-  onOpen: (id: string) => void;
-  noun: { singular: { en: string; it: string }; plural: { en: string; it: string } };
-  renderDive?: (item: IndicationDeskItem) => ReactNode;
-}) {
+function buildBars(rows: IndicationDeskItem[], lang: "en" | "it", it: boolean) {
   const modalityBars = STARTUP_MODALITY_ORDER.map((id) => ({
     pick: { axis: "modality", id } as BarPick,
     name: STARTUP_MODALITY_LABEL[id][lang],
@@ -327,36 +314,66 @@ function IndicationDrill({
   const unclassified = rows.filter(
     (row) => row.modalities.length === 0 && row.technologies.length === 0,
   ).length;
-  const bars = [
-    ...modalityBars,
-    ...technologyBars,
-    ...(unclassified
-      ? [
-          {
-            pick: { axis: "none", id: "none" } as BarPick,
-            name: it ? "Senza modality" : "No modality",
-            value: unclassified,
-            fill: "#94a3b8",
-          },
-        ]
-      : []),
-  ];
+  return {
+    modalityBars,
+    technologyBars,
+    bars: [
+      ...modalityBars,
+      ...technologyBars,
+      ...(unclassified
+        ? [
+            {
+              pick: { axis: "none", id: "none" } as BarPick,
+              name: it ? "Senza modality" : "No modality",
+              value: unclassified,
+              fill: "#94a3b8",
+            },
+          ]
+        : []),
+    ],
+  };
+}
+
+function drillBarLabel(
+  rows: IndicationDeskItem[],
+  pick: BarPick,
+  lang: "en" | "it",
+  it: boolean,
+): string {
+  const { bars } = buildBars(rows, lang, it);
+  return bars.find((bar) => bar.pick.axis === pick.axis && bar.pick.id === pick.id)?.name || "—";
+}
+
+function IndicationBars({
+  it,
+  lang,
+  areaLabel,
+  rows,
+  barPick,
+  onPickBar,
+  noun,
+}: {
+  it: boolean;
+  lang: "en" | "it";
+  areaLabel: string;
+  rows: IndicationDeskItem[];
+  barPick: BarPick | null;
+  onPickBar: (pick: BarPick) => void;
+  noun: { singular: { en: string; it: string }; plural: { en: string; it: string } };
+}) {
+  const { modalityBars, technologyBars, bars } = buildBars(rows, lang, it);
   const maxBar = Math.max(1, ...bars.map((bar) => bar.value));
-  const tableRows = barPick ? rows.filter((row) => barMatches(row, barPick)) : [];
-  const pickedName = bars.find(
-    (bar) => bar.pick.axis === barPick?.axis && bar.pick.id === barPick?.id,
-  )?.name;
 
   return (
     <div className="border-t border-black/10 pt-3">
       <p className="m-0 text-[12px] font-semibold text-ink">{areaLabel}</p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it
-          ? `${rows.length} in questa indicazione. Clicca una modality o una tecnologia per la tabella, poi una riga per la scheda.`
-          : `${rows.length} in this indication. Click a modality or a technology for the table, then a row for the sheet.`}
+          ? `${rows.length} in questa indicazione. Clicca una modality o una tecnologia: la tabella si apre sotto a tutta larghezza.`
+          : `${rows.length} in this indication. Click a modality or a technology: the table opens full-width below.`}
       </p>
       {bars.length ? (
-        <div className="flex max-w-[640px] flex-col gap-1">
+        <div className="flex flex-col gap-1">
           {modalityBars.length ? (
             <p className="m-0 mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
               Modality
@@ -365,26 +382,33 @@ function IndicationDrill({
           {bars
             .filter((bar) => bar.pick.axis !== "technology")
             .map((bar) => {
-            const on = Boolean(barPick && barPick.axis === bar.pick.axis && barPick.id === bar.pick.id);
-            const width = Math.max(8, Math.round((bar.value / maxBar) * 100));
-            return (
-              <button
-                key={`${bar.pick.axis}-${bar.pick.id}`}
-                type="button"
-                className={`flex items-center gap-2 rounded-md px-1 py-0.5 text-left ${
-                  on ? "bg-black/[0.05]" : "hover:bg-black/[0.03]"
-                }`}
-                onClick={() => onPickBar(bar.pick)}
-                aria-pressed={on}
-              >
-                <span className="w-[132px] shrink-0 truncate text-[11.5px] text-ink" title={bar.name}>
-                  {bar.name}
-                </span>
-                <span className="h-3.5 min-w-[8px] rounded-sm" style={{ width: `${width}%`, background: bar.fill, opacity: barPick && !on ? 0.4 : 1 }} />
-                <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
-              </button>
-            );
-          })}
+              const on = Boolean(barPick && barPick.axis === bar.pick.axis && barPick.id === bar.pick.id);
+              const width = Math.max(8, Math.round((bar.value / maxBar) * 100));
+              return (
+                <button
+                  key={`${bar.pick.axis}-${bar.pick.id}`}
+                  type="button"
+                  className={`flex items-center gap-2 rounded-md px-1 py-0.5 text-left ${
+                    on ? "bg-black/[0.05]" : "hover:bg-black/[0.03]"
+                  }`}
+                  onClick={() => onPickBar(bar.pick)}
+                  aria-pressed={on}
+                >
+                  <span className="w-[132px] shrink-0 truncate text-[11.5px] text-ink" title={bar.name}>
+                    {bar.name}
+                  </span>
+                  <span
+                    className="h-3.5 min-w-[8px] rounded-sm"
+                    style={{
+                      width: `${width}%`,
+                      background: bar.fill,
+                      opacity: barPick && !on ? 0.4 : 1,
+                    }}
+                  />
+                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
+                </button>
+              );
+            })}
           {technologyBars.length ? (
             <p className="m-0 mt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
               {it ? "Tecnologie" : "Technologies"}
@@ -406,7 +430,14 @@ function IndicationDrill({
                 <span className="w-[132px] shrink-0 truncate text-[11.5px] text-ink" title={bar.name}>
                   {bar.name}
                 </span>
-                <span className="h-3.5 min-w-[8px] rounded-sm" style={{ width: `${width}%`, background: bar.fill, opacity: barPick && !on ? 0.4 : 1 }} />
+                <span
+                  className="h-3.5 min-w-[8px] rounded-sm"
+                  style={{
+                    width: `${width}%`,
+                    background: bar.fill,
+                    opacity: barPick && !on ? 0.4 : 1,
+                  }}
+                />
                 <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
               </button>
             );
@@ -419,66 +450,103 @@ function IndicationDrill({
             : `No ${noun.plural.en} in this indication.`}
         </p>
       )}
+    </div>
+  );
+}
 
-      {barPick ? (
-        <div className="mt-3">
-          <p className="m-0 text-[12px] font-semibold text-ink">
-            {pickedName} · {tableRows.length}{" "}
-            {tableRows.length === 1 ? noun.singular[lang] : noun.plural[lang]}
+function IndicationTable({
+  it,
+  lang,
+  rows,
+  pickedName,
+  noun,
+  openId,
+  onOpen,
+  renderDive,
+}: {
+  it: boolean;
+  lang: "en" | "it";
+  rows: IndicationDeskItem[];
+  pickedName: string;
+  noun: { singular: { en: string; it: string }; plural: { en: string; it: string } };
+  openId: string | null;
+  onOpen: (id: string) => void;
+  renderDive?: (item: IndicationDeskItem) => ReactNode;
+}) {
+  return (
+    <div className="mt-4 w-full border-t border-black/10 pt-3">
+      <p className="m-0 text-[13px] font-semibold text-ink">
+        {pickedName} · {rows.length} {rows.length === 1 ? noun.singular[lang] : noun.plural[lang]}
+      </p>
+      <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
+        {it
+          ? "Clicca una riga per aprire la scheda."
+          : "Click a row to open the sheet."}
+      </p>
+      <div className="max-h-[min(55vh,520px)] w-full overflow-auto rounded-md border border-black/10 bg-white">
+        <table className="w-full table-fixed border-collapse text-left">
+          <colgroup>
+            <col className="w-[38%]" />
+            <col className="w-[16%]" />
+            <col className="w-[16%]" />
+            <col className="w-[8%]" />
+            <col className="w-[22%]" />
+          </colgroup>
+          <thead className="sticky top-0 z-[1] bg-white">
+            <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
+              {(it
+                ? ["Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
+                : ["Project / company", "Modality", "Technology", "Country", "City / institute"]
+              ).map((label) => (
+                <th key={label} className="px-3 py-2 font-semibold">
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const open = openId === row.id;
+              return (
+                <Fragment key={row.id}>
+                  <tr
+                    className={`cursor-pointer border-b border-black/5 ${open ? "bg-black/[0.04]" : "hover:bg-black/[0.03]"}`}
+                    onClick={() => onOpen(row.id)}
+                  >
+                    <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
+                      {row.title}
+                    </td>
+                    <td className="px-3 py-2 text-[12.5px] text-slate-800">
+                      {modalityNames(row.modalities, lang)}
+                    </td>
+                    <td className="px-3 py-2 text-[12.5px] text-slate-800">
+                      {technologyNames(row.technologies, lang)}
+                    </td>
+                    <td className="px-3 py-2 text-[12.5px] font-medium text-slate-800">
+                      {row.country.toUpperCase()}
+                    </td>
+                    <td className="px-3 py-2 text-[12.5px] text-slate-800">
+                      {[row.city, row.meta].filter(Boolean).join(" · ") || "—"}
+                    </td>
+                  </tr>
+                  {open && renderDive ? (
+                    <tr>
+                      <td colSpan={5} className="session-opening-sheet px-3 py-3">
+                        {renderDive(row)}
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+        {!rows.length ? (
+          <p className="m-0 px-3 py-3 text-[12.5px] text-slate-600">
+            {it ? "Nessun progetto in questa modality." : "No projects in this modality."}
           </p>
-          <div className="mt-1.5 max-h-[320px] overflow-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left">
-              <thead className="sticky top-0 bg-white">
-                <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
-                  {(it
-                    ? ["Progetto / società", "Modality", "Tecnologia", "Paese", "Città / istituto"]
-                    : ["Project / company", "Modality", "Technology", "Country", "City / institute"]
-                  ).map((label) => (
-                    <th key={label} className="px-2 py-1.5 font-semibold">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {tableRows.map((row) => {
-                  const open = openId === row.id;
-                  return (
-                    <Fragment key={row.id}>
-                      <tr
-                        className={`cursor-pointer border-b border-black/5 ${open ? "bg-black/[0.04]" : "hover:bg-black/[0.03]"}`}
-                        onClick={() => onOpen(row.id)}
-                      >
-                        <td className="px-2 py-1.5 text-[12.5px] font-semibold leading-snug text-ink">
-                          {row.title}
-                        </td>
-                        <td className="px-2 py-1.5 text-[12px] text-ink">{modalityNames(row.modalities, lang)}</td>
-                        <td className="px-2 py-1.5 text-[12px] text-ink">{technologyNames(row.technologies, lang)}</td>
-                        <td className="px-2 py-1.5 text-[12px] text-ink">{row.country.toUpperCase()}</td>
-                        <td className="px-2 py-1.5 text-[12px] text-ink">
-                          {[row.city, row.meta].filter(Boolean).join(" · ") || "—"}
-                        </td>
-                      </tr>
-                      {open && renderDive ? (
-                        <tr>
-                          <td colSpan={5} className="bg-white px-2 py-2">
-                            {renderDive(row)}
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!tableRows.length ? (
-              <p className="m-0 px-2 py-2 text-[12px] text-ink-muted">
-                {it ? "Nessun progetto in questa modality." : "No projects in this modality."}
-              </p>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

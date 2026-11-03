@@ -227,7 +227,10 @@ export function StartupCompanyCardBody({
       : "";
 
   return (
-    <div className="mt-2 border-t border-black/10 pt-2" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="session-opening-sheet mt-2 rounded-md border border-slate-200 px-3 py-2"
+      onClick={(e) => e.stopPropagation()}
+    >
       <Section title={it ? "Registry" : "Registry"}>
         <p className="mb-0 mt-0">
           <span className="font-semibold">{country}</span>

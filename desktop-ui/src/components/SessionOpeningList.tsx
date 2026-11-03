@@ -159,7 +159,7 @@ export function SessionOpeningList({
                   </tr>
                   {open && renderDetail ? (
                     <tr key={`${row.id}-detail`} className="border-b border-black/5">
-                      <td colSpan={8} className="bg-white/80 px-3 py-2">
+                      <td colSpan={8} className="session-opening-sheet px-3 py-2">
                         {renderDetail(row.id)}
                       </td>
                     </tr>

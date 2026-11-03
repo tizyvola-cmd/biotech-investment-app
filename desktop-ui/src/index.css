@@ -4006,4 +4006,14 @@ html[data-eis-detail-dock="1"] [data-app-modal-align="center"] {
   padding-right: min(28rem + 1.25rem, 44vw);
 }
 
+/* Start-up / patent opening sheet. The supernova theme remaps bg-white/80 to navy,
+   which left this card as dark text on a dark fill. */
+.session-opening-sheet {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+.session-opening-sheet a {
+  color: #3730a3 !important;
+}
+
 

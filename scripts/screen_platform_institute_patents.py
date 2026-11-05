@@ -123,16 +123,8 @@ def main() -> None:
                     continue
             found = match_families(blob)
             chosen = choose_family(found) if found else ""
-            if not chosen:
-                # Still a therapeutic institute patent — park under conjugate for desk pies
-                # unless modalities say otherwise.
-                mods = match_modalities(blob)
-                if "oligo" in mods:
-                    chosen = "carrier"
-                elif "protein" in mods:
-                    chosen = "conjugate"
-                else:
-                    chosen = "payload"
+            # Leave family empty when no delivery-technology cue — do not park
+            # unmatched therapeutics under payload/conjugate (inflates those bars).
             seen.add(key_num)
             kept.append(
                 {

@@ -3,7 +3,7 @@
  * Vivid slices: Top 5 LOE + Alzheimer. Then the other identified therapeutic areas.
  * Callers pass only the rows of the activity selected at the top of the page.
  */
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -105,6 +105,7 @@ export function IndicationAreaSession({
   renderDive,
   onAuthorOpen,
   onDiveOpen,
+  onCountryChange,
   peopleColumn,
 }: {
   it: boolean;
@@ -122,6 +123,8 @@ export function IndicationAreaSession({
   onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
   /** Fired when a detail sheet is opened via double-click. */
   onDiveOpen?: (item: IndicationDeskItem) => void;
+  /** Map click selects UK or IT. Null when the country filter is off. */
+  onCountryChange?: (country: "it" | "uk" | null) => void;
   /** Patents desk: authors in dive only. Start-ups desk uses Team column. */
   peopleColumn?: "authors" | "team";
 }) {
@@ -133,7 +136,6 @@ export function IndicationAreaSession({
 
   const chooseSlice = (id: StartupAreaPieId) => {
     setSelectedId(id);
-    setSelectedCountry(null);
     setSelectedCity(null);
     setBarPick(null);
     setOpenId(null);
@@ -145,6 +147,10 @@ export function IndicationAreaSession({
     setBarPick(null);
     setOpenId(null);
   };
+
+  useEffect(() => {
+    onCountryChange?.(selectedCountry);
+  }, [selectedCountry, onCountryChange]);
 
   const slices = useMemo(
     () =>
@@ -166,6 +172,8 @@ export function IndicationAreaSession({
     }));
   const selected = slices.find((slice) => slice.id === selectedId) ?? null;
   const inSlice = selected?.rows ?? [];
+  const shownValue = (slice: (typeof slices)[number]) =>
+    selectedCountry ? slice.rows.filter((row) => row.country === selectedCountry).length : slice.value;
   const filtered = inSlice.filter(
     (item) =>
       (!selectedCountry || item.country === selectedCountry) &&
@@ -257,7 +265,12 @@ export function IndicationAreaSession({
                 </p>
                 {groupSlices.map((slice) => {
                   const on = selectedId === slice.id;
-                  const pct = Math.round((slice.value / total) * 1000) / 10;
+                  const shown = shownValue(slice);
+                  const pct = selectedCountry
+                    ? slice.value
+                      ? Math.round((shown / slice.value) * 1000) / 10
+                      : 0
+                    : Math.round((slice.value / total) * 1000) / 10;
                   return (
                     <button
                       key={slice.id}
@@ -274,8 +287,17 @@ export function IndicationAreaSession({
                       <span className="min-w-0 flex-1 text-[12px] font-medium text-ink">
                         {STARTUP_AREA_PIE_LABEL[slice.id][lang]}
                       </span>
-                      <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">
-                        {slice.value}
+                      <span
+                        className="font-mono text-[11.5px] tabular-nums text-ink-muted"
+                        title={
+                          selectedCountry
+                            ? it
+                              ? `${shown} su ${slice.value} UK+IT in questa indicazione`
+                              : `${shown} of ${slice.value} UK+IT in this indication`
+                            : undefined
+                        }
+                      >
+                        {selectedCountry && slice.value > 0 ? `${shown}/${slice.value}` : shown}
                         <span className="ml-1 text-ink-muted/70">{pct}%</span>
                       </span>
                     </button>
@@ -336,6 +358,8 @@ export function IndicationAreaSession({
                 (selectedCity ? ` · ${selectedCity}` : "")
               }
               rows={filtered}
+              baselineRows={inSlice}
+              fraction={selectedCountry !== null}
               barPick={barPick}
               onPickBar={(pick) => {
                 setBarPick(pick);
@@ -447,6 +471,8 @@ function IndicationBars({
   lang,
   areaLabel,
   rows,
+  baselineRows,
+  fraction,
   barPick,
   onPickBar,
   noun,
@@ -455,11 +481,18 @@ function IndicationBars({
   lang: "en" | "it";
   areaLabel: string;
   rows: IndicationDeskItem[];
+  /** UK+IT rows for this indication. The bar scale stays on this set. */
+  baselineRows: IndicationDeskItem[];
+  /** Map selected: each bar is the country share of the UK+IT count. */
+  fraction: boolean;
   barPick: BarPick | null;
   onPickBar: (pick: BarPick) => void;
   noun: { singular: { en: string; it: string }; plural: { en: string; it: string } };
 }) {
-  const { modalityBars, technologyBars, bars } = buildBars(rows, lang, it);
+  const { modalityBars, technologyBars, bars } = buildBars(fraction ? baselineRows : rows, lang, it);
+  const part = fraction ? buildBars(rows, lang, it) : null;
+  const partValue = (pick: BarPick) =>
+    part?.bars.find((bar) => bar.pick.axis === pick.axis && bar.pick.id === pick.id)?.value ?? 0;
   const maxBar = Math.max(1, ...bars.map((bar) => bar.value));
 
   return (
@@ -467,8 +500,8 @@ function IndicationBars({
       <p className="m-0 text-[12px] font-semibold text-ink">{areaLabel}</p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it
-          ? `${rows.length} in questa fetta. Modality = composizione (oligo / protein / small mol); Technology = famiglie di delivery. La platform non è una modality.`
-          : `${rows.length} in this slice. Modality = composition of matter (oligo / protein / small mol); Technology = delivery families. Platform is not a modality.`}
+          ? `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in questa fetta. Modality = composizione (oligo / protein / small mol); Technology = famiglie di delivery. La platform non è una modality.`
+          : `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in this slice. Modality = composition of matter (oligo / protein / small mol); Technology = delivery families. Platform is not a modality.`}
       </p>
       {bars.length ? (
         <div className="flex flex-col gap-1">
@@ -481,7 +514,9 @@ function IndicationBars({
             .filter((bar) => bar.pick.axis !== "technology")
             .map((bar) => {
               const on = Boolean(barPick && barPick.axis === bar.pick.axis && barPick.id === bar.pick.id);
-              const width = Math.max(8, Math.round((bar.value / maxBar) * 100));
+              const shown = fraction ? partValue(bar.pick) : bar.value;
+              const width = Math.max(shown > 0 ? 8 : 0, Math.round((shown / maxBar) * 100));
+              const track = Math.max(8, Math.round((bar.value / maxBar) * 100));
               return (
                 <button
                   key={`${bar.pick.axis}-${bar.pick.id}`}
@@ -495,15 +530,34 @@ function IndicationBars({
                   <span className="w-[132px] shrink-0 truncate text-[11.5px] text-ink" title={bar.name}>
                     {bar.name}
                   </span>
-                  <span
-                    className="h-3.5 min-w-[8px] rounded-sm"
-                    style={{
-                      width: `${width}%`,
-                      background: bar.fill,
-                      opacity: barPick && !on ? 0.4 : 1,
-                    }}
-                  />
-                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
+                  {fraction ? (
+                    <span className="relative h-3.5 min-w-0 flex-1">
+                      <span
+                        className="absolute left-0 top-0 h-full rounded-sm bg-black/10"
+                        style={{ width: `${track}%` }}
+                      />
+                      <span
+                        className="absolute left-0 top-0 h-full rounded-sm"
+                        style={{
+                          width: `${width}%`,
+                          background: bar.fill,
+                          opacity: barPick && !on ? 0.4 : 1,
+                        }}
+                      />
+                    </span>
+                  ) : (
+                    <span
+                      className="h-3.5 min-w-[8px] rounded-sm"
+                      style={{
+                        width: `${width}%`,
+                        background: bar.fill,
+                        opacity: barPick && !on ? 0.4 : 1,
+                      }}
+                    />
+                  )}
+                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                    {fraction ? `${shown}/${bar.value}` : bar.value}
+                  </span>
                 </button>
               );
             })}
@@ -514,7 +568,9 @@ function IndicationBars({
           ) : null}
           {technologyBars.map((bar) => {
             const on = Boolean(barPick && barPick.axis === bar.pick.axis && barPick.id === bar.pick.id);
-            const width = Math.max(8, Math.round((bar.value / maxBar) * 100));
+            const shown = fraction ? partValue(bar.pick) : bar.value;
+            const width = Math.max(shown > 0 ? 8 : 0, Math.round((shown / maxBar) * 100));
+            const track = Math.max(8, Math.round((bar.value / maxBar) * 100));
             return (
               <button
                 key={`${bar.pick.axis}-${bar.pick.id}`}
@@ -529,15 +585,34 @@ function IndicationBars({
                 <span className="w-[148px] shrink-0 truncate text-[11.5px] text-ink" title={bar.fullName}>
                   {bar.name}
                 </span>
-                <span
-                  className="h-3.5 min-w-[8px] rounded-sm"
-                  style={{
-                    width: `${width}%`,
-                    background: bar.fill,
-                    opacity: barPick && !on ? 0.4 : 1,
-                  }}
-                />
-                <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
+                {fraction ? (
+                  <span className="relative h-3.5 min-w-0 flex-1">
+                    <span
+                      className="absolute left-0 top-0 h-full rounded-sm bg-black/10"
+                      style={{ width: `${track}%` }}
+                    />
+                    <span
+                      className="absolute left-0 top-0 h-full rounded-sm"
+                      style={{
+                        width: `${width}%`,
+                        background: bar.fill,
+                        opacity: barPick && !on ? 0.4 : 1,
+                      }}
+                    />
+                  </span>
+                ) : (
+                  <span
+                    className="h-3.5 min-w-[8px] rounded-sm"
+                    style={{
+                      width: `${width}%`,
+                      background: bar.fill,
+                      opacity: barPick && !on ? 0.4 : 1,
+                    }}
+                  />
+                )}
+                <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                  {fraction ? `${shown}/${bar.value}` : bar.value}
+                </span>
               </button>
             );
           })}

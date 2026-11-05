@@ -14,9 +14,33 @@ import {
   inventorsForPatent,
   modalitiesOfPatent,
   patentInWindow,
+  patentWorkKey,
 } from "./modalityPlatformPatentScreen";
 
 const NOW = new Date("2026-10-26T12:00:00Z");
+
+describe("patentWorkKey", () => {
+  it("collapses the same title at one institute and keeps a different institute", () => {
+    const cardiffA = patentWorkKey("Modified adenovirus", "Cardiff University");
+    const cardiffB = patentWorkKey("Modified Adenovirus", "Cardiff University");
+    const crick = patentWorkKey(
+      "Determination of lymphocyte abundance in mixed samples",
+      "Francis Crick Institute",
+    );
+    const ucl = patentWorkKey(
+      "Determination of lymphocyte abundance in mixed samples",
+      "University College London",
+    );
+    expect(cardiffA).toBe(cardiffB);
+    expect(cardiffA).not.toBe("");
+    expect(crick).not.toBe(ucl);
+  });
+
+  it("does not collapse a short generic title", () => {
+    expect(patentWorkKey("Compounds", "University of Dundee")).toBe("");
+    expect(patentWorkKey("Gene therapy", "Ospedale San Raffaele")).toBe("");
+  });
+});
 
 describe("modality platform patent screen", () => {
   it("lists only university inventors of the screened filings", () => {

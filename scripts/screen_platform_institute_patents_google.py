@@ -99,7 +99,8 @@ def main() -> None:
                 skipped += 1
                 continue
             found = match_families(blob)
-            chosen = choose_family(found) if found else "payload"
+            # Never default to payload — payload = warhead engineering only.
+            chosen = choose_family(found) if found else ""
             seen.add(key)
             kept.append(
                 {

@@ -2,7 +2,7 @@
  * Patents VC desk — fortnight list, then indication pie with maps, modality /
  * technology bars, full-width project table and product deep dive.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
@@ -68,6 +68,7 @@ import {
   findDeskPatent,
   patentByNumber,
   patentInWindow,
+  patentWorkKey,
   profileForInventor,
   spinoffsForPatent,
   type PlatformFamilyId,
@@ -89,6 +90,50 @@ function normalizeSearch(s: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+function indicationQuality(text: string | null | undefined): number {
+  const value = (text || "").trim();
+  if (!value || value === "—") return 0;
+  let score = Math.min(value.length, 90);
+  if (/^[a-z]/.test(value)) score -= 40;
+  if (value.length < 48 && /\b(using|said|same|thereof|comprising)\b/i.test(value)) score -= 25;
+  if (value.includes("/")) score += 12;
+  return score;
+}
+
+function unionIds(current: string[], extra: string[]): string[] {
+  const out = [...current];
+  for (const id of extra) {
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+/** Keep one row when the same filing is published again (another country or a later year). */
+function mergePatentReport(into: IndicationDeskItem, extra: IndicationDeskItem) {
+  const extraNewer = (extra.year || 0) > (into.year || 0);
+  const keepExtraIndication = indicationQuality(extra.indication) > indicationQuality(into.indication);
+  if (extraNewer) {
+    into.id = extra.id;
+    into.year = extra.year;
+    into.title = extra.title;
+    into.city = extra.city;
+    into.meta = extra.meta;
+    into.country = extra.country;
+    if (keepExtraIndication) into.area = extra.area;
+  } else if (keepExtraIndication) {
+    into.area = extra.area;
+  }
+  if (keepExtraIndication) into.indication = extra.indication;
+  if (!into.molecularTarget && extra.molecularTarget) into.molecularTarget = extra.molecularTarget;
+  into.modalities = unionIds(into.modalities, extra.modalities);
+  into.technologies = unionIds(into.technologies, extra.technologies);
+  const authors = [...(into.authors || [])];
+  for (const author of extra.authors || []) {
+    if (!authors.some((row) => row.id === author.id)) authors.push(author);
+  }
+  into.authors = authors;
 }
 
 function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolean {
@@ -1046,6 +1091,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   /** Researcher deep dive opened from an author/inventor chip in the indication table. */
   const [authorDiveId, setAuthorDiveId] = useState<string | null>(null);
   const [authorDiveName, setAuthorDiveName] = useState<string | null>(null);
+  const [mapCountry, setMapCountry] = useState<"it" | "uk" | null>(null);
+  const onMapCountry = useCallback((country: "it" | "uk" | null) => {
+    setMapCountry(country);
+  }, []);
   /** Survives Vite HMR of the sheet module so All does not collapse to curated-only. */
   const deskOverlayRef = useRef<Parameters<typeof applyPlatformsDeskOverlay>[0] | null>(null);
 
@@ -1190,17 +1239,42 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
       .filter((person): person is PlatformInventorRow => Boolean(person));
   }, [deskRevision, activityFilter]);
   const researcherCount = filteredPeople.length;
-  const inWindowPatents = new Set(
-    filteredPeople.flatMap((person) =>
-      person.patents.filter((patent) => patentInWindow(patent)).map((patent) => patent.number),
-    ),
-  );
-  const paperCount = new Set(
-    filteredPeople.flatMap((person) => person.papers.map((paper) => paper.href || paper.title)),
-  );
+  const countWindowPatents = (people: PlatformInventorRow[]) => {
+    const seenNumbers = new Set<string>();
+    const keys = new Set<string>();
+    for (const person of people) {
+      for (const patent of person.patents) {
+        if (!patentInWindow(patent) || seenNumbers.has(patent.number)) continue;
+        seenNumbers.add(patent.number);
+        keys.add(patentWorkKey(patent.title, person.university.name) || patent.number);
+      }
+    }
+    return keys.size;
+  };
+  const countPapers = (people: PlatformInventorRow[]) =>
+    new Set(people.flatMap((person) => person.papers.map((paper) => paper.href || paper.title))).size;
+  const countryPeople = mapCountry
+    ? filteredPeople.filter((person) => person.university.country === mapCountry)
+    : filteredPeople;
+  const uniAll = universitiesOf(filteredPeople).length;
+  const uniPart = universitiesOf(countryPeople).length;
+  const researcherPart = countryPeople.length;
+  const patentAll = countWindowPatents(filteredPeople);
+  const patentPart = countWindowPatents(countryPeople);
+  const paperAll = countPapers(filteredPeople);
+  const paperPart = countPapers(countryPeople);
+  const countFrac = (part: number, whole: number) =>
+    mapCountry && whole > 0 ? `${part}/${whole}` : String(mapCountry ? part : whole);
+  const countTip = (part: number, whole: number) =>
+    mapCountry
+      ? it
+        ? `${part} su ${whole} UK+IT`
+        : `${part} of ${whole} UK+IT`
+      : undefined;
 
   const buildIndicationItems = (people: PlatformInventorRow[]): IndicationDeskItem[] => {
     const seen = new Set<string>();
+    const workIndex = new Map<string, number>();
     const items: IndicationDeskItem[] = [];
     for (const person of people) {
       for (const patent of person.patents) {
@@ -1211,7 +1285,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         // Reclassify only — never drop. Families alone are not a platform cue
         // (almost every screened patent is tagged payload/conjugate).
         const platformCue = isPlatformTechnologyText(patentText);
-        items.push({
+        const item: IndicationDeskItem = {
           id: patent.number,
           title: patent.title,
           area: indicationAreaBucket(patentArea, platformCue),
@@ -1230,7 +1304,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             hIndex: row.hIndex,
             role: "inventor" as const,
           })),
-        });
+        };
+        const workKey = patentWorkKey(patent.title, person.university.name);
+        const prior = workKey ? workIndex.get(workKey) : undefined;
+        if (prior != null) {
+          mergePatentReport(items[prior], item);
+          continue;
+        }
+        if (workKey) workIndex.set(workKey, items.length);
+        items.push(item);
       }
       for (const paper of person.papers) {
         const key = paper.href || paper.title;
@@ -1621,14 +1703,31 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         >
           {[
             [
-              String(universitiesOf(filteredPeople).length),
+              countFrac(uniPart, uniAll),
               it ? "Università con hit" : "Universities with a hit",
+              countTip(uniPart, uniAll),
             ],
-            [String(researcherCount), it ? "Ricercatori sul desk" : "Researchers on desk"],
-            [String(inWindowPatents.size), it ? "Brevetti ≤5 anni" : "Patents ≤5 years"],
-            [String(paperCount.size), it ? "Paper ≤2 anni" : "Papers ≤2 years"],
-          ].map(([n, countLabel]) => (
-            <div key={countLabel} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
+            [
+              countFrac(researcherPart, researcherCount),
+              it ? "Ricercatori sul desk" : "Researchers on desk",
+              countTip(researcherPart, researcherCount),
+            ],
+            [
+              countFrac(patentPart, patentAll),
+              it ? "Brevetti ≤5 anni" : "Patents ≤5 years",
+              countTip(patentPart, patentAll),
+            ],
+            [
+              countFrac(paperPart, paperAll),
+              it ? "Paper ≤2 anni" : "Papers ≤2 years",
+              countTip(paperPart, paperAll),
+            ],
+          ].map(([n, countLabel, tip]) => (
+            <div
+              key={countLabel}
+              className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3"
+              title={tip}
+            >
               <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{n}</b>
               <span className="text-[12px] leading-snug text-ink-muted">{countLabel}</span>
             </div>
@@ -1650,6 +1749,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               : "Vivid colors = Top 5 + Alzheimer, then the other areas. Platform = CoM/enabling with no disease cue. Not yet enriched = text with no mappable area (method/tooling or still-generic indication) — not a blank Indication field."
           }
           items={visibleIndicationItems}
+          onCountryChange={onMapCountry}
           noun={{
             singular: { en: "patent or paper", it: "brevetto o paper" },
             plural: { en: "patents or papers", it: "brevetti o paper" },

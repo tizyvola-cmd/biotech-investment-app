@@ -2669,6 +2669,28 @@ export function ukItDeskCorpusStats(): { uk: UkItDeskCorpusStats; it: UkItDeskCo
   return out;
 }
 
+/**
+ * Same title at the same institute is one reported patent.
+ * National phases (AU/US/JP of the same filing) share that title.
+ * A title shorter than a real filing name is left alone so "compounds"
+ * at one university does not collapse unrelated filings.
+ * Returns "" when the title is too short to be a safe key.
+ */
+export function patentWorkKey(title: string, institute: string): string {
+  const norm = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const titleKey = norm(title);
+  const instituteKey = norm(institute);
+  if (titleKey.length < 16 || !instituteKey) return "";
+  return `${titleKey}|${instituteKey}`;
+}
+
 export function patentByNumber(number: string): PlatformPatent | undefined {
   const key = String(number || "").trim();
   if (!key) return undefined;

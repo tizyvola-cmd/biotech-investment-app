@@ -87,34 +87,13 @@ FAMILIES: dict[str, list[str]] = {
         "tri-antennary GalNAc",
         "cluster GalNAc",
         "mannose-conjugate",
-        "mannose receptor targeting",
-        "glycan-mediated targeting",
-        "fucose-directed",
-        "sialic acid targeting",
-        "tumor-associated antigen",
-        "antigen-specific delivery",
-        "HER2-targeted",
-        "PSMA-targeted",
         "folate-conjugate",
-        "folate receptor alpha",
-        "FR-alpha",
         "transferrin-conjugate",
-        "EGFR-targeted",
-        "receptor-mediated endocytosis",
-        "internalizing antibody",
-        "clathrin-mediated endocytosis",
-        "caveolae-mediated",
-        "integrin-targeted",
-        "RGD peptide",
-        "alphavbeta3 integrin",
-        "somatostatin receptor targeting",
-        "SST2-targeted",
-        "mesothelin-targeted",
-        "trop2-targeted",
-        "affibody",
-        "DARPin",
-        "anticalin",
-        "nanobody",
+        # Bare binder formats (affibody/nanobody/mAb) are modalities, not conjugation.
+        # Keep only phrases that imply a conjugate construct.
+        "affibody-drug conjugate",
+        "DARPin-drug conjugate",
+        "nanobody-drug conjugate",
     ],
     "linker": [
         "cleavable linker",
@@ -203,39 +182,24 @@ FAMILIES: dict[str, list[str]] = {
         "amanitin",
         "alpha-amanitin",
         "rna polymerase II inhibitor",
-        "antibody-oligonucleotide conjugate",
-        "AOC",
         "siRNA payload",
         "ASO payload",
         "antisense oligonucleotide payload",
-        "miRNA-conjugate",
         "aptamer-payload",
         "splice-switching oligonucleotide payload",
         "SSO payload",
         "pmorpholino payload",
-        "PMO",
         "PROTAC conjugate",
         "degrader conjugate",
         "targeted protein degradation payload",
         "TPD payload",
-        "E3 ligase recruiter",
-        "cereblon ligand",
-        "CRBN binder",
-        "VHL ligand",
-        "von Hippel-Lindau binder",
-        "IAP antagonist",
         "MDM2 inhibitor payload",
-        "LYTAC-conjugate",
         "lysosomal degradation payload",
-        "bystander effect",
         "bystander killing",
         "membrane-permeable payload",
         "payload potency",
-        "drug-to-antibody ratio",
-        "DAR",
-        "high-DAR conjugate",
-        "homogenous DAR",
-        "site-specific drug loading",
+        # DAR / AOC / bare PMO / bare degrader ligands are conjugate or modality cues —
+        # not payload engineering by themselves.
     ],
     "carrier": [
         "lipid nanoparticle",
@@ -382,10 +346,8 @@ API_SEED_QUERIES: dict[str, list[str]] = {
         "maytansinoid",
         "PROTAC conjugate",
         "pyrrolobenzodiazepine",
-        "antisense oligonucleotide",
-        "siRNA",
-        "molecular glue",
-        "proteolysis targeting chimera",
+        "cytotoxic payload",
+        "DXd payload",
     ],
     "carrier": [
         "lipid nanoparticle",
@@ -597,37 +559,7 @@ def keep_for_com_screen(title: str, abstract: str = "") -> bool:
     return True
 
 
-# Fold high-signal modality synonyms into the six family classifiers
-# (does not add new pie slices — only enriches matching).
-FAMILIES["payload"] = list(
-    dict.fromkeys(
-        FAMILIES["payload"]
-        + MODALITY_KEYWORDS["oligo"]
-        + [
-            "PROTAC",
-            "proteolysis targeting chimera",
-            "molecular glue",
-            "protein degrader",
-            "monovalent degrader",
-            "small molecule inhibitor",
-        ]
-    )
-)
-FAMILIES["conjugate"] = list(
-    dict.fromkeys(
-        FAMILIES["conjugate"]
-        + [
-            "monoclonal antibody",
-            "bispecific antibody",
-            "multispecific antibody",
-            "antibody fragment",
-            "Fab fragment",
-            "scFv",
-            "single-domain antibody",
-            "fusion protein",
-            "cyclic peptide",
-            "macrocyclic peptide",
-            "stapled peptide",
-        ]
-    )
-)
+# Do NOT fold modality synonyms into delivery-family classifiers.
+# Modality (mAb, oligo, PROTAC, small molecule) is orthogonal to delivery family
+# (conjugate / linker / payload / carrier / barrier / half_life). Folding them
+# here inflated Payload and Conjugation bars with plain therapeutics.

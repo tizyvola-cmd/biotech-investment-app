@@ -3,7 +3,7 @@
  * Opens on incorporations from the last 2 weeks (area, patent cliff, $ at risk,
  * modality, country, city / institute). The indication pie opens modality and technology bars.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DeskPageScroll } from "./DeskPageScroll";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
 import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
@@ -136,6 +136,11 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
   };
 }
 
+function countShare(part: number, whole: number, on: boolean): string {
+  if (!on || whole <= 0) return String(on ? part : whole);
+  return `${part}/${whole}`;
+}
+
 export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
@@ -145,6 +150,10 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const [clinicalOnly, setClinicalOnly] = useState(false);
   const [companyQuery, setCompanyQuery] = useState("");
   const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
+  const [mapCountry, setMapCountry] = useState<"it" | "uk" | null>(null);
+  const onMapCountry = useCallback((country: "it" | "uk" | null) => {
+    setMapCountry(country);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -283,6 +292,10 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const ukCount = classified.filter((c) => c.country === "uk").length;
   const itRecent = recent.filter((c) => c.country === "it").length;
   const ukRecent = recent.filter((c) => c.country === "uk").length;
+  const companyAll = ukCount + itCount;
+  const recentAll = ukRecent + itRecent;
+  const selectedCount = mapCountry === "uk" ? ukCount : mapCountry === "it" ? itCount : companyAll;
+  const selectedRecent = mapCountry === "uk" ? ukRecent : mapCountry === "it" ? itRecent : recentAll;
 
   const enrichFunnel = useMemo(() => {
     let pending = 0;
@@ -298,6 +311,20 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     }
     return { pending, partial, enriched, withArea, noArea: classified.length - withArea };
   }, [classified]);
+
+  const enrichScoped = useMemo(() => {
+    const rows = mapCountry ? classified.filter((c) => c.country === mapCountry) : classified;
+    let pending = 0;
+    let partial = 0;
+    let withArea = 0;
+    for (const c of rows) {
+      if (c.area) withArea += 1;
+      const st = String(c.row.enrichStatus || "pending").toLowerCase();
+      if (st === "partial") partial += 1;
+      else if (st !== "enriched") pending += 1;
+    }
+    return { pending, partial, withArea };
+  }, [classified, mapCountry]);
 
   const queryNorm = normalizeSearch(companyQuery);
   const searchActive = queryNorm.length >= 2;
@@ -543,25 +570,79 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--border))] sm:grid-cols-3 lg:grid-cols-6"
           aria-label={it ? "Conteggi" : "Counts"}
         >
-          {[
-            [String(ukCount), it ? "UK biotech (totale)" : "UK biotech (total)"],
-            [String(itCount), it ? "Italia biotech (totale)" : "Italy biotech (total)"],
-            [String(companies.length), it ? "Totale UK+IT" : "Total UK+IT"],
-            [String(recent.length), it ? "Newco ultimo mese" : "Newcos last month"],
+          {(
             [
-              `${ukRecent} · ${itRecent}`,
-              it ? "UK · IT (ultimo mese)" : "UK · IT (last month)",
-            ],
-            [
-              `${enrichFunnel.withArea} · ${enrichFunnel.partial} · ${enrichFunnel.pending}`,
-              it
-                ? "TA disease · partial · coda enrich"
-                : "Disease TA · partial · enrich queue",
-            ],
-          ].map(([n, countLabel]) => (
-            <div key={countLabel} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
-              <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{n}</b>
-              <span className="text-[12px] leading-snug text-ink-muted">{countLabel}</span>
+              {
+                n: countShare(ukCount, companyAll, mapCountry === "uk"),
+                label: it ? "UK biotech (totale)" : "UK biotech (total)",
+                tip:
+                  mapCountry === "uk"
+                    ? it
+                      ? `${ukCount} su ${companyAll} UK+IT`
+                      : `${ukCount} of ${companyAll} UK+IT`
+                    : undefined,
+                dim: mapCountry === "it",
+              },
+              {
+                n: countShare(itCount, companyAll, mapCountry === "it"),
+                label: it ? "Italia biotech (totale)" : "Italy biotech (total)",
+                tip:
+                  mapCountry === "it"
+                    ? it
+                      ? `${itCount} su ${companyAll} UK+IT`
+                      : `${itCount} of ${companyAll} UK+IT`
+                    : undefined,
+                dim: mapCountry === "uk",
+              },
+              {
+                n: mapCountry ? countShare(selectedCount, companyAll, true) : String(companies.length),
+                label: it ? "Totale UK+IT" : "Total UK+IT",
+                tip: mapCountry
+                  ? it
+                    ? `${selectedCount} su ${companyAll} UK+IT`
+                    : `${selectedCount} of ${companyAll} UK+IT`
+                  : undefined,
+              },
+              {
+                n: countShare(selectedRecent, recent.length, mapCountry !== null),
+                label: it ? "Newco ultimo mese" : "Newcos last month",
+                tip: mapCountry
+                  ? it
+                    ? `${selectedRecent} su ${recent.length} UK+IT`
+                    : `${selectedRecent} of ${recent.length} UK+IT`
+                  : undefined,
+              },
+              {
+                n: mapCountry ? countShare(selectedRecent, recentAll, true) : `${ukRecent} · ${itRecent}`,
+                label: it ? "UK · IT (ultimo mese)" : "UK · IT (last month)",
+                tip: mapCountry
+                  ? it
+                    ? `${selectedRecent} su ${recentAll} UK+IT`
+                    : `${selectedRecent} of ${recentAll} UK+IT`
+                  : undefined,
+              },
+              {
+                n: mapCountry
+                  ? `${countShare(enrichScoped.withArea, enrichFunnel.withArea, true)} · ${countShare(enrichScoped.partial, enrichFunnel.partial, true)} · ${countShare(enrichScoped.pending, enrichFunnel.pending, true)}`
+                  : `${enrichFunnel.withArea} · ${enrichFunnel.partial} · ${enrichFunnel.pending}`,
+                label: it
+                  ? "TA disease · partial · coda enrich"
+                  : "Disease TA · partial · enrich queue",
+                tip: mapCountry
+                  ? it
+                    ? "Frazione del paese selezionato su UK+IT"
+                    : "Selected country over UK+IT"
+                  : undefined,
+              },
+            ] as Array<{ n: string; label: string; tip?: string; dim?: boolean }>
+          ).map((cell) => (
+            <div
+              key={cell.label}
+              className={`flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3 ${cell.dim ? "opacity-45" : ""}`}
+              title={cell.tip}
+            >
+              <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{cell.n}</b>
+              <span className="text-[12px] leading-snug text-ink-muted">{cell.label}</span>
             </div>
           ))}
         </section>
@@ -582,6 +663,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
               : `Vivid colors = Top 5 + Alzheimer, then the other areas. Platform = reusable / plug-and-play tech with no single indication (products for named diseases stay in that area). Modality = oligo / protein / small mol only — not platform. Only the activity selected above (${enrichFunnel.noArea} with no disease area).`
           }
           items={indicationItems}
+          onCountryChange={onMapCountry}
           noun={{
             singular: { en: "company", it: "società" },
             plural: { en: "companies", it: "società" },

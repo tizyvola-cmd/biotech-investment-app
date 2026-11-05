@@ -535,8 +535,44 @@ export function classifyActivityFromText(text: string): StartupActivityKind {
   return pickActivity(scores);
 }
 
+function companyText(...parts: Array<string | null | undefined>): string {
+  return parts.filter(Boolean).join("\n");
+}
+
+/**
+ * A contract research organisation sells studies to other companies.
+ * Disease words in that description are the clients' programs, not its own therapeutics.
+ */
+export function companyIsContractResearch(row: PlatformCompany): boolean {
+  const about = companyText(
+    row.name,
+    row.leadCandidate,
+    row.valueProposition?.en,
+    row.valueProposition?.it,
+    row.technology?.en,
+    row.technology?.it,
+    row.pipeline?.en,
+    row.pipeline?.it,
+    row.webSnippet,
+  );
+  const offersResearch =
+    /\b(?:is|are)\s+(?:a\s+|an\s+)?(?:preclinical\s+|full[- ]service\s+)?contract\s+research(?:\s+organi[sz]ation)?\b/i.test(
+      about,
+    ) ||
+    /\bpreclinical\s+contract\s+research\b/i.test(
+      companyText(row.name, row.valueProposition?.en, row.valueProposition?.it),
+    ) ||
+    /\bN\/A\s*\(\s*CRO\s*\)/i.test(about);
+  if (offersResearch) return true;
+  const noOwnPipeline =
+    /\b(?:does not have|has no|without)\s+an?\s+internal\s+(?:therapeutic\s+)?pipeline\b/i.test(about);
+  const namesCro = /\b(?:contract\s+research|\bcro\b)/i.test(about);
+  return noOwnPipeline && namesCro;
+}
+
 /** Classify company as therapeutics / diagnostics / lab tools / other. */
 export function classifyStartupActivityKind(row: PlatformCompany): StartupActivityKind {
+  if (companyIsContractResearch(row)) return "other";
   const stored = String((row as { activityKind?: string }).activityKind || "").trim();
   if (
     stored === "therapeutics" ||

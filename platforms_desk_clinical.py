@@ -438,6 +438,29 @@ def fetch_company_clinical(
     return payload
 
 
+def study_in_play(study: dict[str, Any]) -> bool:
+    """Recruiting / active / not-yet-recruiting. Completed and stopped studies are not in play."""
+    status = str(study.get("status") or "").lower().replace("_", " ")
+    if re.search(r"\b(withdrawn|terminated|suspended|withheld)\b", status):
+        return False
+    if re.search(r"\bcompleted\b", status) and "not yet" not in status:
+        return False
+    if re.search(r"\b(recruiting|active|enrolling|not yet recruiting|available|ongoing)\b", status):
+        return True
+    phase = str(study.get("phase") or "").lower()
+    return bool(re.search(r"phase\s*[0-4]|early phase", phase)) and not status
+
+
+def promote_stage_if_in_clinic(company: dict[str, Any]) -> None:
+    """A company with a study in play is clinical, even if the profile said preclinical."""
+    studies = company.get("clinicalTrials") or []
+    if not any(isinstance(row, dict) and study_in_play(row) for row in studies):
+        return
+    current = str(company.get("developmentStage") or "unknown").strip().lower().replace(" ", "")
+    if current not in ("approved", "phase1", "phase2", "phase3", "clinical"):
+        company["developmentStage"] = "clinical"
+
+
 def attach_clinical_to_company(company: dict[str, Any], *, force: bool = False) -> dict[str, Any]:
     """Fetch + stamp clinicalTrials / clinicalPrimary onto a desk company dict."""
     name = str(company.get("name") or "").strip()
@@ -448,4 +471,5 @@ def attach_clinical_to_company(company: dict[str, Any], *, force: bool = False) 
     company["clinicalPrimary"] = primary
     company["clinicalCheckedAt"] = pack.get("fetchedAt") or _now_iso()
     company["clinicalCount"] = len(studies)
+    promote_stage_if_in_clinic(company)
     return pack

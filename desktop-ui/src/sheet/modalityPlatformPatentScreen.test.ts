@@ -13,11 +13,41 @@ import {
   inventorsForFamily,
   inventorsForPatent,
   modalitiesOfPatent,
+  clinicalStudyInPlay,
+  developmentStageForCompany,
   patentInWindow,
   patentWorkKey,
+  readableIndication,
 } from "./modalityPlatformPatentScreen";
 
 const NOW = new Date("2026-10-26T12:00:00Z");
+
+describe("developmentStageForCompany", () => {
+  it("calls a preclinical company clinical when a study is still in play", () => {
+    expect(clinicalStudyInPlay({ status: "RECRUITING", phase: "PHASE 1" })).toBe(true);
+    expect(clinicalStudyInPlay({ status: "COMPLETED", phase: "PHASE 1" })).toBe(false);
+    expect(
+      developmentStageForCompany("preclinical", [{ status: "RECRUITING", phase: "PHASE 1" }]),
+    ).toBe("clinical");
+    expect(
+      developmentStageForCompany("preclinical", [{ status: "COMPLETED", phase: "PHASE 1" }]),
+    ).toBe("preclinical");
+    expect(developmentStageForCompany("phase2", [{ status: "ACTIVE_NOT_RECRUITING", phase: "PHASE 2" }])).toBe(
+      "phase2",
+    );
+  });
+});
+
+describe("readableIndication", () => {
+  it("drops the site menu and keeps the disease the company names", () => {
+    const raw =
+      "· TwinEidos TwinEidos TwinEidos About Us Where each patient meets its ideal twin model A biotech startup offering an end-to-end platform for personalized neuropsychiatry and neurotoxicology.";
+    const read = readableIndication(raw, "TWINEIDOS S.R.L.");
+    expect(read.label.toLowerCase()).toContain("neuropsychiatry");
+    expect(read.label.toLowerCase()).not.toContain("about us");
+    expect(read.full.toLowerCase()).toContain("ideal twin model");
+  });
+});
 
 describe("patentWorkKey", () => {
   it("collapses the same title at one institute and keeps a different institute", () => {

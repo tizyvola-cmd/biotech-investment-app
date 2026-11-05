@@ -10,6 +10,8 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
+from platforms_desk_clinical import promote_stage_if_in_clinic
+
 _JSON_BLOCK = re.compile(r"\{[\s\S]*\}")
 
 
@@ -169,6 +171,8 @@ def enrich_company_profile(
         cur = str(company.get("developmentStage") or "unknown").lower()
         if cur in ("", "unknown") or force:
             company["developmentStage"] = stage
+    # A live CT.gov study wins over a preclinical/discovery label from the model.
+    promote_stage_if_in_clinic(company)
     if lead_investors:
         company["leadInvestors"] = lead_investors
         # Also merge into investors list for Team cell when empty.

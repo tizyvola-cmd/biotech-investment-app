@@ -263,8 +263,43 @@ export function indicationLabelForTable(
   ) {
     return "";
   }
-  const cut = text.split(/\s+[—–]\s+(?:inferred|inferita)/i)[0]?.trim() || text;
-  return cut.length > 72 ? `${cut.slice(0, 70).trimEnd()}…` : cut;
+  return text.split(/\s+[—–]\s+(?:inferred|inferita)/i)[0]?.trim() || text;
+}
+
+const INDICATION_NAV =
+  /\b(?:about us|about|home|contact us|contact|careers|our team|the team|login|sign in|privacy policy|cookie policy|read more)\b/gi;
+
+/**
+ * Turn a scraped homepage into a readable indication.
+ * `label` is the disease or use. `full` is the cleaned sentence for the hover window.
+ */
+export function readableIndication(
+  raw: string,
+  companyName = "",
+): { label: string; full: string } {
+  let text = String(raw || "")
+    .replace(/[\uFFFD\u2022\u00b7\u2013\u2014|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const nameTokens = companyName
+    .split(/\s+/)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .filter((word) => word.length > 3 && !/^(?:s\.?r\.?l\.?|ltd|limited|inc|gmbh|spa|srl|llc|plc)$/i.test(word));
+  for (const token of nameTokens) {
+    text = text.replace(new RegExp(token, "ig"), " ");
+  }
+  text = text
+    .replace(INDICATION_NAV, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[^a-z0-9]+/i, "")
+    .trim();
+  if (text.length < 8) return { label: "", full: "" };
+  const clauses = [...text.matchAll(/\bfor\s+([^.]{6,140})/gi)];
+  const picked = clauses.length ? clauses[clauses.length - 1][1].trim() : "";
+  let label = picked || text.split(/(?<=\.)\s+/)[0] || text;
+  label = label.replace(/\s+/g, " ").trim();
+  label = label.charAt(0).toUpperCase() + label.slice(1);
+  return { label, full: text };
 }
 
 export function modalitiesOfText(blob: string): PlatformModalityId[] {
@@ -2357,6 +2392,42 @@ function hIndexForCompanyPersonName(name: string): number | null {
     if (nameKey(id) === want && typeof profile.hIndex === "number") return profile.hIndex;
   }
   return null;
+}
+
+const CLOSED_CLINICAL_STATUS = /\b(withdrawn|terminated|suspended|withheld)\b/;
+const COMPLETED_CLINICAL_STATUS = /\bcompleted\b/;
+const OPEN_CLINICAL_STATUS = /\b(recruiting|active|enrolling|not yet recruiting|available|ongoing)\b/;
+
+/** A CT.gov study the company still has in play (not completed, withdrawn, or stopped). */
+export function clinicalStudyInPlay(study: { status?: string | null; phase?: string | null }): boolean {
+  const status = String(study.status || "")
+    .toLowerCase()
+    .replace(/_/g, " ");
+  if (CLOSED_CLINICAL_STATUS.test(status)) return false;
+  if (COMPLETED_CLINICAL_STATUS.test(status) && !/not yet/.test(status)) return false;
+  if (OPEN_CLINICAL_STATUS.test(status)) return true;
+  const phase = String(study.phase || "").toLowerCase();
+  return /phase\s*[0-4]|early phase/.test(phase) && !status;
+}
+
+/**
+ * Desk stage, except a preclinical/discovery label cannot override a study that is in play.
+ * Those companies are clinical. A stated phase or approval is left as written.
+ */
+export function developmentStageForCompany(
+  stated: string | null | undefined,
+  studies: Array<{ status?: string | null; phase?: string | null }>,
+): string {
+  const key = String(stated || "unknown")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  const inPlay = studies.some((study) => clinicalStudyInPlay(study));
+  if (!inPlay) return key || "unknown";
+  if (key === "approved" || key === "phase1" || key === "phase2" || key === "phase3" || key === "clinical") {
+    return key;
+  }
+  return "clinical";
 }
 
 /** True when desk marks the newco as clinical / Ph1–Ph3. */

@@ -1263,14 +1263,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const patentPart = countWindowPatents(countryPeople);
   const paperAll = countPapers(filteredPeople);
   const paperPart = countPapers(countryPeople);
-  const countFrac = (part: number, whole: number) =>
-    mapCountry && whole > 0 ? `${part}/${whole}` : String(mapCountry ? part : whole);
-  const countTip = (part: number, whole: number) =>
-    mapCountry
-      ? it
-        ? `${part} su ${whole} UK+IT`
-        : `${part} of ${whole} UK+IT`
-      : undefined;
+  const countShown = (part: number, whole: number) => String(mapCountry ? part : whole);
 
   const buildIndicationItems = (people: PlatformInventorRow[]): IndicationDeskItem[] => {
     const seen = new Set<string>();
@@ -1702,32 +1695,12 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           aria-label={it ? "Conteggi" : "Counts"}
         >
           {[
-            [
-              countFrac(uniPart, uniAll),
-              it ? "Università con hit" : "Universities with a hit",
-              countTip(uniPart, uniAll),
-            ],
-            [
-              countFrac(researcherPart, researcherCount),
-              it ? "Ricercatori sul desk" : "Researchers on desk",
-              countTip(researcherPart, researcherCount),
-            ],
-            [
-              countFrac(patentPart, patentAll),
-              it ? "Brevetti ≤5 anni" : "Patents ≤5 years",
-              countTip(patentPart, patentAll),
-            ],
-            [
-              countFrac(paperPart, paperAll),
-              it ? "Paper ≤2 anni" : "Papers ≤2 years",
-              countTip(paperPart, paperAll),
-            ],
-          ].map(([n, countLabel, tip]) => (
-            <div
-              key={countLabel}
-              className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3"
-              title={tip}
-            >
+            [countShown(uniPart, uniAll), it ? "Università con hit" : "Universities with a hit"],
+            [countShown(researcherPart, researcherCount), it ? "Ricercatori sul desk" : "Researchers on desk"],
+            [countShown(patentPart, patentAll), it ? "Brevetti ≤5 anni" : "Patents ≤5 years"],
+            [countShown(paperPart, paperAll), it ? "Paper ≤2 anni" : "Papers ≤2 years"],
+          ].map(([n, countLabel]) => (
+            <div key={countLabel} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
               <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{n}</b>
               <span className="text-[12px] leading-snug text-ink-muted">{countLabel}</span>
             </div>

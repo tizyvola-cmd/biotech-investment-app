@@ -17,6 +17,7 @@ import type {
 import {
   PLATFORM_FAMILY_LABEL,
   PLATFORM_FAMILY_SHORT,
+  developmentStageForCompany,
 } from "../sheet/modalityPlatformPatentScreen";
 import {
   STARTUP_ACTIVITY_LABEL,
@@ -402,7 +403,8 @@ export function StartupCompanyCardBody({
       !(textOf(row.valueProposition, "en") || textOf(row.pipeline, "en") || row.leadCandidate),
   );
   const [profileError, setProfileError] = useState<string | null>(null);
-  const stageLabel = STAGE_LABEL[stageKey]?.[lang] || STAGE_LABEL.unknown[lang];
+  const shownStage = developmentStageForCompany(stageKey, studies);
+  const stageLabel = STAGE_LABEL[shownStage]?.[lang] || STAGE_LABEL.unknown[lang];
   const investors = leadInvestors.length ? leadInvestors : row.investors || [];
 
   useEffect(() => {
@@ -718,7 +720,7 @@ export function StartupCompanyCardBody({
             {leadCandidate}
           </p>
         ) : null}
-        {!pipeline && !leadCandidate && stageKey !== "unknown" ? (
+        {!pipeline && !leadCandidate && shownStage !== "unknown" ? (
           <p className="mb-0 mt-0 text-black/70">
             {it ? `Stadio dichiarato: ${stageLabel}` : `Stated stage: ${stageLabel}`}
           </p>
@@ -731,11 +733,11 @@ export function StartupCompanyCardBody({
 
       <Section title={it ? "Stadio di sviluppo" : "Development stage"} always>
         <p className="mb-0 mt-0">
-          {stageKey === "discovery" || stageKey === "preclinical" ? (
+          {shownStage === "discovery" || shownStage === "preclinical" ? (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
               {stageLabel}
             </span>
-          ) : stageKey === "unknown" ? (
+          ) : shownStage === "unknown" ? (
             <span className="text-black/65">{stageLabel}</span>
           ) : (
             <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-rose-950">
@@ -760,7 +762,7 @@ export function StartupCompanyCardBody({
       <Section title={it ? "Studio clinico (CT.gov)" : "Clinical study (CT.gov)"} always>
         {!clinicalLoading && !clinicalError && !studies.length ? (
           <p className="mb-0 mt-0 text-[11.5px] text-black/70">
-            {stageKey === "discovery" || stageKey === "preclinical"
+            {shownStage === "discovery" || shownStage === "preclinical"
               ? it
                 ? `Nessuno studio CT.gov — società in ${stageLabel.toLowerCase()}.`
                 : `No CT.gov study — company is ${stageLabel.toLowerCase()}.`

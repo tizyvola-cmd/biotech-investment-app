@@ -13,6 +13,7 @@ import {
   companyTeamCell,
   deskCompanies,
   indicationLabelForTable,
+  readableIndication,
   isClinicalStageCompany,
   molecularTargetFromText,
   technologiesOfActivity,
@@ -136,11 +137,6 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
   };
 }
 
-function countShare(part: number, whole: number, on: boolean): string {
-  if (!on || whole <= 0) return String(on ? part : whole);
-  return `${part}/${whole}`;
-}
-
 export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const lang = it ? "it" : "en";
   const [deskRevision, setDeskRevision] = useState(0);
@@ -249,10 +245,16 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
             const m = String(item.row.incorporatedOn || "").match(/^(\d{4})/);
             return m ? Number(m[1]) : null;
           })(),
-          indication:
-            indicationLabelForTable(item.row.indication, lang) ||
-            (item.row.indications || []).slice(0, 2).join(" · ") ||
-            null,
+          ...(() => {
+            const raw =
+              indicationLabelForTable(item.row.indication, lang) ||
+              (item.row.indications || []).filter(Boolean).join(" · ");
+            const readable = readableIndication(raw, item.row.name);
+            return {
+              indication: readable.label || null,
+              indicationFull: readable.full && readable.full !== readable.label ? readable.full : null,
+            };
+          })(),
           molecularTarget: molecularTargetFromText(blob),
           team: companyTeamCell(item.row),
           clinicalStage: isClinicalStageCompany(item.row),
@@ -570,77 +572,60 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--border))] sm:grid-cols-3 lg:grid-cols-6"
           aria-label={it ? "Conteggi" : "Counts"}
         >
-          {(
-            [
-              {
-                n: countShare(ukCount, companyAll, mapCountry === "uk"),
-                label: it ? "UK biotech (totale)" : "UK biotech (total)",
-                tip:
-                  mapCountry === "uk"
-                    ? it
-                      ? `${ukCount} su ${companyAll} UK+IT`
-                      : `${ukCount} of ${companyAll} UK+IT`
-                    : undefined,
-                dim: mapCountry === "it",
-              },
-              {
-                n: countShare(itCount, companyAll, mapCountry === "it"),
-                label: it ? "Italia biotech (totale)" : "Italy biotech (total)",
-                tip:
-                  mapCountry === "it"
-                    ? it
-                      ? `${itCount} su ${companyAll} UK+IT`
-                      : `${itCount} of ${companyAll} UK+IT`
-                    : undefined,
-                dim: mapCountry === "uk",
-              },
-              {
-                n: mapCountry ? countShare(selectedCount, companyAll, true) : String(companies.length),
-                label: it ? "Totale UK+IT" : "Total UK+IT",
-                tip: mapCountry
-                  ? it
-                    ? `${selectedCount} su ${companyAll} UK+IT`
-                    : `${selectedCount} of ${companyAll} UK+IT`
-                  : undefined,
-              },
-              {
-                n: countShare(selectedRecent, recent.length, mapCountry !== null),
-                label: it ? "Newco ultimo mese" : "Newcos last month",
-                tip: mapCountry
-                  ? it
-                    ? `${selectedRecent} su ${recent.length} UK+IT`
-                    : `${selectedRecent} of ${recent.length} UK+IT`
-                  : undefined,
-              },
-              {
-                n: mapCountry ? countShare(selectedRecent, recentAll, true) : `${ukRecent} · ${itRecent}`,
-                label: it ? "UK · IT (ultimo mese)" : "UK · IT (last month)",
-                tip: mapCountry
-                  ? it
-                    ? `${selectedRecent} su ${recentAll} UK+IT`
-                    : `${selectedRecent} of ${recentAll} UK+IT`
-                  : undefined,
-              },
-              {
-                n: mapCountry
-                  ? `${countShare(enrichScoped.withArea, enrichFunnel.withArea, true)} · ${countShare(enrichScoped.partial, enrichFunnel.partial, true)} · ${countShare(enrichScoped.pending, enrichFunnel.pending, true)}`
-                  : `${enrichFunnel.withArea} · ${enrichFunnel.partial} · ${enrichFunnel.pending}`,
-                label: it
-                  ? "TA disease · partial · coda enrich"
-                  : "Disease TA · partial · enrich queue",
-                tip: mapCountry
-                  ? it
-                    ? "Frazione del paese selezionato su UK+IT"
-                    : "Selected country over UK+IT"
-                  : undefined,
-              },
-            ] as Array<{ n: string; label: string; tip?: string; dim?: boolean }>
+          {(mapCountry
+            ? [
+                {
+                  n: String(selectedCount),
+                  label:
+                    mapCountry === "uk"
+                      ? it
+                        ? "UK biotech (totale)"
+                        : "UK biotech (total)"
+                      : it
+                        ? "Italia biotech (totale)"
+                        : "Italy biotech (total)",
+                },
+                {
+                  n: String(selectedRecent),
+                  label: it ? "Newco ultimo mese" : "Newcos last month",
+                },
+                {
+                  n: `${enrichScoped.withArea} · ${enrichScoped.partial} · ${enrichScoped.pending}`,
+                  label: it
+                    ? "TA disease · partial · coda enrich"
+                    : "Disease TA · partial · enrich queue",
+                },
+              ]
+            : [
+                {
+                  n: String(ukCount),
+                  label: it ? "UK biotech (totale)" : "UK biotech (total)",
+                },
+                {
+                  n: String(itCount),
+                  label: it ? "Italia biotech (totale)" : "Italy biotech (total)",
+                },
+                {
+                  n: String(companies.length),
+                  label: it ? "Totale UK+IT" : "Total UK+IT",
+                },
+                {
+                  n: String(recent.length),
+                  label: it ? "Newco ultimo mese" : "Newcos last month",
+                },
+                {
+                  n: `${ukRecent} · ${itRecent}`,
+                  label: it ? "UK · IT (ultimo mese)" : "UK · IT (last month)",
+                },
+                {
+                  n: `${enrichFunnel.withArea} · ${enrichFunnel.partial} · ${enrichFunnel.pending}`,
+                  label: it
+                    ? "TA disease · partial · coda enrich"
+                    : "Disease TA · partial · enrich queue",
+                },
+              ]
           ).map((cell) => (
-            <div
-              key={cell.label}
-              className={`flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3 ${cell.dim ? "opacity-45" : ""}`}
-              title={cell.tip}
-            >
+            <div key={cell.label} className="flex flex-col gap-0.5 bg-[rgb(var(--panel-lab-card-bg))] px-4 py-3">
               <b className="font-mono text-[22px] font-medium tabular-nums text-ink">{cell.n}</b>
               <span className="text-[12px] leading-snug text-ink-muted">{cell.label}</span>
             </div>

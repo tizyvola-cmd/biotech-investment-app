@@ -3,7 +3,7 @@
  * Vivid slices: Top 5 LOE + Alzheimer. Then the other identified therapeutic areas.
  * Callers pass only the rows of the activity selected at the top of the page.
  */
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Bar,
   BarChart,
@@ -76,6 +76,8 @@ export type IndicationDeskItem = {
   } | null;
   /** Short disease / use label for the row (not the pie area id). */
   indication?: string | null;
+  /** Cleaned source sentence, shown when the cell is shorter than the text. */
+  indicationFull?: string | null;
   /** Molecular target / protein when parseable from title or abstract. */
   molecularTarget?: string | null;
   /** Clinical-stage company (phase I–III / clinical) — pink row on Start-ups table. */
@@ -89,6 +91,42 @@ export type IndicationDeskItem = {
   clinicalNctId?: string | null;
   clinicalHref?: string | null;
 };
+
+function HoverFullText({ label, full }: { label: string; full?: string | null }) {
+  const visible = label.trim();
+  const complete = (full || label).trim();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState<{ top: number; left: number } | null>(null);
+  if (!visible) return <>—</>;
+  return (
+    <span
+      className="block"
+      onMouseEnter={() => {
+        const el = anchor.current;
+        if (!el) return;
+        const clamped = el.scrollHeight > el.clientHeight + 2;
+        if (!clamped && complete === visible) return;
+        const rect = el.getBoundingClientRect();
+        const width = 340;
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+        setBox({ top: rect.bottom, left });
+      }}
+      onMouseLeave={() => setBox(null)}
+    >
+      <span ref={anchor} className="line-clamp-3 block">
+        {visible}
+      </span>
+      {box ? (
+        <span
+          className="fixed z-[80] max-h-[40vh] w-[340px] overflow-auto rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] font-normal leading-snug text-slate-900 shadow-lg"
+          style={{ top: box.top, left: box.left }}
+        >
+          {complete}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 type BarPick =
   | { axis: "modality"; id: StartupModalityId }
@@ -161,19 +199,24 @@ export function IndicationAreaSession({
     [items],
   );
   const total = slices.reduce((sum, slice) => sum + slice.value, 0) || 1;
-  const chartData = slices
-    .filter((slice) => slice.value > 0)
-    .map((slice) => ({
-      id: slice.id,
-      name: STARTUP_AREA_PIE_LABEL[slice.id][lang],
-      value: slice.value,
-      pct: Math.round((slice.value / total) * 1000) / 10,
-      fill: STARTUP_AREA_PIE_COLOR[slice.id],
-    }));
-  const selected = slices.find((slice) => slice.id === selectedId) ?? null;
-  const inSlice = selected?.rows ?? [];
   const shownValue = (slice: (typeof slices)[number]) =>
     selectedCountry ? slice.rows.filter((row) => row.country === selectedCountry).length : slice.value;
+  const visibleTotal =
+    (selectedCountry ? slices.reduce((sum, slice) => sum + shownValue(slice), 0) : total) || 1;
+  const chartData = slices
+    .map((slice) => {
+      const value = shownValue(slice);
+      return {
+        id: slice.id,
+        name: STARTUP_AREA_PIE_LABEL[slice.id][lang],
+        value,
+        pct: Math.round((value / visibleTotal) * 1000) / 10,
+        fill: STARTUP_AREA_PIE_COLOR[slice.id],
+      };
+    })
+    .filter((slice) => slice.value > 0);
+  const selected = slices.find((slice) => slice.id === selectedId) ?? null;
+  const inSlice = selected?.rows ?? [];
   const filtered = inSlice.filter(
     (item) =>
       (!selectedCountry || item.country === selectedCountry) &&
@@ -266,11 +309,7 @@ export function IndicationAreaSession({
                 {groupSlices.map((slice) => {
                   const on = selectedId === slice.id;
                   const shown = shownValue(slice);
-                  const pct = selectedCountry
-                    ? slice.value
-                      ? Math.round((shown / slice.value) * 1000) / 10
-                      : 0
-                    : Math.round((slice.value / total) * 1000) / 10;
+                  const pct = Math.round((shown / visibleTotal) * 1000) / 10;
                   return (
                     <button
                       key={slice.id}
@@ -289,15 +328,8 @@ export function IndicationAreaSession({
                       </span>
                       <span
                         className="font-mono text-[11.5px] tabular-nums text-ink-muted"
-                        title={
-                          selectedCountry
-                            ? it
-                              ? `${shown} su ${slice.value} UK+IT in questa indicazione`
-                              : `${shown} of ${slice.value} UK+IT in this indication`
-                            : undefined
-                        }
                       >
-                        {selectedCountry && slice.value > 0 ? `${shown}/${slice.value}` : shown}
+                        {shown}
                         <span className="ml-1 text-ink-muted/70">{pct}%</span>
                       </span>
                     </button>
@@ -359,7 +391,7 @@ export function IndicationAreaSession({
               }
               rows={filtered}
               baselineRows={inSlice}
-              fraction={selectedCountry !== null}
+              fraction={false}
               barPick={barPick}
               onPickBar={(pick) => {
                 setBarPick(pick);
@@ -902,7 +934,7 @@ function IndicationTable({
                       </span>
                     </td>
                     <td className="px-3 py-2 text-[12px] leading-snug text-slate-800">
-                      {row.indication?.trim() || "—"}
+                      <HoverFullText label={row.indication?.trim() || ""} full={row.indicationFull} />
                     </td>
                     {clinicalCols ? (
                       <>
@@ -925,7 +957,7 @@ function IndicationTable({
                               {row.clinicalData?.trim() || row.clinicalNctId}
                             </a>
                           ) : (
-                            row.clinicalData?.trim() || "—"
+                            <HoverFullText label={row.clinicalData?.trim() || ""} />
                           )}
                         </td>
                       </>

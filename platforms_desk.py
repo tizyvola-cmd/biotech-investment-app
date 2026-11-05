@@ -439,7 +439,7 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
     number = normalize_patent_number(str(hit.get("number") or ""))
     title = str(hit.get("title") or number).strip()
     abstract = str(hit.get("abstract") or "").strip()
-    family = str(hit.get("family") or "conjugate").strip() or "conjugate"
+    family = str(hit.get("family") or "").strip()
     year = int(hit.get("year") or hit.get("priority_year") or date.today().year)
     tech = abstract[:280] if abstract else title
     card = patent_card_fields_from_hit(hit)
@@ -471,7 +471,7 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
         "title": title,
         "short": {"en": _short_en(title), "it": _short_en(title)},
         "href": f"https://patents.google.com/patent/{number}",
-        "families": [family],
+        "families": [family] if family else [],
         "technology": {"en": tech, "it": tech},
         "indication": card["indication"],
         "valueProposition": {
@@ -577,7 +577,7 @@ def paper_from_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]:
         "venue": venue,
         "href": href,
         "note": note,
-        "family": str(hit.get("family") or "conjugate"),
+        "family": str(hit.get("family") or "").strip(),
         "authors": authors,
         "university": hit.get("university") or hit.get("institution"),
         "place": hit.get("place") or hit.get("city"),
@@ -739,7 +739,8 @@ def ingest_patent_hits(
         for inv_name in inventors:
             person_ids.append(_attach_inventor(uni, name=inv_name, patent_number=number))
 
-        family = str((patent.get("families") or ["conjugate"])[0])
+        fams = list(patent.get("families") or [])
+        family = str(fams[0]) if fams else ""
         primary = person_ids[0] if person_ids else f"{uni_id}-screened"
         year = patent.get("year")
         pub = ""
@@ -946,6 +947,65 @@ def _slim_university_for_desk(uni: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """Always-on UK/IT bar counts for Patents + Start-ups indication maps.
+
+    Desk patents usually have no ``country`` field — attribute via university
+    inventors' ``patentNumbers``. Papers/companies carry ``country`` directly.
+    """
+
+    def empty() -> dict[str, int]:
+        return {"patents": 0, "papers": 0, "companies": 0, "clinicalCompanies": 0}
+
+    out = {"uk": empty(), "it": empty()}
+
+    def country_of(row: dict[str, Any]) -> str | None:
+        c = str(row.get("country") or "").strip().lower()
+        return c if c in ("uk", "it") else None
+
+    patent_seen = {"uk": set(), "it": set()}
+    for uni in desk.get("universities") or []:
+        if not isinstance(uni, dict):
+            continue
+        country = country_of(uni)
+        if not country:
+            continue
+        for inv in uni.get("inventors") or []:
+            if not isinstance(inv, dict):
+                continue
+            for number in inv.get("patentNumbers") or []:
+                key = str(number or "").strip()
+                if not key or key in patent_seen[country]:
+                    continue
+                patent_seen[country].add(key)
+                out[country]["patents"] += 1
+
+    for paper in desk.get("papers") or []:
+        if not isinstance(paper, dict):
+            continue
+        country = country_of(paper)
+        if country:
+            out[country]["papers"] += 1
+
+    # Clinical bar = verified CT.gov lead-sponsor hits, else desk clinical stage tag.
+    # Prefer clinicalCount>0 (strict lead-sponsor match) over loose stage alone when present.
+    clinical_stages = {"clinical", "phase1", "phase2", "phase3", "approved"}
+    for company in desk.get("companies") or []:
+        if not isinstance(company, dict):
+            continue
+        country = country_of(company)
+        if not country:
+            continue
+        out[country]["companies"] += 1
+        stage = str(company.get("developmentStage") or "").strip().lower().replace(" ", "")
+        ct_n = int(company.get("clinicalCount") or 0)
+        has_ct = ct_n > 0 or bool(company.get("clinicalPrimary"))
+        if has_ct or stage in clinical_stages:
+            out[country]["clinicalCompanies"] += 1
+
+    return out
+
+
 def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
     """Build the Platforms desk API payload.
 
@@ -1009,6 +1069,9 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
             "universities": len(desk.get("universities") or []),
             "companies": len(desk.get("companies") or []),
         },
+        # Always included (cheap) so Start-ups / Patents corpus bars stay filled
+        # even when the client fetches only one slice of the desk.
+        "ukItCorpus": _uk_it_corpus_stats(desk),
     }
 
 
@@ -1153,9 +1216,7 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
                 "personName": "",
                 "country": country,
                 "axis": "family",
-                "sliceId": (row.get("families") or ["conjugate"])[0]
-                if row.get("families")
-                else "conjugate",
+                "sliceId": (row.get("families") or [""])[0] if row.get("families") else "",
                 "seen": False,
             }
         )

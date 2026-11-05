@@ -4,7 +4,17 @@
  * Callers pass only the rows of the activity selected at the top of the page.
  */
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import {
+  Bar,
+  BarChart,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { TargetCoverageCountryMap } from "./IndicationLoeDesk";
 import {
   PLATFORM_FAMILY_COLOR,
@@ -53,6 +63,31 @@ export type IndicationDeskItem = {
     hIndex?: number | null;
     role?: "corresponding" | "inventor" | "first";
   }>;
+  /**
+   * Start-ups desk Team cell (CEO, CSO + H-index, investors, team page).
+   * When set, the people column header becomes Team instead of Author.
+   */
+  team?: {
+    ceoName?: string | null;
+    csoName?: string | null;
+    csoHIndex?: number | null;
+    investors?: string[];
+    teamPageUrl?: string | null;
+  } | null;
+  /** Short disease / use label for the row (not the pie area id). */
+  indication?: string | null;
+  /** Molecular target / protein when parseable from title or abstract. */
+  molecularTarget?: string | null;
+  /** Clinical-stage company (phase I–III / clinical) — pink row on Start-ups table. */
+  clinicalStage?: boolean;
+  /** Nasdaq / US-listed ticker when the newco matches the IPO universe. */
+  nasdaqTicker?: string | null;
+  /** CT.gov primary study fields for Start-ups clinical columns. */
+  clinicalPhase?: string | null;
+  clinicalCompletion?: string | null;
+  clinicalData?: string | null;
+  clinicalNctId?: string | null;
+  clinicalHref?: string | null;
 };
 
 type BarPick =
@@ -69,6 +104,8 @@ export function IndicationAreaSession({
   noun,
   renderDive,
   onAuthorOpen,
+  onDiveOpen,
+  peopleColumn,
 }: {
   it: boolean;
   lang: "en" | "it";
@@ -81,16 +118,29 @@ export function IndicationAreaSession({
   };
   /** Product / company sheet opened from a table row. */
   renderDive?: (item: IndicationDeskItem) => ReactNode;
-  /** Author/inventor name clicked in the table (open researcher deep dive). */
+  /** Author/inventor name clicked in the dive sheet (open researcher deep dive). */
   onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
+  /** Fired when a detail sheet is opened via double-click. */
+  onDiveOpen?: (item: IndicationDeskItem) => void;
+  /** Patents desk: authors in dive only. Start-ups desk uses Team column. */
+  peopleColumn?: "authors" | "team";
 }) {
   const [selectedId, setSelectedId] = useState<StartupAreaPieId | null>("oncology");
+  const [selectedCountry, setSelectedCountry] = useState<"it" | "uk" | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [barPick, setBarPick] = useState<BarPick | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const chooseSlice = (id: StartupAreaPieId) => {
     setSelectedId(id);
+    setSelectedCountry(null);
+    setSelectedCity(null);
+    setBarPick(null);
+    setOpenId(null);
+  };
+
+  const chooseCountry = (country: "it" | "uk") => {
+    setSelectedCountry((prev) => (prev === country ? null : country));
     setSelectedCity(null);
     setBarPick(null);
     setOpenId(null);
@@ -116,7 +166,11 @@ export function IndicationAreaSession({
     }));
   const selected = slices.find((slice) => slice.id === selectedId) ?? null;
   const inSlice = selected?.rows ?? [];
-  const filtered = inSlice.filter((item) => !selectedCity || item.city === selectedCity);
+  const filtered = inSlice.filter(
+    (item) =>
+      (!selectedCountry || item.country === selectedCountry) &&
+      (!selectedCity || item.city === selectedCity),
+  );
   const citiesFor = (country: "it" | "uk") => {
     const cities = new Set<string>();
     for (const item of inSlice) {
@@ -124,6 +178,8 @@ export function IndicationAreaSession({
     }
     return cities;
   };
+  const countryTag =
+    selectedCountry === "uk" ? "UK" : selectedCountry === "it" ? "IT" : null;
   const groups = [
     { label: "Top 5 + Alzheimer", ids: STARTUP_AREA_VIVID },
     {
@@ -238,10 +294,15 @@ export function IndicationAreaSession({
               instituteCount={inSlice.filter((row) => row.country === "uk").length}
               selectedCity={selectedCity}
               onSelectCity={(city) => {
-                setSelectedCity(selectedCity === city ? null : city);
+                const next = selectedCity === city ? null : city;
+                setSelectedCity(next);
+                if (next) setSelectedCountry("uk");
                 setBarPick(null);
                 setOpenId(null);
               }}
+              countrySelected={selectedCountry === "uk"}
+              countryMuted={selectedCountry !== null && selectedCountry !== "uk"}
+              onSelectCountry={() => chooseCountry("uk")}
               pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
               entityNoun={noun}
             />
@@ -252,10 +313,15 @@ export function IndicationAreaSession({
               instituteCount={inSlice.filter((row) => row.country === "it").length}
               selectedCity={selectedCity}
               onSelectCity={(city) => {
-                setSelectedCity(selectedCity === city ? null : city);
+                const next = selectedCity === city ? null : city;
+                setSelectedCity(next);
+                if (next) setSelectedCountry("it");
                 setBarPick(null);
                 setOpenId(null);
               }}
+              countrySelected={selectedCountry === "it"}
+              countryMuted={selectedCountry !== null && selectedCountry !== "it"}
+              onSelectCountry={() => chooseCountry("it")}
               pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
               entityNoun={noun}
             />
@@ -265,7 +331,9 @@ export function IndicationAreaSession({
               it={it}
               lang={lang}
               areaLabel={
-                STARTUP_AREA_PIE_LABEL[selectedId][lang] + (selectedCity ? ` · ${selectedCity}` : "")
+                STARTUP_AREA_PIE_LABEL[selectedId][lang] +
+                (countryTag ? ` · ${countryTag}` : "") +
+                (selectedCity ? ` · ${selectedCity}` : "")
               }
               rows={filtered}
               barPick={barPick}
@@ -289,6 +357,11 @@ export function IndicationAreaSession({
           onOpen={(id) => setOpenId(openId === id ? null : id)}
           renderDive={renderDive}
           onAuthorOpen={onAuthorOpen}
+          onDiveOpen={onDiveOpen}
+          peopleColumn={
+            peopleColumn ||
+            (items.length > 0 && items.every((row) => row.source === "company") ? "team" : "authors")
+          }
         />
       ) : null}
     </section>
@@ -480,6 +553,71 @@ function IndicationBars({
   );
 }
 
+function NasdaqIpoBadge({ ticker, it }: { ticker: string; it: boolean }) {
+  const sym = ticker.trim().toUpperCase();
+  if (!sym) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 rounded-full border border-indigo-300/80 bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-indigo-800"
+      title={it ? `Quotata Nasdaq · ${sym}` : `Nasdaq-listed · ${sym}`}
+    >
+      IPO
+      <span className="font-mono font-semibold normal-case tracking-normal text-indigo-700">{sym}</span>
+    </span>
+  );
+}
+
+function TeamCell({
+  team,
+  it,
+}: {
+  team: IndicationDeskItem["team"];
+  it: boolean;
+}) {
+  if (!team) return <>—</>;
+  const investors = (team.investors || []).filter(Boolean).slice(0, 4);
+  const hasAny =
+    Boolean(team.ceoName) ||
+    Boolean(team.csoName) ||
+    investors.length > 0 ||
+    Boolean(team.teamPageUrl);
+  if (!hasAny) return <>—</>;
+  return (
+    <div className="flex max-w-[16rem] flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+      {team.ceoName ? (
+        <p className="m-0 leading-snug">
+          <span className="font-semibold text-slate-500">CEO</span> {team.ceoName}
+        </p>
+      ) : null}
+      {team.csoName ? (
+        <p className="m-0 leading-snug">
+          <span className="font-semibold text-slate-500">CSO</span> {team.csoName}
+          <span className="ml-1 whitespace-nowrap font-mono text-[10px] text-slate-500">
+            H {team.csoHIndex == null ? "–" : team.csoHIndex}
+          </span>
+        </p>
+      ) : null}
+      {investors.length ? (
+        <p className="m-0 text-[10.5px] leading-snug text-slate-600">
+          <span className="font-semibold text-slate-500">{it ? "Inv." : "Inv."}</span>{" "}
+          {investors.join(" · ")}
+        </p>
+      ) : null}
+      {team.teamPageUrl ? (
+        <a
+          href={team.teamPageUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="w-fit text-[11px] font-medium text-[rgb(var(--accent))] hover:underline"
+          title={it ? "Pagina team sul sito" : "Team page on company site"}
+        >
+          {it ? "Team ↗" : "Team ↗"}
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 function IndicationTable({
   it,
   lang,
@@ -490,6 +628,8 @@ function IndicationTable({
   onOpen,
   renderDive,
   onAuthorOpen,
+  onDiveOpen,
+  peopleColumn = "authors",
 }: {
   it: boolean;
   lang: "en" | "it";
@@ -500,53 +640,115 @@ function IndicationTable({
   onOpen: (id: string) => void;
   renderDive?: (item: IndicationDeskItem) => ReactNode;
   onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
+  onDiveOpen?: (item: IndicationDeskItem) => void;
+  peopleColumn?: "authors" | "team";
 }) {
+  const peopleHeader =
+    peopleColumn === "team"
+      ? it
+        ? "Team (CEO · CSO · Inv.)"
+        : "Team (CEO · CSO · Inv.)"
+      : null;
+  const clinicalCols = peopleColumn === "team";
+  /** Patents/papers: authors live in the double-click dive, not as a table column. */
+  const showPeopleCol = peopleColumn === "team";
+  const headers = clinicalCols
+    ? it
+      ? [
+          "Source",
+          "Anno",
+          peopleHeader!,
+          "Progetto / società",
+          "Indicazione",
+          "Fase",
+          "Completion",
+          "Dati / readout",
+          "Paese",
+          "Città / istituto",
+        ]
+      : [
+          "Source",
+          "Year",
+          peopleHeader!,
+          "Project / company",
+          "Indication",
+          "Phase",
+          "Completion",
+          "Data / readout",
+          "Country",
+          "City / institute",
+        ]
+    : it
+      ? [
+          "Source",
+          "Anno",
+          "Progetto / società",
+          "Indicazione",
+          "Target",
+          "Modality",
+          "Tecnologia",
+          "Paese",
+          "Città / istituto",
+        ]
+      : [
+          "Source",
+          "Year",
+          "Project / company",
+          "Indication",
+          "Target",
+          "Modality",
+          "Technology",
+          "Country",
+          "City / institute",
+        ];
+  const colCount = headers.length;
   return (
     <div className="mt-4 w-full border-t border-black/10 pt-3">
       <p className="m-0 text-[13px] font-semibold text-ink">
         {pickedName} · {rows.length} {rows.length === 1 ? noun.singular[lang] : noun.plural[lang]}
       </p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
-        {it
-          ? "Clicca una riga per la scheda prodotto; clicca un autore per bio + H-index + schede collegate."
-          : "Click a row for the product sheet; click an author for bio + H-index + linked cards."}
+        {peopleColumn === "team"
+          ? it
+            ? "Click su una riga → scheda società (scopo, pipeline/lead, technology & science, clinica CT.gov se c’è, stadio discovery/preclinical, lead investors)."
+            : "Click a row → company sheet (purpose, pipeline/lead, technology & science, CT.gov clinical if any, discovery/preclinical stage, lead investors)."
+          : it
+            ? "Doppio click → scheda prodotto (inventori/autori, H-index). Modality = composizione (protein / oligo / small mol; PROTAC incluso). Tecnologia = delivery (coniugazione, linker, payload, carrier, barriera, half-life) — non è la modality."
+            : "Double-click → product sheet (inventors/authors, H-index). Modality = composition (protein / oligo / small mol; PROTAC included). Technology = delivery (conjugation, linker, payload, carrier, barrier, half-life) — not the modality."}
       </p>
       <div className="max-h-[min(55vh,520px)] w-full overflow-auto rounded-md border border-black/10 bg-white">
         <table className="w-full table-fixed border-collapse text-left">
           <colgroup>
-            <col className="w-[7%]" />
-            <col className="w-[5%]" />
-            <col className="w-[18%]" />
-            <col className="w-[24%]" />
-            <col className="w-[12%]" />
-            <col className="w-[12%]" />
-            <col className="w-[6%]" />
-            <col className="w-[16%]" />
+            {showPeopleCol ? (
+              <>
+                <col className="w-[6%]" />
+                <col className="w-[4%]" />
+                <col className="w-[14%]" />
+                <col className="w-[16%]" />
+                <col className="w-[12%]" />
+                <col className="w-[10%]" />
+                <col className="w-[9%]" />
+                <col className="w-[9%]" />
+                <col className="w-[5%]" />
+                <col className="w-[15%]" />
+              </>
+            ) : (
+              <>
+                <col className="w-[7%]" />
+                <col className="w-[5%]" />
+                <col className="w-[26%]" />
+                <col className="w-[12%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
+                <col className="w-[5%]" />
+                <col className="w-[15%]" />
+              </>
+            )}
           </colgroup>
           <thead className="sticky top-0 z-[1] bg-white">
             <tr className="border-b border-black/10 text-[10px] font-semibold uppercase tracking-wide text-black/50">
-              {(it
-                ? [
-                    "Source",
-                    "Anno",
-                    "Autore / inventori",
-                    "Progetto / società",
-                    "Modality",
-                    "Tecnologia",
-                    "Paese",
-                    "Città / istituto",
-                  ]
-                : [
-                    "Source",
-                    "Year",
-                    "Author / inventors",
-                    "Project / company",
-                    "Modality",
-                    "Technology",
-                    "Country",
-                    "City / institute",
-                  ]
-              ).map((label) => (
+              {headers.map((label) => (
                 <th key={label} className="px-3 py-2 font-semibold">
                   {label}
                 </th>
@@ -559,12 +761,43 @@ function IndicationTable({
               const chrome = ukItCountryChrome(row.country);
               const year =
                 row.year && Number.isFinite(row.year) && row.year >= 1980 ? String(row.year) : "—";
-              const authors = row.authors || [];
+              const team = row.team;
+              const rowTone = row.clinicalStage
+                ? open
+                  ? "bg-rose-200/95 hover:bg-rose-200"
+                  : "bg-rose-100/95 hover:bg-rose-200/80"
+                : open
+                  ? chrome.headerOpen
+                  : chrome.header;
               return (
                 <Fragment key={row.id}>
                   <tr
-                    className={`cursor-pointer border-b border-black/5 ${open ? chrome.headerOpen : chrome.header}`}
-                    onClick={() => onOpen(row.id)}
+                    className={`cursor-pointer border-b border-black/5 ${rowTone}`}
+                    title={
+                      row.source === "company"
+                        ? it
+                          ? "Click per aprire la scheda società"
+                          : "Click to open the company sheet"
+                        : row.clinicalStage
+                          ? it
+                            ? "Start-up in clinica — doppio click per approfondire"
+                            : "Clinical-stage start-up — double-click to open"
+                          : it
+                            ? "Doppio click per la scheda di approfondimento"
+                            : "Double-click for the detail sheet"
+                    }
+                    onClick={() => {
+                      if (row.source !== "company") return;
+                      const opening = openId !== row.id;
+                      onOpen(row.id);
+                      if (opening) onDiveOpen?.(row);
+                    }}
+                    onDoubleClick={() => {
+                      if (row.source === "company") return;
+                      const opening = openId !== row.id;
+                      onOpen(row.id);
+                      if (opening) onDiveOpen?.(row);
+                    }}
                   >
                     <td className="px-3 py-2">
                       <span
@@ -582,49 +815,58 @@ function IndicationTable({
                       </span>
                     </td>
                     <td className="px-3 py-2 font-mono text-[12px] tabular-nums text-slate-800">{year}</td>
-                    <td className="px-2 py-2 text-[11.5px] leading-snug text-slate-800">
-                      {authors.length ? (
-                        <div className="flex max-w-[16rem] flex-col gap-0.5">
-                          {authors.map((author) => (
-                            <button
-                              key={`${author.id}:${author.name}`}
-                              type="button"
-                              className="w-fit max-w-full rounded px-1 py-0.5 text-left font-medium text-[rgb(var(--accent))] hover:bg-black/[0.04] hover:underline"
-                              title={
-                                author.role === "corresponding"
-                                  ? it
-                                    ? "Corresponding author — apri deep dive"
-                                    : "Corresponding author — open deep dive"
-                                  : it
-                                    ? "Inventore — apri deep dive (bio, H-index, schede prodotto)"
-                                    : "Inventor — open deep dive (bio, H-index, product cards)"
-                              }
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onAuthorOpen?.(author.id, row);
-                                if (openId !== row.id) onOpen(row.id);
-                              }}
-                            >
-                              <span className="break-words">{author.name}</span>
-                              <span className="ml-1 whitespace-nowrap font-mono text-[10px] font-normal text-slate-500">
-                                H {author.hIndex == null ? "–" : author.hIndex}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
+                    {showPeopleCol ? (
+                      <td className="px-2 py-2 text-[11.5px] leading-snug text-slate-800">
+                        <TeamCell team={team} it={it} />
+                      </td>
+                    ) : null}
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
-                      {row.title}
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        <span>{row.title}</span>
+                        {row.nasdaqTicker ? <NasdaqIpoBadge ticker={row.nasdaqTicker} it={it} /> : null}
+                      </span>
                     </td>
-                    <td className="px-3 py-2 text-[12.5px] text-slate-800">
-                      {modalityNames(row.modalities, lang)}
+                    <td className="px-3 py-2 text-[12px] leading-snug text-slate-800">
+                      {row.indication?.trim() || "—"}
                     </td>
-                    <td className="px-3 py-2 text-[12.5px] text-slate-800">
-                      {technologyNames(row.technologies, lang)}
-                    </td>
+                    {clinicalCols ? (
+                      <>
+                        <td className="px-3 py-2 text-[12px] font-medium leading-snug text-slate-900">
+                          {row.clinicalPhase?.trim() || "—"}
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[11.5px] tabular-nums text-slate-800">
+                          {row.clinicalCompletion?.trim() || "—"}
+                        </td>
+                        <td className="px-3 py-2 text-[11.5px] leading-snug text-slate-800">
+                          {row.clinicalHref && row.clinicalNctId ? (
+                            <a
+                              href={row.clinicalHref}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-[rgb(var(--accent))] hover:underline"
+                              onClick={(e) => e.stopPropagation()}
+                              title={row.clinicalData || row.clinicalNctId}
+                            >
+                              {row.clinicalData?.trim() || row.clinicalNctId}
+                            </a>
+                          ) : (
+                            row.clinicalData?.trim() || "—"
+                          )}
+                        </td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="px-3 py-2 text-[12px] font-medium leading-snug text-slate-900">
+                          {row.molecularTarget?.trim() || "—"}
+                        </td>
+                        <td className="px-3 py-2 text-[12.5px] text-slate-800">
+                          {modalityNames(row.modalities, lang)}
+                        </td>
+                        <td className="px-3 py-2 text-[12.5px] text-slate-800">
+                          {technologyNames(row.technologies, lang)}
+                        </td>
+                      </>
+                    )}
                     <td className="px-3 py-2">
                       <span
                         className={`inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${chrome.badge}`}
@@ -638,7 +880,7 @@ function IndicationTable({
                   </tr>
                   {open && renderDive ? (
                     <tr className={chrome.card}>
-                      <td colSpan={8} className="session-opening-sheet px-3 py-3">
+                      <td colSpan={colCount} className="session-opening-sheet px-3 py-3">
                         {renderDive(row)}
                       </td>
                     </tr>

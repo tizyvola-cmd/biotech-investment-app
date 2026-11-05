@@ -175,6 +175,98 @@ function normalizeBlob(value: string): string {
     .toLowerCase();
 }
 
+const TARGET_PHRASE_RES: RegExp[] = [
+  /\b(?:anti[- ]?)([A-Z][A-Za-z0-9]{1,14})\b/,
+  /\b(?:targeting|against|binds?(?: to)?|directed (?:to|against)|specific for)\s+([A-Z][A-Za-z0-9/-]{1,24})\b/,
+  /\b([A-Z][A-Za-z0-9]{1,14})\s+(?:inhibitor|antagonist|agonist|modulator|binder|ligand|degrader|blocker)s?\b/i,
+  /\b(?:inhibitor|antagonist|agonist|modulator|degrader)s?\s+of\s+(?:the\s+)?([A-Za-z0-9][A-Za-z0-9\s/-]{1,40}?)(?:\s+(?:signaling|pathway|protein|gene|receptor|kinase))?/i,
+  /\b(EGFR|HER2|HER3|ERBB[123]|PD[- ]?L1|PD[- ]?1|CTLA[- ]?4|VEGF|VEGFR|FGFR|MET|ALK|ROS1|BRAF|KRAS|NRAS|PI3K|AKT|mTOR|BTK|JAK[123]?|STAT[123]?|CDK[46]|PARP|BCL[- ]?2|MCL[- ]?1|MDM2|c[- ]?Myc|MYC|TP53|p53|GDF15|JMJD6|SIRT1|HNF4A?|PCSK9|GLP[- ]?1R?|GIPR|ASGPR|PSMA|TROP2|DLL3|CD[0-9]{1,3}|HLA[- ]?[A-Z0-9]+|dystrophin|apelin receptor)\b/i,
+];
+
+const TARGET_STOP = new Set(
+  [
+    "cancer",
+    "tumor",
+    "tumour",
+    "disease",
+    "disorder",
+    "cells",
+    "cell",
+    "human",
+    "patient",
+    "patients",
+    "therapy",
+    "treatment",
+    "use",
+    "method",
+    "methods",
+    "composition",
+    "compositions",
+    "compound",
+    "compounds",
+    "molecule",
+    "molecules",
+    "protein",
+    "proteins",
+    "peptide",
+    "peptides",
+    "antibody",
+    "antibodies",
+    "receptor",
+    "receptors",
+    "gene",
+    "genes",
+    "nucleic",
+    "acid",
+    "rna",
+    "dna",
+    "mrna",
+    "sarna",
+    "sirna",
+  ].map((w) => w.toLowerCase()),
+);
+
+/** Pull a short molecular target / protein label from title + abstract-style text. */
+export function molecularTargetFromText(blob: string): string | null {
+  const text = (blob || "").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  for (const re of TARGET_PHRASE_RES) {
+    const m = text.match(re);
+    if (!m?.[1]) continue;
+    let hit = m[1].replace(/\s+/g, " ").trim().replace(/[.,;:]+$/, "");
+    if (hit.length < 2 || hit.length > 48) continue;
+    if (TARGET_STOP.has(hit.toLowerCase())) continue;
+    // Prefer compact gene/protein tokens.
+    if (/^[a-z]/.test(hit) && hit.split(" ").length > 4) continue;
+    return hit;
+  }
+  return null;
+}
+
+/** Compact indication for dense tables — drop auto-ingest placeholders. */
+export function indicationLabelForTable(
+  indication: { en?: string; it?: string } | string | null | undefined,
+  lang: "en" | "it",
+): string {
+  const raw =
+    typeof indication === "string"
+      ? indication
+      : lang === "it"
+        ? indication?.it || indication?.en || ""
+        : indication?.en || indication?.it || "";
+  const text = raw.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (
+    /no named disease|indication not stated|nessuna malattia|non dichiarata|review claims|rivedi i claim/i.test(
+      text,
+    )
+  ) {
+    return "";
+  }
+  const cut = text.split(/\s+[—–]\s+(?:inferred|inferita)/i)[0]?.trim() || text;
+  return cut.length > 72 ? `${cut.slice(0, 70).trimEnd()}…` : cut;
+}
+
 export function modalitiesOfText(blob: string): PlatformModalityId[] {
   const text = normalizeBlob(blob || "");
   if (!text.trim()) return [];
@@ -217,6 +309,162 @@ export function modalitiesOfPaper(paper: {
   venue?: string;
 }): PlatformModalityId[] {
   return modalitiesOfText([paper.title, paper.note?.en || "", paper.venue || ""].join("\n"));
+}
+
+/**
+ * Delivery-platform families from title/tech text.
+ * Orthogonal to modality (protein/oligo/small mol / PROTAC). High-precision
+ * phrases only — bare therapeutics stay empty rather than inflate Conjugation/Payload.
+ */
+const FAMILY_INFER_PHRASES: Record<PlatformFamilyId, string[]> = {
+  conjugate: [
+    "antibody-drug conjugate",
+    "antibody–drug conjugate",
+    "antibody drug conjugate",
+    "peptide-drug conjugate",
+    "peptide drug conjugate",
+    "small molecule-drug conjugate",
+    "ligand-drug conjugate",
+    "nanobody-drug conjugate",
+    "affibody-drug conjugate",
+    "immunoconjugate",
+    "bioconjugate",
+    "bioconjugation",
+    "site-specific conjugate",
+    "galnac-conjugat",
+    "n-acetylgalactosamine",
+    "asgpr targeting",
+    "protac conjugate",
+    "degrader conjugate",
+    "antibody conjugate",
+    "drug conjugate",
+    "adc platform",
+    " bispecific adc",
+    " dual-targeting adc",
+  ],
+  linker: [
+    "cleavable linker",
+    "non-cleavable linker",
+    "enzyme-cleavable",
+    "valine-citrulline",
+    "val-cit",
+    "valine-alanine",
+    "val-ala",
+    "self-immolative",
+    "pabc spacer",
+    "hydrazone linker",
+    "disulfide linker",
+    "maleimide linker",
+    "click chemistry linker",
+    "spaac",
+    "dbco linker",
+    "acid-labile linker",
+    "ph-sensitive linker",
+    "glucuronide linker",
+  ],
+  payload: [
+    "cytotoxic payload",
+    "dxd payload",
+    "sn-38",
+    "exatecan",
+    "camptothecin",
+    "auristatin",
+    "mmae",
+    "mmaf",
+    "maytansinoid",
+    "pyrrolobenzodiazepine",
+    "pbd dimer",
+    "duocarmycin",
+    "calicheamicin",
+    "tubulysin",
+    "amanitin",
+    "sirna payload",
+    "aso payload",
+    "tpd payload",
+    "warhead",
+  ],
+  carrier: [
+    "lipid nanoparticle",
+    "solid lipid nanoparticle",
+    "polymeric nanoparticle",
+    "polymeric micelle",
+    "block copolymer",
+    "ionizable lipid",
+    "cationic lipid",
+    "liposome formulation",
+    "lipoplex",
+    "endosomal escape",
+    "endosomolytic",
+    "sort lnp",
+    "pamam dendrimer",
+    "dendrimer",
+    "plga nanoparticle",
+    "liposome",
+    " lnps",
+    " lnp ",
+    "lnp,",
+  ],
+  barrier: [
+    "blood-brain barrier",
+    "blood brain barrier",
+    "bbb shuttle",
+    "across the bbb",
+    "cross the bbb",
+    "crossing the bbb",
+    "brain-penetrant",
+    "brain penetrating",
+    "brain-penetrating",
+    "trans-bbb",
+    "receptor-mediated transcytosis",
+    "transferrin receptor",
+    "anti-tfr",
+    "tfr-binding",
+    "lrp1-targeted",
+    "exosome-mediated delivery",
+    "extracellular vesicle",
+    "intrathecal",
+    "cns delivery",
+    "central nervous system delivery",
+  ],
+  half_life: [
+    "fc fusion",
+    "fc-fusion",
+    "pegylat",
+    "albumin fusion",
+    "albumin-binding",
+    "fcrn",
+    "half-life extension",
+    "half life extension",
+    "extended half-life",
+    "prolonged circulation",
+    "pasylation",
+    "xten",
+  ],
+};
+
+export function deliveryFamiliesFromText(blob: string): PlatformFamilyId[] {
+  const text = ` ${normalizeBlob(blob || "")} `;
+  if (!text.trim()) return [];
+  const hits: PlatformFamilyId[] = [];
+  for (const id of PLATFORM_FAMILY_ORDER) {
+    const phrases = FAMILY_INFER_PHRASES[id];
+    if (phrases.some((phrase) => text.includes(normalizeBlob(phrase)))) {
+      hits.push(id);
+    }
+  }
+  return hits;
+}
+
+/** Prefer stored desk families; otherwise infer from title/tech blob. */
+export function technologiesOfActivity(
+  storedFamilies: string[] | undefined,
+  blob: string,
+): PlatformFamilyId[] {
+  const stored = (storedFamilies || []).filter((id): id is PlatformFamilyId =>
+    (PLATFORM_FAMILY_ORDER as readonly string[]).includes(id),
+  );
+  if (stored.length) return stored;
+  return deliveryFamiliesFromText(blob);
 }
 
 export const PLATFORM_FAMILY_COLOR: Record<PlatformFamilyId, string> = {
@@ -726,6 +974,13 @@ export const PLATFORM_PATENTS: PlatformPatent[] = [
 
 const PATENT_BY_NUMBER = new Map(PLATFORM_PATENTS.map((patent) => [patent.number, patent]));
 
+export type UkItDeskCorpusStats = {
+  patents: number;
+  papers: number;
+  companies: number;
+  clinicalCompanies: number;
+};
+
 /** Runtime overlay from `/api/platforms/desk` (biweekly ingest). */
 let OVERLAY_PATENTS: PlatformPatent[] = [];
 let OVERLAY_UNIVERSITIES: PlatformUniversity[] = [];
@@ -733,6 +988,8 @@ let OVERLAY_SCREEN_PAPERS: PlatformScreenPaper[] = [];
 let OVERLAY_PROFILES: Record<string, PlatformProfile> = {};
 let OVERLAY_SPINOFFS: PlatformSpinoff[] = [];
 let OVERLAY_COMPANIES: PlatformCompany[] = [];
+/** Server-side UK/IT corpus counts (patents/papers/companies/clinical). */
+let OVERLAY_UK_IT_CORPUS: { uk: UkItDeskCorpusStats; it: UkItDeskCorpusStats } | null = null;
 
 /**
  * Derived indexes — rebuilt when the overlay changes.
@@ -755,6 +1012,8 @@ export type PlatformsDeskOverlay = {
   profiles?: Record<string, PlatformProfile>;
   spinoffs?: PlatformSpinoff[];
   companies?: PlatformCompany[];
+  /** Desk-wide UK/IT counts from API (filled even on partial include fetches). */
+  ukItCorpus?: { uk: UkItDeskCorpusStats; it: UkItDeskCorpusStats } | null;
   papers?: Array<
     PlatformPaper & {
       family?: PlatformFamilyId;
@@ -837,9 +1096,22 @@ export function applyPlatformsDeskOverlay(overlay: PlatformsDeskOverlay | null |
     profiles: "profiles" in overlay ? overlay.profiles : prev?.profiles,
     spinoffs: "spinoffs" in overlay ? overlay.spinoffs : prev?.spinoffs,
     companies: "companies" in overlay ? overlay.companies : prev?.companies,
+    ukItCorpus: "ukItCorpus" in overlay ? overlay.ukItCorpus : prev?.ukItCorpus,
   };
   LAST_DESK_OVERLAY = merged;
   invalidateDeskIndexes();
+
+  if ("ukItCorpus" in overlay && overlay.ukItCorpus) {
+    OVERLAY_UK_IT_CORPUS = {
+      uk: { ...overlay.ukItCorpus.uk },
+      it: { ...overlay.ukItCorpus.it },
+    };
+  } else if (!OVERLAY_UK_IT_CORPUS && merged.ukItCorpus) {
+    OVERLAY_UK_IT_CORPUS = {
+      uk: { ...merged.ukItCorpus.uk },
+      it: { ...merged.ukItCorpus.it },
+    };
+  }
 
   if ("patents" in overlay) {
     OVERLAY_PATENTS = [...(merged.patents || [])];
@@ -904,6 +1176,7 @@ export function clearPlatformsDeskOverlay(): void {
   OVERLAY_PROFILES = {};
   OVERLAY_SPINOFFS = [];
   OVERLAY_COMPANIES = [];
+  OVERLAY_UK_IT_CORPUS = null;
   LAST_DESK_OVERLAY = null;
   invalidateDeskIndexes();
   for (const patent of PLATFORM_PATENTS) {
@@ -1704,6 +1977,18 @@ export type PlatformCompanyPerson = {
   name: string;
   role?: string;
   founder?: boolean;
+  /** Scholar / OpenAlex H-index when resolved for CSO / scientific lead. */
+  hIndex?: number | null;
+};
+
+/** Dense Team cell for the Start-ups indication table. */
+export type PlatformCompanyTeamCell = {
+  ceoName?: string | null;
+  csoName?: string | null;
+  csoHIndex?: number | null;
+  investors: string[];
+  /** Best-effort /team|/about|/leadership page on the company site. */
+  teamPageUrl?: string | null;
 };
 
 /** Funding round / raise snippet for a newco card. */
@@ -1739,6 +2024,8 @@ export type PlatformCompany = {
   indication?: { en: string; it: string };
   /** Official site when discovered (homepage enrich). */
   website?: string;
+  /** Dedicated team / leadership / about-team page when discovered. */
+  teamPageUrl?: string;
   /** Truncated homepage / about text used for vertical classification. */
   webSnippet?: string;
   /**
@@ -1755,14 +2042,21 @@ export type PlatformCompany = {
   /** Short disease / indication labels. */
   indications?: string[];
   valueProposition?: { en: string; it: string };
+  /** Pipeline / programs narrative (Gemini or web enrich). */
+  pipeline?: { en: string; it: string };
+  /** Named lead asset / candidate when known. */
+  leadCandidate?: string | null;
   technology?: { en: string; it: string };
   ipSummary?: { en: string; it: string };
   founders?: PlatformCompanyPerson[];
   team?: PlatformCompanyPerson[];
   investments?: PlatformCompanyInvestment[];
   investors?: string[];
+  /** Lead / named investors from Gemini when registry list is thin. */
+  leadInvestors?: string[];
   totalRaised?: string | null;
   profileEnrichedAt?: string;
+  profileGeminiAt?: string | null;
   universityId?: string | null;
   universityName?: string | null;
   opsCheckedAt?: string;
@@ -1776,6 +2070,41 @@ export type PlatformCompany = {
   /** Optional override: therapeutics | diagnostics | lab_tools | other */
   activityKind?: string;
   source?: string;
+  /** US-listed biotech ticker when matched to the SuperNova Nasdaq/IPO universe. */
+  nasdaqTicker?: string | null;
+  /** Legal name on the exchange for the matched ticker. */
+  listedName?: string | null;
+  /** Exchange label when listed (typically NASDAQ). */
+  listedExchange?: string | null;
+  /** CT.gov studies cached for this newco (phase / CD / readouts). */
+  clinicalTrials?: PlatformCompanyClinicalTrial[] | null;
+  /** Best / primary CT.gov study summary for table columns. */
+  clinicalPrimary?: PlatformCompanyClinicalTrial | null;
+  clinicalCheckedAt?: string | null;
+  clinicalCount?: number | null;
+};
+
+/** Compact CT.gov study row for Platforms Start-ups. */
+export type PlatformCompanyClinicalTrial = {
+  nctId: string;
+  briefTitle?: string;
+  phase?: string;
+  status?: string;
+  conditions?: string[];
+  indication?: string;
+  interventions?: string[];
+  leadSponsor?: string;
+  primaryCompletion?: string | null;
+  completion?: string | null;
+  startDate?: string | null;
+  enrollmentCount?: number | null;
+  enrollmentType?: string | null;
+  studyLength?: string | null;
+  hasResults?: boolean | null;
+  primaryOutcomes?: string[];
+  readoutLines?: string[];
+  dataSummary?: string;
+  href?: string;
 };
 
 export type PlatformProfile = {
@@ -1980,6 +2309,116 @@ function nameKey(value: string): string {
   return slugToken(value || "");
 }
 
+const CEO_ROLE = /\b(?:ceo|chief\s+executive(?:\s+officer)?|managing\s+director)\b/i;
+const CSO_ROLE =
+  /\b(?:cso|chief\s+scient(?:ific|ce)\s+officer|scientific\s+(?:officer|director|lead)|chief\s+science)\b/i;
+
+function cleanCompanyPersonName(raw: string): string {
+  return String(raw || "")
+    .replace(/\b(?:read\s+bio|linked(?:in)?|press\s+contact|introduction|gallery|frequently\s+asked)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pickCompanyRole(
+  people: PlatformCompanyPerson[],
+  roleRe: RegExp,
+): PlatformCompanyPerson | null {
+  for (const person of people) {
+    const role = String(person.role || "");
+    if (!roleRe.test(role)) continue;
+    const name = cleanCompanyPersonName(person.name);
+    if (name.length < 3 || name.split(" ").length < 2) continue;
+    // Drop scrape junk ("scientists with", "Morphocell Co").
+    if (/^(scientists|strategic|professor|inventor|prof|founder|co)$/i.test(name)) continue;
+    return { ...person, name };
+  }
+  return null;
+}
+
+function guessTeamPageUrl(website: string | undefined, explicit?: string | null): string | null {
+  const known = String(explicit || "").trim();
+  if (known.startsWith("http")) return known;
+  const site = String(website || "").trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(site)) return null;
+  // Soft default — many biotech sites publish leadership under /team or /about.
+  return `${site}/team`;
+}
+
+function hIndexForCompanyPersonName(name: string): number | null {
+  const person = deskPersonByName(name);
+  if (person) {
+    const h = profileForInventor(person.id)?.hIndex;
+    if (typeof h === "number" && Number.isFinite(h)) return h;
+  }
+  const want = nameKey(name);
+  if (!want) return null;
+  for (const [id, profile] of Object.entries({ ...PLATFORM_PROFILES, ...OVERLAY_PROFILES })) {
+    if (nameKey(id) === want && typeof profile.hIndex === "number") return profile.hIndex;
+  }
+  return null;
+}
+
+/** True when desk marks the newco as clinical / Ph1–Ph3. */
+export function isClinicalStageCompany(row: PlatformCompany): boolean {
+  const stage = String(row.developmentStage || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  if (
+    stage === "clinical" ||
+    stage === "phase1" ||
+    stage === "phase2" ||
+    stage === "phase3" ||
+    stage === "approved" ||
+    /^ph(?:ase)?[123]$/.test(stage)
+  ) {
+    return true;
+  }
+  // CT.gov lead-sponsor hit also counts as in-clinic for Start-ups filters.
+  if (Number(row.clinicalCount || 0) > 0 || Boolean(row.clinicalPrimary)) return true;
+  return false;
+}
+
+/** Build the Start-ups table Team cell from desk company fields. */
+export function companyTeamCell(row: PlatformCompany): PlatformCompanyTeamCell {
+  const people = [...(row.team || []), ...(row.founders || [])].filter((p) => p?.name);
+  let ceo = pickCompanyRole(people, CEO_ROLE);
+  let cso = pickCompanyRole(people, CSO_ROLE);
+  // Companies House often only labels "Director" — promote first/second active names.
+  if (!ceo || !cso) {
+    const directors = people.filter((p) => /^director$/i.test(String(p.role || "")));
+    if (!ceo && directors[0]?.name) ceo = { ...directors[0], name: cleanCompanyPersonName(directors[0].name) };
+    if (!cso && directors[1]?.name) {
+      cso = { ...directors[1], name: cleanCompanyPersonName(directors[1].name) };
+    }
+  }
+  const investors = [
+    ...(row.investors || []),
+    ...(row.investments || []).flatMap((inv) => inv.investors || []),
+  ]
+    .map((x) => String(x || "").trim())
+    .filter(Boolean)
+    .filter((name, i, arr) => arr.findIndex((y) => nameKey(y) === nameKey(name)) === i)
+    .slice(0, 6);
+
+  const csoName = cso?.name || null;
+  const csoH =
+    typeof cso?.hIndex === "number"
+      ? cso.hIndex
+      : csoName
+        ? hIndexForCompanyPersonName(csoName)
+        : null;
+
+  return {
+    ceoName: ceo?.name || null,
+    csoName,
+    csoHIndex: csoH,
+    investors,
+    teamPageUrl: guessTeamPageUrl(row.website, row.teamPageUrl),
+  };
+}
+
 /**
  * Resolve a display name to a desk inventor/author row (patents + papers).
  * Prefers a university name match when provided.
@@ -2171,6 +2610,63 @@ export function deskCompanies(): PlatformCompany[] {
   return [...OVERLAY_COMPANIES].sort((a, b) =>
     String(b.incorporatedOn || "").localeCompare(String(a.incorporatedOn || "")),
   );
+}
+
+/** Desk-wide UK vs IT counts for patents, papers, companies, clinical newcos. */
+export function ukItDeskCorpusStats(): { uk: UkItDeskCorpusStats; it: UkItDeskCorpusStats } {
+  ensurePlatformsDeskOverlay();
+  // Prefer API corpus (always present on partial include fetches).
+  if (OVERLAY_UK_IT_CORPUS) {
+    return {
+      uk: { ...OVERLAY_UK_IT_CORPUS.uk },
+      it: { ...OVERLAY_UK_IT_CORPUS.it },
+    };
+  }
+  const empty = (): UkItDeskCorpusStats => ({
+    patents: 0,
+    papers: 0,
+    companies: 0,
+    clinicalCompanies: 0,
+  });
+  const out = { uk: empty(), it: empty() };
+  const patentSeen = { uk: new Set<string>(), it: new Set<string>() };
+  const paperSeen = { uk: new Set<string>(), it: new Set<string>() };
+
+  for (const uni of allUniversities()) {
+    const country = uni.country === "it" ? "it" : uni.country === "uk" ? "uk" : null;
+    if (!country) continue;
+    for (const inv of uni.inventors || []) {
+      for (const number of inv.patentNumbers || []) {
+        const key = String(number || "").trim();
+        if (!key || patentSeen[country].has(key)) continue;
+        patentSeen[country].add(key);
+        out[country].patents += 1;
+      }
+      for (const paper of inv.papers || []) {
+        const key = String(paper.href || paper.title || "").trim();
+        if (!key || paperSeen[country].has(key)) continue;
+        paperSeen[country].add(key);
+        out[country].papers += 1;
+      }
+    }
+  }
+
+  for (const company of OVERLAY_COMPANIES) {
+    const country =
+      String(company.country || "").toLowerCase() === "it"
+        ? "it"
+        : String(company.country || "").toLowerCase() === "uk"
+          ? "uk"
+          : null;
+    if (!country) continue;
+    out[country].companies += 1;
+    const ctN = Number(company.clinicalCount || 0);
+    if (isClinicalStageCompany(company) || ctN > 0 || Boolean(company.clinicalPrimary)) {
+      out[country].clinicalCompanies += 1;
+    }
+  }
+
+  return out;
 }
 
 export function patentByNumber(number: string): PlatformPatent | undefined {

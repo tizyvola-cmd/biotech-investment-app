@@ -641,8 +641,8 @@ const DICT = {
     it: "Next Gen Scout",
   },
   "sidebar.item.modalityPlatforms": {
-    en: "Patents",
-    it: "Brevetti",
+    en: "University",
+    it: "University",
   },
   "sidebar.item.platformStartups": {
     en: "Start-ups",

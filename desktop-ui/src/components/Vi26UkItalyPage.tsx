@@ -22,6 +22,12 @@ import { stashNextGenScoutFocus } from "../sheet/nextGenScoutFocus";
 import { takeUkItalyIndicationFocus } from "../sheet/ukItalyIndicationFocus";
 import { personFitsLaneDesk, type LaneTopicContext } from "../sheet/nextGenAssetSignal";
 import { DeskPageScroll } from "./DeskPageScroll";
+import { UkItCorpusCompareChart } from "./UkItCorpusCharts";
+import {
+  IndicationClinicalChart,
+  IndicationResearchersChart,
+  type IndicationChartRow,
+} from "./UkItIndicationCharts";
 import { FoundersDetailPanel } from "./Vi26FoundersPage";
 
 type Country = "uk" | "it";
@@ -410,10 +416,41 @@ function IndicationCoveragePanel({
     return m;
   }, [lang]);
 
-  const maxLoe = Math.max(
-    1,
-    ...lanes.map((l) => (CLIFF_CL_BY_K.get(l.cliffKey)?.u2 ?? 0) / 1000),
-  );
+  const chartRows = useMemo((): IndicationChartRow[] => {
+    return lanes.map((lane) => {
+      const cliff = CLIFF_CL_BY_K.get(lane.cliffKey);
+      const loeBn = (cliff?.u2 ?? 0) / 1000;
+      const laneCtx: LaneTopicContext = {
+        laneId: lane.id,
+        top5Area: lane.top5Area,
+        cliffKey: lane.cliffKey,
+        labelEn: lane.label?.en,
+      };
+      const ukInstitutes: string[] = [];
+      const itInstitutes: string[] = [];
+      let uk = 0;
+      let itCount = 0;
+      for (const node of lane.supply) {
+        const n = peopleForNode(node, laneCtx).length;
+        if (node.country === "it") {
+          itCount += n;
+          itInstitutes.push(node.institute);
+        } else {
+          uk += n;
+          ukInstitutes.push(node.institute);
+        }
+      }
+      return {
+        id: lane.id,
+        label: lane.label[lang],
+        loeLabel: loeBn >= 0.05 ? `$${fmtBn(loeBn)}bn` : "—",
+        uk,
+        itCount,
+        ukInstitutes,
+        itInstitutes,
+      };
+    });
+  }, [lanes, lang]);
 
   const openScout = (
     laneId: string,
@@ -435,13 +472,13 @@ function IndicationCoveragePanel({
         <div className="min-w-0">
           <h2 className="text-[16px] font-semibold m-0 text-ink">
             {it
-              ? "Indicazioni LOE → istituti → ricercatori"
-              : "LOE indications → institutes → researchers"}
+              ? "Indicazioni di interesse"
+              : "Indications of interest"}
           </h2>
           <p className="text-[12.5px] text-ink-muted mt-1 mb-0 max-w-[95ch] leading-relaxed">
             {it
-              ? "Solo ricercatori on-topic per l'indicazione (non il solo H-index dell'istituto), con brevetti/prodotti/papers asset. Deep dive: prodotti → papers → brevetti."
-              : "Only researchers on-topic for the indication (not institute-wide H-index), with patents/products/asset papers. Deep dive: products → papers → patents."}
+              ? "Per ogni indicazione: quanti ricercatori ci lavorano, in quali istituti UK e IT, e la revenue at risk. Poi la composizione degli studi clinici. Clicca una barra per aprire istituti e ricercatori."
+              : "For each indication: how many researchers are on it, which UK and IT institutes, and the revenue at risk. Then how clinical studies split by sponsor. Click a bar to open institutes and researchers."}
           </p>
         </div>
         {filterArea ? (
@@ -459,79 +496,62 @@ function IndicationCoveragePanel({
         ) : null}
       </div>
 
-      <div className="flex flex-col gap-2">
-        {lanes.map((lane) => {
-          const cliff = CLIFF_CL_BY_K.get(lane.cliffKey);
-          const loeBn = (cliff?.u2 ?? 0) / 1000;
+      <IndicationResearchersChart
+        rows={chartRows}
+        selectedId={openLane}
+        onSelect={(id) => {
+          const lane = lanes.find((l) => l.id === id);
+          const next = openLane === id ? null : id;
+          setOpenLane(next);
+          setOpenInst(null);
+          const area = lane ? (TOP5_TO_AREA[lane.top5Area] ?? null) : null;
+          onFilterArea(next ? area : null);
+        }}
+        it={it}
+      />
+      <IndicationClinicalChart rows={chartRows} it={it} />
+
+      {openLane ? (
+      <div className="mt-4 flex flex-col gap-2">
+        {lanes.filter((lane) => lane.id === openLane).map((lane) => {
           const area = TOP5_TO_AREA[lane.top5Area] ?? "onc";
           const color = AREA_COLOR[area];
-          const ukN = lane.supply.filter((s) => s.country === "uk").length;
-          const itN = lane.supply.filter((s) => s.country === "it").length;
           const laneCtx: LaneTopicContext = {
             laneId: lane.id,
             top5Area: lane.top5Area,
             cliffKey: lane.cliffKey,
             labelEn: lane.label?.en,
           };
-          const peopleN = lane.supply.reduce(
-            (n, node) => n + peopleForNode(node, laneCtx).length,
-            0,
-          );
-          const isOpen = openLane === lane.id;
-          const loeW = `${Math.max(3, (loeBn / maxLoe) * 100)}%`;
 
           return (
             <div
               key={lane.id}
-              className={`rounded-lg border overflow-hidden ${
-                isOpen
-                  ? "border-[rgb(var(--accent))]"
-                  : "border-[rgb(var(--border))]/60"
-              }`}
+              className="rounded-lg border overflow-hidden border-[rgb(var(--accent))]"
             >
-              <button
-                type="button"
-                className={`w-full text-left px-3 py-2.5 transition-colors ${
-                  isOpen
-                    ? "bg-[rgb(var(--accent))]/10"
-                    : "hover:bg-[rgb(var(--accent))]/6"
-                }`}
-                onClick={() => {
-                  const next = isOpen ? null : lane.id;
-                  setOpenLane(next);
-                  setOpenInst(null);
-                  onFilterArea(next ? area : null);
-                }}
-                aria-expanded={isOpen}
-              >
-                <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                  <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <i
-                      className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
-                      style={{ background: color }}
-                    />
-                    <span className="text-[13px] font-semibold text-ink">
-                      {lane.label[lang]}
-                    </span>
-                    <span className="text-[11px] text-ink-muted">
-                      · {lane.top5Area}
-                    </span>
-                  </span>
-                  <span className="text-[11.5px] text-ink-muted font-mono tabular-nums shrink-0">
-                    LOE ${fmtBn(loeBn)}bn · UK {ukN} · IT {itN} ·{" "}
-                    {it ? "ricercatori" : "researchers"} {peopleN}
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-[rgb(var(--bg-deep))]/50 overflow-hidden">
-                  <div
-                    className="h-full rounded-full opacity-90"
-                    style={{ width: loeW, background: color }}
+              <div className="flex items-center justify-between gap-2 bg-[rgb(var(--accent))]/10 px-3 py-2">
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <i
+                    className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                    style={{ background: color }}
                   />
-                </div>
-              </button>
-
-              {isOpen ? (
-                <div className="border-t border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/15 px-2.5 py-2 flex flex-col gap-1.5">
+                  <span className="text-[13px] font-semibold text-ink">
+                    {lane.label[lang]}
+                  </span>
+                  <span className="text-[11px] text-ink-muted">· {lane.top5Area}</span>
+                </span>
+                <button
+                  type="button"
+                  className="text-[11.5px] text-ink-muted hover:text-ink"
+                  onClick={() => {
+                    setOpenLane(null);
+                    setOpenInst(null);
+                    onFilterArea(null);
+                  }}
+                >
+                  {it ? "Chiudi" : "Close"}
+                </button>
+              </div>
+              <div className="border-t border-[rgb(var(--border))]/50 bg-[rgb(var(--bg-deep))]/15 px-2.5 py-2 flex flex-col gap-1.5">
                   {lane.supply.length === 0 ? (
                     <p className="text-[12px] text-ink-muted m-0 px-1">
                       {it
@@ -666,11 +686,17 @@ function IndicationCoveragePanel({
                       })
                   )}
                 </div>
-              ) : null}
             </div>
           );
         })}
       </div>
+      ) : (
+        <p className="mt-3 mb-0 text-[12px] text-ink-muted">
+          {it
+            ? "Clicca una barra per gli istituti UK e IT e i ricercatori."
+            : "Click a bar for the UK and IT institutes and researchers."}
+        </p>
+      )}
     </section>
   );
 }
@@ -978,6 +1004,8 @@ export function Vi26UkItalyPage({
             </p>
           </aside>
         </div>
+
+        <UkItCorpusCompareChart it={it} />
 
         <LeadershipMap it={it} filterArea={filterArea} onOpenScout={onOpenScout} />
 

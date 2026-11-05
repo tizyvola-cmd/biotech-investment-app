@@ -31,6 +31,7 @@ import {
   hasPremiumMembership,
 } from "../shared/premiumAccess";
 import {
+  clearWorkspaceEntry,
   readWorkspaceAccessScope,
   scopeFromInterestEdition,
   writeWorkspaceAccessScope,
@@ -483,6 +484,7 @@ export function useDesktopTesterSession() {
     setEntered(false);
     writeWorkspaceAccessScope("full");
     setWorkspaceAccess("full");
+    clearWorkspaceEntry();
     try {
       sessionStorage.removeItem(WEB_ENTERED_KEY);
     } catch {

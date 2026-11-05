@@ -7,6 +7,7 @@ import {
   openScreenInNewWindow,
 } from "../shared/screenDeepLink";
 import type { LossAnalysisProfile } from "../sheet/portfolioLossAnalysis";
+import { readActiveWorkspace, writeActiveWorkspace } from "../shared/workspaceAccess";
 
 type NavItem = {
   id: AppScreen;
@@ -70,7 +71,6 @@ const SCREEN_TO_WORKSPACE: Partial<Record<AppScreen, WorkspaceId>> = {
   ...WORKSPACE_DESTINATIONS,
 };
 
-const WORKSPACE_LS = "sn-workspace-v1";
 const WORKSPACE_TAB_LS = "sn-workspace-tab-v1";
 
 function readWorkspaceTabMemory(): Partial<Record<WorkspaceId, AppScreen>> {
@@ -156,8 +156,7 @@ export const AppSidebar = memo(function AppSidebar({
   onSignOut,
   accessAlertCount = 0,
   vcOnly = false,
-  homeMode = false,
-  onOpenHome,
+  onOpenWorkspace,
 }: {
   screen: AppScreen;
   onScreen: (s: AppScreen) => void;
@@ -173,10 +172,8 @@ export const AppSidebar = memo(function AppSidebar({
   accessAlertCount?: number;
   /** VC Opportunity scouting accounts — hide Nasdaq workspace entirely. */
   vcOnly?: boolean;
-  /** Main menu is on screen — district tabs stay hidden. */
-  homeMode?: boolean;
-  /** Logo returns to the centered Nasdaq / VC menu. */
-  onOpenHome?: () => void;
+  /** Jump straight into the other session. Full-access accounts only. */
+  onOpenWorkspace?: (ws: WorkspaceId) => void;
   /** Kept for App.tsx compatibility; top nav is always visible. */
   mobileOpen?: boolean;
   onCloseMobile?: () => void;
@@ -197,22 +194,13 @@ export const AppSidebar = memo(function AppSidebar({
   const visualScreen = pendingScreen ?? screen;
   const activeWorkspace: WorkspaceId = vcOnly
     ? "vc"
-    : SCREEN_TO_WORKSPACE[visualScreen] ??
-      (() => {
-        try {
-          const saved = localStorage.getItem(WORKSPACE_LS);
-          if (saved === "nasdaq" || saved === "vc") return saved;
-        } catch {
-          /* ignore */
-        }
-        return "nasdaq";
-      })();
+    : (SCREEN_TO_WORKSPACE[visualScreen] ?? readActiveWorkspace());
 
   useEffect(() => {
     const ws = SCREEN_TO_WORKSPACE[screen];
     if (!ws) return;
     try {
-      localStorage.setItem(WORKSPACE_LS, ws);
+      writeActiveWorkspace(ws);
     } catch {
       /* ignore */
     }
@@ -312,19 +300,7 @@ export const AppSidebar = memo(function AppSidebar({
     title: allowPopout ? t("sidebar.openInNewWindowTip") : undefined,
   });
 
-  const brand = onOpenHome && !homeMode ? (
-    <button
-      type="button"
-      className="flex items-center gap-2 shrink-0 rounded-md cursor-pointer hover:opacity-80"
-      title={t("sidebar.homeMenu")}
-      onClick={onOpenHome}
-    >
-      <SuperNovaBrandMark />
-      <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
-        SuperNova
-      </p>
-    </button>
-  ) : (
+  const brand = (
     <div className="flex items-center gap-2 shrink-0">
       <SuperNovaBrandMark />
       <p className="font-bold text-[13px] tracking-[0.2em] leading-none hidden sm:block uppercase">
@@ -338,12 +314,37 @@ export const AppSidebar = memo(function AppSidebar({
       className="app-sidebar relative z-[60] isolate pointer-events-auto flex shrink-0 items-center gap-3 h-12 min-h-12 w-full border-b border-[rgb(var(--border))]/40 bg-[rgb(var(--bg-deep))] pl-2 pr-3 sm:pr-4"
       aria-label="Main"
     >
-      {homeMode ? brand : null}
-
-      {homeMode ? (
-        <div className="flex-1" />
-      ) : (
-        <nav className="app-sidebar-nav mr-auto flex flex-1 items-center justify-start gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
+      <nav className="app-sidebar-nav mr-auto flex flex-1 items-center justify-start gap-1 min-w-0 overflow-x-auto overflow-y-hidden py-0.5">
+          {!vcOnly && onOpenWorkspace ? (
+            <div
+              className="mr-1 flex shrink-0 items-center gap-0.5 border-r border-[rgb(var(--border))]/50 pr-2"
+              role="tablist"
+              aria-label={t("sidebar.homeMenu")}
+            >
+              {WORKSPACES.map((w) => {
+                const on = activeWorkspace === w.id;
+                return (
+                  <button
+                    key={w.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                      on
+                        ? "bg-[rgb(var(--ink))] text-[rgb(var(--bg-deep))]"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                    onClick={() => {
+                      if (on) return;
+                      onOpenWorkspace(w.id);
+                    }}
+                  >
+                    {t(w.titleKey)}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           <div
             className="flex items-center gap-1 shrink-0"
             role="tablist"
@@ -369,11 +370,9 @@ export const AppSidebar = memo(function AppSidebar({
             })}
           </div>
         </nav>
-      )}
 
-      {!homeMode || showAccessAdmin || showSystemAdmin || onSignOut ? (
-        <div className="ml-auto flex items-center gap-1.5 shrink-0">
-          {!homeMode ? brand : null}
+      <div className="ml-auto flex items-center gap-1.5 shrink-0">
+          {brand}
           {showAccessAdmin ? (
             <button
               {...navButtonProps("testerMonitor", visualScreen === "testerMonitor", "link")}
@@ -419,7 +418,6 @@ export const AppSidebar = memo(function AppSidebar({
             </button>
           ) : null}
         </div>
-      ) : null}
 
       {ctxMenu ? (
         <div

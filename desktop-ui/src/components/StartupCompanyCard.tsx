@@ -1,9 +1,15 @@
 /**
  * Expanded newco card body — registry pack always visible, then enriched sections.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  fetchPlatformsCompanyClinical,
+  fetchPlatformsCompanyProfile,
+  type PlatformsCompanyClinicalStudy,
+} from "../api/supernova";
 import type {
   PlatformCompany,
+  PlatformCompanyClinicalTrial,
   PlatformCompanyInvestment,
   PlatformCompanyPerson,
   PlatformFamilyId,
@@ -111,16 +117,27 @@ const FAMILY_IDS = new Set<string>([
   "half_life",
 ]);
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  if (children === null || children === undefined || children === false || children === "") {
-    return null;
-  }
+function Section({
+  title,
+  children,
+  always = false,
+}: {
+  title: string;
+  children: ReactNode;
+  /** Keep the section visible even when empty (show em dash). */
+  always?: boolean;
+}) {
+  const empty =
+    children === null || children === undefined || children === false || children === "";
+  if (empty && !always) return null;
   return (
     <div className="mb-2 last:mb-0">
       <p className="mb-0.5 mt-0 text-[10px] font-semibold uppercase tracking-wide text-black/55">
         {title}
       </p>
-      <div className="text-[12px] leading-relaxed text-black">{children}</div>
+      <div className="text-[12px] leading-relaxed text-black">
+        {empty ? <p className="mb-0 mt-0 text-black/55">—</p> : children}
+      </div>
     </div>
   );
 }
@@ -164,6 +181,175 @@ function familyLines(ids: string[], lang: "en" | "it"): string[] {
   return out;
 }
 
+function fmtClinicalDate(value: string | null | undefined): string {
+  const raw = String(value || "").trim();
+  if (!raw) return "—";
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+    const d = new Date(`${raw.slice(0, 10)}T12:00:00`);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    }
+  }
+  if (/^\d{4}-\d{2}$/.test(raw)) {
+    const d = new Date(`${raw}-01T12:00:00`);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+    }
+  }
+  return raw;
+}
+
+function ClinicalStudiesBlock({
+  it,
+  studies,
+  loading,
+  error,
+}: {
+  it: boolean;
+  studies: Array<PlatformCompanyClinicalTrial | PlatformsCompanyClinicalStudy>;
+  loading: boolean;
+  error: string | null;
+}) {
+  if (loading) {
+    return (
+      <p className="mb-0 mt-0 text-[11.5px] text-black/65">
+        {it ? "Carico studi CT.gov…" : "Loading CT.gov studies…"}
+      </p>
+    );
+  }
+  if (error) {
+    return <p className="mb-0 mt-0 text-[11.5px] text-black/65">{error}</p>;
+  }
+  if (!studies.length) {
+    return (
+      <p className="mb-0 mt-0 text-[11.5px] text-black/65">
+        {it
+          ? "Nessuno studio CT.gov trovato come sponsor/lead per questa società."
+          : "No CT.gov studies found with this company as sponsor/lead."}
+      </p>
+    );
+  }
+  return (
+    <ul className="mb-0 mt-0 list-none space-y-2.5 p-0">
+      {studies.map((study) => {
+        const cd = study.primaryCompletion || study.completion;
+        const outcomes = (study.primaryOutcomes || []).slice(0, 3);
+        const readouts = (study.readoutLines || []).slice(0, 3);
+        const dataLine =
+          study.dataSummary ||
+          (study.hasResults
+            ? it
+              ? "Risultati pubblicati su CT.gov"
+              : "Results posted on CT.gov"
+            : study.hasResults === false
+              ? it
+                ? "Tabella risultati CT.gov assente"
+                : "No CT.gov results table yet"
+              : "");
+        return (
+          <li
+            key={study.nctId}
+            className="rounded-md border border-slate-200/90 bg-slate-50/80 px-2.5 py-2"
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              {study.phase ? (
+                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-900">
+                  {study.phase}
+                </span>
+              ) : null}
+              {study.status ? (
+                <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-700 ring-1 ring-slate-200">
+                  {study.status.replace(/_/g, " ")}
+                </span>
+              ) : null}
+              {study.hasResults ? (
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-900">
+                  {it ? "Dati" : "Data"}
+                </span>
+              ) : null}
+              <a
+                href={study.href || `https://clinicaltrials.gov/study/${study.nctId}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-[11px] font-semibold text-[rgb(var(--accent))] hover:underline"
+              >
+                {study.nctId}
+              </a>
+            </div>
+            <p className="mb-0 mt-1 text-[12.5px] font-semibold leading-snug text-slate-900">
+              {study.briefTitle || study.nctId}
+            </p>
+            <div className="mt-1.5 grid gap-1 text-[11.5px] leading-snug text-slate-800 sm:grid-cols-2">
+              <p className="mb-0 mt-0">
+                <span className="font-semibold text-black/55">
+                  {it ? "Indicazione: " : "Indication: "}
+                </span>
+                {study.indication || (study.conditions || []).slice(0, 3).join(" · ") || "—"}
+              </p>
+              <p className="mb-0 mt-0">
+                <span className="font-semibold text-black/55">
+                  {it ? "Completion date: " : "Completion date: "}
+                </span>
+                {fmtClinicalDate(cd)}
+                {study.primaryCompletion && study.completion && study.primaryCompletion !== study.completion
+                  ? ` · study ${fmtClinicalDate(study.completion)}`
+                  : ""}
+              </p>
+              <p className="mb-0 mt-0">
+                <span className="font-semibold text-black/55">
+                  {it ? "Size (soggetti): " : "Size (subjects): "}
+                </span>
+                {study.enrollmentCount != null
+                  ? `${study.enrollmentCount}${
+                      study.enrollmentType
+                        ? ` · ${String(study.enrollmentType).toLowerCase()}`
+                        : ""
+                    }`
+                  : "—"}
+              </p>
+              <p className="mb-0 mt-0">
+                <span className="font-semibold text-black/55">
+                  {it ? "Lunghezza studio: " : "Study length: "}
+                </span>
+                {study.studyLength ||
+                  (study.startDate
+                    ? `${fmtClinicalDate(study.startDate)} → ${fmtClinicalDate(cd)}`
+                    : "—")}
+              </p>
+            </div>
+            {outcomes.length ? (
+              <div className="mt-1.5">
+                <p className="mb-0.5 mt-0 text-[10px] font-semibold uppercase tracking-wide text-black/55">
+                  {it ? "Readout / endpoint primari" : "Readout / primary endpoints"}
+                </p>
+                <ul className="mb-0 mt-0 list-disc space-y-0.5 pl-4 text-[11.5px] text-slate-800">
+                  {outcomes.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {readouts.length ? (
+              <div className="mt-1.5">
+                <p className="mb-0.5 mt-0 text-[10px] font-semibold uppercase tracking-wide text-black/55">
+                  {it ? "Dati CT.gov" : "CT.gov data"}
+                </p>
+                <ul className="mb-0 mt-0 list-disc space-y-0.5 pl-4 text-[11.5px] text-slate-800">
+                  {readouts.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : dataLine ? (
+              <p className="mb-0 mt-1.5 text-[11.5px] text-slate-700">{dataLine}</p>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function StartupCompanyCardBody({
   row,
   lang,
@@ -178,14 +364,9 @@ export function StartupCompanyCardBody({
   const founders = (row.founders || []).filter((p) => p?.name);
   const team = (row.team || []).filter((p) => p?.name && !founders.some((f) => f.name === p.name));
   const investments = row.investments || [];
-  const investors = row.investors || [];
   const indications = row.indications || [];
-  const stageKey = String(row.developmentStage || "unknown");
-  const stageLabel = STAGE_LABEL[stageKey]?.[lang] || STAGE_LABEL.unknown[lang];
   const taId = AREA_ID_ALIAS[String(row.therapeuticArea || row.vertical || "")] || area || null;
   const taLabel = taId ? STARTUP_AREA_LABEL[taId][lang] : "";
-  const vp = textOf(row.valueProposition, lang);
-  const tech = textOf(row.technology, lang);
   const ipText = textOf(row.ipSummary, lang);
   const indicationText = textOf(row.indication, lang);
   const sic = (row.sicCodes || []).filter(Boolean);
@@ -202,6 +383,142 @@ export function StartupCompanyCardBody({
   const webDone = Boolean(row.webCheckedAt);
   const opsDone = Boolean(row.opsCheckedAt);
   const checked = webDone || opsDone;
+
+  const seeded = (row.clinicalTrials || []).filter((s) => s?.nctId);
+  const [studies, setStudies] = useState<PlatformsCompanyClinicalStudy[]>(seeded);
+  const [clinicalLoading, setClinicalLoading] = useState(!seeded.length);
+  const [clinicalError, setClinicalError] = useState<string | null>(null);
+
+  const [vp, setVp] = useState(textOf(row.valueProposition, lang));
+  const [tech, setTech] = useState(textOf(row.technology, lang));
+  const [pipeline, setPipeline] = useState(textOf(row.pipeline, lang));
+  const [leadCandidate, setLeadCandidate] = useState(String(row.leadCandidate || "").trim());
+  const [stageKey, setStageKey] = useState(String(row.developmentStage || "unknown"));
+  const [leadInvestors, setLeadInvestors] = useState<string[]>(
+    (row.leadInvestors || row.investors || []).filter(Boolean),
+  );
+  const [profileLoading, setProfileLoading] = useState(
+    !row.profileGeminiAt &&
+      !(textOf(row.valueProposition, "en") || textOf(row.pipeline, "en") || row.leadCandidate),
+  );
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const stageLabel = STAGE_LABEL[stageKey]?.[lang] || STAGE_LABEL.unknown[lang];
+  const investors = leadInvestors.length ? leadInvestors : row.investors || [];
+
+  useEffect(() => {
+    let cancelled = false;
+    const needsEnrollmentRefresh = seeded.some(
+      (s) => s.enrollmentCount == null && s.studyLength == null,
+    );
+    if (seeded.length && !needsEnrollmentRefresh) {
+      setStudies(seeded);
+      setClinicalLoading(false);
+      setClinicalError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+    setClinicalLoading(true);
+    setClinicalError(null);
+    (async () => {
+      try {
+        const pack = await fetchPlatformsCompanyClinical({
+          name: row.name,
+          companyId: row.id,
+          persist: true,
+          force: needsEnrollmentRefresh,
+        });
+        if (cancelled) return;
+        if (pack.error && !(pack.studies || []).length) {
+          setClinicalError(pack.error);
+          setStudies([]);
+        } else {
+          setStudies(pack.studies || []);
+        }
+      } catch {
+        if (!cancelled) {
+          setClinicalError(
+            it ? "CT.gov non raggiungibile al momento." : "CT.gov unreachable right now.",
+          );
+          setStudies([]);
+        }
+      } finally {
+        if (!cancelled) setClinicalLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row.id, row.name]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const thin =
+      !textOf(row.valueProposition, "en") ||
+      !textOf(row.pipeline, "en") ||
+      !(row.leadInvestors || []).length;
+    if (row.profileGeminiAt && !thin) {
+      setProfileLoading(false);
+      setProfileError(null);
+      return () => {
+        cancelled = true;
+      };
+    }
+    setProfileLoading(true);
+    setProfileError(null);
+    (async () => {
+      try {
+        const pack = await fetchPlatformsCompanyProfile({
+          name: row.name,
+          companyId: row.id,
+          persist: true,
+        });
+        if (cancelled) return;
+        if (!pack.ok) {
+          setProfileError(
+            pack.error === "no_ai_key"
+              ? it
+                ? "Gemini/AI non configurata — lead investors e pipeline restano da arricchire."
+                : "Gemini/AI not configured — lead investors and pipeline stay thin."
+              : pack.error || (it ? "Profilo Gemini non disponibile." : "Gemini profile unavailable."),
+          );
+          return;
+        }
+        const p = pack.profile || {};
+        const nextVp = textOf(
+          (p.valueProposition as { en?: string; it?: string } | undefined) || row.valueProposition,
+          lang,
+        );
+        const nextTech = textOf(
+          (p.technology as { en?: string; it?: string } | undefined) || row.technology,
+          lang,
+        );
+        const nextPipe = textOf(
+          (p.pipeline as { en?: string; it?: string } | undefined) || row.pipeline,
+          lang,
+        );
+        if (nextVp) setVp(nextVp);
+        if (nextTech) setTech(nextTech);
+        if (nextPipe) setPipeline(nextPipe);
+        if (p.leadCandidate) setLeadCandidate(String(p.leadCandidate));
+        if (p.developmentStage) setStageKey(String(p.developmentStage));
+        if ((p.leadInvestors || []).length) setLeadInvestors(p.leadInvestors || []);
+      } catch {
+        if (!cancelled) {
+          setProfileError(
+            it ? "Arricchimento profilo non riuscito." : "Profile enrichment failed.",
+          );
+        }
+      } finally {
+        if (!cancelled) setProfileLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [row.id, row.name, lang]);
 
   const hasDeep =
     Boolean(vp) ||
@@ -236,6 +553,26 @@ export function StartupCompanyCardBody({
           <span className="font-semibold">{country}</span>
           {row.incorporatedOn ? ` · ${row.incorporatedOn}` : ""}
           {row.status ? ` · ${row.status}` : ""}
+          {row.nasdaqTicker ? (
+            <>
+              {" · "}
+              <span
+                className="inline-flex items-center gap-0.5 rounded-full border border-indigo-300/80 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-800 align-middle"
+                title={
+                  row.listedName
+                    ? `${row.listedExchange || "NASDAQ"} · ${row.listedName}`
+                    : it
+                      ? `Quotata Nasdaq · ${row.nasdaqTicker}`
+                      : `Nasdaq-listed · ${row.nasdaqTicker}`
+                }
+              >
+                IPO{" "}
+                <span className="font-mono font-semibold normal-case tracking-normal">
+                  {String(row.nasdaqTicker).toUpperCase()}
+                </span>
+              </span>
+            </>
+          ) : null}
         </p>
         {address ? <p className="mb-0 mt-0.5 text-[11px] text-black/75">{address}</p> : null}
         {row.companyNumber ? (
@@ -358,16 +695,54 @@ export function StartupCompanyCardBody({
         </p>
       ) : null}
 
-      <Section title={it ? "Value proposition" : "Value proposition"}>
+      {profileLoading ? (
+        <p className="mb-2 mt-0 text-[11.5px] text-black/65">
+          {it
+            ? "Gemini: arricchisco scopo, pipeline e lead investors…"
+            : "Gemini: enriching purpose, pipeline and lead investors…"}
+        </p>
+      ) : null}
+      {profileError ? (
+        <p className="mb-2 mt-0 text-[11.5px] text-amber-800">{profileError}</p>
+      ) : null}
+
+      <Section title={it ? "Scopo" : "Purpose"} always>
         {vp ? <p className="mb-0 mt-0">{vp}</p> : null}
       </Section>
 
-      <Section title={it ? "Technology" : "Technology"}>
+      <Section title={it ? "Pipeline e lead candidate" : "Pipeline & lead candidate"} always>
+        {pipeline ? <p className="mb-0 mt-0">{pipeline}</p> : null}
+        {leadCandidate ? (
+          <p className={`mb-0 ${pipeline ? "mt-1" : "mt-0"}`}>
+            <span className="font-semibold">{it ? "Lead: " : "Lead: "}</span>
+            {leadCandidate}
+          </p>
+        ) : null}
+        {!pipeline && !leadCandidate && stageKey !== "unknown" ? (
+          <p className="mb-0 mt-0 text-black/70">
+            {it ? `Stadio dichiarato: ${stageLabel}` : `Stated stage: ${stageLabel}`}
+          </p>
+        ) : null}
+      </Section>
+
+      <Section title={it ? "Technology & science" : "Technology & science"} always>
         {tech ? <p className="mb-0 mt-0">{tech}</p> : null}
       </Section>
 
-      <Section title={it ? "Stadio di sviluppo" : "Development stage"}>
-        {stageKey !== "unknown" ? <p className="mb-0 mt-0">{stageLabel}</p> : null}
+      <Section title={it ? "Stadio di sviluppo" : "Development stage"} always>
+        <p className="mb-0 mt-0">
+          {stageKey === "discovery" || stageKey === "preclinical" ? (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
+              {stageLabel}
+            </span>
+          ) : stageKey === "unknown" ? (
+            <span className="text-black/65">{stageLabel}</span>
+          ) : (
+            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-rose-950">
+              {stageLabel}
+            </span>
+          )}
+        </p>
       </Section>
 
       <Section title={it ? "Area terapeutica" : "Therapeutic area"}>
@@ -379,6 +754,33 @@ export function StartupCompanyCardBody({
           <p className="mb-0 mt-0">{indications.join(" · ")}</p>
         ) : indicationText ? (
           <p className="mb-0 mt-0">{indicationText}</p>
+        ) : null}
+      </Section>
+
+      <Section title={it ? "Studio clinico (CT.gov)" : "Clinical study (CT.gov)"} always>
+        {!clinicalLoading && !clinicalError && !studies.length ? (
+          <p className="mb-0 mt-0 text-[11.5px] text-black/70">
+            {stageKey === "discovery" || stageKey === "preclinical"
+              ? it
+                ? `Nessuno studio CT.gov — società in ${stageLabel.toLowerCase()}.`
+                : `No CT.gov study — company is ${stageLabel.toLowerCase()}.`
+              : it
+                ? "Nessuno studio CT.gov come lead sponsor. Se è discovery/preclinical, lo segnaliamo sopra."
+                : "No CT.gov study as lead sponsor. Discovery/preclinical is flagged in stage above."}
+          </p>
+        ) : (
+          <ClinicalStudiesBlock
+            it={it}
+            studies={studies}
+            loading={clinicalLoading}
+            error={clinicalError}
+          />
+        )}
+      </Section>
+
+      <Section title={it ? "Lead investors" : "Lead investors"} always>
+        {investors.length ? (
+          <p className="mb-0 mt-0">{investors.join(" · ")}</p>
         ) : null}
       </Section>
 
@@ -415,17 +817,6 @@ export function StartupCompanyCardBody({
               <li key={`${inv.amount || ""}-${idx}`}>{investmentLine(inv, it)}</li>
             ))}
           </ul>
-        ) : null}
-        {!investments.length && investors.length ? (
-          <p className="mb-0 mt-0">
-            <span className="font-semibold">{it ? "Investitori: " : "Investors: "}</span>
-            {investors.join(", ")}
-          </p>
-        ) : investors.length && investments.length ? (
-          <p className="mb-0 mt-1 text-black/80">
-            <span className="font-semibold">{it ? "Investitori: " : "Investors: "}</span>
-            {investors.join(", ")}
-          </p>
         ) : null}
       </Section>
 

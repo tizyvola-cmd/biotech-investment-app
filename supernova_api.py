@@ -1159,6 +1159,110 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             return _json_safe({"ok": False, "error": str(exc), "href": target})
 
+    @application.get("/api/platforms/company-clinical")
+    def platforms_company_clinical_get(
+        name: str = "",
+        company_id: str = "",
+        force: bool = False,
+        persist: bool = True,
+    ) -> dict[str, Any]:
+        """CT.gov clinical pack for a Start-ups desk company (phase / CD / readouts)."""
+        import platforms_desk as _pd
+        from platforms_desk_clinical import attach_clinical_to_company, fetch_company_clinical
+
+        company_name = (name or "").strip()
+        cid = (company_id or "").strip()
+        desk = _pd.load_desk()
+        companies = [c for c in (desk.get("companies") or []) if isinstance(c, dict)]
+        company: dict[str, Any] | None = None
+        for row in companies:
+            if cid and str(row.get("id") or "") == cid:
+                company = row
+                company_name = str(row.get("name") or company_name).strip()
+                break
+            if company_name and str(row.get("name") or "").strip().lower() == company_name.lower():
+                company = row
+                break
+        if not company_name:
+            return _json_safe({"ok": False, "error": "missing_name", "studies": []})
+        try:
+            if company is not None and persist:
+                pack = attach_clinical_to_company(company, force=bool(force))
+                desk["companies"] = companies
+                _pd.save_desk(desk)
+            else:
+                pack = fetch_company_clinical(company_name, force=bool(force))
+            return _json_safe(pack)
+        except Exception as exc:  # noqa: BLE001
+            return _json_safe(
+                {"ok": False, "error": str(exc), "company": company_name, "studies": []}
+            )
+
+    @application.get("/api/platforms/university-clinical")
+    def platforms_university_clinical_get(
+        refresh: bool = False,
+        limit_unis: int = 0,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """UK/IT university-sponsored CT.gov studies (lead sponsor), cached corpus."""
+        from platforms_desk_university_clinical import build_corpus, load_corpus
+
+        corpus = load_corpus()
+        if refresh or not (corpus.get("studies") or corpus.get("updatedAt")):
+            try:
+                corpus = build_corpus(
+                    force=bool(force),
+                    limit_unis=limit_unis or None,
+                    per_uni=12,
+                )
+            except Exception as exc:  # noqa: BLE001
+                return _json_safe(
+                    {
+                        "ok": False,
+                        "error": str(exc),
+                        "studies": corpus.get("studies") or [],
+                        "updatedAt": corpus.get("updatedAt"),
+                    }
+                )
+        return _json_safe(corpus)
+
+    @application.get("/api/platforms/company-profile")
+    def platforms_company_profile_get(
+        name: str = "",
+        company_id: str = "",
+        force: bool = False,
+        persist: bool = True,
+    ) -> dict[str, Any]:
+        """Gemini profile pack: purpose, pipeline/lead, technology, lead investors."""
+        import platforms_desk as _pd
+        from platforms_desk_company_profile import attach_profile_to_company
+
+        company_name = (name or "").strip()
+        cid = (company_id or "").strip()
+        desk = _pd.load_desk()
+        companies = [c for c in (desk.get("companies") or []) if isinstance(c, dict)]
+        company: dict[str, Any] | None = None
+        for row in companies:
+            if cid and str(row.get("id") or "") == cid:
+                company = row
+                company_name = str(row.get("name") or company_name).strip()
+                break
+            if company_name and str(row.get("name") or "").strip().lower() == company_name.lower():
+                company = row
+                break
+        if company is None:
+            return _json_safe({"ok": False, "error": "company_not_found", "company": company_name})
+        try:
+            pack = attach_profile_to_company(company, force=bool(force))
+            if persist and pack.get("ok") and not pack.get("cached"):
+                desk["companies"] = companies
+                _pd.save_desk(desk)
+            return _json_safe(pack)
+        except Exception as exc:  # noqa: BLE001
+            return _json_safe(
+                {"ok": False, "error": str(exc), "company": company_name, "profile": None}
+            )
+
     @application.get("/api/platforms/new-hits")
     def platforms_new_hits_get() -> dict[str, Any]:
         import platforms_desk as _pd

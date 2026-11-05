@@ -2516,10 +2516,16 @@ export type LoeIndicationTrialsPayload = {
   error?: string | null;
 };
 
-export function fetchLoeIndicationTrials(indication: string, force = false) {
+export function fetchLoeIndicationTrials(
+  indication: string,
+  force = false,
+  timeoutMs = 25_000,
+) {
   const q = new URLSearchParams({ indication });
   if (force) q.set("force", "true");
-  return api<LoeIndicationTrialsPayload>(`/api/loe/indication-trials?${q}`);
+  return api<LoeIndicationTrialsPayload>(`/api/loe/indication-trials?${q}`, undefined, {
+    timeoutMs,
+  });
 }
 
 export function runPostRefreshPipeline() {
@@ -4844,6 +4850,17 @@ export type PlatformsDeskPayload = {
     startupCount?: number;
   };
   baselinePatentCount?: number;
+  counts?: {
+    patents?: number;
+    papers?: number;
+    universities?: number;
+    companies?: number;
+  };
+  /** Always-on UK/IT bar counts (patents / papers / companies / clinical). */
+  ukItCorpus?: {
+    uk: { patents: number; papers: number; companies: number; clinicalCompanies: number };
+    it: { patents: number; papers: number; companies: number; clinicalCompanies: number };
+  };
 };
 
 export function fetchPlatformsDesk(opts?: {
@@ -4881,6 +4898,124 @@ export function fetchPlatformsPaperMeta(href: string): Promise<{
 }> {
   const q = encodeURIComponent(href);
   return api(`/api/platforms/paper-meta?href=${q}`, undefined, { timeoutMs: 45_000 });
+}
+
+/** CT.gov clinical pack for a Platforms Start-ups company card / table. */
+export type PlatformsCompanyClinicalStudy = {
+  nctId: string;
+  briefTitle?: string;
+  phase?: string;
+  status?: string;
+  conditions?: string[];
+  indication?: string;
+  interventions?: string[];
+  leadSponsor?: string;
+  primaryCompletion?: string | null;
+  completion?: string | null;
+  startDate?: string | null;
+  enrollmentCount?: number | null;
+  enrollmentType?: string | null;
+  studyLength?: string | null;
+  hasResults?: boolean | null;
+  primaryOutcomes?: string[];
+  readoutLines?: string[];
+  dataSummary?: string;
+  href?: string;
+};
+
+export type PlatformsCompanyClinicalPayload = {
+  ok?: boolean;
+  company?: string;
+  fetchedAt?: string;
+  count?: number;
+  studies?: PlatformsCompanyClinicalStudy[];
+  primary?: PlatformsCompanyClinicalStudy | null;
+  cached?: boolean;
+  error?: string | null;
+};
+
+export function fetchPlatformsCompanyClinical(opts: {
+  name: string;
+  companyId?: string;
+  force?: boolean;
+  persist?: boolean;
+}): Promise<PlatformsCompanyClinicalPayload> {
+  const q = new URLSearchParams();
+  if (opts.name) q.set("name", opts.name);
+  if (opts.companyId) q.set("company_id", opts.companyId);
+  if (opts.force) q.set("force", "true");
+  if (opts.persist === false) q.set("persist", "false");
+  return api(`/api/platforms/company-clinical?${q}`, undefined, { timeoutMs: 60_000 });
+}
+
+export type PlatformsCompanyProfilePayload = {
+  ok?: boolean;
+  cached?: boolean;
+  company?: string;
+  provider?: string | null;
+  error?: string | null;
+  profile?: {
+    valueProposition?: { en?: string; it?: string } | null;
+    pipeline?: { en?: string; it?: string } | null;
+    leadCandidate?: string | null;
+    technology?: { en?: string; it?: string } | null;
+    developmentStage?: string | null;
+    leadInvestors?: string[];
+    profileGeminiAt?: string | null;
+  } | null;
+};
+
+export function fetchPlatformsCompanyProfile(opts: {
+  name: string;
+  companyId?: string;
+  force?: boolean;
+  persist?: boolean;
+}): Promise<PlatformsCompanyProfilePayload> {
+  const q = new URLSearchParams();
+  if (opts.name) q.set("name", opts.name);
+  if (opts.companyId) q.set("company_id", opts.companyId);
+  if (opts.force) q.set("force", "true");
+  if (opts.persist === false) q.set("persist", "false");
+  return api(`/api/platforms/company-profile?${q}`, undefined, { timeoutMs: 90_000 });
+}
+
+export type PlatformsUniversityClinicalStudy = PlatformsCompanyClinicalStudy & {
+  universityName?: string;
+  universityCountry?: string;
+  universityCity?: string;
+};
+
+export type PlatformsUniversityClinicalPayload = {
+  ok?: boolean;
+  updatedAt?: string | null;
+  universities?: number;
+  studyCount?: number;
+  studies?: PlatformsUniversityClinicalStudy[];
+  byUniversity?: Array<{
+    name?: string;
+    country?: string;
+    city?: string;
+    count?: number;
+    error?: string | null;
+  }>;
+  error?: string | null;
+};
+
+export function fetchPlatformsUniversityClinical(opts?: {
+  refresh?: boolean;
+  limitUnis?: number;
+  force?: boolean;
+}): Promise<PlatformsUniversityClinicalPayload> {
+  const q = new URLSearchParams();
+  if (opts?.refresh) q.set("refresh", "true");
+  if (opts?.force) q.set("force", "true");
+  if (opts?.limitUnis != null && opts.limitUnis > 0) {
+    q.set("limit_unis", String(opts.limitUnis));
+  }
+  const qs = q.toString();
+  return api(`/api/platforms/university-clinical${qs ? `?${qs}` : ""}`, undefined, {
+    timeoutMs: 180_000,
+  });
 }
 
 export function fetchPlatformsNewHits(): Promise<{

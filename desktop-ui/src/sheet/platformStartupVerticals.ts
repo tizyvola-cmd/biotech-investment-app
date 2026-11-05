@@ -166,10 +166,16 @@ export function indicationAreaBucket(
  * platform slice — those are delivery tags; without a disease cue the row stays
  * uncategorized (still on the desk), and with a disease cue it stays in that area.
  */
+/** Desk enrichment stub when the filing has no disease named in abstract/claims. */
+const NO_DISEASE_PLATFORM_RE =
+  /no named disease|platform\s*\/\s*composition filing|composition[- ]of[- ]matter(?:\s+filing)?(?:\s+without|\s*;|\s*—|\s+-)?/i;
+
 export function isPlatformTechnologyText(text: string): boolean {
   const t = String(text || "");
   if (!t.trim()) return false;
   if (areaFromText(t)) return false;
+  // Explicit enricher note: filing is enabling tech / CoM without an indication.
+  if (NO_DISEASE_PLATFORM_RE.test(t)) return true;
   if (THERAPEUTIC_PRODUCT_CLAIM_RE.test(t) && !PLATFORM_STRONG_RE.test(t)) return false;
   return PLATFORM_STRONG_RE.test(t);
 }
@@ -214,28 +220,28 @@ const AREA_RE: Record<StartupAreaId, RegExp> = {
   alzheimer:
     /\b(alzheimer|neurodegener|amyloid|tau|p-?tau|synuclein|parkinson|lewy|huntington|als\b|mnd\b|motor neuron|sma\b|neuromuscular|duchenne|myotonic|fshd|dementia|mci\b|trem2|apoe|lecanemab|donanemab|brainshuttle|ftld|ftd\b|psp\b)\b/i,
   oncology:
-    /\b(cancer|oncolog|tumou?r|haem|heme|myeloma|leukemia|lymphoma|melanoma|car-?t|immuno-?onc|solid tumou?r)\b/i,
+    /\b(cancer|oncolog|tumou?r|neoplasm|haem|heme|myeloma|leukemia|lymphoma|melanoma|car-?t|immuno-?onc|solid tumou?r|abnormal\s+cell\s+growth|kras|lag-?3|pd-?1|pd-?l1|ctla-?4|checkpoint\s+inhibit|oncogene)\b/i,
   cardio_renal:
-    /\b(cardio|heart|renal|kidney|ckd|vascular|atrial|thrombo|pah|cholesterol|sglt|hypertension|athero)\b/i,
+    /\b(cardio|heart|renal|kidney|ckd|vascular|atrial|thrombo|pah|cholesterol|sglt|hypertension|athero|pcsk9|hyperlipid)\b/i,
   immuno_derm:
     /\b(immun\w*|derm\w*|inflam\w*|lupus|psoria\w*|atopic|asthma|copd|allergy|autoimmun\w*|rheum\w*|cytokine|tnf|il-\d)\b/i,
   diabetes_obesity:
     /\b(diabetes|obesit|glp|incretin|metabolic|endocrin|insulin|glycaem|glycemic|weight\s*loss|nash|masld|mash)\b/i,
   neuroscience:
-    /\b(neuro\w*|psychiatr\w*|ms\b|multiple sclerosis|depression|schizophren\w*|bipolar|cns|epilep\w*|stroke)\b/i,
+    /\b(neuro\w*|psychiatr\w*|ms\b|multiple sclerosis|depression|schizophren\w*|bipolar|cns|epilep\w*|stroke|seizure|cognitive\s+disorder|cognition|gaba\s*a)\b/i,
   infectious:
-    /\b(hiv|aids|hcv|hbv|hepatitis|influenza|covid|sars-cov|antivir\w*|antibiotic|antimicrobial|antibacterial|tuberculosis|\btb\b|malaria|sepsis|infectious\s+disease|viral\s+infection|bacterial\s+infection)\b/i,
+    /\b(hiv|aids|hcv|hbv|hepatitis|influenza|covid|sars-cov|anti[- ]?vir\w*|antivir\w*|antibiotic|antimicrobial|antibacterial|tuberculosis|\btb\b|malaria|sepsis|infectious\s+disease|viral\s+infection|bacterial\s+infection|intestinal\s+infection)\b/i,
   respiratory:
     /\b(respiratory|cystic\s+fibrosis|pulmonary\s+fibrosis|\bipf\b|bronchiectasis|lung\s+disease)\b/i,
   rare:
     /\b(rare\s+disease|orphan\s+drug|haemophilia|hemophilia|fabry|gaucher|pompe|lysosomal|mucopolysacchar|angioedema)\b/i,
   gastro:
-    /\b(gastro|ibd|crohn|colitis|celiac|coeliac|cirrhosis|microbiome|hepatic)\b/i,
+    /\b(gastro|ibd|crohn|colitis|celiac|coeliac|cirrhosis|microbiome|hepatic|intestinal)\b/i,
   vaccines: /\b(vaccin\w*|immunis\w*|immuniz\w*)\b/i,
   ophthalmology:
     /\b(ophthalm\w*|glaucoma|macular|retina|retinal|ocular|uveitis|dry\s+eye)\b/i,
   womens_health:
-    /\b(endometriosis|fertility|infertility|\bivf\b|menopause|contracepti\w*|preterm|obstetric|women'?s\s+health|polycystic\s+ovary|\bpcos\b)\b/i,
+    /\b(endometriosis|fertility|infertility|\bivf\b|menopause|contracepti\w*|preterm|obstetric|women'?s\s+health|polycystic\s+ovary|\bpcos\b|gender\s+medicine)\b/i,
 };
 
 /**

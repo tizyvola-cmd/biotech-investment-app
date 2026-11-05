@@ -922,6 +922,9 @@ export function TargetCoverageCountryMap({
   onSelectCity,
   pinColor,
   entityNoun,
+  countrySelected = false,
+  countryMuted = false,
+  onSelectCountry,
 }: {
   country: "it" | "uk";
   it: boolean;
@@ -933,6 +936,12 @@ export function TargetCoverageCountryMap({
   pinColor: string;
   /** Override default institute wording (e.g. startups desk). */
   entityNoun?: { singular: { en: string; it: string }; plural: { en: string; it: string } };
+  /** Country card is the active country filter. */
+  countrySelected?: boolean;
+  /** Soften the other map while a country filter is on. */
+  countryMuted?: boolean;
+  /** Click map card / land → toggle country filter (pins still pick a city). */
+  onSelectCountry?: () => void;
 }) {
   const meta = UK_IT_MAP.countries[country];
   const pins = country === "it" ? PINS_IT : PINS_UK;
@@ -940,8 +949,36 @@ export function TargetCoverageCountryMap({
   const chrome = ukItCountryChrome(country);
   const nounOne = entityNoun?.singular[lang] ?? (it ? "istituto" : "institute");
   const nounMany = entityNoun?.plural[lang] ?? (it ? "istituti" : "institutes");
+  const selectCountry = () => {
+    if (onSelectCountry) onSelectCountry();
+    else onSelectCity(null);
+  };
   return (
-    <div className={`min-w-0 rounded-md border px-2 py-1.5 ${chrome.card}`}>
+    <div
+      role={onSelectCountry ? "button" : undefined}
+      tabIndex={onSelectCountry ? 0 : undefined}
+      aria-pressed={onSelectCountry ? countrySelected : undefined}
+      className={`min-w-0 rounded-md border px-2 py-1.5 transition ${chrome.card} ${
+        onSelectCountry ? "cursor-pointer hover:brightness-[0.98]" : ""
+      } ${
+        countrySelected
+          ? "ring-2 ring-slate-800/45 shadow-sm"
+          : countryMuted
+            ? "opacity-55"
+            : ""
+      }`}
+      onClick={onSelectCountry ? selectCountry : undefined}
+      onKeyDown={
+        onSelectCountry
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                selectCountry();
+              }
+            }
+          : undefined
+      }
+    >
       <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted mb-0.5">
         {meta.label[lang]}
       </div>
@@ -959,7 +996,10 @@ export function TargetCoverageCountryMap({
         className="w-full h-auto max-h-[168px]"
         role="img"
         aria-label={meta.label[lang]}
-        onClick={() => onSelectCity(null)}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectCountry();
+        }}
       >
         {meta.land.map((d, i) => (
           <path

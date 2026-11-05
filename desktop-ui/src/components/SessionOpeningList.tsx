@@ -24,6 +24,8 @@ export type SessionOpeningRow = {
   activity?: StartupActivityKind;
   /** 🔖 — screened / detected today (Europe/Rome). */
   newToday?: boolean;
+  /** Nasdaq ticker when the newco is (or is a sub of) a listed biotech. */
+  nasdaqTicker?: string | null;
 };
 
 type CountryFilter = "all" | "it" | "uk";
@@ -184,7 +186,20 @@ export function SessionOpeningList({
                           </span>
                         ) : null}
                       </div>
-                      <span className="block text-[12.5px] font-semibold leading-snug">{row.title}</span>
+                      <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold leading-snug">
+                        <span>{row.title}</span>
+                        {row.nasdaqTicker ? (
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded-full border border-indigo-300/80 bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-indigo-800"
+                            title={it ? `Quotata Nasdaq · ${row.nasdaqTicker}` : `Nasdaq-listed · ${row.nasdaqTicker}`}
+                          >
+                            IPO{" "}
+                            <span className="font-mono font-semibold normal-case tracking-normal">
+                              {String(row.nasdaqTicker).toUpperCase()}
+                            </span>
+                          </span>
+                        ) : null}
+                      </span>
                     </td>
                     <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.areaOrIndication}</td>
                     <td className="px-2 py-1.5 text-[12px] font-medium text-black/80">

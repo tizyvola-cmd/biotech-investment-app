@@ -158,11 +158,14 @@ import { resolveLiveScreen } from "./shared/retiredScreens";
 import { setEvalLabProfile } from "./sheet/evalLabProfileStore";
 import type { LossAnalysisProfile } from "./sheet/portfolioLossAnalysis";
 import { SCREEN_LABEL_KEYS, isVcWorkspaceScreen, workspaceEntryScreen } from "./components/AppSidebar";
-import { WorkspaceHomeMenu } from "./components/WorkspaceHomeMenu";
 import {
+  armWorkspaceEntry,
   clampScreenToScope,
+  consumeWorkspaceEntry,
   defaultScreenForScope,
+  readActiveWorkspace,
   readWorkspaceAccessScope,
+  writeActiveWorkspace,
 } from "./shared/workspaceAccess";
 import { EIS_DEEP_DIVE_OPEN_EVENT, getEisDeepDiveFocus } from "./sheet/eisDeepDiveFocusStore";
 import { CALENDAR_FOCUS_EVENT } from "./sheet/calendarFocusStore";
@@ -199,10 +202,13 @@ function ScreenFallback() {
 export default function App() {
   const deepLink = parseScreenDeepLink();
   const isPopoutWindow = deepLink.popout;
-  const [showWorkspaceHome, setShowWorkspaceHome] = useState(
-    () => !isPopoutWindow && deepLink.screen == null && readWorkspaceAccessScope() !== "vc",
+  const bootScope = readWorkspaceAccessScope();
+  const bootWorkspace = bootScope === "vc" ? "vc" : readActiveWorkspace();
+  const initialScreen = resolveLiveScreen(
+    deepLink.screen != null
+      ? clampScreenToScope(deepLink.screen, bootScope)
+      : workspaceEntryScreen(bootWorkspace),
   );
-  const initialScreen = resolveLiveScreen(deepLink.screen ?? "catalystDesk");
   const { screen, navigateTo: pushScreen, goBack, canGoBack, previousScreen } =
     useScreenNavigation(initialScreen);
   const navAfterPaintRef = useRef<number | null>(null);
@@ -283,14 +289,28 @@ export default function App() {
   vcOnlyRef.current = vcOnly;
   const testerBookAdoptedRef = useRef<string | null>(null);
 
-  // Keep VC-only users on the Opportunity scouting desk (never Nasdaq).
+  // Keep VC-only users on the Opportunity scouting desk.
   useEffect(() => {
     if (!vcOnly) return;
-    setShowWorkspaceHome(false);
     if (!isVcWorkspaceScreen(screen) && screen !== "testerMonitor" && screen !== "system") {
       navigateTo(defaultScreenForScope("vc"), { immediate: true });
     }
   }, [vcOnly, screen, navigateTo]);
+
+  // Landing sign-up / sign-in opens that session directly. No blank Nasdaq/VC menu.
+  const entryConsumedRef = useRef(false);
+  useEffect(() => {
+    if (desktopTester.showLanding) {
+      entryConsumedRef.current = false;
+      return;
+    }
+    if (entryConsumedRef.current) return;
+    const armed = consumeWorkspaceEntry();
+    if (!armed) return;
+    entryConsumedRef.current = true;
+    const ws = vcOnly ? "vc" : armed;
+    navigateTo(workspaceEntryScreen(ws), { immediate: true });
+  }, [desktopTester.showLanding, vcOnly, navigateTo]);
   const showAccessAdmin = isAllowedOwnerEmail(desktopTester.tester?.email ?? "");
   const showSystemAdmin = showAccessAdmin;
   const accessAlertCount = useAccessAdminAlertCount(
@@ -1636,7 +1656,12 @@ export default function App() {
         authBusy={desktopTester.authBusy}
         authErr={desktopTester.authErr}
         canEnter={desktopTester.gate === "ready"}
+        accessScope={desktopTester.workspaceAccess}
         onEnter={desktopTester.enterApp}
+        onEnterSession={(ws) => {
+          armWorkspaceEntry(ws);
+          desktopTester.enterApp();
+        }}
         onRequestAccess={(payload) => {
           void desktopTester.register(payload.email, payload.displayName, undefined, {
             edition: payload.edition,
@@ -1658,7 +1683,7 @@ export default function App() {
   return (
     <div
       className="app-shell flex flex-col h-full max-h-full overflow-hidden bg-[rgb(var(--bg-deep))]"
-      data-workspace={showWorkspaceHome ? "nasdaq" : vcOnly || isVcWorkspaceScreen(screen) ? "vc" : "nasdaq"}
+      data-workspace={vcOnly || isVcWorkspaceScreen(screen) ? "vc" : "nasdaq"}
     >
       {desktopTester.showGate && desktopTester.gate === "ready" ? (
         <DesktopTesterGate
@@ -1684,21 +1709,21 @@ export default function App() {
       ) : null}
       {!isPopoutWindow ? (
         <>
-          {!vcOnly && !showWorkspaceHome ? (
+          {!vcOnly ? (
             <PlatformRail active={platform} onSelect={setPlatform} />
           ) : null}
           <AppSidebar
-            homeMode={showWorkspaceHome}
-            onOpenHome={
+            screen={screen}
+            onOpenWorkspace={
               vcOnly
                 ? undefined
-                : () => {
-                    setShowWorkspaceHome(true);
+                : (ws) => {
+                    writeActiveWorkspace(ws);
+                    setPlatform("pharma");
+                    navigateTo(workspaceEntryScreen(ws), { immediate: true });
                   }
             }
-            screen={screen}
             onScreen={(next) => {
-              setShowWorkspaceHome(false);
               setPlatform("pharma");
               navigateTo(next);
             }}
@@ -1724,15 +1749,7 @@ export default function App() {
         </>
       ) : null}
       <div className="app-main flex flex-col flex-1 min-h-0 overflow-hidden min-w-0 bg-[rgb(var(--bg-deep))] relative z-0 isolate">
-        {showWorkspaceHome ? (
-          <WorkspaceHomeMenu
-            onOpen={(ws) => {
-              setShowWorkspaceHome(false);
-              setPlatform("pharma");
-              navigateTo(workspaceEntryScreen(ws), { immediate: true });
-            }}
-          />
-        ) : platform === "hitech" &&
+        {platform === "hitech" &&
         screen !== "testerMonitor" &&
         screen !== "system" ? (
           <HighTechComingSoonView onBackBiotech={() => setPlatform("pharma")} />

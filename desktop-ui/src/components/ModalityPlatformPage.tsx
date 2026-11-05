@@ -7,6 +7,7 @@ import { DeskPageScroll } from "./DeskPageScroll";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
 import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
+import { UniversityClinicalTrialsSession } from "./UniversityClinicalTrialsSession";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   ackPlatformsNewHits,
@@ -54,9 +55,12 @@ import {
   ensurePlatformsDeskOverlay,
   deskPeopleForFamily,
   deskPersonByName,
+  indicationLabelForTable,
   modalitiesOfPaper,
   modalitiesOfPatent,
   modalitiesOfText,
+  molecularTargetFromText,
+  technologiesOfActivity,
   paperByHref,
   paperAuthorChips,
   paperFromHitLike,
@@ -122,6 +126,8 @@ function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolea
       item.meta,
       item.source || "",
       item.year != null ? String(item.year) : "",
+      item.indication || "",
+      item.molecularTarget || "",
       ...sourceBits,
       ...modalityBits,
       ...techBits,
@@ -881,7 +887,7 @@ function patentActivityText(patent: PlatformPatent): string {
 }
 
 function paperActivityText(paper: PlatformPaper): string {
-  return [paper.title, paper.venue, paper.note?.en || ""].join("\n");
+  return [paper.title, paper.abstract || "", paper.venue, paper.note?.en || ""].join("\n");
 }
 
 function filterPersonByActivity(
@@ -1082,6 +1088,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           papers: (desk.papers || []) as NonNullable<
             Parameters<typeof applyPlatformsDeskOverlay>[0]
           >["papers"],
+          ukItCorpus: desk.ukItCorpus || null,
         };
         // Always materialize successful payload — even if this effect was cleaned up
         // by Strict Mode, the module overlay must keep the UK/IT corpus.
@@ -1212,9 +1219,11 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: modalitiesOfPatent(patent),
-          technologies: patent.families || [],
+          technologies: technologiesOfActivity(patent.families, patentText),
           source: "patent",
           year: patent.year || patent.filingYear || null,
+          indication: indicationLabelForTable(patent.indication, lang) || null,
+          molecularTarget: molecularTargetFromText(patentText),
           authors: patentAuthorChips(patent.number).map((row) => ({
             id: row.id,
             name: row.name,
@@ -1243,9 +1252,18 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: modalitiesOfPaper(paper),
-          technologies: [],
+          technologies: technologiesOfActivity(undefined, paperText),
           source: "paper",
           year: pubYear,
+          indication: indicationLabelForTable(
+            (paper as { indication?: { en?: string; it?: string } }).indication ||
+              paper.note ||
+              null,
+            lang,
+          ) || null,
+          molecularTarget: molecularTargetFromText(
+            [paper.title, paper.abstract || "", paper.note?.en || ""].join("\n"),
+          ),
           authors: paperAuthorChips(paper, person.university.name).map((row) => ({
             id: row.id,
             name: row.name,
@@ -1260,13 +1278,13 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
 
   const indicationItems = useMemo(
     () => buildIndicationItems(filteredPeople),
-    [filteredPeople],
+    [filteredPeople, lang],
   );
 
   const allIndicationItems = useMemo(() => {
     restoreDeskOverlay();
     return buildIndicationItems(deskPeopleForFamily("all"));
-  }, [deskRevision]);
+  }, [deskRevision, lang]);
 
   const queryNorm = normalizeSearch(deskQuery);
   const searchActive = queryNorm.length >= 2;
@@ -1359,10 +1377,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         <header>
           <div className="flex items-start justify-between gap-3">
             <h1 className="m-0 flex flex-wrap items-baseline gap-2 text-[clamp(22px,2.8vw,32px)] font-semibold tracking-tight text-ink">
-              <span>{it ? "Brevetti" : "Patents"}</span>
-              <span className="rounded border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold tracking-normal text-emerald-900">
-                deploy authorH
-              </span>
+              <span>University</span>
             </h1>
             {notice &&
             (notice.research.filter(isFortnightNewHit).length > 0 ||
@@ -1380,8 +1395,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           </div>
           <p className="ui-subtitle-clamp mb-0 mt-1.5 max-w-[90ch] text-[13px] leading-relaxed text-ink-muted">
             {it
-              ? "Brevetti UK/IT (ultimi 5 anni) e paper (ultimi 2 anni), focus terapeutici. La lista in alto è solo le ultime 2 settimane. Sotto: indicazioni → modality o tecnologia."
-              : "UK/IT institute patents (last 5 years) and papers (last 2 years), therapeutics focus. The opening list is the last 2 weeks. Below: indications → modality or technology."}{" "}
+              ? "Università UK/IT: brevetti (ultimi 5 anni) e paper (ultimi 2 anni), focus terapeutici. Lista in alto = ultime 2 settimane. Sotto: indicazioni → modality/tecnologia, poi clinical trials con sponsor = università."
+              : "UK/IT universities: patents (last 5 years) and papers (last 2 years), therapeutics focus. Opening list = last 2 weeks. Below: indications → modality/technology, then clinical trials with university sponsors."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Screening ${PLATFORM_PATENT_ASOF}.` : `Screened ${PLATFORM_PATENT_ASOF}.`}
             </span>
@@ -1631,8 +1646,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform technology è trasversale: la stessa piattaforma può valere per più indicazioni. Not yet enriched = né area né cue di piattaforma. Solo l’attività scelta in alto."
-              : "Vivid colors = Top 5 + Alzheimer, then the other areas. Platform technology sits across indications: the same platform can apply to more than one area. Not yet enriched = neither a disease area nor a platform cue. Only the activity selected above."
+              ? "Colori vivaci = Top 5 + Alzheimer, poi le altre aree. Platform = CoM/enabling senza disease cue. Not yet enriched = testo senza area mappabile (metodo/tooling o indicazione ancora generica) — non è Indication vuoto."
+              : "Vivid colors = Top 5 + Alzheimer, then the other areas. Platform = CoM/enabling with no disease cue. Not yet enriched = text with no mappable area (method/tooling or still-generic indication) — not a blank Indication field."
           }
           items={visibleIndicationItems}
           noun={{
@@ -1642,6 +1657,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           onAuthorOpen={(authorId, item) => {
             const name = item.authors?.find((a) => a.id === authorId)?.name;
             openAuthorDive(authorId, name);
+          }}
+          onDiveOpen={() => {
+            setAuthorDiveId(null);
+            setAuthorDiveName(null);
           }}
           renderDive={(item) => {
             if (authorDiveId) {
@@ -1671,49 +1690,52 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                 );
               }
             }
-            if (item.id.startsWith("paper:")) {
-              return (
-                <div className="flex flex-col gap-2">
-                  {paperDiveFromItem(item, it, lang, openAuthorDive)}
-                  <p className="mb-0 text-[11.5px] text-ink-muted">
-                    {it
-                      ? "Clicca il corresponding author (o il primo autore) per bio, H-index e schede collegate."
-                      : "Click the corresponding author (or first author) for bio, H-index and linked cards."}
+            // Papers: first/corresponding authors already live on PaperCard (clickable).
+            // Patents: inventori chips here — PatentCard has no people row.
+            const inventorsBlock =
+              item.source !== "paper" && (item.authors || []).length > 0 ? (
+                <div className="rounded-md border border-[rgb(var(--border))]/70 bg-white px-3 py-2">
+                  <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
+                    {it ? "Inventori · H-index" : "Inventors · H-index"}
                   </p>
+                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
+                    {it
+                      ? "Clicca un nome per bio, H-index e schede collegate."
+                      : "Click a name for bio, H-index and linked cards."}
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {(item.authors || []).map((author) => (
+                      <button
+                        key={author.id}
+                        type="button"
+                        className="rounded-full border border-black/10 bg-[rgb(var(--bg-deep))] px-2.5 py-1 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
+                        onClick={() => openAuthorDive(author.id, author.name)}
+                      >
+                        {author.name}
+                        <span className="ml-1 font-mono text-[10px] text-ink-muted">
+                          H {author.hIndex == null ? "–" : author.hIndex}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              );
+              ) : null;
+
+            if (item.id.startsWith("paper:")) {
+              return paperDiveFromItem(item, it, lang, openAuthorDive);
             }
             const patent = patentByNumber(item.id);
             if (!patent) return null;
             return (
               <div className="flex flex-col gap-2">
                 <PatentCard patent={patent} it={it} lang={lang} />
-                {(item.authors || []).length ? (
-                  <div className="rounded-md border border-[rgb(var(--border))]/70 bg-white px-3 py-2">
-                    <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
-                      {it ? "Inventori · H-index" : "Inventors · H-index"}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {(item.authors || []).map((author) => (
-                        <button
-                          key={author.id}
-                          type="button"
-                          className="rounded-full border border-black/10 bg-[rgb(var(--bg-deep))] px-2.5 py-1 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
-                          onClick={() => openAuthorDive(author.id, author.name)}
-                        >
-                          {author.name}
-                          <span className="ml-1 font-mono text-[10px] text-ink-muted">
-                            H {author.hIndex == null ? "–" : author.hIndex}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+                {inventorsBlock}
               </div>
             );
           }}
         />
+
+        <UniversityClinicalTrialsSession it={it} />
 
       </div>
     </DeskPageScroll>

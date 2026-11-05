@@ -6,8 +6,62 @@ import type { AppScreen } from "../types";
 import { isAllowedOwnerEmail } from "../sheet/testerSession";
 
 export type WorkspaceAccessScope = "full" | "vc";
+export type DeskWorkspace = "nasdaq" | "vc";
 
 const LS_SCOPE = "sn_workspace_access_v1";
+const WORKSPACE_LS = "sn-workspace-v1";
+const ENTER_WS_KEY = "sn_enter_workspace";
+
+export function readActiveWorkspace(): DeskWorkspace {
+  if (typeof window === "undefined") return "nasdaq";
+  try {
+    const saved = localStorage.getItem(WORKSPACE_LS);
+    if (saved === "nasdaq" || saved === "vc") return saved;
+  } catch {
+    /* ignore */
+  }
+  return "nasdaq";
+}
+
+export function writeActiveWorkspace(ws: DeskWorkspace): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(WORKSPACE_LS, ws);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Landing sign-up / sign-in arms the session to open once the desk unlocks. */
+export function armWorkspaceEntry(ws: DeskWorkspace): void {
+  writeActiveWorkspace(ws);
+  try {
+    sessionStorage.setItem(ENTER_WS_KEY, ws);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function consumeWorkspaceEntry(): DeskWorkspace | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(ENTER_WS_KEY);
+    if (raw !== "nasdaq" && raw !== "vc") return null;
+    sessionStorage.removeItem(ENTER_WS_KEY);
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+export function clearWorkspaceEntry(): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(ENTER_WS_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 const VC_SCREENS: ReadonlySet<AppScreen> = new Set([
   "patentCliff",

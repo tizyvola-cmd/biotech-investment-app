@@ -10,7 +10,12 @@ import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationArea
 import { fetchPlatformsDesk } from "../api/supernova";
 import {
   applyPlatformsDeskOverlay,
+  companyTeamCell,
   deskCompanies,
+  indicationLabelForTable,
+  isClinicalStageCompany,
+  molecularTargetFromText,
+  technologiesOfActivity,
   type PlatformCompany,
 } from "../sheet/modalityPlatformPatentScreen";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
@@ -127,6 +132,7 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
     modality,
     country: item.country,
     place,
+    nasdaqTicker: item.row.nasdaqTicker || null,
   };
 }
 
@@ -135,6 +141,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const [deskRevision, setDeskRevision] = useState(0);
   /** Default therapeutics — hide diagnostics / lab tools noise on pies + opening list. */
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
+  /** When on, pies + tables keep only clinical-stage / CT.gov companies. */
+  const [clinicalOnly, setClinicalOnly] = useState(false);
   const [companyQuery, setCompanyQuery] = useState("");
   const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
 
@@ -148,8 +156,10 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
         });
         if (cancelled) return;
         // Partial overlay — must not wipe Patents patents/papers already loaded.
+        // ukItCorpus arrives even with include=companies so UK/IT bar charts fill.
         applyPlatformsDeskOverlay({
           companies: (desk.companies || []) as PlatformCompany[],
+          ukItCorpus: desk.ukItCorpus || null,
         });
         setDeskRevision((n) => n + 1);
       } catch {
@@ -183,7 +193,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     return counts;
   }, [classifiedAll]);
 
-  const classified = useMemo(
+  const classifiedByActivity = useMemo(
     () =>
       activityFilter === "all"
         ? classifiedAll
@@ -191,24 +201,70 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     [classifiedAll, activityFilter],
   );
 
+  const clinicalCountInActivity = useMemo(
+    () => classifiedByActivity.filter((c) => isClinicalStageCompany(c.row)).length,
+    [classifiedByActivity],
+  );
+
+  const classified = useMemo(
+    () =>
+      clinicalOnly
+        ? classifiedByActivity.filter((c) => isClinicalStageCompany(c.row))
+        : classifiedByActivity,
+    [classifiedByActivity, clinicalOnly],
+  );
+
   const indicationItems = useMemo<IndicationDeskItem[]>(
     () =>
-      classified.map((item) => ({
-        id: item.row.id,
-        title: item.row.name,
-        area: indicationAreaBucket(item.area, companyIsPlatform(item.row)),
-        country: item.country,
-        city: item.row.mapCity || item.city,
-        meta: String(item.row.universityName || ""),
-        modalities: item.modalities,
-        technologies: item.row.families || [],
-        source: "company" as const,
-        year: (() => {
-          const m = String(item.row.incorporatedOn || "").match(/^(\d{4})/);
-          return m ? Number(m[1]) : null;
-        })(),
-      })),
-    [classified],
+      classified.map((item) => {
+        const blob = [
+          item.row.name,
+          item.row.indication?.en || "",
+          item.row.technology?.en || "",
+          item.row.valueProposition?.en || "",
+          item.row.webSnippet || "",
+          ...(item.row.indications || []),
+          ...(item.row.techHints || []),
+        ].join("\n");
+        return {
+          id: item.row.id,
+          title: item.row.name,
+          area: indicationAreaBucket(item.area, companyIsPlatform(item.row)),
+          country: item.country,
+          city: item.row.mapCity || item.city,
+          meta: String(item.row.universityName || ""),
+          modalities: item.modalities,
+          technologies: technologiesOfActivity(item.row.families, blob),
+          source: "company" as const,
+          year: (() => {
+            const m = String(item.row.incorporatedOn || "").match(/^(\d{4})/);
+            return m ? Number(m[1]) : null;
+          })(),
+          indication:
+            indicationLabelForTable(item.row.indication, lang) ||
+            (item.row.indications || []).slice(0, 2).join(" · ") ||
+            null,
+          molecularTarget: molecularTargetFromText(blob),
+          team: companyTeamCell(item.row),
+          clinicalStage: isClinicalStageCompany(item.row),
+          nasdaqTicker: item.row.nasdaqTicker || null,
+          clinicalPhase: item.row.clinicalPrimary?.phase || null,
+          clinicalCompletion:
+            item.row.clinicalPrimary?.primaryCompletion ||
+            item.row.clinicalPrimary?.completion ||
+            null,
+          clinicalData:
+            item.row.clinicalPrimary?.dataSummary ||
+            (item.row.clinicalPrimary?.hasResults
+              ? lang === "it"
+                ? "Risultati CT.gov"
+                : "CT.gov results"
+              : item.row.clinicalPrimary?.nctId || null),
+          clinicalNctId: item.row.clinicalPrimary?.nctId || null,
+          clinicalHref: item.row.clinicalPrimary?.href || null,
+        };
+      }),
+    [classified, lang],
   );
 
   const indicationById = useMemo(() => {
@@ -318,6 +374,23 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                 {label} ({n})
               </button>
             ))}
+            <span className="mx-1 h-4 w-px bg-black/15" aria-hidden />
+            <button
+              type="button"
+              className={`rounded-md border px-2.5 py-1 text-[11px] ${
+                clinicalOnly
+                  ? "border-rose-400/70 bg-rose-100 font-semibold text-rose-950"
+                  : "border-rose-200/80 text-rose-800/80 hover:bg-rose-50"
+              }`}
+              title={
+                it
+                  ? "Mostra solo società in clinica (stage clinico / Ph1–3 / CT.gov)"
+                  : "Show only clinical-stage companies (clinical / Ph1–3 / CT.gov)"
+              }
+              onClick={() => setClinicalOnly((v) => !v)}
+            >
+              {it ? "Clinical" : "Clinical"} ({clinicalCountInActivity})
+            </button>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="startup-company-search">
@@ -435,6 +508,17 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                             {STARTUP_MODALITY_LABEL[m][lang]}
                           </span>
                         ))}
+                        {row.nasdaqTicker ? (
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded-full border border-indigo-300/80 bg-indigo-50 px-1.5 py-0 text-[9.5px] font-bold uppercase tracking-wide text-indigo-800"
+                            title={it ? `Quotata Nasdaq · ${row.nasdaqTicker}` : `Nasdaq-listed · ${row.nasdaqTicker}`}
+                          >
+                            IPO{" "}
+                            <span className="font-mono font-semibold normal-case tracking-normal">
+                              {String(row.nasdaqTicker).toUpperCase()}
+                            </span>
+                          </span>
+                        ) : null}
                       </div>
                       <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
                         {row.name}
@@ -484,7 +568,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
 
 
         <IndicationAreaSession
-          key={activityFilter}
+          key={`${activityFilter}-${clinicalOnly ? "clinical" : "all"}`}
           it={it}
           lang={lang}
           title={
@@ -502,6 +586,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
             singular: { en: "company", it: "società" },
             plural: { en: "companies", it: "società" },
           }}
+          peopleColumn="team"
           renderDive={(item) => {
             const found = indicationById.get(item.id);
             if (!found) return null;

@@ -7,6 +7,7 @@ import { DeskPageScroll } from "./DeskPageScroll";
 import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
 import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
+import { ClampHoverText } from "./HoverFullText";
 import { UniversityClinicalTrialsSession } from "./UniversityClinicalTrialsSession";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
@@ -222,7 +223,9 @@ function PatentCard({
   return (
     <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="m-0 text-[13px] font-semibold leading-snug text-ink">{patent.title}</h4>
+        <h4 className="m-0 min-w-0 flex-1 text-[13px] font-semibold leading-snug text-ink">
+          <ClampHoverText text={patent.title} lines={6} />
+        </h4>
         <span className="font-mono text-[11px] text-ink-muted">{patent.year}</span>
       </div>
       <p className="mb-0 mt-1 font-mono text-[11.5px] text-ink-muted">{patent.number}</p>

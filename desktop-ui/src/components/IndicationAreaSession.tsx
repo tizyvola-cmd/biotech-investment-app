@@ -24,6 +24,7 @@ import {
   paperIsHighlyCited,
   type PlatformFamilyId,
 } from "../sheet/modalityPlatformPatentScreen";
+import { ClampHoverText } from "./HoverFullText";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   STARTUP_AREA_EXTENDED,
@@ -949,7 +950,7 @@ function IndicationTable({
                             ★
                           </span>
                         ) : null}
-                        <span>{row.title}</span>
+                        <ClampHoverText text={row.title} lines={2} className="min-w-0 flex-1" />
                         {row.nasdaqTicker ? <NasdaqIpoBadge ticker={row.nasdaqTicker} it={it} /> : null}
                       </span>
                     </td>

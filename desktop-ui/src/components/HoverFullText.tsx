@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 /** True when the visible string was shortened with an ellipsis. */
 export function looksTruncated(text: string | null | undefined): boolean {
@@ -48,6 +48,60 @@ export function HoverFullText({
       >
         {tip}
       </span>
+    </span>
+  );
+}
+
+const CLAMP_CLASS = {
+  2: "line-clamp-2",
+  3: "line-clamp-3",
+  4: "line-clamp-4",
+  6: "line-clamp-6",
+} as const;
+
+/**
+ * Shows the full phrase. When the line clamp cuts it, a popup with the
+ * complete text appears under the cursor and disappears when the pointer leaves.
+ */
+export function ClampHoverText({
+  text,
+  lines = 3,
+  className = "",
+}: {
+  text: string;
+  lines?: keyof typeof CLAMP_CLASS;
+  className?: string;
+}) {
+  const visible = text.trim();
+  const anchor = useRef<HTMLSpanElement>(null);
+  const [box, setBox] = useState<{ top: number; left: number } | null>(null);
+  if (!visible) return <>—</>;
+  return (
+    <span
+      className={`block ${className}`.trim()}
+      onMouseEnter={() => {
+        const el = anchor.current;
+        if (!el) return;
+        const clamped = el.scrollHeight > el.clientHeight + 2;
+        if (!clamped) return;
+        const rect = el.getBoundingClientRect();
+        const width = 420;
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+        setBox({ top: rect.bottom + 4, left });
+      }}
+      onMouseLeave={() => setBox(null)}
+    >
+      <span ref={anchor} className={`${CLAMP_CLASS[lines]} block`}>
+        {visible}
+      </span>
+      {box ? (
+        <span
+          className="fixed z-[80] max-h-[40vh] w-[420px] overflow-auto rounded-md border border-slate-300 bg-white px-3 py-2 text-[12.5px] font-normal leading-snug text-slate-900 shadow-lg"
+          style={{ top: box.top, left: box.left }}
+        >
+          {visible}
+        </span>
+      ) : null}
     </span>
   );
 }

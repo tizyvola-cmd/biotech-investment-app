@@ -573,6 +573,16 @@ export type PlatformPaper = {
   impactFactor?: number | null;
 };
 
+/**
+ * Papers on this desk are mostly from the last two years (median about 2 citations).
+ * 20 or more is the highly cited tail and gets a star on the summary table.
+ */
+export const HIGHLY_CITED_PAPER_MIN = 20;
+
+export function paperIsHighlyCited(citations: number | null | undefined): boolean {
+  return typeof citations === "number" && Number.isFinite(citations) && citations >= HIGHLY_CITED_PAPER_MIN;
+}
+
 export type PlatformInventor = {
   id: string;
   name: string;

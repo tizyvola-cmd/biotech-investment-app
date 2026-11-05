@@ -1330,6 +1330,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           technologies: technologiesOfActivity(undefined, paperText),
           source: "paper",
           year: pubYear,
+          citations: paper.citations ?? null,
           indication: indicationLabelForTable(
             (paper as { indication?: { en?: string; it?: string } }).indication ||
               paper.note ||

@@ -21,6 +21,7 @@ import {
   PLATFORM_FAMILY_LABEL,
   PLATFORM_FAMILY_ORDER,
   PLATFORM_FAMILY_SHORT,
+  paperIsHighlyCited,
   type PlatformFamilyId,
 } from "../sheet/modalityPlatformPatentScreen";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
@@ -80,6 +81,8 @@ export type IndicationDeskItem = {
   indicationFull?: string | null;
   /** Molecular target / protein when parseable from title or abstract. */
   molecularTarget?: string | null;
+  /** Citation count for a paper row. A star marks the highly cited tail. */
+  citations?: number | null;
   /** Clinical-stage company (phase I–III / clinical) — pink row on Start-ups table. */
   clinicalStage?: boolean;
   /** Nasdaq / US-listed ticker when the newco matches the IPO universe. */
@@ -929,6 +932,23 @@ function IndicationTable({
                     ) : null}
                     <td className="px-3 py-2 text-[13px] font-semibold leading-snug text-slate-900">
                       <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {row.source === "paper" && paperIsHighlyCited(row.citations) ? (
+                          <span
+                            className="text-[15px] leading-none text-amber-500"
+                            title={
+                              it
+                                ? `${row.citations} citazioni`
+                                : `${row.citations} citations`
+                            }
+                            aria-label={
+                              it
+                                ? `${row.citations} citazioni`
+                                : `${row.citations} citations`
+                            }
+                          >
+                            ★
+                          </span>
+                        ) : null}
                         <span>{row.title}</span>
                         {row.nasdaqTicker ? <NasdaqIpoBadge ticker={row.nasdaqTicker} it={it} /> : null}
                       </span>

@@ -16,6 +16,7 @@ import {
   clinicalStudyInPlay,
   developmentStageForCompany,
   patentInWindow,
+  paperIsHighlyCited,
   patentWorkKey,
   readableIndication,
 } from "./modalityPlatformPatentScreen";
@@ -35,6 +36,17 @@ describe("developmentStageForCompany", () => {
     expect(developmentStageForCompany("phase2", [{ status: "ACTIVE_NOT_RECRUITING", phase: "PHASE 2" }])).toBe(
       "phase2",
     );
+  });
+});
+
+describe("paperIsHighlyCited", () => {
+  it("stars the highly cited tail and leaves a typical paper unmarked", () => {
+    expect(paperIsHighlyCited(20)).toBe(true);
+    expect(paperIsHighlyCited(90)).toBe(true);
+    expect(paperIsHighlyCited(19)).toBe(false);
+    expect(paperIsHighlyCited(2)).toBe(false);
+    expect(paperIsHighlyCited(0)).toBe(false);
+    expect(paperIsHighlyCited(null)).toBe(false);
   });
 });
 

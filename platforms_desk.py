@@ -948,14 +948,36 @@ def _slim_university_for_desk(uni: dict[str, Any]) -> dict[str, Any]:
 
 
 def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
-    """Always-on UK/IT bar counts for Patents + Start-ups indication maps.
+    """UK/IT comparison bars: totals + portion in the six patent-cliff areas.
 
-    Desk patents usually have no ``country`` field — attribute via university
-    inventors' ``patentNumbers``. Papers/companies carry ``country`` directly.
+    Patents: desk filings linked to a roster university (inventors or owners).
+    Papers: desk papers with country set (≤2y screen).
+    Clinical studies: CT.gov where a roster institute is lead sponsor
+    (``data/platforms_university_clinical.json``).
+    Start-ups: Companies House / newco desk rows.
+    ``*InSix`` = title/indication/abstract matches Top 5 LOE + Alzheimer.
     """
+    from platforms_desk_six_areas import (  # local — keep desk load light
+        clinical_blob,
+        company_blob,
+        paper_blob,
+        patent_blob,
+        text_in_six_areas,
+    )
 
     def empty() -> dict[str, int]:
-        return {"patents": 0, "papers": 0, "companies": 0, "clinicalCompanies": 0}
+        return {
+            "patents": 0,
+            "patentsInSix": 0,
+            "papers": 0,
+            "papersInSix": 0,
+            "clinicalStudies": 0,
+            "clinicalStudiesInSix": 0,
+            "companies": 0,
+            "companiesInSix": 0,
+            # Legacy alias kept for older frontends until they reload.
+            "clinicalCompanies": 0,
+        }
 
     out = {"uk": empty(), "it": empty()}
 
@@ -963,7 +985,44 @@ def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
         c = str(row.get("country") or "").strip().lower()
         return c if c in ("uk", "it") else None
 
+    patents_by_number: dict[str, dict[str, Any]] = {}
+    for patent in desk.get("patents") or []:
+        if not isinstance(patent, dict):
+            continue
+        number = str(patent.get("number") or "").strip()
+        if number:
+            patents_by_number[number] = patent
+
+    # Roster needles → country so owners can attribute patents not yet on a uni card.
+    owner_needles: list[tuple[str, str]] = []
+    try:
+        scripts = str(ROOT / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from platform_universities import load_institute_rows  # type: ignore
+
+        for inst in load_institute_rows():
+            country = str(inst.get("country") or "").strip().lower()
+            if country not in ("uk", "it"):
+                continue
+            for needle in inst.get("needles") or []:
+                n = str(needle or "").strip().lower()
+                if len(n) >= 6:
+                    owner_needles.append((n, country))
+    except Exception:
+        owner_needles = []
+
     patent_seen = {"uk": set(), "it": set()}
+
+    def add_patent(country: str, number: str, patent: dict[str, Any] | None) -> None:
+        if number in patent_seen[country]:
+            return
+        patent_seen[country].add(number)
+        out[country]["patents"] += 1
+        blob = patent_blob(patent) if patent else number
+        if text_in_six_areas(blob):
+            out[country]["patentsInSix"] += 1
+
     for uni in desk.get("universities") or []:
         if not isinstance(uni, dict):
             continue
@@ -975,20 +1034,67 @@ def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
                 continue
             for number in inv.get("patentNumbers") or []:
                 key = str(number or "").strip()
-                if not key or key in patent_seen[country]:
+                if not key:
                     continue
-                patent_seen[country].add(key)
-                out[country]["patents"] += 1
+                add_patent(country, key, patents_by_number.get(key))
 
-    for paper in desk.get("papers") or []:
-        if not isinstance(paper, dict):
-            continue
-        country = country_of(paper)
-        if country:
+    if owner_needles:
+        for number, patent in patents_by_number.items():
+            owners = " ".join(str(x).lower() for x in (patent.get("owners") or []) if x)
+            if not owners:
+                continue
+            for needle, country in owner_needles:
+                if needle in owners:
+                    add_patent(country, number, patent)
+                    break
+
+    # Prefer OpenAlex roster census (all life-science papers ≤2y at institutes)
+    # when present — desk papers alone are a platform-keyword screen and undercount.
+    paper_census_path = ROOT / "data" / "uk_it_institute_paper_census.json"
+    used_paper_census = False
+    if paper_census_path.is_file():
+        try:
+            census = json.loads(paper_census_path.read_text(encoding="utf-8"))
+            for country in ("uk", "it"):
+                block = census.get(country) if isinstance(census, dict) else None
+                if not isinstance(block, dict):
+                    continue
+                total = int(block.get("papers") or 0)
+                in_six = int(block.get("papersInSix") or 0)
+                if total > 0:
+                    out[country]["papers"] = total
+                    out[country]["papersInSix"] = min(in_six, total)
+                    used_paper_census = True
+        except (OSError, json.JSONDecodeError, TypeError, ValueError):
+            used_paper_census = False
+    if not used_paper_census:
+        for paper in desk.get("papers") or []:
+            if not isinstance(paper, dict):
+                continue
+            country = country_of(paper)
+            if not country:
+                continue
             out[country]["papers"] += 1
+            if text_in_six_areas(paper_blob(paper)):
+                out[country]["papersInSix"] += 1
 
-    # Clinical bar = verified CT.gov lead-sponsor hits, else desk clinical stage tag.
-    # Prefer clinicalCount>0 (strict lead-sponsor match) over loose stage alone when present.
+    # Clinical studies = university lead-sponsor census (extended institute roster).
+    try:
+        from platforms_desk_university_clinical import load_corpus, keep_study_window
+
+        clinical = load_corpus()
+        for study in clinical.get("studies") or []:
+            if not isinstance(study, dict) or not keep_study_window(study):
+                continue
+            country = str(study.get("universityCountry") or "").strip().lower()
+            if country not in ("uk", "it"):
+                continue
+            out[country]["clinicalStudies"] += 1
+            if text_in_six_areas(clinical_blob(study)):
+                out[country]["clinicalStudiesInSix"] += 1
+    except Exception:
+        pass
+
     clinical_stages = {"clinical", "phase1", "phase2", "phase3", "approved"}
     for company in desk.get("companies") or []:
         if not isinstance(company, dict):
@@ -997,6 +1103,17 @@ def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
         if not country:
             continue
         out[country]["companies"] += 1
+        stored = str(company.get("vertical") or company.get("therapeuticArea") or "").strip().lower()
+        in_six = stored in {
+            "oncology",
+            "cardio_renal",
+            "immuno_derm",
+            "diabetes_obesity",
+            "neuroscience",
+            "alzheimer",
+        } or text_in_six_areas(company_blob(company))
+        if in_six:
+            out[country]["companiesInSix"] += 1
         stage = str(company.get("developmentStage") or "").strip().lower().replace(" ", "")
         ct_n = int(company.get("clinicalCount") or 0)
         has_ct = ct_n > 0 or bool(company.get("clinicalPrimary"))

@@ -4858,8 +4858,28 @@ export type PlatformsDeskPayload = {
   };
   /** Always-on UK/IT bar counts (patents / papers / companies / clinical). */
   ukItCorpus?: {
-    uk: { patents: number; papers: number; companies: number; clinicalCompanies: number };
-    it: { patents: number; papers: number; companies: number; clinicalCompanies: number };
+    uk: {
+      patents: number;
+      patentsInSix?: number;
+      papers: number;
+      papersInSix?: number;
+      clinicalStudies?: number;
+      clinicalStudiesInSix?: number;
+      companies: number;
+      companiesInSix?: number;
+      clinicalCompanies: number;
+    };
+    it: {
+      patents: number;
+      patentsInSix?: number;
+      papers: number;
+      papersInSix?: number;
+      clinicalStudies?: number;
+      clinicalStudiesInSix?: number;
+      companies: number;
+      companiesInSix?: number;
+      clinicalCompanies: number;
+    };
   };
 };
 

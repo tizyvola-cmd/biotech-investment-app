@@ -1021,8 +1021,16 @@ const PATENT_BY_NUMBER = new Map(PLATFORM_PATENTS.map((patent) => [patent.number
 
 export type UkItDeskCorpusStats = {
   patents: number;
+  /** Portion of patents whose text maps to Top 5 LOE + Alzheimer. */
+  patentsInSix?: number;
   papers: number;
+  papersInSix?: number;
+  /** CT.gov studies with a roster institute as lead sponsor. */
+  clinicalStudies?: number;
+  clinicalStudiesInSix?: number;
   companies: number;
+  companiesInSix?: number;
+  /** @deprecated Prefer clinicalStudies — clinical-stage companies. */
   clinicalCompanies: number;
 };
 
@@ -2705,8 +2713,13 @@ export function ukItDeskCorpusStats(): { uk: UkItDeskCorpusStats; it: UkItDeskCo
   }
   const empty = (): UkItDeskCorpusStats => ({
     patents: 0,
+    patentsInSix: 0,
     papers: 0,
+    papersInSix: 0,
+    clinicalStudies: 0,
+    clinicalStudiesInSix: 0,
     companies: 0,
+    companiesInSix: 0,
     clinicalCompanies: 0,
   });
   const out = { uk: empty(), it: empty() };

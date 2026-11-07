@@ -37,6 +37,11 @@ def _load_institutes() -> list[dict[str, Any]]:
     return [r for r in rows if isinstance(r, dict) and r.get("name")]
 
 
+def load_institute_rows() -> list[dict[str, Any]]:
+    """Public copy of the extended UK/IT institute roster."""
+    return list(_load_institutes())
+
+
 def _ops_tuple(row: dict[str, Any]) -> tuple[str, str, str, str, list[str]]:
     needles = [str(n).lower() for n in (row.get("needles") or []) if str(n).strip()]
     return (

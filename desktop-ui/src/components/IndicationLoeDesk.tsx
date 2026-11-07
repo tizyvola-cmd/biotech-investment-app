@@ -257,6 +257,8 @@ type ProductDetail = {
   indications: IndicationDetail[];
   competitorsPh2: PipelineComp[];
   competitorsPh3: PipelineComp[];
+  competitorsPh1?: PipelineComp[];
+  competitorsPreclinical?: PipelineComp[];
 };
 
 function phaseBucket(phase: string): PhaseBucket {
@@ -1930,6 +1932,28 @@ export function IndicationLoeDesk({
           detail: lookupDetail(c.name),
         });
       }
+      for (const c of d.detail?.competitorsPh1 ?? []) {
+        fromParts({
+          name: c.name,
+          co: c.co,
+          phase: c.phase || "Ph1",
+          modality: c.modality,
+          moa: c.moa,
+          note: c.note,
+          detail: lookupDetail(c.name),
+        });
+      }
+      for (const c of d.detail?.competitorsPreclinical ?? []) {
+        fromParts({
+          name: c.name,
+          co: c.co,
+          phase: c.phase || "Preclinical",
+          modality: c.modality,
+          moa: c.moa,
+          note: c.note,
+          detail: lookupDetail(c.name),
+        });
+      }
     }
 
     for (const name of map.challengers) {
@@ -1950,6 +1974,28 @@ export function IndicationLoeDesk({
           name: c.name,
           co: c.co,
           phase: c.phase || "Ph3",
+          modality: c.modality,
+          moa: c.moa,
+          note: c.note,
+          detail: lookupDetail(c.name),
+        });
+      }
+      for (const c of det?.competitorsPh1 ?? []) {
+        fromParts({
+          name: c.name,
+          co: c.co,
+          phase: c.phase || "Ph1",
+          modality: c.modality,
+          moa: c.moa,
+          note: c.note,
+          detail: lookupDetail(c.name),
+        });
+      }
+      for (const c of det?.competitorsPreclinical ?? []) {
+        fromParts({
+          name: c.name,
+          co: c.co,
+          phase: c.phase || "Preclinical",
           modality: c.modality,
           moa: c.moa,
           note: c.note,

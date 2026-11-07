@@ -71,6 +71,14 @@
           "moa": "PD-1",
           "phase": "Approved/Ph3",
           "note": "Same class competition"
+        },
+        {
+          "name": "PF-08634404 (SSGJ-707)",
+          "co": "Pfizer · 3SBio",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph3",
+          "note": "NSCLC, CRC, SCLC and endometrial Phase 3; ex-China licence July 2025"
         }
       ],
       "competitorsPh2": [
@@ -81,6 +89,74 @@
           "moa": "PD-1±VEGF or TROP2",
           "phase": "Ph2",
           "note": "Earlier-line displacement strategies"
+        }
+      ],
+      "competitorsPh1": [
+        {
+          "name": "CTX-8371",
+          "co": "Compass Therapeutics",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × PD-L1",
+          "phase": "Ph1",
+          "note": "NCT06150664; post-ICI dose expansion, ASCO 2026"
+        },
+        {
+          "name": "MK-2010 (LM-299)",
+          "co": "MSD · LaNova",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "NCT06650566; first-in-human data at AACR 2026"
+        },
+        {
+          "name": "CR-001",
+          "co": "Crescent Biopharma",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "NCT07335497 ASCEND; first patient February 2026"
+        },
+        {
+          "name": "CTX-10726",
+          "co": "Compass Therapeutics",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1",
+          "note": "IND-enabling through 2025; company guided first Phase 1 data in H2 2026"
+        },
+        {
+          "name": "IMM2510",
+          "co": "ImmuneOnco · Instil",
+          "modality": "Bispecific antibody",
+          "moa": "PD-L1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "China Phase 1/2; US Phase 1 opening, ASCO 2026"
+        },
+        {
+          "name": "MAX-10181",
+          "co": "Maxinovel",
+          "modality": "Small molecule",
+          "moa": "Oral PD-L1",
+          "phase": "Ph1",
+          "note": "NCT04122339; oral checkpoint, not an antibody"
+        }
+      ],
+      "competitorsPreclinical": [
+        {
+          "name": "IAR037",
+          "co": "Innovent",
+          "modality": "Bispecific antibody",
+          "moa": "CD40 × PD-L1",
+          "phase": "Preclinical",
+          "note": "IND-enabling as of AACR 2025; aimed at PD-1-resistant tumours. No registered trial on this desk"
+        },
+        {
+          "name": "HS1940",
+          "co": "Tharimmune",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Preclinical",
+          "note": "Smaller-format bispecific; IND-enabling planned 2025. Not a registered trial on this desk"
         }
       ]
     },

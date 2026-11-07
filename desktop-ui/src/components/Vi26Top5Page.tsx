@@ -167,6 +167,10 @@ type ProductDetail = {
   indications: IndicationDetail[];
   competitorsPh2: PipelineComp[];
   competitorsPh3: PipelineComp[];
+  /** Named Phase I / Phase 1/2 assets. Omitted when the desk has not mapped them. */
+  competitorsPh1?: PipelineComp[];
+  /** Named preclinical / IND-enabling assets, not yet a registered trial. */
+  competitorsPreclinical?: PipelineComp[];
 };
 
 type ProductDetailsFile = {
@@ -422,6 +426,28 @@ function ProductDetailModal({
             empty={it ? "Nessun Ph2 mappato." : "No Ph2 competitors mapped."}
           />
         </section>
+
+        {(detail.competitorsPh1?.length ?? 0) > 0 ? (
+          <section>
+            <h3 className="text-[13px] font-semibold m-0 text-ink mb-2">
+              {it
+                ? "Competitor in corsa — Phase I"
+                : "Competitors in the race — Phase I"}
+            </h3>
+            <CompTable rows={detail.competitorsPh1 ?? []} it={it} empty="" />
+          </section>
+        ) : null}
+
+        {(detail.competitorsPreclinical?.length ?? 0) > 0 ? (
+          <section>
+            <h3 className="text-[13px] font-semibold m-0 text-ink mb-2">
+              {it
+                ? "Preclinical / IND-enabling identificati"
+                : "Identified preclinical / IND-enabling"}
+            </h3>
+            <CompTable rows={detail.competitorsPreclinical ?? []} it={it} empty="" />
+          </section>
+        ) : null}
 
         <p className="text-[11px] text-ink-muted/80 m-0 leading-relaxed">
           {DETAILS.disclaimer[it ? "it" : "en"]}
@@ -844,8 +870,8 @@ export function Vi26Top5Page({
 
             <p className="text-[12px] text-ink-muted m-0 -mt-1">
               {it
-                ? "Clicca un prodotto per indicazioni, linea, eleggibilità, efficacia, side effects, modality/MoA e competitor Ph II / Ph III."
-                : "Click a product for indications, line, eligibility, efficacy, side effects, modality/MoA and Ph II / Ph III competitors."}
+                ? "Clicca un prodotto per indicazioni, linea, eleggibilità, efficacia, side effects, modality/MoA e competitor da preclinical a Ph III."
+                : "Click a product for indications, line, eligibility, efficacy, side effects, modality/MoA and competitors from preclinical through Ph III."}
             </p>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

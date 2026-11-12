@@ -285,8 +285,10 @@ function rowMatchesSpaceCountry(
 ): boolean {
   if (!country) return true;
   const c = normalizeSpaceCountry(row.country);
-  // Worldwide patent census often has no assignee country — keep those rows.
-  if (!c) return Boolean(opts?.keepUnknown || row.kind === "patent");
+  // Untagged rows (often worldwide patents) only when explicitly requested —
+  // never treat them as DE and NL and DK at once (that inflated every hub to
+  // the same patent count).
+  if (!c) return Boolean(opts?.keepUnknown);
   return c === country;
 }
 
@@ -304,11 +306,13 @@ function collectSpaceCountries(
   return [...SPACE_COUNTRY_CORE, ...extras];
 }
 
+/** Badge counts: only rows that actually carry that country (never untagged patents). */
 function countRowsForCountry(
   rows: Array<{ country?: string | null; kind?: string }>,
   country: SpaceCountry | null,
 ): number {
-  return rows.filter((r) => rowMatchesSpaceCountry(r, country)).length;
+  if (!country) return rows.length;
+  return rows.filter((r) => normalizeSpaceCountry(r.country) === country).length;
 }
 
 function SpaceCountryFilterBar({
@@ -1202,8 +1206,13 @@ export function VcTractionInterestPanel({
       return b.score - a.score || a.name.localeCompare(b.name);
     });
   }, [chartStartups]);
+  // Patents often lack assignee country (worldwide census) — keep them visible
+  // under a country filter, but badge counts above stay geo-true only.
   const spacePatents = useMemo(
-    () => themePatents.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
+    () =>
+      themePatents.filter((r) =>
+        rowMatchesSpaceCountry(r, countryFilter, { keepUnknown: true }),
+      ),
     [themePatents, countryFilter],
   );
   const spacePapers = useMemo(

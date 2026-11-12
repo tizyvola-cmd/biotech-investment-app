@@ -648,6 +648,10 @@ const DICT = {
     en: "University",
     it: "University",
   },
+  "sidebar.item.vcTrials": {
+    en: "Trials",
+    it: "Trials",
+  },
   "sidebar.item.platformStartups": {
     en: "Start-ups",
     it: "Start-ups",

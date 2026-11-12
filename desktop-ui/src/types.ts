@@ -132,6 +132,7 @@ export type AppScreen =
   | "vi26UkItaly"
   | "nextGenScout"
   | "modalityPlatforms"
+  | "vcTrials"
   | "platformStartups"
   | "vcNews"
   | "vcTraction"

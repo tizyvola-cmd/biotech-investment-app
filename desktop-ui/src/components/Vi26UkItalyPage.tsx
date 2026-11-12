@@ -24,7 +24,6 @@ import { personFitsLaneDesk, type LaneTopicContext } from "../sheet/nextGenAsset
 import { DeskPageScroll } from "./DeskPageScroll";
 import { UkItCorpusCompareChart } from "./UkItCorpusCharts";
 import {
-  IndicationClinicalChart,
   IndicationResearchersChart,
   type IndicationChartRow,
 } from "./UkItIndicationCharts";
@@ -477,8 +476,8 @@ function IndicationCoveragePanel({
           </h2>
           <p className="text-[12.5px] text-ink-muted mt-1 mb-0 max-w-[95ch] leading-relaxed">
             {it
-              ? "Per ogni indicazione: quanti ricercatori ci lavorano, in quali istituti UK e IT, e la revenue at risk. Poi la composizione degli studi clinici. Clicca una barra per aprire istituti e ricercatori."
-              : "For each indication: how many researchers are on it, which UK and IT institutes, and the revenue at risk. Then how clinical studies split by sponsor. Click a bar to open institutes and researchers."}
+              ? "Per ogni indicazione: quanti ricercatori ci lavorano, in quali istituti UK e IT, e la revenue at risk. Clicca una barra per aprire istituti e ricercatori. Gli studi clinici per sponsor sono nella tab Trials."
+              : "For each indication: how many researchers are on it, which UK and IT institutes, and the revenue at risk. Click a bar to open institutes and researchers. Clinical studies by sponsor live on the Trials tab."}
           </p>
         </div>
         {filterArea ? (
@@ -509,10 +508,9 @@ function IndicationCoveragePanel({
         }}
         it={it}
       />
-      <IndicationClinicalChart rows={chartRows} it={it} />
 
       {openLane ? (
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-4 mb-3 flex flex-col gap-2">
         {lanes.filter((lane) => lane.id === openLane).map((lane) => {
           const area = TOP5_TO_AREA[lane.top5Area] ?? "onc";
           const color = AREA_COLOR[area];
@@ -691,7 +689,7 @@ function IndicationCoveragePanel({
         })}
       </div>
       ) : (
-        <p className="mt-3 mb-0 text-[12px] text-ink-muted">
+        <p className="mt-3 mb-3 text-[12px] text-ink-muted">
           {it
             ? "Clicca una barra per gli istituti UK e IT e i ricercatori."
             : "Click a bar for the UK and IT institutes and researchers."}

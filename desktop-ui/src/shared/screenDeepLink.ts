@@ -26,6 +26,7 @@ const VALID_SCREENS = new Set<string>([
   "vi26UkItaly",
   "nextGenScout",
   "modalityPlatforms",
+  "vcTrials",
   "platformStartups",
   "vcNews",
   "vcTraction",

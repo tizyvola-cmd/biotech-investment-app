@@ -29,6 +29,7 @@ import { Vi26Top5Page } from "./components/Vi26Top5Page";
 import { Vi26UkItalyPage } from "./components/Vi26UkItalyPage";
 import { NextGenScoutPage } from "./components/NextGenScoutPage";
 import { ModalityPlatformPage } from "./components/ModalityPlatformPage";
+import { VcTrialsPage } from "./components/VcTrialsPage";
 import { PlatformStartupsPage } from "./components/PlatformStartupsPage";
 import { VcTractionPage } from "./components/VcTractionPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
@@ -1836,6 +1837,7 @@ export default function App() {
             screen === "vi26UkItaly" ||
             screen === "nextGenScout" ||
             screen === "modalityPlatforms" ||
+            screen === "vcTrials" ||
             screen === "platformStartups" ||
             screen === "vcNews" ||
             screen === "vcTraction"
@@ -1971,6 +1973,14 @@ export default function App() {
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Modality platforms" showTechnicalDetail={showAccessAdmin}>
               <ModalityPlatformPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "vcTrials" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Trials" showTechnicalDetail={showAccessAdmin}>
+              <VcTrialsPage it={lang === "it"} />
             </ViewErrorBoundary>
           </div>
         )}

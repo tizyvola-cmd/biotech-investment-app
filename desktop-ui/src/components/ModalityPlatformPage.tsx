@@ -8,7 +8,6 @@ import { PlatformsNewHitsModal } from "./PlatformsNewHitsModal";
 import { SessionOpeningList, type SessionOpeningRow } from "./SessionOpeningList";
 import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationAreaSession";
 import { ClampHoverText } from "./HoverFullText";
-import { UniversityClinicalTrialsSession } from "./UniversityClinicalTrialsSession";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
 import {
   ackPlatformsNewHits,
@@ -1841,8 +1840,6 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             );
           }}
         />
-
-        <UniversityClinicalTrialsSession it={it} />
 
       </div>
     </DeskPageScroll>

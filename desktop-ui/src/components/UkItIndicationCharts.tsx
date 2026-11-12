@@ -1,7 +1,7 @@
 /**
- * UK & IT indication desk — two charts:
- * 1. On-topic researchers (UK vs IT) with LOE revenue at risk on the label.
- * 2. Active Ph1–3 CT.gov sample split by sponsor: big pharma, small biotech, university.
+ * UK & IT indication charts:
+ * 1. On-topic researchers (UK vs IT) with LOE revenue at risk — UK & IT tab.
+ * 2. Active Ph1–3 CT.gov sample by sponsor — Trials tab.
  */
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -427,7 +427,7 @@ export function IndicationClinicalChart({
   const height = Math.max(240, data.length * 28 + 28);
 
   return (
-    <div className="mt-5">
+    <div className="mt-1">
       <div className="mb-1 flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
           <h3 className="m-0 text-[13px] font-semibold text-ink">
@@ -457,8 +457,8 @@ export function IndicationClinicalChart({
       {allFailed ? (
         <p className="m-0 py-6 text-[12px] text-ink-muted">
           {it
-            ? "CT.gov non risponde da qui. Il grafico dei ricercatori resta disponibile."
-            : "CT.gov is not reachable from here. The researcher chart above still stands."}
+            ? "CT.gov non risponde da qui. Riprova più tardi."
+            : "CT.gov is not reachable from here. Try again later."}
         </p>
       ) : (
         <div className="w-full" style={{ height }}>

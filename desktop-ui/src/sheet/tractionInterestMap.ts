@@ -246,7 +246,16 @@ export const UMBRELLA_INDICATION_TERMS: Record<string, readonly string[]> = {
     "hyperlipidemia",
     "pcsk9",
     "cardiology",
+    "cardiovascular",
+    "circulatory",
+    "heart disease",
+    "heart diseases",
     "renal",
+    "kidney",
+    "nephropathy",
+    "nephrology",
+    "diabetic kidney",
+    "diabetic nephropathy",
   ],
   diabetes_obesity: [
     "type 2 diabetes",
@@ -428,6 +437,14 @@ export function themeIndicationSearchTerms(theme: InterestTheme): string[] {
   };
   push(theme.key);
   push(theme.label);
+  // Split Traction labels like "Cardiovascular (heart diseases and circulatory diseases)".
+  for (const part of String(theme.label || "").split(/[()/|,;]+/)) {
+    const cleaned = part.replace(/\b(and|or|of|the|diseases?)\b/gi, " ").trim();
+    if (cleaned.length >= 4) push(cleaned);
+    for (const tok of cleaned.split(/\s+/)) {
+      if (tok.length >= 5) push(tok);
+    }
+  }
   const area = umbrellaAreaIdForTheme(theme);
   if (area) {
     push(area);
@@ -1419,8 +1436,8 @@ export type SpaceYearPoint = {
    */
   papers: number | null;
   /**
-   * Patents in this space. Prefer Google Patents GB/IT year census (2019+);
-   * else the thinner desk screen. Null outside the corpus years.
+   * Patents in this space from the keyword census (EPO OPS / BigQuery).
+   * Null when census is missing or outside the corpus years — never desk counts.
    */
   patents: number | null;
   /**
@@ -1480,23 +1497,6 @@ function calendarYear(raw: number | string | null | undefined): number | null {
   if (!/^\d{4}$/.test(y)) return null;
   const n = Number(y);
   return n >= 1990 && n <= 2100 ? n : null;
-}
-
-function patentMatchBlob(row: DeskPatentLite): { text: string; families: string[] } {
-  const families = (row.families || []).map(String);
-  const text = [
-    row.title,
-    langField(row.short),
-    langField(row.indication),
-    langField(row.technology),
-    langField(row.valueProposition),
-    langField(row.note),
-    row.claims || "",
-    ...families,
-    ...(row.modalities || []),
-    ...(row.owners || []),
-  ].join(" ");
-  return { text, families };
 }
 
 function paperMatchBlob(row: DeskPaperLite): string {
@@ -1641,8 +1641,8 @@ function patentCensusYearTotal(
 
 /**
  * Year-by-year interest for one space: deal capital and count from 2019,
- * papers from OpenAlex worldwide census, patents from Google Patents
- * (global + country slices), start-ups by incorporation year on the desk.
+ * papers from OpenAlex worldwide census, patents from EPO OPS / BigQuery
+ * census (global keyword totals), start-ups by incorporation year on the desk.
  */
 export function buildSpaceInterestYearSeries(input: {
   theme: InterestTheme;
@@ -1655,7 +1655,7 @@ export function buildSpaceInterestYearSeries(input: {
   censusPaperByYear?: Record<string, number> | null;
   censusPaperYearFrom?: number | null;
   censusPaperYearTo?: number | null;
-  /** Google Patents census: year → total or {global,uk,it,total}. */
+  /** Patent keyword census: year → total or {global,uk,it,total}. */
   censusPatentByYear?: Record<
     string,
     number | { uk?: number; it?: number; global?: number; total?: number }
@@ -1723,23 +1723,10 @@ export function buildSpaceInterestYearSeries(input: {
       patentYears.push(year);
     }
   } else {
-    for (const patent of patents) {
-      const year = calendarYear(patent.year) ?? calendarYear(patent.filingYear);
-      if (year == null) continue;
-      patentYears.push(year);
-      if (year < startYear || year > endYear) continue;
-      const blob = patentMatchBlob(patent);
-      if (
-        !deskTextMatchesTheme(input.theme, blob.text, {
-          families: blob.families,
-          modalities: patent.modalities,
-        })
-      ) {
-        continue;
-      }
-      const row = byYear.get(year);
-      if (row && row.patents != null) row.patents += 1;
-    }
+    // Never fall back to curated desk patents for the Path chart — that
+    // confuses users (desk "1" vs Google/EPO worldwide thousands). Leave null
+    // until ``uk_it_space_year_patent_census.json`` is present.
+    void patents;
   }
 
   if (usePaperCensus && paperCensus) {
@@ -1781,7 +1768,7 @@ export function buildSpaceInterestYearSeries(input: {
         min: input.censusPatentYearFrom ?? SPACE_SERIES_START_YEAR,
         max: input.censusPatentYearTo ?? endYear,
       }
-    : observedYearSpan(patentYears) || { min: startYear, max: endYear };
+    : null; // no desk fallback — chart hides patents until census exists
   const paperSpan = usePaperCensus
     ? {
         min: input.censusPaperYearFrom ?? SPACE_SERIES_START_YEAR,
@@ -1799,14 +1786,6 @@ export function buildSpaceInterestYearSeries(input: {
       row.startups = 0;
     }
   }
-  // Patents: if we never saw any corpus year, still plot zeros on the full window
-  // so the dashed patent line remains visible (empty space ≠ hidden series).
-  if (!usePatentCensus && !patentYears.length) {
-    for (const row of byYear.values()) {
-      if (row.year >= startYear && row.year <= endYear) row.patents = 0;
-    }
-  }
-
   const clinicalCensus = input.censusClinicalByYear;
   const useClinicalCensus = Boolean(clinicalCensus && Object.keys(clinicalCensus).length);
   if (useClinicalCensus && clinicalCensus) {

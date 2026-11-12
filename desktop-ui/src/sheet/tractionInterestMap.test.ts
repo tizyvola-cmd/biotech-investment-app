@@ -524,7 +524,7 @@ describe("buildSpaceInterestYearSeries", () => {
     expect(series[2]).toMatchObject({ deals: 0, valueUsd: 0 });
   });
 
-  it("plots papers and patents only inside the years the corpus actually has", () => {
+  it("does not plot desk patents on the Path chart without a census", () => {
     const series = buildSpaceInterestYearSeries({
       theme: peptide,
       startYear: 2019,
@@ -542,10 +542,11 @@ describe("buildSpaceInterestYearSeries", () => {
       ],
     });
     const byYear = Object.fromEntries(series.map((p) => [p.year, p]));
+    // Desk patents must not become a fake worldwide patent series.
     expect(byYear[2019]?.patents).toBeNull();
-    expect(byYear[2021]?.patents).toBe(0);
-    expect(byYear[2023]?.patents).toBe(1);
-    expect(byYear[2024]?.patents).toBe(0);
+    expect(byYear[2021]?.patents).toBeNull();
+    expect(byYear[2023]?.patents).toBeNull();
+    expect(byYear[2024]?.patents).toBeNull();
     expect(byYear[2024]?.papers).toBeNull();
     expect(byYear[2025]?.papers).toBe(0);
     expect(byYear[2026]?.papers).toBe(1);
@@ -727,7 +728,7 @@ describe("buildSpaceInterestYearSeries", () => {
     expect(deskTextMatchesTheme(onc, "multiple myeloma BCMA CAR-T")).toBe(true);
   });
 
-  it("always keeps a start-up and patent line (zeros) even with no matches", () => {
+  it("keeps a start-up line (zeros) and leaves patents null without a census", () => {
     const series = buildSpaceInterestYearSeries({
       theme: peptide,
       startYear: 2019,
@@ -735,7 +736,7 @@ describe("buildSpaceInterestYearSeries", () => {
       deals: [],
     });
     expect(series.map((p) => p.startups)).toEqual([0, 0, 0]);
-    expect(series.map((p) => p.patents)).toEqual([0, 0, 0]);
+    expect(series.map((p) => p.patents)).toEqual([null, null, null]);
   });
 
   it("can plot UK / IT / global patent census slices", () => {

@@ -10,6 +10,8 @@ import {
   startupDisplayCountry,
   startupModalities,
   startupVisibleOnTab,
+  startupWebsiteBrand,
+  startupWebsiteBrandMismatch,
 } from "./platformStartupVerticals";
 import {
   companyIndicationForTable,
@@ -277,6 +279,25 @@ describe("Cartesian-style foreign website on IT registry", () => {
     });
     expect(startupDisplayCountry(row)).toBe("it");
     expect(isClinicalStageCompany(row)).toBe(false);
+  });
+});
+
+describe("Nano Research / BlueWillow name clash", () => {
+  it("separates Italian registry name from US website brand and shows US", () => {
+    const row = company({
+      name: "NANO RESEARCH INSTITUTE S.R.L.",
+      country: "it",
+      website: "https://bluewillow.com/",
+      webSnippet:
+        "Home – BlueWillow Biologics · BlueWillow Biologics’ NanoVax technology is a clinical-stage intranasal adjuvant. Phase I Clinical Trial.",
+      developmentStage: "phase1",
+      sectorFlag: "out_of_scope",
+    });
+    expect(startupWebsiteBrandMismatch(row)).toBe(true);
+    expect(String(startupWebsiteBrand(row) || "").toLowerCase()).toMatch(/bluewillow/);
+    expect(startupDisplayCountry(row)).toBe("us");
+    expect(isClinicalStageCompany(row)).toBe(true);
+    expect(startupVisibleOnTab(row)).toBe(true);
   });
 });
 

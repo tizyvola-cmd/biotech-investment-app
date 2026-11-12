@@ -1160,7 +1160,7 @@ function inferWebsiteHqCountryFromText(text: string): StartupDeskCountry | null 
   const rules: Array<{ code: StartupDeskCountry; re: RegExp }> = [
     {
       code: "us",
-      re: /\b(united\s+states|usa\b|u\.s\.a\.|cambridge,\s*ma|boston,\s*ma|san\s+francisco|gaithersburg|frederick,\s*md|maryland|massachusetts)\b/i,
+      re: /\b(united\s+states|usa\b|u\.s\.a\.|cambridge,\s*ma|boston,\s*ma|san\s+francisco|gaithersburg|frederick,\s*md|maryland|massachusetts|ann\s+arbor|michigan)\b/i,
     },
     {
       code: "uk",
@@ -1186,6 +1186,111 @@ function inferWebsiteHqCountryFromText(text: string): StartupDeskCountry | null 
   return [...scores.entries()].sort((a, b) => b[1] - a[1])[0][0];
 }
 
+const NAME_STOP = new Set([
+  "ltd",
+  "limited",
+  "llc",
+  "inc",
+  "corp",
+  "corporation",
+  "plc",
+  "gmbh",
+  "srl",
+  "spa",
+  "sas",
+  "bv",
+  "the",
+  "and",
+  "for",
+  "group",
+  "company",
+  "co",
+  "societa",
+  "società",
+  "responsabilita",
+  "responsabilità",
+  "limitata",
+  "italy",
+  "italia",
+  "uk",
+  "usa",
+  "institute",
+  "research",
+  "therapeutics",
+  "biologics",
+  "biosciences",
+  "biotech",
+  "pharma",
+  "pharmaceuticals",
+  "sciences",
+  "life",
+  "health",
+  "home",
+  "about",
+  "contact",
+  "menu",
+  "news",
+]);
+
+function significantNameTokens(raw: string): Set<string> {
+  const out = new Set<string>();
+  for (const tok of String(raw || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/)) {
+    if (tok.length < 3 || NAME_STOP.has(tok)) continue;
+    out.add(tok);
+  }
+  return out;
+}
+
+/**
+ * Brand shown on the attached website (host stem or first branded phrase in the snippet).
+ * Used when an Italian SRL row sucked in a US clinical site (Nano Research → BlueWillow).
+ */
+export function startupWebsiteBrand(row: PlatformCompany): string | null {
+  const host = websiteHost(row.website);
+  if (!host) return null;
+  const snippet = String(row.webSnippet || "");
+  // "Home – BlueWillow Biologics" / "BlueWillow Biologics’ NanoVax"
+  const titled = snippet.match(
+    /(?:home\s*[–—\-|:]\s*|about\s+)?([A-Z][A-Za-z0-9&.''’\-]+(?:\s+[A-Z][A-Za-z0-9&.''’\-]+){0,4})\s*(?:biologics|therapeutics|biosciences|pharma|inc\.?|corp\.?)?/i,
+  );
+  if (titled?.[1]) {
+    const brand = titled[1]
+      .replace(/\b(home|menu|company|about|contact|news)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (brand.length >= 3 && !/^(www|http)/i.test(brand)) {
+      const withSuffix = snippet.match(
+        new RegExp(
+          `${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\s+(?:Biologics|Therapeutics|Biosciences|Pharma|Inc\\.?|Corp\\.?))?`,
+          "i",
+        ),
+      );
+      return (withSuffix?.[0] || brand).trim();
+    }
+  }
+  const stem = host.split(".")[0] || "";
+  if (stem.length >= 3 && stem !== "www") {
+    return stem.charAt(0).toUpperCase() + stem.slice(1);
+  }
+  return null;
+}
+
+/** True when registry legal name and website brand share almost no significant tokens. */
+export function startupWebsiteBrandMismatch(row: PlatformCompany): boolean {
+  const brand = startupWebsiteBrand(row);
+  if (!brand) return false;
+  const registry = significantNameTokens(String(row.name || ""));
+  const site = significantNameTokens(`${brand} ${websiteHost(row.website)}`);
+  if (!registry.size || !site.size) return false;
+  for (const tok of site) {
+    if (registry.has(tok)) return false;
+  }
+  return true;
+}
+
 /**
  * Local SRL/Ltd row that sucked in a foreign ``*.therapeutics.com`` (or similar)
  * clinical brand — show the website HQ, not the registry country badge.
@@ -1198,13 +1303,29 @@ function foreignUsBrandOnLocalRegistry(row: PlatformCompany, blob: string): bool
     String(row.name || ""),
   );
   if (!localForm) return false;
-  if (/\b(therapeutics|pharma|biosciences|biotech|life)\.com\b/i.test(host)) return true;
+  if (/\b(therapeutics|pharma|biosciences|biotech|life|biologics)\.com\b/i.test(host)) return true;
   const sponsorUs = /\binc\.?\b|\bcorp\.?\b/i.test(String(row.clinicalPrimary?.leadSponsor || ""));
   if (sponsorUs && /\.com\b/i.test(host)) return true;
+  // Nano Research Institute S.R.L. + bluewillow.com clinical US brand
+  if (
+    /\.com\b/i.test(host) &&
+    startupWebsiteBrandMismatch(row) &&
+    (/\bclinical[-\s]?stage\b/i.test(blob) ||
+      /phase\s*[i1-3]/i.test(blob) ||
+      Number(row.clinicalCount || 0) > 0 ||
+      Boolean(row.clinicalPrimary?.nctId) ||
+      /^(clinical|phase[123]|ph[123]|approved)$/i.test(
+        String(row.developmentStage || "")
+          .trim()
+          .replace(/\s+/g, ""),
+      ))
+  ) {
+    return true;
+  }
   return (
     /\.com\b/i.test(host) &&
     /\bclinical[-\s]?stage\b/i.test(blob) &&
-    /\b(therapeutics|pharmaceuticals|biotech|inc\.?|corp\.?)\b/i.test(blob)
+    /\b(therapeutics|pharmaceuticals|biologics|biotech|inc\.?|corp\.?)\b/i.test(blob)
   );
 }
 

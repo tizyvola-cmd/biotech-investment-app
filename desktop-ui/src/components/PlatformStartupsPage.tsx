@@ -48,6 +48,8 @@ import {
   startupCity,
   startupModalities,
   startupVisibleOnTab,
+  startupWebsiteBrand,
+  startupWebsiteBrandMismatch,
   type StartupActivityKind,
   type StartupAreaId,
   type StartupDeskCountry,
@@ -579,6 +581,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                 const clinical = isClinicalStageCompany(row);
                 const chrome = ukItCountryChrome(country, clinical);
                 const open = searchOpenId === row.id;
+                const siteBrand = startupWebsiteBrand(row);
+                const brandMismatch = startupWebsiteBrandMismatch(row);
                 return (
                   <li key={`search-${row.id}`}>
                     <button
@@ -634,8 +638,24 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                         ) : null}
                       </div>
                       <p className="mb-0 mt-0.5 text-[13px] font-semibold leading-snug text-black">
+                        <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                          {it ? "Registro · " : "Registry · "}
+                        </span>
                         {row.name}
                       </p>
+                      {brandMismatch && siteBrand ? (
+                        <p className="mb-0 mt-0.5 text-[12px] leading-snug text-black/80">
+                          <span className="font-semibold text-indigo-900">
+                            {it ? "Brand sul sito (non IT): " : "Website brand (not local registry): "}
+                          </span>
+                          {siteBrand}
+                          {row.website ? (
+                            <span className="ml-1 font-mono text-[10.5px] text-black/55">
+                              · {String(row.website).replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                            </span>
+                          ) : null}
+                        </p>
+                      ) : null}
                       {open ? <StartupCompanyCardBody row={row} lang={lang} area={area} /> : null}
                     </button>
                   </li>

@@ -29,6 +29,8 @@ import {
   STARTUP_MODALITY_LABEL,
   classifyStartupActivityKind,
   normalizeStartupModalityId,
+  startupWebsiteBrand,
+  startupWebsiteBrandMismatch,
   type StartupAreaId,
   type StartupModalityId,
 } from "../sheet/platformStartupVerticals";
@@ -691,16 +693,33 @@ export function StartupCompanyCardBody({
       ) : null}
 
       {row.website ? (
-        <p className="mb-2 mt-0">
-          <a
-            href={row.website}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-[rgb(var(--accent))] hover:underline"
-          >
-            {row.website.replace(/^https?:\/\//, "")}
-          </a>
-        </p>
+        <div className="mb-2 mt-0 space-y-1">
+          {startupWebsiteBrandMismatch(row) ? (
+            <p className="mb-0 rounded border border-amber-300/80 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-950">
+              {it
+                ? `Attenzione: il sito collegato parla di «${startupWebsiteBrand(row) || "un brand diverso"}», non della ragione sociale del registro. Probabile match sbagliato (es. NanoVax / BlueWillow su una SRL italiana).`
+                : `Warning: the linked site is about “${startupWebsiteBrand(row) || "a different brand"}”, not this registry legal name. Likely a bad website match (e.g. BlueWillow / NanoVax on an Italian SRL).`}
+            </p>
+          ) : null}
+          <p className="mb-0">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+              {it ? "Sito · " : "Website · "}
+            </span>
+            <a
+              href={row.website}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-[rgb(var(--accent))] hover:underline"
+            >
+              {row.website.replace(/^https?:\/\//, "")}
+            </a>
+            {startupWebsiteBrand(row) ? (
+              <span className="ml-1 text-[11.5px] text-black/70">
+                ({it ? "brand pagina" : "page brand"}: {startupWebsiteBrand(row)})
+              </span>
+            ) : null}
+          </p>
+        </div>
       ) : null}
 
       {row.webSnippet ? (

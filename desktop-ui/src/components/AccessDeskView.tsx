@@ -19,11 +19,27 @@ import {
   type ContactMessageEntry,
   type PremiumWaitlistEntry,
 } from "../api/testerFeedback";
+import {
+  getStoredToken,
+  hasStoredApiToken,
+  setStoredToken,
+  verifyApiToken,
+} from "../api/supernova";
 import { notifyAccessInboxChanged } from "../hooks/useAccessAdminAlertCount";
 import { SUPERNOVA_SINGLE_OWNER_EMAIL } from "../sheet/testerSession";
 import { useLang } from "../shared/i18n";
 import { SHEET_GRID_TABLE_CLASS, gridTd, gridTh } from "../sheet/sheetGridTable";
 import type { TesterFeedbackConfig, TesterFeedbackSummary, TesterMeta } from "../types/testerFeedback";
+
+function accessMutatingErrorMessage(err: unknown, it: boolean): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/401|Missing or invalid API token|API token missing/i.test(raw)) {
+    return it
+      ? "Token API mancante o non valido — incollalo qui sotto (SUPERNOVA_API_TOKEN del VPS) e Salva, poi riprova Approva."
+      : "API token missing or invalid — paste SUPERNOVA_API_TOKEN below, Save, then Approve again.";
+  }
+  return raw;
+}
 
 function fmtTs(iso: string | undefined | null, locale: string): string {
   if (!iso) return "—";
@@ -97,6 +113,9 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
   const [contactsUpdated, setContactsUpdated] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [tokenInput, setTokenInput] = useState(() => getStoredToken());
+  const [tokenOk, setTokenOk] = useState(() => hasStoredApiToken());
+  const [tokenBusy, setTokenBusy] = useState(false);
   const reloadGenRef = useRef(0);
   const loadingOwnedByRef = useRef<number | null>(null);
 
@@ -184,6 +203,30 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
     );
   }, [summary]);
 
+  const saveAccessToken = async () => {
+    setTokenBusy(true);
+    setFlash(null);
+    try {
+      setStoredToken(tokenInput);
+      setTokenOk(hasStoredApiToken());
+      if (!hasStoredApiToken()) {
+        setFlash(
+          it
+            ? "Incolla il SUPERNOVA_API_TOKEN del VPS prima di Approva."
+            : "Paste the VPS SUPERNOVA_API_TOKEN before Approve.",
+        );
+        return;
+      }
+      await verifyApiToken();
+      setFlash(it ? "Token API salvato — riprova Approva." : "API token saved — try Approve again.");
+    } catch (e) {
+      setTokenOk(false);
+      setFlash(accessMutatingErrorMessage(e, it));
+    } finally {
+      setTokenBusy(false);
+    }
+  };
+
   const updateStatus = async (testerId: string, status: "pending" | "approved" | "revoked") => {
     setBusyId(testerId);
     setFlash(null);
@@ -192,19 +235,23 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       if (status === "approved" && res.tester?.approval_email) {
         const mail = res.tester.approval_email;
         if (mail.ok) {
-          setFlash(it ? `Approvato Â· email a ${mail.to}` : `Approved Â· email to ${mail.to}`);
+          setFlash(it ? `Approvato · email a ${mail.to}` : `Approved · email to ${mail.to}`);
         } else if (mail.welcome_url) {
           setFlash(
             it
-              ? `Approvato Â· invia questo link: ${mail.welcome_url}`
-              : `Approved Â· send this link: ${mail.welcome_url}`,
+              ? `Approvato · invia questo link: ${mail.welcome_url}`
+              : `Approved · send this link: ${mail.welcome_url}`,
           );
+        } else {
+          setFlash(it ? "Approvato." : "Approved.");
         }
+      } else if (status === "approved") {
+        setFlash(it ? "Approvato." : "Approved.");
       }
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -227,7 +274,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -246,7 +293,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -261,7 +308,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -276,7 +323,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -289,7 +336,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       setFlash(it ? "Email di approvazione reinviata." : "Approval email resent.");
       await reload();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -303,7 +350,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -332,7 +379,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -363,7 +410,7 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
       await reload();
       notifyAccessInboxChanged();
     } catch (e) {
-      setFlash(e instanceof Error ? e.message : String(e));
+      setFlash(accessMutatingErrorMessage(e, it));
     } finally {
       setBusyId(null);
     }
@@ -400,6 +447,33 @@ export function AccessDeskView({ apiOk }: { apiOk: boolean | null }) {
               ? "SMTP non configurato sul server — dopo Approva copia il link di installazione dal messaggio."
               : "SMTP not configured on server — after Approve, copy the install link from the flash message."}
           </p>
+        ) : null}
+        {!tokenOk ? (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 space-y-2">
+            <p className="text-[11px] text-amber-100 leading-snug">
+              {it
+                ? "Approva / Rifiuta richiedono il token owner del VPS. La lista si vede senza token, i POST no (401)."
+                : "Approve / Deny need the VPS owner token. The list loads without it; mutating POSTs return 401."}
+            </p>
+            <div className="flex flex-wrap gap-2 items-center">
+              <input
+                type="password"
+                className="input font-mono text-[11px] flex-1 min-w-[14rem]"
+                value={tokenInput}
+                autoComplete="off"
+                placeholder="SUPERNOVA_API_TOKEN"
+                onChange={(e) => setTokenInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="rounded-md bg-amber-500/25 text-amber-50 px-2.5 py-1 text-[11px] font-bold disabled:opacity-50"
+                disabled={tokenBusy || !tokenInput.trim()}
+                onClick={() => void saveAccessToken()}
+              >
+                {tokenBusy ? "…" : it ? "Salva token" : "Save token"}
+              </button>
+            </div>
+          </div>
         ) : null}
         {error ? <p className="text-[12px] text-[rgb(var(--signal-down))]">{error}</p> : null}
         {flash ? (

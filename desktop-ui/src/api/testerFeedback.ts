@@ -47,7 +47,12 @@ async function testerApi<T>(path: string, init?: RequestInit, opts?: ApiOptions)
     ["POST", "PUT", "PATCH", "DELETE"].includes(method) || adminGet;
   if (needsOwnerToken && !publicAuth) {
     const token = getStoredToken();
-    if (token) headers.set("X-SuperNova-Token", token);
+    if (!token) {
+      throw new Error(
+        "API token missing — paste SUPERNOVA_API_TOKEN in Access (or Settings) before Approve / Deny.",
+      );
+    }
+    headers.set("X-SuperNova-Token", token);
   }
   const body = init?.body;
   if (

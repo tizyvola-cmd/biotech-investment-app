@@ -367,17 +367,21 @@ function AreaDots({ areas }: { areas: AreaCode[] }) {
 
 /**
  * Indication → institutes → researchers. Researcher opens Next Gen Scout deep dive.
+ * Also reused as the second block on the Trials tab (bar click → institute table).
  */
-function IndicationCoveragePanel({
+export function IndicationCoveragePanel({
   it,
   filterArea,
   onFilterArea,
   onOpenScout,
+  showMapFilterReset = true,
 }: {
   it: boolean;
   filterArea: AreaCode | null;
   onFilterArea: (a: AreaCode | null) => void;
   onOpenScout?: () => void;
+  /** Hide UK/IT map filter chip when embedded outside the map page. */
+  showMapFilterReset?: boolean;
 }) {
   const lang = it ? "it" : "en";
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -480,7 +484,7 @@ function IndicationCoveragePanel({
               : "For each indication: how many researchers are on it, which UK and IT institutes, and the revenue at risk. Click a bar to open institutes and researchers. Clinical studies by sponsor live on the Trials tab."}
           </p>
         </div>
-        {filterArea ? (
+        {showMapFilterReset && filterArea ? (
           <button
             type="button"
             className="text-[11.5px] border border-[rgb(var(--border))] rounded-full px-2.5 py-0.5 text-ink hover:bg-[rgb(var(--accent))]/10 shrink-0"

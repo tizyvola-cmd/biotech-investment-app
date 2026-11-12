@@ -43,16 +43,17 @@ async function testerApi<T>(path: string, init?: RequestInit, opts?: ApiOptions)
       path === "/api/contact" ||
       path === "/api/hitech-notify" ||
       path.startsWith("/api/tester-feedback/events?"));
-  const needsOwnerToken =
-    ["POST", "PUT", "PATCH", "DELETE"].includes(method) || adminGet;
-  if (needsOwnerToken && !publicAuth) {
+  const mutating = ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+  // Summary / waitlist GETs are readable without owner token (server allows it).
+  // Mutating Approve/Deny/Premium still require a stored SUPERNOVA_API_TOKEN.
+  if ((mutating || adminGet) && !publicAuth) {
     const token = getStoredToken();
-    if (!token) {
+    if (mutating && !token) {
       throw new Error(
         "API token missing — paste SUPERNOVA_API_TOKEN in Access (or Settings) before Approve / Deny.",
       );
     }
-    headers.set("X-SuperNova-Token", token);
+    if (token) headers.set("X-SuperNova-Token", token);
   }
   const body = init?.body;
   if (

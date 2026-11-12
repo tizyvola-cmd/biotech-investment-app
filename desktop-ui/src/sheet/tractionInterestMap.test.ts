@@ -288,6 +288,10 @@ describe("buildTractionInterestMap", () => {
     const companies: PlatformCompany[] = [
       { name: "BiSpecific Co", modalities: ["bispecific"] } as PlatformCompany,
       {
+        name: "Cytospire Engagers",
+        webSnippet: "Portfolio of next generation immune cell engagers for oncology.",
+      } as PlatformCompany,
+      {
         name: "AdcOnly",
         modalities: ["adc"],
         vertical: "immuno_derm",
@@ -295,9 +299,9 @@ describe("buildTractionInterestMap", () => {
       } as PlatformCompany,
     ];
     const startups = matchStartupsToInterest(companies, interest);
-    expect(startups.filter((h) => matchBelongsToTheme(h, bi!)).map((h) => h.name)).toEqual([
-      "BiSpecific Co",
-    ]);
+    expect(
+      startups.filter((h) => matchBelongsToTheme(h, bi!)).map((h) => h.name).sort(),
+    ).toEqual(["BiSpecific Co", "Cytospire Engagers"]);
 
     const patents = matchPatentsToInterest(
       [

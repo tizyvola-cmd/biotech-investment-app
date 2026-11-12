@@ -52,6 +52,36 @@ describe("classifyStartupActivityKind", () => {
   });
 });
 
+describe("bispecific modality", () => {
+  it("maps BiTE / TCE / immune cell engager language onto bispecific", () => {
+    expect(normalizeStartupModalityId("bispecific antibody")).toBe("bispecific");
+    expect(normalizeStartupModalityId("T-cell engager")).toBe("bispecific");
+    expect(normalizeStartupModalityId("BiTE")).toBe("bispecific");
+    const engager = company({
+      name: "CYTOSPIRE THERAPEUTICS LIMITED",
+      country: "uk",
+      webSnippet:
+        "Cytospire Therapeutics is bringing forward a portfolio of next generation immune cell engagers.",
+      technology: {
+        en: "Next generation immune cell engagers for solid tumours",
+        it: "",
+      },
+    });
+    expect(startupModalities(engager)).toContain("bispecific");
+  });
+
+  it("does not treat LYME-BITE / GOOD BITES names as BiTE", () => {
+    expect(startupModalities(company({ name: "LYME-BITE LIMITED", country: "uk" }))).not.toContain(
+      "bispecific",
+    );
+    expect(
+      startupModalities(
+        company({ name: "GOOD BITES GROUP SOCIETA' A RESPONSABILITA' LIMITATA", country: "it" }),
+      ),
+    ).not.toContain("bispecific");
+  });
+});
+
 describe("digital_health modality", () => {
   it("maps app / digital health / AI health labels", () => {
     expect(normalizeStartupModalityId("digital_health")).toBe("digital_health");

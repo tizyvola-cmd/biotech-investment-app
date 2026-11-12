@@ -183,10 +183,8 @@ export function normalizeStartupModalityId(raw: string | null | undefined): Star
   }
   if (/\bplatform(\s+technolog|\s+designation)?\b/.test(t)) return "platform";
   if (/\badc\b|antibody[\s-]?drug|immunoconjugat/.test(t)) return "adc";
-  // Before generic antibody — BsAb / TCE are their own Traction vertical.
-  if (/\bbispecific|bi-specific|\bbsab\b|\bt[- ]?cell engag|\btrispecific/.test(t)) {
-    return "bispecific";
-  }
+  // Before generic antibody — BsAb / BiTE / TCE / cell engagers are their own vertical.
+  if (BISPECIFIC_RE.test(t)) return "bispecific";
   if (/\bradioligan|\bradiopharm|\blutetium|\bactini/.test(t)) return "radioligand";
   if (/\bvaccine|\bimmunogen/.test(t)) return "vaccine";
   if (DIGITAL_HEALTH_RE.test(t)) return "digital_health";
@@ -255,12 +253,36 @@ export const DIGITAL_HEALTH_RE = new RegExp(
   "i",
 );
 
+/**
+ * Bispecific / BiTE / TCE / multi-specific engagers.
+ * Standalone ``BiTE``/``bite`` must not match hyphenated brands (LYME-BITE).
+ */
+export const BISPECIFIC_RE = new RegExp(
+  [
+    String.raw`\bbi[\s-]?specifics?\b`,
+    String.raw`\btrispecifics?\b`,
+    String.raw`\bmulti[\s-]?specifics?\b`,
+    String.raw`\bdual[\s-]?specifics?\b`,
+    String.raw`\bbsab\b`,
+    String.raw`\bbi[\s-]tes?\b`, // Bi-TE / Bi TE (separator required)
+    // Standalone BiTE — not LYME-BITE / GOOD BITES
+    String.raw`(?<![a-z0-9-])bite(?![a-z0-9s])`,
+    String.raw`\btce\b`,
+    String.raw`\bt[\s-]?cell\s+engag\w*`,
+    String.raw`\bcd3[\s/-]?engag\w*`,
+    String.raw`\bcd3[\s/-]?x[\s/-]?\w+`,
+    String.raw`\bimmune\s+cell\s+engag\w*`,
+    String.raw`\bcell\s+engag\w*`,
+    String.raw`\bnk\s+cell\s+engag\w*`,
+  ].join("|"),
+  "i",
+);
+
 const TREATMENT_MODALITY_KEYWORDS: Record<
-  Exclude<StartupModalityId, "platform" | "digital_health">,
+  Exclude<StartupModalityId, "platform" | "digital_health" | "bispecific">,
   string[]
 > = {
   adc: ["adc", "antibody-drug", "antibody–drug", "immunoconjugate", "drug conjugate"],
-  bispecific: ["bispecific", "bi-specific", "bsab", "t-cell engag", "t cell engag", "trispecific"],
   radioligand: ["radioligand", "radiopharm", "lutetium", "actinium"],
   vaccine: ["vaccine", "immunogen"],
   protac: ["protac"],
@@ -303,9 +325,17 @@ export function modalitiesFromTextHeuristic(blob: string): StartupModalityId[] {
       if (DIGITAL_HEALTH_RE.test(text)) hits.push(id);
       continue;
     }
+    if (id === "bispecific") {
+      if (BISPECIFIC_RE.test(text)) hits.push(id);
+      continue;
+    }
     if (TREATMENT_MODALITY_KEYWORDS[id].some((phrase) => text.includes(phrase))) {
       hits.push(id);
     }
+  }
+  // Bispecific antibody / BiTE beats bare antibody as primary when both fire.
+  if (hits.includes("bispecific") && hits.includes("antibody")) {
+    return ["bispecific", ...hits.filter((id) => id !== "bispecific" && id !== "antibody"), "antibody"];
   }
   return hits;
 }

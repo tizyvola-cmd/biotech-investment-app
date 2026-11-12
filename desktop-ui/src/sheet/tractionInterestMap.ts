@@ -13,6 +13,7 @@ import {
   type PlatformCompany,
 } from "./modalityPlatformPatentScreen";
 import {
+  BISPECIFIC_RE,
   DIGITAL_HEALTH_RE,
   STARTUP_AREA_LABEL,
   STARTUP_AREA_ORDER,
@@ -876,8 +877,12 @@ export function matchStartupsToInterest(
       row.indication?.en || "",
       row.technology?.en || "",
       row.valueProposition?.en || "",
+      row.pipeline?.en || "",
+      row.leadCandidate || "",
       row.webSnippet || "",
       ...(row.modalities || []),
+      ...(row.clinicalPrimary?.interventions || []),
+      row.clinicalPrimary?.briefTitle || "",
     ]
       .join(" ")
       .toLowerCase();
@@ -904,6 +909,21 @@ export function matchStartupsToInterest(
     }
     const primaryArea = pinnedDiseaseArea(area);
     for (const th of interest.themes) {
+      if (th.axis === "modality") {
+        // Soft-match Path modality chips (e.g. Bispecific / BiTE) when Gemini
+        // left modalities empty but the website / pipeline names the modality.
+        if (matched.some((m) => m.axis === "modality" && m.key === th.key)) continue;
+        if (
+          modalityMentionedInText(blob, th.key) ||
+          (th.key === "bispecific" && BISPECIFIC_RE.test(blob)) ||
+          textMatchesAnyTerm(blob, themeIndicationSearchTerms(th))
+        ) {
+          matched.push({ axis: "modality", key: th.key, tag: th.tag, label: th.label });
+          tagSet.add(th.tag);
+          score += TAG_WEIGHT[th.tag];
+        }
+        continue;
+      }
       if (th.axis === "area") {
         if (matched.some((m) => m.axis === "area" && m.key === th.key)) continue;
         // Primary vertical wins: an oncology co with a diabetes side-line must
@@ -1033,7 +1053,7 @@ function detectModalitiesFromPatentish(
   const primary = normalizeStartupModalityId(blob);
   if (primary) hits.add(primary);
   // Extra cues normalizeStartupModalityId may miss when buried in long claims.
-  if (/\bbispecific|bi-specific|\bbsab\b|\bt[- ]?cell engag/.test(blob)) hits.add("bispecific");
+  if (BISPECIFIC_RE.test(blob)) hits.add("bispecific");
   if (/\badc\b|antibody[\s-]?drug|immunoconjugat|drug\s*conjugat/.test(blob)) hits.add("adc");
   if (/\bantibod|\bmab\b|\bnanobod|\bvhh\b/.test(blob)) hits.add("antibody");
   if (/\bsmall\s*mol|\binhibitor|\bagonist|\bantagonist/.test(blob)) hits.add("small_mol");

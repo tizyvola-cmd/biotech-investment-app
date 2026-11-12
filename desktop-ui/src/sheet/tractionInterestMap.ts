@@ -492,6 +492,11 @@ function normalizeTechKey(raw: string): string {
  * Technology token that is only a modality name, written another way
  * (`small_mol`, `small molecule`, `CAR-T`). Not a loose cue like "inhibitor".
  */
+/**
+ * Exact / near-exact modality names. Longer manufacturing / platform phrases
+ * (e.g. ``radioligand therapy manufacturing``) are folded via CONTAINS below
+ * so they never open an empty Path technology chip.
+ */
 const MODALITY_ALIAS: Array<{ id: string; re: RegExp }> = [
   { id: "small_mol", re: /^small[\s-]*mol(ecule)?s?$/i },
   { id: "antibody", re: /^antibod(y|ies)$/i },
@@ -511,6 +516,24 @@ const MODALITY_ALIAS: Array<{ id: string; re: RegExp }> = [
   },
 ];
 
+/** Substring fold: tech tokens that clearly belong to a treatment modality. */
+const MODALITY_CONTAINS: Array<{ id: string; re: RegExp }> = [
+  {
+    id: "radioligand",
+    re: /\bradioligand|\bradiopharm|\brlt\b|\bactini(?:um)?[\s-]*225|\blutetium\b/i,
+  },
+  { id: "adc", re: /\badc\b|antibody[\s-]*drug[\s-]*conjugat/i },
+  { id: "bispecific", re: /\bbispecific|\bbi[\s-]?te\b|\bt[\s-]?cell\s+engag|\btce\b/i },
+  { id: "cell_therapy", re: /\bcell[\s-]*therap|\bcar[\s-]*t\b/i },
+  { id: "gene_therapy", re: /\bgene[\s-]*therap|\baav\b|\bcrispr\b/i },
+  { id: "protac", re: /\bprotac\b/i },
+  { id: "degrader", re: /\bdegrader|\bmolecular\s+glue/i },
+  {
+    id: "digital_health",
+    re: /\bdigital[\s/-]*health|\bdtx\b|\bsa[\s/-]*md\b/i,
+  },
+];
+
 function modalityIdFromAlias(phrase: string): string | null {
   const t = phrase.trim().toLowerCase();
   if (!t) return null;
@@ -519,6 +542,10 @@ function modalityIdFromAlias(phrase: string): string | null {
     return underscored;
   }
   for (const row of MODALITY_ALIAS) {
+    if (row.re.test(t)) return row.id;
+  }
+  // ``radioligand therapy manufacturing`` → modality radioligand (not a Path tech chip).
+  for (const row of MODALITY_CONTAINS) {
     if (row.re.test(t)) return row.id;
   }
   return null;
@@ -676,9 +703,12 @@ export function buildTractionInterestMap(
   for (const row of acc.values()) {
     const tag = classifyTag(row, priorYears.length);
     if (!tag) continue;
-    // Drop ultra-noisy tech singles unless they surged hard.
-    if (row.axis === "technology" && row.focusDeals + row.priorDeals < 2 && tag !== "surging") {
-      continue;
+    // Drop thin technology chips: they open an empty Path (0 papers/patents/start-ups)
+    // while the real signal already lives on a modality/area chip.
+    if (row.axis === "technology") {
+      const total = row.focusDeals + row.priorDeals;
+      if (total < 3 && tag !== "surging") continue;
+      if (tag === "emerging" && row.focusDeals < 2) continue;
     }
     const priorAvg = row.priorDeals / Math.max(priorYears.length, 1);
     themes.push({

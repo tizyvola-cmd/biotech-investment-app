@@ -79,6 +79,41 @@ describe("buildTractionInterestMap", () => {
     expect(dealMatchesInterestTheme(deals[1]!, small!)).toBe(true);
     expect(dealMatchesInterestTheme(deals[2]!, rlt!)).toBe(true);
   });
+
+  it("folds radioligand therapy manufacturing into the Radioligand modality chip", () => {
+    const deals: VcTractionDeal[] = [
+      deal({
+        id: "a",
+        date: "2026-03-01",
+        technologies: ["radioligand therapy manufacturing"],
+        title: "CDMO RLT",
+      }),
+      deal({
+        id: "b",
+        date: "2026-06-01",
+        modality: ["radioligand"],
+        title: "RLT deal",
+      }),
+      deal({
+        id: "c",
+        date: "2025-01-01",
+        modality: ["radioligand"],
+        title: "Prior RLT",
+      }),
+    ];
+    const map = buildTractionInterestMap(deals, {
+      focusYear: 2026,
+      priorYears: [2023, 2024, 2025],
+    });
+    expect(
+      map.themes.some(
+        (t) => t.axis === "technology" && /radioligand therapy manufacturing/i.test(t.key),
+      ),
+    ).toBe(false);
+    const rlt = map.themes.find((t) => t.axis === "modality" && t.key === "radioligand");
+    expect(rlt).toBeTruthy();
+    expect((rlt!.focusDeals || 0) >= 2).toBe(true);
+  });
   it("unifies Gastroenterology label variants into a single gastro area chip", () => {
     const deals: VcTractionDeal[] = [
       deal({

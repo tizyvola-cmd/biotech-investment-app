@@ -165,12 +165,37 @@ type SpaceCountry =
   | "cn";
 
 /**
- * Path list hubs for now: UK + IT only (same countries as the remaining desk tabs).
- * US / FR / DE / NL / DK stay on the desk for other surfaces but are hidden here.
+ * Chart / top filter hubs — full geo set (UK, US, IT, FR, DE, NL, DK).
+ * Tables below stay UK + IT only via PATH_LIST_COUNTRIES.
  */
-const SPACE_COUNTRY_CORE: readonly SpaceCountry[] = ["uk", "it"] as const;
+const SPACE_COUNTRY_CORE: readonly SpaceCountry[] = [
+  "uk",
+  "us",
+  "it",
+  "fr",
+  "de",
+  "nl",
+  "dk",
+] as const;
 
-const PATH_LIST_COUNTRIES = new Set<SpaceCountry>(SPACE_COUNTRY_CORE);
+/** Desk list columns under the chart: UK + IT only (remaining desk tabs). */
+const PATH_LIST_COUNTRIES = new Set<SpaceCountry>(["uk", "it"]);
+
+const SPACE_COUNTRY_ORDER: SpaceCountry[] = [
+  ...SPACE_COUNTRY_CORE,
+  "se",
+  "ch",
+  "ie",
+  "be",
+  "es",
+  "il",
+  "ca",
+  "au",
+  "sg",
+  "jp",
+  "kr",
+  "cn",
+];
 
 const _BTN = {
   sky: {
@@ -283,10 +308,17 @@ function rowMatchesSpaceCountry(
 }
 
 function collectSpaceCountries(
-  _rows: Array<{ country?: string | null }>,
+  rows: Array<{ country?: string | null }>,
 ): SpaceCountry[] {
-  // Fixed UK/IT pills only — do not surface US/FR/DE/NL/DK (or other) hubs here.
-  return [...SPACE_COUNTRY_CORE];
+  const seen = new Set<SpaceCountry>();
+  for (const row of rows) {
+    const c = normalizeSpaceCountry(row.country);
+    if (c) seen.add(c);
+  }
+  const extras = SPACE_COUNTRY_ORDER.filter(
+    (c) => seen.has(c) && !(SPACE_COUNTRY_CORE as readonly string[]).includes(c),
+  );
+  return [...SPACE_COUNTRY_CORE, ...extras];
 }
 
 /** Badge counts: only rows that actually carry that country (never untagged patents). */
@@ -988,8 +1020,8 @@ function SpaceInterestYearChart({
             ? "Carico paper, brevetti e M clinico…"
             : "Loading papers, patents and clinical M…"
           : it
-            ? `Paper ${paperSpan || "non nel corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · brevetti ${usingPatentCensus ? `${patentSpan || "—"} (${patentCensusLabel})` : "n/a"} · start-up ${startupSpan || "senza data incorp."}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · UK/IT"} · M ${clinicalSpan || "non nel corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`
-            : `Papers ${paperSpan || "not in the corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · patents ${usingPatentCensus ? `${patentSpan || "—"} (${patentCensusLabel})` : "n/a"} · start-ups ${startupSpan || "no incorp. date"}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · UK/IT"} · M ${clinicalSpan || "not in the corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`}
+            ? `Paper ${paperSpan || "non nel corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · brevetti ${usingPatentCensus ? `${patentSpan || "—"} (${patentCensusLabel})` : "n/a"} · start-up ${startupSpan || "senza data incorp."}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · tutti i paesi desk"} · M ${clinicalSpan || "non nel corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`
+            : `Papers ${paperSpan || "not in the corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · patents ${usingPatentCensus ? `${patentSpan || "—"} (${patentCensusLabel})` : "n/a"} · start-ups ${startupSpan || "no incorp. date"}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · all desk countries"} · M ${clinicalSpan || "not in the corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`}
       </p>
       {peaks.length ? (
         <p className="mb-0 mt-1 text-[11px] font-medium text-ink">{peaks.join(" · ")}</p>
@@ -1202,39 +1234,53 @@ export function VcTractionInterestPanel({
    * Only trust ``company.patentNumbers`` from the desk. Do not invent links by
    * substring-matching name tokens into patent owners — e.g. "BRIDGE" hits
    * every "Cam**bridge** Enterprise" filing and shows a fake Patents (6).
-   * Path lists are UK/IT-only for now.
    */
-  const startupMatches = useMemo(
-    () => startupMatchesRaw.filter((r) => isPathListCountry(r.country)),
-    [startupMatchesRaw],
-  );
-
-  const themeStartups = useMemo(() => {
+  const themeStartupsAll = useMemo(() => {
     if (!selectedTheme) return [];
-    return startupMatches.filter((r) => matchBelongsToTheme(r, selectedTheme));
-  }, [startupMatches, selectedTheme]);
+    return startupMatchesRaw.filter((r) => matchBelongsToTheme(r, selectedTheme));
+  }, [startupMatchesRaw, selectedTheme]);
 
-  const themePatents = useMemo(() => {
+  const themePatentsAll = useMemo(() => {
     if (!selectedTheme) return [];
-    return patentMatchesAll.filter((r) => {
-      if (!matchBelongsToTheme(r, selectedTheme)) return false;
-      const c = normalizeSpaceCountry(r.country);
-      // Keep untagged desk patents; drop non-UK/IT when country is known.
-      return !c || PATH_LIST_COUNTRIES.has(c);
-    });
+    return patentMatchesAll.filter((r) => matchBelongsToTheme(r, selectedTheme));
   }, [patentMatchesAll, selectedTheme]);
 
-  const themePapers = useMemo(() => {
+  const themePapersAll = useMemo(() => {
     if (!selectedTheme) return [];
-    return paperMatchesAll.filter(
-      (r) => matchBelongsToTheme(r, selectedTheme) && isPathListCountry(r.country),
-    );
+    return paperMatchesAll.filter((r) => matchBelongsToTheme(r, selectedTheme));
   }, [paperMatchesAll, selectedTheme]);
 
-  /** Countries that actually have rows in this space (drive the top-right pills). */
+  /** List columns under the chart — UK + IT desk only. */
+  const themeStartups = useMemo(
+    () => themeStartupsAll.filter((r) => isPathListCountry(r.country)),
+    [themeStartupsAll],
+  );
+
+  const themePatents = useMemo(
+    () =>
+      themePatentsAll.filter((r) => {
+        const c = normalizeSpaceCountry(r.country);
+        // Keep untagged desk patents; drop non-UK/IT when country is known.
+        return !c || PATH_LIST_COUNTRIES.has(c);
+      }),
+    [themePatentsAll],
+  );
+
+  const themePapers = useMemo(
+    () => themePapersAll.filter((r) => isPathListCountry(r.country)),
+    [themePapersAll],
+  );
+
+  /** Full geo hubs for the chart filter bars (always UK/US/IT/FR/DE/NL/DK + extras). */
   const availableCountries = useMemo(
-    () => collectSpaceCountries([...themeStartups, ...themePatents, ...themePapers]),
-    [themeStartups, themePatents, themePapers],
+    () => collectSpaceCountries([...themeStartupsAll, ...themePatentsAll, ...themePapersAll]),
+    [themeStartupsAll, themePatentsAll, themePapersAll],
+  );
+
+  /** List column pills — UK / IT only. */
+  const listCountries = useMemo(
+    () => availableCountries.filter((c) => PATH_LIST_COUNTRIES.has(c)),
+    [availableCountries],
   );
 
   useEffect(() => {
@@ -1243,31 +1289,38 @@ export function VcTractionInterestPanel({
     }
   }, [availableCountries, countryFilter]);
 
+  /** Chart start-up series — all desk countries, then optional country chip. */
   const chartStartups = useMemo(
-    () => themeStartups.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
-    [themeStartups, countryFilter],
+    () => themeStartupsAll.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
+    [themeStartupsAll, countryFilter],
   );
+
+  /** List filter: only apply when the chip is UK/IT; US/FR/… leave UK/IT lists intact. */
+  const listCountryFilter =
+    countryFilter && PATH_LIST_COUNTRIES.has(countryFilter) ? countryFilter : null;
+
   /** Clinical-stage first, then score — light-pink cards stay easy to spot. */
   const spaceStartups = useMemo(() => {
-    return [...chartStartups].sort((a, b) => {
+    const rows = themeStartups.filter((r) => rowMatchesSpaceCountry(r, listCountryFilter));
+    return [...rows].sort((a, b) => {
       const ac = a.clinical ? 1 : 0;
       const bc = b.clinical ? 1 : 0;
       if (ac !== bc) return bc - ac;
       return b.score - a.score || a.name.localeCompare(b.name);
     });
-  }, [chartStartups]);
+  }, [themeStartups, listCountryFilter]);
   // Patents often lack assignee country (worldwide census) — keep them visible
   // under a country filter, but badge counts above stay geo-true only.
   const spacePatents = useMemo(
     () =>
       themePatents.filter((r) =>
-        rowMatchesSpaceCountry(r, countryFilter, { keepUnknown: true }),
+        rowMatchesSpaceCountry(r, listCountryFilter, { keepUnknown: true }),
       ),
-    [themePatents, countryFilter],
+    [themePatents, listCountryFilter],
   );
   const spacePapers = useMemo(
-    () => themePapers.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
-    [themePapers, countryFilter],
+    () => themePapers.filter((r) => rowMatchesSpaceCountry(r, listCountryFilter)),
+    [themePapers, listCountryFilter],
   );
 
   const pickCountry = (c: SpaceCountry | null) => {
@@ -1476,7 +1529,7 @@ export function VcTractionInterestPanel({
             it={it}
             countryFilter={countryFilter}
             availableCountries={availableCountries}
-            rows={[...themePatents, ...themePapers, ...themeStartups]}
+            rows={[...themePatentsAll, ...themePapersAll, ...themeStartupsAll]}
             onPick={pickCountry}
             onClear={() => setCountryFilter(null)}
           />
@@ -1499,7 +1552,7 @@ export function VcTractionInterestPanel({
             it={it}
             countryFilter={countryFilter}
             availableCountries={availableCountries}
-            rows={[...themePatents, ...themePapers, ...themeStartups]}
+            rows={[...themePatentsAll, ...themePapersAll, ...themeStartupsAll]}
             onPick={pickCountry}
             onClear={() => setCountryFilter(null)}
             sticky
@@ -1515,8 +1568,8 @@ export function VcTractionInterestPanel({
               rows={spacePatents}
               it={it}
               spaceLabel={selectedTheme.label}
-              countryFilter={countryFilter}
-              countryCounts={availableCountries.map((c) => ({
+              countryFilter={listCountryFilter}
+              countryCounts={listCountries.map((c) => ({
                 country: c,
                 n: countRowsForCountry(themePatents, c),
               }))}
@@ -1527,10 +1580,10 @@ export function VcTractionInterestPanel({
                   ? it
                     ? "Carico brevetti desk…"
                     : "Loading desk patents…"
-                  : countryFilter
+                  : listCountryFilter
                     ? it
-                      ? `Nessun brevetto desk ${countryFilter.toUpperCase()} in questo spazio.`
-                      : `No ${countryFilter.toUpperCase()} desk patent in this space.`
+                      ? `Nessun brevetto desk ${listCountryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${listCountryFilter.toUpperCase()} desk patent in this space.`
                     : it
                       ? "Nessun brevetto desk in questo spazio (il grafico usa il census EPO, non questa lista)."
                       : "No desk patent in this space (the chart uses the EPO census, not this list)."
@@ -1542,8 +1595,8 @@ export function VcTractionInterestPanel({
               rows={spacePapers}
               it={it}
               spaceLabel={selectedTheme.label}
-              countryFilter={countryFilter}
-              countryCounts={availableCountries.map((c) => ({
+              countryFilter={listCountryFilter}
+              countryCounts={listCountries.map((c) => ({
                 country: c,
                 n: countRowsForCountry(themePapers, c),
               }))}
@@ -1554,10 +1607,10 @@ export function VcTractionInterestPanel({
                   ? it
                     ? "Carico paper…"
                     : "Loading papers…"
-                  : countryFilter
+                  : listCountryFilter
                     ? it
-                      ? `Nessun paper ${countryFilter.toUpperCase()} in questo spazio.`
-                      : `No ${countryFilter.toUpperCase()} paper in this space.`
+                      ? `Nessun paper ${listCountryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${listCountryFilter.toUpperCase()} paper in this space.`
                     : it
                       ? "Nessun paper in questo spazio."
                       : "No paper in this space."
@@ -1569,8 +1622,8 @@ export function VcTractionInterestPanel({
               rows={spaceStartups}
               it={it}
               spaceLabel={selectedTheme.label}
-              countryFilter={countryFilter}
-              countryCounts={availableCountries.map((c) => ({
+              countryFilter={listCountryFilter}
+              countryCounts={listCountries.map((c) => ({
                 country: c,
                 n: countRowsForCountry(themeStartups, c),
               }))}
@@ -1581,10 +1634,10 @@ export function VcTractionInterestPanel({
                   ? it
                     ? "Carico start-up…"
                     : "Loading start-ups…"
-                  : countryFilter
+                  : listCountryFilter
                     ? it
-                      ? `Nessuna start-up ${countryFilter.toUpperCase()} in questo spazio.`
-                      : `No ${countryFilter.toUpperCase()} start-up in this space.`
+                      ? `Nessuna start-up ${listCountryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${listCountryFilter.toUpperCase()} start-up in this space.`
                     : it
                       ? "Nessuna start-up in questo spazio."
                       : "No start-up in this space."

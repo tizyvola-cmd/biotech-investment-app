@@ -26,6 +26,7 @@ import {
 } from "../sheet/platformsBiweeklyNotice";
 import { isSameRomeDay } from "../sheet/catalystDeskNewLedger";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
+import { consumePlatformDeskFocus } from "../sheet/platformDeskFocus";
 import {
   STARTUP_ACTIVITY_LABEL,
   STARTUP_AREA_LABEL,
@@ -37,6 +38,8 @@ import {
   classifyAreaFromText,
   emptyActivityCounts,
   indicationAreaBucket,
+  modalitiesWithPlatformFallback,
+  withDigitalHealthModality,
   isPlatformTechnologyText,
   incorporatedWithinDays,
   type StartupActivityKind,
@@ -1111,6 +1114,14 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
     setAuthorDiveName(null);
   }, [activityFilter, deskQuery]);
 
+  // Deep-link from Traction interest map (search patent / paper by title).
+  useEffect(() => {
+    const focus = consumePlatformDeskFocus("modalityPlatforms");
+    if (!focus) return;
+    if (focus.query) setDeskQuery(focus.query);
+    if (focus.id) setSearchOpenId(focus.id);
+  }, [deskRevision]);
+
   const [deskLoadError, setDeskLoadError] = useState<string | null>(null);
   const [deskCorpus, setDeskCorpus] = useState<{ patents: number; papers: number } | null>(null);
   const [deskLoading, setDeskLoading] = useState(true);
@@ -1281,14 +1292,21 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         // Reclassify only — never drop. Families alone are not a platform cue
         // (almost every screened patent is tagged payload/conjugate).
         const platformCue = isPlatformTechnologyText(patentText);
+        const patentAreaBucket = indicationAreaBucket(patentArea, platformCue);
         const item: IndicationDeskItem = {
           id: patent.number,
           title: patent.title,
-          area: indicationAreaBucket(patentArea, platformCue),
+          area: patentAreaBucket,
           country: person.university.country,
           city: person.university.place,
           meta: person.university.name,
-          modalities: modalitiesOfPatent(patent),
+          modalities: withDigitalHealthModality(
+            modalitiesWithPlatformFallback(
+              modalitiesOfPatent(patent),
+              patentAreaBucket,
+            ),
+            patentText,
+          ),
           technologies: technologiesOfActivity(patent.families, patentText),
           source: "patent",
           year: patent.year || patent.filingYear || null,
@@ -1316,6 +1334,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         seen.add(`paper:${key}`);
         const paperText = paperActivityText(paper);
         const paperArea = classifyAreaFromText(paperText);
+        const paperAreaBucket = indicationAreaBucket(
+          paperArea,
+          isPlatformTechnologyText(paperText),
+        );
         const pubYear = paper.year
           ? paper.year
           : (() => {
@@ -1325,11 +1347,17 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
         items.push({
           id: `paper:${key}`,
           title: paper.title,
-          area: indicationAreaBucket(paperArea, isPlatformTechnologyText(paperText)),
+          area: paperAreaBucket,
           country: person.university.country,
           city: person.university.place,
           meta: person.university.name,
-          modalities: modalitiesOfPaper(paper),
+          modalities: withDigitalHealthModality(
+            modalitiesWithPlatformFallback(
+              modalitiesOfPaper(paper),
+              paperAreaBucket,
+            ),
+            paperText,
+          ),
           technologies: technologiesOfActivity(undefined, paperText),
           source: "paper",
           year: pubYear,
@@ -1640,9 +1668,11 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                             key={m}
                             className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80"
                           >
-                            {(STARTUP_MODALITY_ORDER as readonly string[]).includes(m)
-                              ? STARTUP_MODALITY_LABEL[m as StartupModalityId][lang]
-                              : m}
+                            {(PLATFORM_MODALITY_ORDER as readonly string[]).includes(m)
+                              ? PLATFORM_MODALITY_SHORT[m as PlatformModalityId][lang]
+                              : (STARTUP_MODALITY_ORDER as readonly string[]).includes(m)
+                                ? STARTUP_MODALITY_LABEL[m as StartupModalityId][lang]
+                                : m}
                           </span>
                         ))}
                         {item.technologies.map((t) => (

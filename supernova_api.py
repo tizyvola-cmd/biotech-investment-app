@@ -944,6 +944,90 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(_gc.load_snapshot())
 
+    # ── Black Friday (IT deal search, no paid API) ──────────────────────────
+
+    @application.get("/api/black-friday/search")
+    def black_friday_search(
+        q: str = Query("", description="Product or category search query"),
+        mode: str = Query("auto", description="auto | product | category"),
+        max_products: int = Query(6, ge=2, le=8, description="Max products when mode=category/auto"),
+    ) -> dict[str, Any]:
+        """
+        Italian Black Friday / deal opportunities.
+        mode=auto: Gemini decides product vs category; category expands to a
+        product list then runs price/discount/review search per item.
+        Display only.
+        """
+        from black_friday_search import search_black_friday
+
+        return _json_safe(search_black_friday(q, mode=mode, max_products=max_products))
+
+    # ── VC Traction (M&A / partnerships + patent-cliff overlap) ─────────────
+
+    @application.get("/api/vc/traction")
+    def vc_traction_snapshot(
+        refresh: int = Query(0, ge=0, le=1, description="1 = force Gemini refresh"),
+    ) -> dict[str, Any]:
+        """
+        Recent pharma/biotech M&A and partnerships for the VC Traction tab.
+        Tags deal type, technologies, pipeline, stage, modality, and whether
+        the deal overlaps SuperNova patent-cliff clinical spaces.
+        """
+        from vc_traction_desk import get_vc_traction
+
+        return _json_safe(get_vc_traction(force_refresh=bool(refresh)))
+
+    @application.post("/api/vc/traction/refresh")
+    def vc_traction_refresh() -> dict[str, Any]:
+        """Force-refresh Traction deals via Gemini + Google Search."""
+        from vc_traction_desk import get_vc_traction
+
+        return _json_safe(get_vc_traction(force_refresh=True))
+
+    # ── Catalyst desk column cache (morning + hourly packs) ─────────────────
+
+    @application.get("/api/market/catalyst-desk-cache")
+    def market_catalyst_desk_cache() -> dict[str, Any]:
+        """
+        Read-only morning + hourly Catalyst Decision column pack
+        (Vol, Short Δ, vs XBI, Pre-Mkt, Trends, Insider, …).
+        Display only — does not change Soft BUY/SELL.
+        """
+        from catalyst_desk_cache import load_desk_cache
+
+        return _json_safe(load_desk_cache())
+
+    @application.post("/api/market/catalyst-desk-cache/refresh")
+    def market_catalyst_desk_cache_refresh(
+        force: bool = Query(False, description="Full rebuild even off Nasdaq RTH"),
+    ) -> dict[str, Any]:
+        """
+        Server-owned Yahoo owner for desk columns. RTH: full hourly pack;
+        off-hours: hole-fill unless force=true. Also warms morning identity
+        when the morning pack is missing/stale.
+        """
+        from catalyst_desk_cache import (
+            load_desk_cache,
+            load_morning_cache,
+            run_hourly_desk_cache_refresh,
+            run_morning_desk_cache_refresh,
+        )
+
+        morning = load_morning_cache() or {}
+        morning_at = str(morning.get("updated_at") or "")
+        need_morning = force or not morning_at or not (morning.get("tickers") or [])
+        if need_morning:
+            try:
+                run_morning_desk_cache_refresh(force=force)
+            except Exception as exc:
+                # Still attempt hourly so partial packs can paint.
+                logger.warning("catalyst desk morning refresh failed: %s", exc)
+        try:
+            run_hourly_desk_cache_refresh(force=force)
+        except Exception as exc:
+            logger.warning("catalyst desk hourly refresh failed: %s", exc)
+        return _json_safe(load_desk_cache())
+
     # ── Catalyst Daily News desk ─────────────────────────────────────────────
 
     @application.get("/api/market/daily-news")
@@ -1139,12 +1223,43 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         """Runtime overlay on top of the curated Platforms TypeScript desk.
 
         Optional ``include`` comma-list (patents,papers,universities,profiles,
-        spinoffs,companies,newHits,biweeklyNotice) keeps payloads small — the
-        Patents desk omits companies so ~900 institute patents load reliably.
+        spinoffs,companies,newHits,biweeklyNotice,spaceYearPaperCensus) keeps
+        payloads small — the Patents desk omits companies so ~900 institute
+        patents load reliably.
         """
         import platforms_desk as _pd
 
         return _json_safe(_pd.desk_payload_for_api(include=include or None))
+
+    @application.get("/api/platforms/space-year-paper-census")
+    def platforms_space_year_paper_census_get() -> dict[str, Any]:
+        """OpenAlex worldwide paper counts by Traction space × year (from 2019)."""
+        import platforms_desk as _pd
+
+        census = _pd.load_space_year_paper_census()
+        if not census:
+            return _json_safe({"ok": False, "error": "census_missing", "spaces": {}})
+        return _json_safe(census)
+
+    @application.get("/api/platforms/space-year-patent-census")
+    def platforms_space_year_patent_census_get() -> dict[str, Any]:
+        """Google Patents GB/IT counts by Traction space × year (from 2019)."""
+        import platforms_desk as _pd
+
+        census = _pd.load_space_year_patent_census()
+        if not census:
+            return _json_safe({"ok": False, "error": "census_missing", "spaces": {}})
+        return _json_safe(census)
+
+    @application.get("/api/platforms/space-year-clinical-census")
+    def platforms_space_year_clinical_census_get() -> dict[str, Any]:
+        """ClinicalTrials.gov maturity M=(n3+n4)/(n1..n4) by Traction space × year."""
+        import platforms_desk as _pd
+
+        census = _pd.load_space_year_clinical_census()
+        if not census:
+            return _json_safe({"ok": False, "error": "census_missing", "spaces": {}})
+        return _json_safe(census)
 
     @application.get("/api/platforms/paper-meta")
     def platforms_paper_meta_get(href: str = "", doi: str = "") -> dict[str, Any]:

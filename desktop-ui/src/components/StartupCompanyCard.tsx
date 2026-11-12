@@ -1,7 +1,7 @@
 /**
  * Expanded newco card body — registry pack always visible, then enriched sections.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   fetchPlatformsCompanyClinical,
   fetchPlatformsCompanyProfile,
@@ -17,13 +17,20 @@ import type {
 import {
   PLATFORM_FAMILY_LABEL,
   PLATFORM_FAMILY_SHORT,
+  companyLastFundingSeries,
+  companyStageBucket,
+  companyStageBucketLabel,
+  companyTotalRaisedLabel,
   developmentStageForCompany,
 } from "../sheet/modalityPlatformPatentScreen";
 import {
   STARTUP_ACTIVITY_LABEL,
   STARTUP_AREA_LABEL,
+  STARTUP_MODALITY_LABEL,
   classifyStartupActivityKind,
+  normalizeStartupModalityId,
   type StartupAreaId,
+  type StartupModalityId,
 } from "../sheet/platformStartupVerticals";
 
 function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
@@ -364,10 +371,9 @@ export function StartupCompanyCardBody({
   const patents = row.patentNumbers || [];
   const founders = (row.founders || []).filter((p) => p?.name);
   const team = (row.team || []).filter((p) => p?.name && !founders.some((f) => f.name === p.name));
-  const investments = row.investments || [];
   const indications = row.indications || [];
   const taId = AREA_ID_ALIAS[String(row.therapeuticArea || row.vertical || "")] || area || null;
-  const taLabel = taId ? STARTUP_AREA_LABEL[taId][lang] : "";
+  const taLabel = taId ? STARTUP_AREA_LABEL[taId]?.[lang] || "" : "";
   const ipText = textOf(row.ipSummary, lang);
   const indicationText = textOf(row.indication, lang);
   const sic = (row.sicCodes || []).filter(Boolean);
@@ -454,12 +460,32 @@ export function StartupCompanyCardBody({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row.id, row.name]);
 
+  const [modalityIds, setModalityIds] = useState<string[]>(row.modalities || []);
+  const [investments, setInvestments] = useState<PlatformCompanyInvestment[]>(row.investments || []);
+  const [totalRaised, setTotalRaised] = useState<string | null>(row.totalRaised || null);
+  const fundingAttemptedRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setModalityIds(row.modalities || []);
+    setInvestments(row.investments || []);
+    setTotalRaised(row.totalRaised || null);
+    fundingAttemptedRef.current = null;
+  }, [row.id, row.modalities, row.investments, row.totalRaised]);
+
+  const fundingThin =
+    !totalRaised &&
+    !(investments || []).some((r) => Boolean(r?.round || r?.amount));
+
   useEffect(() => {
     let cancelled = false;
+    const needFundingPass =
+      fundingThin && fundingAttemptedRef.current !== row.id;
     const thin =
       !textOf(row.valueProposition, "en") ||
       !textOf(row.pipeline, "en") ||
-      !(row.leadInvestors || []).length;
+      !(row.leadInvestors || []).length ||
+      !(row.modalities || []).length ||
+      needFundingPass;
     if (row.profileGeminiAt && !thin) {
       setProfileLoading(false);
       setProfileError(null);
@@ -475,8 +501,10 @@ export function StartupCompanyCardBody({
           name: row.name,
           companyId: row.id,
           persist: true,
+          force: !(row.modalities || []).length || needFundingPass,
         });
         if (cancelled) return;
+        if (needFundingPass) fundingAttemptedRef.current = row.id;
         if (!pack.ok) {
           setProfileError(
             pack.error === "no_ai_key"
@@ -506,8 +534,23 @@ export function StartupCompanyCardBody({
         if (p.leadCandidate) setLeadCandidate(String(p.leadCandidate));
         if (p.developmentStage) setStageKey(String(p.developmentStage));
         if ((p.leadInvestors || []).length) setLeadInvestors(p.leadInvestors || []);
+        if (Array.isArray(p.modalities) && p.modalities.length) {
+          setModalityIds(p.modalities.map(String));
+        }
+        if (Array.isArray(p.investments) && p.investments.length) {
+          setInvestments(
+            p.investments.map((inv) => ({
+              round: inv.round ?? null,
+              amount: inv.amount || undefined,
+              date: inv.date || undefined,
+              investors: inv.investors || [],
+            })),
+          );
+        }
+        if (p.totalRaised) setTotalRaised(String(p.totalRaised));
       } catch {
         if (!cancelled) {
+          if (needFundingPass) fundingAttemptedRef.current = row.id;
           setProfileError(
             it ? "Arricchimento profilo non riuscito." : "Profile enrichment failed.",
           );
@@ -520,7 +563,14 @@ export function StartupCompanyCardBody({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row.id, row.name, lang]);
+  }, [row.id, row.name, lang, fundingThin]);
+
+  const fundingRow: PlatformCompany = {
+    ...row,
+    investments,
+    totalRaised,
+    leadInvestors: leadInvestors.length ? leadInvestors : row.leadInvestors,
+  };
 
   const hasDeep =
     Boolean(vp) ||
@@ -532,7 +582,7 @@ export function StartupCompanyCardBody({
     team.length > 0 ||
     investments.length > 0 ||
     investors.length > 0 ||
-    Boolean(row.totalRaised) ||
+    Boolean(totalRaised) ||
     Boolean(ipText) ||
     patents.length > 0 ||
     stageKey !== "unknown" ||
@@ -700,8 +750,8 @@ export function StartupCompanyCardBody({
       {profileLoading ? (
         <p className="mb-2 mt-0 text-[11.5px] text-black/65">
           {it
-            ? "Gemini: arricchisco scopo, pipeline e lead investors…"
-            : "Gemini: enriching purpose, pipeline and lead investors…"}
+            ? "Gemini: cerco la società e estraggo modality, scopo, pipeline…"
+            : "Gemini: searching the company and extracting modality, purpose, pipeline…"}
         </p>
       ) : null}
       {profileError ? (
@@ -729,10 +779,23 @@ export function StartupCompanyCardBody({
 
       <Section title={it ? "Technology & science" : "Technology & science"} always>
         {tech ? <p className="mb-0 mt-0">{tech}</p> : null}
+        {(() => {
+          const labels = modalityIds
+            .map((id) => normalizeStartupModalityId(id))
+            .filter((id): id is StartupModalityId => Boolean(id))
+            .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id);
+          if (!labels.length) return null;
+          return (
+            <p className={`mb-0 ${(tech && "mt-1") || "mt-0"} text-[11.5px] text-black/80`}>
+              <span className="font-semibold">{it ? "Modality: " : "Modality: "}</span>
+              {labels.join(" · ")}
+            </p>
+          );
+        })()}
       </Section>
 
       <Section title={it ? "Stadio di sviluppo" : "Development stage"} always>
-        <p className="mb-0 mt-0">
+        <p className="mb-0 mt-0 flex flex-wrap items-center gap-1.5">
           {shownStage === "discovery" || shownStage === "preclinical" ? (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
               {stageLabel}
@@ -744,6 +807,9 @@ export function StartupCompanyCardBody({
               {stageLabel}
             </span>
           )}
+          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-700">
+            {companyStageBucketLabel(companyStageBucket(row), lang)}
+          </span>
         </p>
       </Section>
 
@@ -760,6 +826,28 @@ export function StartupCompanyCardBody({
       </Section>
 
       <Section title={it ? "Studio clinico (CT.gov)" : "Clinical study (CT.gov)"} always>
+        {(() => {
+          const primary = studies[0] || row.clinicalPrimary || null;
+          const phase = String(primary?.phase || "").trim() || "na";
+          const completion =
+            primary?.primaryCompletion || primary?.completion || null;
+          return (
+            <p className="mb-2 mt-0 grid gap-1 text-[12px] leading-snug text-slate-800 sm:grid-cols-2">
+              <span>
+                <span className="font-semibold text-black/55">
+                  {it ? "Phase (CT.gov): " : "Phase (CT.gov): "}
+                </span>
+                {phase}
+              </span>
+              <span>
+                <span className="font-semibold text-black/55">
+                  {it ? "Completion date: " : "Completion date: "}
+                </span>
+                {completion ? fmtClinicalDate(completion) : "na"}
+              </span>
+            </p>
+          );
+        })()}
         {!clinicalLoading && !clinicalError && !studies.length ? (
           <p className="mb-0 mt-0 text-[11.5px] text-black/70">
             {shownStage === "discovery" || shownStage === "preclinical"
@@ -806,20 +894,32 @@ export function StartupCompanyCardBody({
         ) : null}
       </Section>
 
-      <Section title={it ? "Investments" : "Investments"}>
-        {row.totalRaised ? (
-          <p className="mb-1 mt-0">
-            <span className="font-semibold">{it ? "Raccolto: " : "Raised: "}</span>
-            {row.totalRaised}
-          </p>
-        ) : null}
+      <Section title={it ? "Investments" : "Investments"} always>
+        <p className="mb-1 mt-0 grid gap-1 text-[12px] leading-snug text-slate-800 sm:grid-cols-2">
+          <span>
+            <span className="font-semibold text-black/55">
+              {it ? "Ultima series: " : "Last series: "}
+            </span>
+            {companyLastFundingSeries(fundingRow)}
+          </span>
+          <span>
+            <span className="font-semibold text-black/55">
+              {it ? "Capitale raccolto: " : "Total raised: "}
+            </span>
+            {totalRaised?.trim() || companyTotalRaisedLabel(fundingRow)}
+          </span>
+        </p>
         {investments.length ? (
           <ul className="mb-0 mt-0 list-none space-y-0.5 p-0">
             {investments.map((inv, idx) => (
               <li key={`${inv.amount || ""}-${idx}`}>{investmentLine(inv, it)}</li>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="mb-0 mt-0 text-[11.5px] text-black/65">
+            {it ? "Nessun round dettagliato (na)." : "No detailed rounds (na)."}
+          </p>
+        )}
       </Section>
 
       <Section title="IP">

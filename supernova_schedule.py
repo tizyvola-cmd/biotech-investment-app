@@ -7,6 +7,12 @@ Timezone-aware refresh windows for the web host scheduler (``Europe/Rome`` defau
 * **EIS / clinical feed** — Lun–Ven, una volta al giorno a ``10:00`` (arricchimento feed + rebuild calibrazione EIS).
 * **Model Lab accuracy** — Lun–Ven, una volta al giorno a ``16:30`` (RA Calibration + SDS Accuracy + EIS Magnitude snapshots).
 * **Saturday WeeklyFull** — Sabato, una volta al giorno nella finestra ``at``–``window_end`` (default 07:00–14:00).
+* **Guidance Calendar** — Lunedì ``at`` (default 10:30) + catch-up mid-week se saltato.
+* **8-K dossier** — Mercoledì ``at`` (default 07:15) + catch-up late-week se saltato.
+* **VC Traction** — Lunedì ``at`` (default 08:45) + catch-up mid-week se saltato.
+* **Traction Path chart** — primo lunedì del mese ``at`` (default 07:35) + catch-up dopo se saltato
+  (papers / patents / clinical M / deals / start-ups).
+* **Google Trends** — giorni NYSE aperti 10:00/16:00/21:00 Rome; weekend/festivi 11:30/17:00.
 """
 from __future__ import annotations
 
@@ -190,6 +196,149 @@ def should_run_saturday_weekly_full(
     return target_m <= now_m < end_m
 
 
+def iso_week_key(d: dt.date) -> str:
+    """ISO week id, e.g. ``2026-W46``."""
+    iso = d.isocalendar()
+    return f"{iso.year}-W{iso.week:02d}"
+
+
+def _minutes(t: dt.time) -> int:
+    return t.hour * 60 + t.minute
+
+
+def should_run_guidance_calendar_weekly(
+    now: dt.datetime,
+    *,
+    last_week: str | None,
+    at: dt.time,
+) -> bool:
+    """Monday ≥ ``at`` once per ISO week; Tue–Sun catch-up if Monday was missed."""
+    week = iso_week_key(now.date())
+    if last_week == week:
+        return False
+    now_m = _minutes(now.time())
+    at_m = _minutes(at)
+    if now.weekday() == 0:
+        return now_m >= at_m
+    # Catch-up later in the week (any time after Monday's scheduled hour).
+    return now.weekday() > 0
+
+
+def should_run_8k_dossier_weekly(
+    now: dt.datetime,
+    *,
+    last_week: str | None,
+    at: dt.time,
+) -> bool:
+    """Wednesday ≥ ``at`` once per ISO week; Thu–Sun catch-up if Wednesday was missed."""
+    week = iso_week_key(now.date())
+    if last_week == week:
+        return False
+    if now.weekday() < 2:
+        return False
+    now_m = _minutes(now.time())
+    at_m = _minutes(at)
+    if now.weekday() == 2:
+        return now_m >= at_m
+    return True
+
+
+def should_run_vc_traction_weekly(
+    now: dt.datetime,
+    *,
+    last_week: str | None,
+    at: dt.time,
+) -> bool:
+    """Monday ≥ ``at`` once per ISO week; Tue–Sun catch-up if Monday was missed."""
+    return should_run_guidance_calendar_weekly(now, last_week=last_week, at=at)
+
+
+def calendar_month_key(d: dt.date) -> str:
+    return f"{d.year:04d}-{d.month:02d}"
+
+
+def first_monday_of_month(d: dt.date) -> dt.date:
+    """Calendar date of the first Monday on or after the 1st of ``d``'s month."""
+    first = d.replace(day=1)
+    offset = (0 - first.weekday()) % 7
+    return first + dt.timedelta(days=offset)
+
+
+def should_run_first_monday_monthly(
+    now: dt.datetime,
+    *,
+    last_month: str | None,
+    at: dt.time,
+) -> bool:
+    """Once per calendar month on/after the first Monday ≥ ``at``; later days catch up."""
+    mk = calendar_month_key(now.date())
+    if last_month == mk:
+        return False
+    first_mon = first_monday_of_month(now.date())
+    if now.date() < first_mon:
+        return False
+    now_m = _minutes(now.time())
+    at_m = _minutes(at)
+    if now.date() == first_mon:
+        return now_m >= at_m
+    return True
+
+
+def should_run_traction_path_monthly(
+    now: dt.datetime,
+    *,
+    last_month: str | None,
+    at: dt.time,
+) -> bool:
+    """First Monday ≥ ``at`` once per month — Traction Path chart census refresh."""
+    return should_run_first_monday_monthly(now, last_month=last_month, at=at)
+
+
+def _is_likely_nyse_open_day(d: dt.date) -> bool:
+    """Weekday proxy for NYSE open (holiday calendar not required for slot gating)."""
+    return is_weekday(d)
+
+
+def trends_refresh_slot_id(now: dt.datetime) -> str | None:
+    """
+    Return the active Trends slot id for ``now``, or None outside windows.
+
+    Open days: 10:00 / 16:00 / 21:00 Rome.
+    Weekend / holidays: 11:30 / 17:00 Rome.
+    Slot stays active for 45 minutes after the nominal time.
+    """
+    day = now.date()
+    now_m = _minutes(now.time())
+    grace = 45
+    if _is_likely_nyse_open_day(day):
+        candidates = (
+            ("open-10", 10 * 60),
+            ("open-16", 16 * 60),
+            ("open-21", 21 * 60),
+        )
+    else:
+        candidates = (
+            ("closed-1130", 11 * 60 + 30),
+            ("closed-1700", 17 * 60),
+        )
+    for slot_id, start_m in candidates:
+        if start_m <= now_m <= start_m + grace:
+            return f"{day.isoformat()}:{slot_id}"
+    return None
+
+
+def should_run_trends_refresh(
+    now: dt.datetime,
+    *,
+    last_slot: str | None,
+) -> bool:
+    """True once per Trends slot while inside the slot window."""
+    slot = trends_refresh_slot_id(now)
+    if not slot:
+        return False
+    return last_slot != slot
+
+
 __all__ = [
     "current_hourly_financial_slot",
     "is_weekday",
@@ -203,4 +352,14 @@ __all__ = [
     "should_run_model_lab_refresh",
     "is_saturday",
     "should_run_saturday_weekly_full",
+    "iso_week_key",
+    "should_run_guidance_calendar_weekly",
+    "should_run_8k_dossier_weekly",
+    "should_run_vc_traction_weekly",
+    "calendar_month_key",
+    "first_monday_of_month",
+    "should_run_first_monday_monthly",
+    "should_run_traction_path_monthly",
+    "trends_refresh_slot_id",
+    "should_run_trends_refresh",
 ]

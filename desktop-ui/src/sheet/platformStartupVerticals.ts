@@ -3,19 +3,18 @@
  *   1) Indications: disease areas, OR `platform` when the tech is cross-indication
  *      (reusable / plug-and-play). A named therapeutic product for one or more
  *      indications stays under that disease area — never under platform.
- *   2) Modality = composition of matter only: oligo / protein / small_mol.
- *      Platform is NOT a modality (a linker/payload platform can still be small_mol).
+ *   2) Modality (start-ups) = treatment modality from Gemini/site:
+ *      small molecule, peptide, antibody, ADC, cell/gene/RNA, PROTAC, degraders/glues,
+ *      plus ``platform`` when enabling tech has no disease cue.
+ *      Patents desk still uses composition-of-matter (oligo / protein / small_mol)
+ *      with the same platform fallback.
  *   3) Technologies = delivery families (conjugate, linker, payload, …).
  */
 import {
-  modalitiesOfText,
   type PlatformCompany,
   type PlatformFamilyId,
-  type PlatformModalityId,
   PLATFORM_FAMILY_COLOR,
   PLATFORM_FAMILY_SHORT,
-  PLATFORM_MODALITY_COLOR,
-  PLATFORM_MODALITY_SHORT,
 } from "./modalityPlatformPatentScreen";
 
 /** Patent-cliff therapeutic areas. Vivid slices first, then the other identified areas. */
@@ -93,28 +92,245 @@ export const STARTUP_AREA_COLOR: Record<StartupAreaId, string> = {
 };
 
 /**
- * Modality = composition of matter only. Platform technology is an indication-pie
- * slice (and/or delivery-family bars), never a modality bar.
+ * Treatment modality for start-ups (Gemini-first).
+ * ``platform`` is also a modality slice: enabling tech with no disease cue
+ * (same rows as the indication-pie “Platform technology” bucket).
  */
-export type StartupModalityId = PlatformModalityId;
+export type StartupModalityId =
+  | "small_mol"
+  | "peptide"
+  | "antibody"
+  | "adc"
+  | "bispecific"
+  | "cell_therapy"
+  | "gene_therapy"
+  | "rna"
+  | "protac"
+  | "degrader"
+  | "radioligand"
+  | "vaccine"
+  | "digital_health"
+  | "platform";
+
+/** Composition / product modalities (excludes platform). */
+export const STARTUP_TREATMENT_MODALITY_ORDER: readonly Exclude<StartupModalityId, "platform">[] = [
+  "small_mol",
+  "peptide",
+  "antibody",
+  "adc",
+  "bispecific",
+  "cell_therapy",
+  "gene_therapy",
+  "rna",
+  "protac",
+  "degrader",
+  "radioligand",
+  "vaccine",
+  "digital_health",
+] as const;
 
 export const STARTUP_MODALITY_ORDER: readonly StartupModalityId[] = [
-  "oligo",
-  "protein",
-  "small_mol",
+  ...STARTUP_TREATMENT_MODALITY_ORDER,
+  "platform",
 ] as const;
 
 export const STARTUP_MODALITY_LABEL: Record<StartupModalityId, { en: string; it: string }> = {
-  oligo: PLATFORM_MODALITY_SHORT.oligo,
-  protein: PLATFORM_MODALITY_SHORT.protein,
-  small_mol: PLATFORM_MODALITY_SHORT.small_mol,
+  small_mol: { en: "Small molecules", it: "Small molecules" },
+  peptide: { en: "Peptides", it: "Peptidi" },
+  antibody: { en: "Antibody", it: "Anticorpo" },
+  adc: { en: "ADC", it: "ADC" },
+  bispecific: { en: "Bispecific", it: "Bispecific" },
+  cell_therapy: { en: "Cell therapy", it: "Cell therapy" },
+  gene_therapy: { en: "Gene therapy", it: "Gene therapy" },
+  rna: { en: "RNA therapeutics", it: "RNA therapeutics" },
+  protac: { en: "PROTAC", it: "PROTAC" },
+  degrader: { en: "Degraders & molecular glues", it: "Degraders & molecular glues" },
+  radioligand: { en: "Radioligand", it: "Radioligand" },
+  vaccine: { en: "Vaccine", it: "Vaccino" },
+  digital_health: { en: "Digital Health / AI", it: "Digital Health / AI" },
+  platform: { en: "Platform", it: "Platform" },
 };
 
 export const STARTUP_MODALITY_COLOR: Record<StartupModalityId, string> = {
-  oligo: PLATFORM_MODALITY_COLOR.oligo,
-  protein: PLATFORM_MODALITY_COLOR.protein,
-  small_mol: PLATFORM_MODALITY_COLOR.small_mol,
+  small_mol: "#c98a0b",
+  peptide: "#0d9488",
+  antibody: "#2a78d6",
+  adc: "#7c3aed",
+  bispecific: "#1baf7a",
+  cell_therapy: "#db2777",
+  gene_therapy: "#059669",
+  rna: "#0f6e8c",
+  protac: "#ea580c",
+  degrader: "#b45309",
+  radioligand: "#9333ea",
+  vaccine: "#0891b2",
+  digital_health: "#6366f1",
+  platform: "#475569",
 };
+
+const STARTUP_MODALITY_IDS = new Set<string>(STARTUP_MODALITY_ORDER);
+
+/** Normalize Gemini / stored labels → desk modality ids. */
+export function normalizeStartupModalityId(raw: string | null | undefined): StartupModalityId | null {
+  const t = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+  if (!t) return null;
+  if (STARTUP_MODALITY_IDS.has(t.replace(/ /g, "_"))) {
+    return t.replace(/ /g, "_") as StartupModalityId;
+  }
+  if (/\bplatform(\s+technolog|\s+designation)?\b/.test(t)) return "platform";
+  if (/\badc\b|antibody[\s-]?drug|immunoconjugat/.test(t)) return "adc";
+  // Before generic antibody — BsAb / TCE are their own Traction vertical.
+  if (/\bbispecific|bi-specific|\bbsab\b|\bt[- ]?cell engag|\btrispecific/.test(t)) {
+    return "bispecific";
+  }
+  if (/\bradioligan|\bradiopharm|\blutetium|\bactini/.test(t)) return "radioligand";
+  if (/\bvaccine|\bimmunogen/.test(t)) return "vaccine";
+  if (DIGITAL_HEALTH_RE.test(t)) return "digital_health";
+  if (/\bprotac\b/.test(t)) return "protac";
+  if (/\bmolecular\s*glue|\bdegrader|\blytac|\bautac|\bgli?tac\b/.test(t)) return "degrader";
+  if (/\bcell\s*therap|\bcar[\s-]?t\b|\btil\b|\bnk\s*cell|\bstem\s*cell\s*therap/.test(t)) {
+    return "cell_therapy";
+  }
+  if (/\bgene\s*therap|\baav\b|\blentivir|\bcrispr\s*therap|\bgene\s*edit/.test(t)) {
+    return "gene_therapy";
+  }
+  if (
+    /\brna\s*therap|\bsirna\b|\baso\b|\bmrna\b|\bantisense|\boligonucleotide|\bnucleic\s*acid/.test(t)
+  ) {
+    return "rna";
+  }
+  if (/\bpeptide|\bpeptidomimetic/.test(t)) return "peptide";
+  if (/\bantibod|\bmab\b|\bnanobod|\bvhh\b|\bbiologic/.test(t)) return "antibody";
+  if (
+    /\bsmall\s*mol|\binhibitor|\bactivator|\bagonist|\bantagonist|\bion\s*channel|\bkv\d/.test(t)
+  ) {
+    return "small_mol";
+  }
+  // Legacy composition ids from older desk rows / patent heuristics.
+  if (t === "oligo") return "rna";
+  if (t === "protein") return "antibody";
+  return null;
+}
+
+/**
+ * Digital Health / AI — DTx, SaMD, health apps (word-boundary ``app``, not
+ * ``application``), AI drug/clinic tools, health-tech / bioinformatics software.
+ * Shared by Start-ups + University (patents/papers) desks.
+ */
+export const DIGITAL_HEALTH_RE = new RegExp(
+  [
+    String.raw`\bdigital[\s/-]*health\b`,
+    String.raw`\bdigital[\s/-]*therapeut`,
+    String.raw`\bdtx\b`,
+    String.raw`\bsa[\s/-]*md\b`,
+    String.raw`\bsoftware\s+as\s+(?:a\s+)?medical\s+device\b`,
+    String.raw`\bm[\s-]?health\b`,
+    String.raw`\be[\s-]?health\b`,
+    String.raw`\btelemedic`,
+    String.raw`\btelehealth\b`,
+    String.raw`\bhealth[\s-]?tech\b`,
+    String.raw`\bdigital[\s/-]*biomarker\b`,
+    String.raw`\bremote[\s/-]*(?:patient[\s/-]*)?monitor`,
+    String.raw`\bclinical[\s/-]*decision[\s/-]*support\b`,
+    String.raw`\bartificial\s+intelligence\b`,
+    String.raw`\bintelligenza\s+artificiale\b`,
+    String.raw`\b(?:machine|deep)\s+learning\b`,
+    String.raw`\bgenerative\s+ai\b`,
+    // "AI health", "AI-driven drug", "AI platform" — not bare Italian "hai"/"mai"
+    String.raw`\bai[\s/-]+(?:driven|based|powered|enabled|first)\b`,
+    String.raw`\bai[\s/-]+(?:drug|diagnos|clinic|health|medic|therap|pharma|bio|platform|lab|tech|discovery)\b`,
+    String.raw`(?:^|[\s·\-_/])ai(?=[\s\-_/]*(?:ltd|limited|lab|labs|inc|corp)\b)`,
+    String.raw`\.ai\b`,
+    String.raw`\bin\s+silico\b`,
+    String.raw`\bcomputational\s+(?:biology|chemistry|drug)\b`,
+    String.raw`\bcheminformatics\b`,
+    String.raw`\bbioinformatics\b`,
+    String.raw`\b(?:mobile|smartphone|web|health|patient|medical|wellness)\s+apps?\b`,
+    String.raw`\bapps?\b`,
+  ].join("|"),
+  "i",
+);
+
+const TREATMENT_MODALITY_KEYWORDS: Record<
+  Exclude<StartupModalityId, "platform" | "digital_health">,
+  string[]
+> = {
+  adc: ["adc", "antibody-drug", "antibody–drug", "immunoconjugate", "drug conjugate"],
+  bispecific: ["bispecific", "bi-specific", "bsab", "t-cell engag", "t cell engag", "trispecific"],
+  radioligand: ["radioligand", "radiopharm", "lutetium", "actinium"],
+  vaccine: ["vaccine", "immunogen"],
+  protac: ["protac"],
+  degrader: ["molecular glue", "degrader", "lytac", "autac"],
+  cell_therapy: ["cell therapy", "car-t", "car t", "til therapy", "nk cell", "stem cell therapy"],
+  gene_therapy: ["gene therapy", "aav", "lentiviral", "gene editing", "crispr therapy"],
+  rna: [
+    "rna therap",
+    "sirna",
+    "aso",
+    "mrna",
+    "antisense",
+    "oligonucleotide",
+    "nucleic acid",
+    "aptamer",
+  ],
+  peptide: ["peptide", "peptidomimetic"],
+  antibody: ["antibody", "antibodies", "mab", "nanobody", "vhh", "monoclonal"],
+  small_mol: [
+    "small molecule",
+    "small-molecule",
+    "inhibitor",
+    "activator",
+    "agonist",
+    "antagonist",
+    "ion channel",
+    "kv7",
+    "kinase inhibitor",
+    "modulator",
+  ],
+};
+
+/** Text → treatment modality ids (incl. Digital Health when ``app`` / AI health cues). */
+export function modalitiesFromTextHeuristic(blob: string): StartupModalityId[] {
+  const text = String(blob || "").toLowerCase();
+  if (!text.trim()) return [];
+  const hits: StartupModalityId[] = [];
+  for (const id of STARTUP_TREATMENT_MODALITY_ORDER) {
+    if (id === "digital_health") {
+      if (DIGITAL_HEALTH_RE.test(text)) hits.push(id);
+      continue;
+    }
+    if (TREATMENT_MODALITY_KEYWORDS[id].some((phrase) => text.includes(phrase))) {
+      hits.push(id);
+    }
+  }
+  return hits;
+}
+
+/** Append Digital Health when text cues match (University patents/papers CoM path). */
+export function withDigitalHealthModality(
+  modalities: readonly string[],
+  blob: string,
+): string[] {
+  const out = [...modalities];
+  if (!DIGITAL_HEALTH_RE.test(String(blob || ""))) return out;
+  if (!out.includes("digital_health")) out.push("digital_health");
+  return out;
+}
+
+/** True when stored vertical / area id already marks the row as platform tech. */
+export function companyStoredAsPlatform(row: PlatformCompany): boolean {
+  // Gate 1: only trust an explicit platform cue (or verticalSource=platform_cue).
+  // A bare stored ``platform`` without cues is legacy dirty fallback → not platform.
+  if (String(row.verticalSource || "") === "platform_cue") return true;
+  if (String(row.therapeuticArea || "") === "platform" && companyHasPlatformTechnology(row)) {
+    return true;
+  }
+  return String(row.vertical || "") === "platform" && companyHasPlatformTechnology(row);
+}
 
 /**
  * Delivery platform with no single disease area. It sits on the indication pie
@@ -192,7 +408,7 @@ export const STARTUP_MODALITY_PIE_ORDER: readonly StartupModalityPieId[] = [
 
 export const STARTUP_MODALITY_PIE_LABEL: Record<StartupModalityPieId, { en: string; it: string }> = {
   ...STARTUP_MODALITY_LABEL,
-  uncategorized: { en: "Not yet enriched", it: "Non ancora arricchite" },
+  uncategorized: { en: "No modality", it: "Senza modality" },
 };
 
 export const STARTUP_MODALITY_PIE_COLOR: Record<StartupModalityPieId, string> = {
@@ -220,13 +436,14 @@ const AREA_RE: Record<StartupAreaId, RegExp> = {
   alzheimer:
     /\b(alzheimer|neurodegener|amyloid|tau|p-?tau|synuclein|parkinson|lewy|huntington|als\b|mnd\b|motor neuron|sma\b|neuromuscular|duchenne|myotonic|fshd|dementia|mci\b|trem2|apoe|lecanemab|donanemab|brainshuttle|ftld|ftd\b|psp\b)\b/i,
   oncology:
-    /\b(cancer|oncolog|tumou?r|neoplasm|haem|heme|myeloma|leukemia|lymphoma|melanoma|car-?t|immuno-?onc|solid tumou?r|abnormal\s+cell\s+growth|kras|lag-?3|pd-?1|pd-?l1|ctla-?4|checkpoint\s+inhibit|oncogene)\b/i,
+    /\b(cancer|oncolog|tumou?rs?|neoplasm|haem(?:ato)?[\s-]?onc|heme|myeloma|leukemia|lymphoma|melanoma|car-?t|immuno-?onc|solid\s+tumou?rs?|abnormal\s+cell\s+growth|kras|lag-?3|pd-?1|pd-?l1|ctla-?4|checkpoint\s+inhibit|oncogene)\b/i,
   cardio_renal:
     /\b(cardio|heart|renal|kidney|ckd|vascular|atrial|thrombo|pah|cholesterol|sglt|hypertension|athero|pcsk9|hyperlipid)\b/i,
   immuno_derm:
-    /\b(immun\w*|derm\w*|inflam\w*|lupus|psoria\w*|atopic|asthma|copd|allergy|autoimmun\w*|rheum\w*|cytokine|tnf|il-\d)\b/i,
+    /\b(immun\w*|derm\w*|inflam\w*|lupus|psoria\w*|atopic|asthma|copd|allergy|autoimmun\w*|rheum\w*|cytokine|tnf|il-\d|actinic|keratosis|\bak\b|senescent|senolytic|senotherap|age[\s-]?related|i\s*&\s*i\b)\b/i,
   diabetes_obesity:
-    /\b(diabetes|obesit|glp|incretin|metabolic|endocrin|insulin|glycaem|glycemic|weight\s*loss|nash|masld|mash)\b/i,
+    // obesit\w* matches obesity / obesità (a trailing \b after "obesit" would miss "obesity")
+    /\b(diabetes|obesit\w*|glp(?:-?1)?|incretin|metabolic|endocrin|insulin|glycaem|glycemic|weight\s*loss|nash|masld|mash)\b/i,
   neuroscience:
     /\b(neuro\w*|psychiatr\w*|ms\b|multiple sclerosis|depression|schizophren\w*|bipolar|cns|epilep\w*|stroke|seizure|cognitive\s+disorder|cognition|gaba\s*a)\b/i,
   infectious:
@@ -236,7 +453,7 @@ const AREA_RE: Record<StartupAreaId, RegExp> = {
   rare:
     /\b(rare\s+disease|orphan\s+drug|haemophilia|hemophilia|fabry|gaucher|pompe|lysosomal|mucopolysacchar|angioedema)\b/i,
   gastro:
-    /\b(gastro|ibd|crohn|colitis|celiac|coeliac|cirrhosis|microbiome|hepatic|intestinal)\b/i,
+    /\b(gastro(?:enterolog\w*|intestinal)?|ibd|crohn|colitis|celiac|coeliac|cirrhosis|microbiome|hepatic|intestinal)\b/i,
   vaccines: /\b(vaccin\w*|immunis\w*|immuniz\w*)\b/i,
   ophthalmology:
     /\b(ophthalm\w*|glaucoma|macular|retina|retinal|ocular|uveitis|dry\s+eye)\b/i,
@@ -296,6 +513,9 @@ export const PLATFORM_STRONG_KEYWORDS: readonly string[] = [
   "common structural elements",
   "master file",
 ];
+
+/** Explicit positive platform cues used by classify (Gate 1 audit list). */
+export const PLATFORM_POSITIVE_CUES: readonly string[] = PLATFORM_STRONG_KEYWORDS;
 
 /**
  * Enabling / delivery components. Alone they are weak: an ADC *for treating X*
@@ -406,16 +626,34 @@ function companyBlob(row: PlatformCompany): string {
     ...(row.families || []),
     ...(row.patentTitles || []),
     ...(row.indications || []),
+    ...(row.modalities || []),
     row.indication?.en || "",
     row.indication?.it || "",
     row.therapeuticArea || "",
+    row.vertical || "",
     row.technology?.en || "",
+    row.technology?.it || "",
     row.valueProposition?.en || "",
+    row.valueProposition?.it || "",
+    row.pipeline?.en || "",
+    row.pipeline?.it || "",
     row.ipSummary?.en || "",
+    row.ipSummary?.it || "",
+    row.leadCandidate || "",
     row.webSnippet || "",
+    row.website || "",
     ...(row.patentNumbers || []),
     ...(row.sicCodes || []),
   ].join(" · ");
+}
+
+/** True when name / site / profile cues Digital Health or AI software. */
+export function companyLooksDigitalHealth(row: PlatformCompany): boolean {
+  const stored = (row.modalities || [])
+    .map((id) => normalizeStartupModalityId(String(id)))
+    .filter(Boolean);
+  if (stored.includes("digital_health")) return true;
+  return DIGITAL_HEALTH_RE.test(companyBlob(row));
 }
 
 /**
@@ -584,6 +822,10 @@ export function classifyStartupActivityKind(row: PlatformCompany): StartupActivi
     return stored;
   }
 
+  // DTx / health apps / AI discovery sit with therapeutics on the Start-ups filter
+  // so they are not buried under Other while the modality pie is on.
+  if (companyLooksDigitalHealth(row)) return "therapeutics";
+
   const text = companyBlob(row);
   const sic = (row.sicCodes || []).map((s) => String(s));
   const scores = scoreActivityKind(text, sic);
@@ -598,7 +840,19 @@ export function classifyStartupActivityKind(row: PlatformCompany): StartupActivi
     if (scores.diagnostics < 3 && scores.lab_tools < 3) scores.therapeutics += 2;
   }
 
-  return pickActivity(scores);
+  const picked = pickActivity(scores);
+  if (picked !== "other") return picked;
+  // Form D / register screens are already biotech-keyword gated.
+  const source = String(row.source || "").toLowerCase();
+  if (
+    source.includes("form_d") ||
+    source.includes("us_sec") ||
+    source.includes("eu_us") ||
+    source.includes("register")
+  ) {
+    return "therapeutics";
+  }
+  return "other";
 }
 
 /** Therapeutic area from free text, or null when there is no disease cue. */
@@ -618,11 +872,39 @@ function areaFromText(text: string): StartupAreaId | null {
   return null;
 }
 
+/**
+ * Lead-product / clinical-primary text — preferred over noisy Gemini indication lists
+ * (e.g. Rubedo: RLS-1496 Actinic Keratosis / I&I, not a stale ``oncology`` tag).
+ */
+export function leadProductIndicationText(row: PlatformCompany): string {
+  const primary = row.clinicalPrimary;
+  const parts = [
+    primary?.indication,
+    ...(primary?.conditions || []),
+    primary?.briefTitle,
+    ...(primary?.interventions || []),
+    row.leadCandidate,
+    typeof row.indication === "object" ? row.indication?.en || row.indication?.it || "" : row.indication,
+  ];
+  return parts
+    .map((x) => String(x || "").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
 /** Therapeutic area or null when there is no disease cue. */
 export function classifyStartupArea(row: PlatformCompany): StartupAreaId | null {
+  // 1) Lead clinical program wins (CT.gov primary / lead candidate).
+  const lead = leadProductIndicationText(row);
+  const fromLead = lead ? areaFromText(lead) : null;
+  if (fromLead) return fromLead;
+
+  // 2) Stored Gate-1 vertical only when it matches a desk area id.
   const stored = String(row.vertical || "").trim();
   if (stored && AREA_IDS.has(stored)) return stored as StartupAreaId;
 
+  // 3) Broader company blob — skip a lone dirty therapeuticArea when the
+  //    indication list is a multi-disease grab-bag that would flip the primary.
   return areaFromText(companyBlob(row));
 }
 
@@ -635,26 +917,333 @@ export function companyHasPlatformTechnology(row: PlatformCompany): boolean {
 }
 
 /**
- * Primary composition-of-matter modality, or null when none match.
- * Platform is never returned here — use {@link companyHasPlatformTechnology}.
+ * Primary treatment modality, or null when none match.
+ * Prefers Gemini-stored ``modalities``; falls back to website/text heuristics;
+ * then ``platform`` when the company is enabling tech with no disease cue.
  */
 export function classifyStartupModality(row: PlatformCompany): StartupModalityId | null {
-  const modalities = modalitiesOfText(companyBlob(row));
+  const modalities = startupModalities(row);
   return modalities[0] ?? null;
 }
 
-/** All composition-of-matter modality hits (never includes platform). */
+/**
+ * Treatment-modality hits. When none match but the company is platform
+ * technology (indication-pie platform slice), returns ``["platform"]``.
+ */
 export function startupModalities(row: PlatformCompany): StartupModalityId[] {
-  return [...modalitiesOfText(companyBlob(row))];
+  const stored = (row.modalities || [])
+    .map((id) => normalizeStartupModalityId(String(id)))
+    .filter((id): id is StartupModalityId => Boolean(id));
+  // Prefer concrete treatment modalities over a bare platform tag.
+  const treatment = stored.filter((id) => id !== "platform");
+  if (treatment.length) return [...new Set(treatment)];
+  const hits = modalitiesFromTextHeuristic(companyBlob(row));
+  const drugHits = hits.filter((id) => id !== "digital_health");
+  // Screen No modality: Digital Health / AI alone, or with weak non-drug-only text noise.
+  if (hits.includes("digital_health") && !drugHits.length) return ["digital_health"];
+  if (drugHits.length) return hits.includes("digital_health") ? ["digital_health", ...drugHits] : drugHits;
+  if (companyLooksDigitalHealth(row)) return ["digital_health"];
+  if (stored.includes("platform") || companyHasPlatformTechnology(row) || companyStoredAsPlatform(row)) {
+    return ["platform"];
+  }
+  return [];
 }
 
-/** @deprecated kept for any leftover imports — prefer classifyStartupArea. */
-export type StartupVerticalId = StartupAreaId | "platform";
+/**
+ * If modalities are empty and the indication bucket is platform technology,
+ * promote to the Platform modality (shared by Start-ups + Patents desks).
+ */
+export function modalitiesWithPlatformFallback(
+  modalities: readonly string[],
+  area: StartupAreaId | typeof STARTUP_PLATFORM_SLICE | null,
+): string[] {
+  const normalized = modalities
+    .map((id) => normalizeStartupModalityId(String(id)) || String(id).trim())
+    .filter(Boolean);
+  const treatment = normalized.filter((id) => id !== "platform");
+  if (treatment.length) return [...new Set(treatment)];
+  if (normalized.includes("platform") || area === STARTUP_PLATFORM_SLICE) return ["platform"];
+  return [];
+}
+
+/**
+ * Gate 1 classification outcome. ``platform`` requires a positive enabling-tech
+ * cue (see PLATFORM_STRONG_KEYWORDS / PLATFORM_POSITIVE_CUES). Otherwise
+ * ``unknown`` — never a silent platform fallback.
+ */
+export type StartupVerticalId = StartupAreaId | "platform" | "unknown";
+export type VerticalSource = "disease_cue" | "platform_cue" | "ateco" | "none";
+
 export const STARTUP_VERTICAL_ORDER = STARTUP_AREA_ORDER;
 export const STARTUP_VERTICAL_LABEL = STARTUP_AREA_LABEL;
 export const STARTUP_VERTICAL_COLOR = STARTUP_AREA_COLOR;
+
+export function classifyStartupVerticalDecision(row: PlatformCompany): {
+  vertical: StartupVerticalId;
+  verticalSource: VerticalSource;
+} {
+  const stored = String(row.vertical || "").trim();
+  if (stored && AREA_IDS.has(stored)) {
+    return { vertical: stored as StartupAreaId, verticalSource: "disease_cue" };
+  }
+  const disease = areaFromText(companyBlob(row));
+  if (disease) return { vertical: disease, verticalSource: "disease_cue" };
+
+  if (companyHasPlatformTechnology(row)) {
+    return { vertical: "platform", verticalSource: "platform_cue" };
+  }
+  // ATECO/SIC out-of-scope is a sectorFlag, not a vertical — recorded separately.
+  if (String(row.sectorFlag || "") === "out_of_scope") {
+    return { vertical: "unknown", verticalSource: "ateco" };
+  }
+  return { vertical: "unknown", verticalSource: "none" };
+}
+
+/** @deprecated prefer classifyStartupVerticalDecision — no silent platform fallback. */
 export function classifyStartupVertical(row: PlatformCompany): StartupVerticalId {
-  return classifyStartupArea(row) || "platform";
+  return classifyStartupVerticalDecision(row).vertical;
+}
+
+/**
+ * Desk country codes for Start-ups / Traction filters.
+ * Core registers: UK/IT/US + FR/DE/DK/NL; extra hubs via OpenCorporates.
+ */
+export type StartupDeskCountry =
+  | "it"
+  | "uk"
+  | "us"
+  | "fr"
+  | "de"
+  | "dk"
+  | "nl"
+  | "se"
+  | "ch"
+  | "be"
+  | "ie"
+  | "es"
+  | "il"
+  | "ca"
+  | "au"
+  | "sg"
+  | "jp"
+  | "kr"
+  | "cn";
+
+/** Preferred chip order on Start-ups / Path country filters. */
+export const STARTUP_DESK_COUNTRY_ORDER: readonly StartupDeskCountry[] = [
+  "uk",
+  "us",
+  "de",
+  "fr",
+  "nl",
+  "dk",
+  "se",
+  "ch",
+  "ie",
+  "be",
+  "es",
+  "it",
+  "il",
+  "ca",
+  "au",
+  "sg",
+  "jp",
+  "kr",
+  "cn",
+] as const;
+
+export const STARTUP_DESK_COUNTRY_LABEL: Record<StartupDeskCountry, { en: string; it: string }> = {
+  uk: { en: "UK", it: "UK" },
+  us: { en: "US", it: "US" },
+  de: { en: "Germany", it: "Germania" },
+  fr: { en: "France", it: "Francia" },
+  nl: { en: "Netherlands", it: "Olanda" },
+  dk: { en: "Denmark", it: "Danimarca" },
+  se: { en: "Sweden", it: "Svezia" },
+  ch: { en: "Switzerland", it: "Svizzera" },
+  ie: { en: "Ireland", it: "Irlanda" },
+  be: { en: "Belgium", it: "Belgio" },
+  es: { en: "Spain", it: "Spagna" },
+  it: { en: "Italy", it: "Italia" },
+  il: { en: "Israel", it: "Israele" },
+  ca: { en: "Canada", it: "Canada" },
+  au: { en: "Australia", it: "Australia" },
+  sg: { en: "Singapore", it: "Singapore" },
+  jp: { en: "Japan", it: "Giappone" },
+  kr: { en: "Korea", it: "Corea" },
+  cn: { en: "China", it: "Cina" },
+};
+
+const STARTUP_DESK_COUNTRY_SET = new Set<string>(STARTUP_DESK_COUNTRY_ORDER);
+
+/** Normalize register / Form D country onto the Start-ups filter codes. */
+export function normalizeStartupDeskCountry(
+  raw: string | null | undefined,
+): StartupDeskCountry | null {
+  const c = String(raw || "")
+    .trim()
+    .toLowerCase();
+  if (!c) return null;
+  if (c === "it" || c === "italy" || c === "italia") return "it";
+  if (c === "uk" || c === "gb" || c === "united kingdom" || c === "great britain") return "uk";
+  if (c === "us" || c === "usa" || c === "united states" || c === "united states of america") {
+    return "us";
+  }
+  if (c === "fr" || c === "france") return "fr";
+  if (c === "de" || c === "germany" || c === "deutschland") return "de";
+  if (c === "dk" || c === "denmark" || c === "danmark") return "dk";
+  if (c === "nl" || c === "netherlands" || c === "holland") return "nl";
+  if (c === "se" || c === "sweden" || c === "sverige") return "se";
+  if (c === "ch" || c === "switzerland" || c === "schweiz" || c === "suisse") return "ch";
+  if (c === "be" || c === "belgium" || c === "belgie" || c === "belgique") return "be";
+  if (c === "ie" || c === "ireland" || c === "eire") return "ie";
+  if (c === "es" || c === "spain" || c === "espana" || c === "españa") return "es";
+  if (c === "il" || c === "israel") return "il";
+  if (c === "ca" || c === "canada") return "ca";
+  if (c === "au" || c === "australia") return "au";
+  if (c === "sg" || c === "singapore") return "sg";
+  if (c === "jp" || c === "japan") return "jp";
+  if (c === "kr" || c === "korea" || c === "south korea" || c === "republic of korea") return "kr";
+  if (c === "cn" || c === "china" || c === "prc") return "cn";
+  if (STARTUP_DESK_COUNTRY_SET.has(c)) return c as StartupDeskCountry;
+  return null;
+}
+
+function websiteHost(raw: string | null | undefined): string {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try {
+    const withScheme = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+    return new URL(withScheme).hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
+    return s
+      .replace(/^https?:\/\//i, "")
+      .split("/")[0]
+      .replace(/^www\./i, "")
+      .toLowerCase();
+  }
+}
+
+/** Best-effort HQ from website / snippet copy (mirrors platform_company_web). */
+function inferWebsiteHqCountryFromText(text: string): StartupDeskCountry | null {
+  const blob = text || "";
+  const rules: Array<{ code: StartupDeskCountry; re: RegExp }> = [
+    {
+      code: "us",
+      re: /\b(united\s+states|usa\b|u\.s\.a\.|cambridge,\s*ma|boston,\s*ma|san\s+francisco|gaithersburg|frederick,\s*md|maryland|massachusetts)\b/i,
+    },
+    {
+      code: "uk",
+      re: /\b(united\s+kingdom|\buk\b|england|scotland|wales|london|cambridge|oxford|edinburgh)\b/i,
+    },
+    {
+      code: "it",
+      re: /\b(italy|italia|milan[o]?|rome|roma|turin|torino|bologna|padova|firenze|genova|napoli)\b/i,
+    },
+    { code: "fr", re: /\b(france|paris|lyon|marseille|toulouse)\b/i },
+    { code: "de", re: /\b(germany|deutschland|berlin|munich|m[uü]nchen|hamburg|heidelberg)\b/i },
+    { code: "nl", re: /\b(netherlands|holland|amsterdam|leiden|utrecht)\b/i },
+    { code: "dk", re: /\b(denmark|danmark|copenhagen|k[oø]benhavn)\b/i },
+    { code: "ch", re: /\b(switzerland|schweiz|suisse|zurich|basel|geneva)\b/i },
+    { code: "es", re: /\b(spain|españa|barcelona|madrid|valencia)\b/i },
+  ];
+  const scores = new Map<StartupDeskCountry, number>();
+  for (const rule of rules) {
+    const hits = blob.match(new RegExp(rule.re.source, "gi"));
+    if (hits?.length) scores.set(rule.code, (scores.get(rule.code) || 0) + hits.length);
+  }
+  if (!scores.size) return null;
+  return [...scores.entries()].sort((a, b) => b[1] - a[1])[0][0];
+}
+
+/**
+ * Local SRL/Ltd row that sucked in a foreign ``*.therapeutics.com`` (or similar)
+ * clinical brand — show the website HQ, not the registry country badge.
+ */
+function foreignUsBrandOnLocalRegistry(row: PlatformCompany, blob: string): boolean {
+  const host = websiteHost(row.website);
+  if (!host) return false;
+  if (/\.(it|co\.uk|org\.uk|fr|de|nl|dk|eu)\b/i.test(host)) return false;
+  const localForm = /\b(s\.?\s*r\.?\s*l\.?|ltd\.?|limited|gmbh|s\.?\s*a\.?\s*s\.?|b\.?\s*v\.?)\b/i.test(
+    String(row.name || ""),
+  );
+  if (!localForm) return false;
+  if (/\b(therapeutics|pharma|biosciences|biotech|life)\.com\b/i.test(host)) return true;
+  const sponsorUs = /\binc\.?\b|\bcorp\.?\b/i.test(String(row.clinicalPrimary?.leadSponsor || ""));
+  if (sponsorUs && /\.com\b/i.test(host)) return true;
+  return (
+    /\.com\b/i.test(host) &&
+    /\bclinical[-\s]?stage\b/i.test(blob) &&
+    /\b(therapeutics|pharmaceuticals|biotech|inc\.?|corp\.?)\b/i.test(blob)
+  );
+}
+
+/**
+ * Country badge / chrome for Start-ups cards.
+ * Nasdaq ticker or a foreign website brand on an IT/UK registry row → website HQ
+ * (so CARTESIAN S.R.L. + cartesiantherapeutics.com shows US, not IT).
+ */
+export function startupDisplayCountry(row: PlatformCompany): StartupDeskCountry | null {
+  const registry = normalizeStartupDeskCountry(row.country);
+  if (String(row.nasdaqTicker || "").trim()) return "us";
+
+  const blob = [
+    row.website,
+    row.webSnippet,
+    typeof row.technology === "object" ? row.technology?.en || "" : "",
+    typeof row.valueProposition === "object" ? row.valueProposition?.en || "" : "",
+    typeof row.pipeline === "object" ? row.pipeline?.en || "" : "",
+    row.clinicalPrimary?.leadSponsor || "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const hq = inferWebsiteHqCountryFromText(blob);
+  if (hq && registry && hq !== registry) {
+    // UK page mentioning a US office stays UK (same as website_matches_desk_country).
+    if (!(hq === "us" && registry === "uk")) return hq;
+  }
+  if ((registry === "it" || registry === "uk") && foreignUsBrandOnLocalRegistry(row, blob)) {
+    return "us";
+  }
+  return registry;
+}
+
+/**
+ * Startups tab visibility: exclude unknown vertical, non-active status,
+ * and out_of_scope sector.
+ * SEC Form D / EU–US register hits are already keyword-screened for biotech —
+ * keep them visible while vertical enrich is still pending.
+ */
+export function startupVisibleOnTab(row: PlatformCompany): boolean {
+  const status = String(row.status || "").trim().toLowerCase();
+  if (status !== "active") return false;
+  // Software ATECO/SIC often marks Digital Health / AI (and clinical US brands on
+  // local SRL rows) as out_of_scope — still show them.
+  const digital = companyLooksDigitalHealth(row);
+  // Lazy import avoided: clinical stage checked via stage / CT.gov fields on the row.
+  const clinical =
+    Number(row.clinicalCount || 0) > 0 ||
+    Boolean(row.clinicalPrimary?.nctId) ||
+    /^(clinical|phase[123]|ph[123]|approved)$/i.test(
+      String(row.developmentStage || "")
+        .trim()
+        .replace(/\s+/g, ""),
+    );
+  if (String(row.sectorFlag || "") === "out_of_scope" && !digital && !clinical) return false;
+  const { vertical } = classifyStartupVerticalDecision(row);
+  if (vertical !== "unknown") return true;
+  if (digital || clinical) return true;
+  const source = String(row.source || "").toLowerCase();
+  if (
+    source.includes("form_d") ||
+    source.includes("us_sec") ||
+    source.includes("eu_us") ||
+    source.includes("register")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /** Map Companies House locality → pin city used by UK/IT coverage maps. */

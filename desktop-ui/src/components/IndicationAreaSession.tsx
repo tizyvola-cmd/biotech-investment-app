@@ -35,11 +35,19 @@ import {
   STARTUP_MODALITY_COLOR,
   STARTUP_MODALITY_LABEL,
   STARTUP_MODALITY_ORDER,
+  STARTUP_MODALITY_PIE_COLOR,
+  STARTUP_MODALITY_PIE_LABEL,
+  STARTUP_MODALITY_PIE_ORDER,
   STARTUP_PLATFORM_SLICE,
+  STARTUP_TREATMENT_MODALITY_ORDER,
   STARTUP_UNCATEGORIZED,
+  STARTUP_DESK_COUNTRY_LABEL,
+  STARTUP_DESK_COUNTRY_ORDER,
   type StartupAreaId,
   type StartupAreaPieId,
+  type StartupDeskCountry,
   type StartupModalityId,
+  type StartupModalityPieId,
 } from "../sheet/platformStartupVerticals";
 
 export type IndicationDeskItem = {
@@ -47,7 +55,7 @@ export type IndicationDeskItem = {
   title: string;
   /** Disease area, `platform` when the technology is not pinned to one indication, or null when not yet enriched. */
   area: StartupAreaId | typeof STARTUP_PLATFORM_SLICE | null;
-  country: "it" | "uk";
+  country: StartupDeskCountry;
   city: string;
   meta: string;
   /** Composition-of-matter modality, plus `platform` for a delivery technology on a company. */
@@ -80,6 +88,8 @@ export type IndicationDeskItem = {
   indication?: string | null;
   /** Cleaned source sentence, shown when the cell is shorter than the text. */
   indicationFull?: string | null;
+  /** Free-text technology / science summary (company desk; Gemini or site). */
+  technologyLabel?: string | null;
   /** Molecular target / protein when parseable from title or abstract. */
   molecularTarget?: string | null;
   /** Citation count for a paper row. A star marks the highly cited tail. */
@@ -88,7 +98,16 @@ export type IndicationDeskItem = {
   clinicalStage?: boolean;
   /** Nasdaq / US-listed ticker when the newco matches the IPO universe. */
   nasdaqTicker?: string | null;
-  /** CT.gov primary study fields for Start-ups clinical columns. */
+  /**
+   * Start-ups table Phase bucket: preclinical | clinical | mkt | na
+   * (company development stage — not CT.gov phase).
+   */
+  companyStage?: string | null;
+  /** Last disclosed funding series (Seed / A / B / …) or ``na``. */
+  lastFundingSeries?: string | null;
+  /** Total capital raised or ``na``. */
+  totalRaised?: string | null;
+  /** CT.gov primary study fields — used in the company sheet, not the table Phase col. */
   clinicalPhase?: string | null;
   clinicalCompletion?: string | null;
   clinicalData?: string | null;
@@ -132,10 +151,33 @@ function HoverFullText({ label, full }: { label: string; full?: string | null })
   );
 }
 
+type PrimaryAxis = "indication" | "modality";
+
 type BarPick =
   | { axis: "modality"; id: StartupModalityId }
   | { axis: "technology"; id: PlatformFamilyId }
+  | { axis: "area"; id: StartupAreaPieId }
   | { axis: "none"; id: "none" };
+
+/** Exclusive modality bucket for the modality-first pie (one slice per row). */
+function primaryModalityOf(item: IndicationDeskItem): StartupModalityPieId {
+  const drugHits = STARTUP_TREATMENT_MODALITY_ORDER.filter(
+    (id) => id !== "digital_health" && item.modalities.includes(id),
+  );
+  // Pure Digital Health / AI (no drug modality) leaves the No modality bucket.
+  if (!drugHits.length && item.modalities.includes("digital_health")) {
+    return "digital_health";
+  }
+  for (const id of STARTUP_TREATMENT_MODALITY_ORDER) {
+    if (id === "digital_health") continue;
+    if (item.modalities.includes(id)) return id;
+  }
+  if (item.modalities.includes("digital_health")) return "digital_health";
+  if (item.modalities.includes("platform") || item.area === STARTUP_PLATFORM_SLICE) {
+    return "platform";
+  }
+  return STARTUP_UNCATEGORIZED;
+}
 
 export function IndicationAreaSession({
   it,
@@ -165,25 +207,52 @@ export function IndicationAreaSession({
   onAuthorOpen?: (authorId: string, item: IndicationDeskItem) => void;
   /** Fired when a detail sheet is opened via double-click. */
   onDiveOpen?: (item: IndicationDeskItem) => void;
-  /** Map click selects UK or IT. Null when the country filter is off. */
-  onCountryChange?: (country: "it" | "uk" | null) => void;
+  /** Map / chip click selects a desk country. Null when the country filter is off. */
+  onCountryChange?: (country: StartupDeskCountry | null) => void;
   /** Patents desk: authors in dive only. Start-ups desk uses Team column. */
   peopleColumn?: "authors" | "team";
 }) {
-  const [selectedId, setSelectedId] = useState<StartupAreaPieId | null>("oncology");
-  const [selectedCountry, setSelectedCountry] = useState<"it" | "uk" | null>(null);
+  const [primaryAxis, setPrimaryAxis] = useState<PrimaryAxis>("indication");
+  const [selectedAreaId, setSelectedAreaId] = useState<StartupAreaPieId | null>("oncology");
+  const [selectedModalityId, setSelectedModalityId] = useState<StartupModalityPieId | null>(
+    "small_mol",
+  );
+  const [selectedCountry, setSelectedCountry] = useState<StartupDeskCountry | null>(null);
   const [selectedCity, setSelectedCity] = useState<string | null>(null);
   const [barPick, setBarPick] = useState<BarPick | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const chooseSlice = (id: StartupAreaPieId) => {
-    setSelectedId(id);
+  const choosePrimary = (next: PrimaryAxis) => {
+    if (next === primaryAxis) return;
+    setPrimaryAxis(next);
+    setSelectedCity(null);
+    setBarPick(null);
+    setOpenId(null);
+    // Drop legacy modality ids (e.g. old "protein" / "oligo") after taxonomy change.
+    if (next === "modality") {
+      setSelectedModalityId((prev) =>
+        prev && (STARTUP_MODALITY_PIE_ORDER as readonly string[]).includes(prev)
+          ? prev
+          : "small_mol",
+      );
+    }
+  };
+
+  const chooseAreaSlice = (id: StartupAreaPieId) => {
+    setSelectedAreaId(id);
     setSelectedCity(null);
     setBarPick(null);
     setOpenId(null);
   };
 
-  const chooseCountry = (country: "it" | "uk") => {
+  const chooseModalitySlice = (id: StartupModalityPieId) => {
+    setSelectedModalityId(id);
+    setSelectedCity(null);
+    setBarPick(null);
+    setOpenId(null);
+  };
+
+  const chooseCountry = (country: StartupDeskCountry) => {
     setSelectedCountry((prev) => (prev === country ? null : country));
     setSelectedCity(null);
     setBarPick(null);
@@ -194,7 +263,7 @@ export function IndicationAreaSession({
     onCountryChange?.(selectedCountry);
   }, [selectedCountry, onCountryChange]);
 
-  const slices = useMemo(
+  const areaSlices = useMemo(
     () =>
       STARTUP_AREA_PIE_ORDER.map((id) => {
         const rows = items.filter((item) => (item.area ?? STARTUP_UNCATEGORIZED) === id);
@@ -202,20 +271,37 @@ export function IndicationAreaSession({
       }),
     [items],
   );
+  const modalitySlices = useMemo(
+    () =>
+      STARTUP_MODALITY_PIE_ORDER.map((id) => {
+        const rows = items.filter((item) => primaryModalityOf(item) === id);
+        return { id, rows, value: rows.length };
+      }),
+    [items],
+  );
+
+  const byIndication = primaryAxis === "indication";
+  const slices = byIndication ? areaSlices : modalitySlices;
+  const selectedId = byIndication ? selectedAreaId : selectedModalityId;
   const total = slices.reduce((sum, slice) => sum + slice.value, 0) || 1;
-  const shownValue = (slice: (typeof slices)[number]) =>
+  const shownValue = (slice: { rows: IndicationDeskItem[]; value: number }) =>
     selectedCountry ? slice.rows.filter((row) => row.country === selectedCountry).length : slice.value;
   const visibleTotal =
     (selectedCountry ? slices.reduce((sum, slice) => sum + shownValue(slice), 0) : total) || 1;
   const chartData = slices
     .map((slice) => {
       const value = shownValue(slice);
+      const id = slice.id;
       return {
-        id: slice.id,
-        name: STARTUP_AREA_PIE_LABEL[slice.id][lang],
+        id,
+        name: byIndication
+          ? STARTUP_AREA_PIE_LABEL[id as StartupAreaPieId]?.[lang] || String(id)
+          : STARTUP_MODALITY_PIE_LABEL[id as StartupModalityPieId]?.[lang] || String(id),
         value,
         pct: Math.round((value / visibleTotal) * 1000) / 10,
-        fill: STARTUP_AREA_PIE_COLOR[slice.id],
+        fill: byIndication
+          ? STARTUP_AREA_PIE_COLOR[id as StartupAreaPieId] || "#94a3b8"
+          : STARTUP_MODALITY_PIE_COLOR[id as StartupModalityPieId] || "#94a3b8",
       };
     })
     .filter((slice) => slice.value > 0);
@@ -233,25 +319,103 @@ export function IndicationAreaSession({
     }
     return cities;
   };
-  const countryTag =
-    selectedCountry === "uk" ? "UK" : selectedCountry === "it" ? "IT" : null;
-  const groups = [
-    { label: "Top 5 + Alzheimer", ids: STARTUP_AREA_VIVID },
+  const countryTag = selectedCountry
+    ? STARTUP_DESK_COUNTRY_LABEL[selectedCountry]?.[lang] || selectedCountry.toUpperCase()
+    : null;
+  const usInSlice = inSlice.filter((row) => row.country === "us").length;
+  const listFilterCountries = STARTUP_DESK_COUNTRY_ORDER.filter(
+    (id) => id !== "uk" && id !== "it" && inSlice.some((row) => row.country === id),
+  );
+  const pinColor = byIndication
+    ? selectedAreaId
+      ? STARTUP_AREA_PIE_COLOR[selectedAreaId] || "#64748b"
+      : "#64748b"
+    : selectedModalityId
+      ? STARTUP_MODALITY_PIE_COLOR[selectedModalityId] || "#64748b"
+      : "#64748b";
+  const areaGroups = [
+    { label: "Top 5 + Alzheimer", ids: STARTUP_AREA_VIVID as readonly StartupAreaPieId[] },
     {
       label: it ? "Altre aree terapeutiche" : "Other therapeutic areas",
-      ids: [...STARTUP_AREA_EXTENDED],
+      ids: [...STARTUP_AREA_EXTENDED] as StartupAreaPieId[],
     },
     {
       label: it ? "Trasversali" : "Across indications",
-      ids: [STARTUP_PLATFORM_SLICE, STARTUP_UNCATEGORIZED],
+      ids: [STARTUP_PLATFORM_SLICE, STARTUP_UNCATEGORIZED] as StartupAreaPieId[],
     },
   ];
+  const modalityGroups = [
+    {
+      label: it ? "Treatment modality" : "Treatment modality",
+      ids: STARTUP_TREATMENT_MODALITY_ORDER.filter(
+        (id) => id !== "digital_health",
+      ) as StartupModalityPieId[],
+    },
+    {
+      label: "Digital Health / AI",
+      ids: ["digital_health"] as StartupModalityPieId[],
+    },
+    {
+      label: it ? "Platform" : "Platform",
+      ids: ["platform"] as StartupModalityPieId[],
+    },
+    {
+      label: it ? "Senza modality" : "Unclassified",
+      ids: [STARTUP_UNCATEGORIZED] as StartupModalityPieId[],
+    },
+  ];
+  const sessionTitle = byIndication
+    ? title
+    : it
+      ? "Modality · small mol / antibody / ADC / RNA / platform / …"
+      : "Modality · small mol / antibody / ADC / RNA / platform / …";
+  const sessionBlurb = byIndication
+    ? blurb
+    : it
+      ? "Prima la modality di trattamento (small molecule, peptide, antibody, ADC, cell/gene/RNA, PROTAC, degraders, Digital Health); Platform = tech abilitante senza disease cue; poi clicca un’indicazione."
+      : "Primary sort by treatment modality (small molecule, peptide, antibody, ADC, cell/gene/RNA, PROTAC, degraders, Digital Health); Platform = enabling tech with no disease cue; then click an indication.";
+  const primaryLabel = byIndication
+    ? selectedAreaId
+      ? STARTUP_AREA_PIE_LABEL[selectedAreaId]?.[lang] || ""
+      : ""
+    : selectedModalityId
+      ? STARTUP_MODALITY_PIE_LABEL[selectedModalityId]?.[lang] || ""
+      : "";
 
   return (
     <section id="indication-area-session" className="rounded-lg border border-[rgb(var(--border))]/60 bg-white px-3 py-3">
-      <div className="mb-2 min-w-0">
-        <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">{title}</p>
-        <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">{blurb}</p>
+      <div className="mb-2 flex min-w-0 flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-wide text-black/60">{sessionTitle}</p>
+          <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">{sessionBlurb}</p>
+        </div>
+        <div
+          className="inline-flex shrink-0 rounded-md border border-slate-300/80 bg-slate-50 p-0.5"
+          role="group"
+          aria-label={it ? "Ordinamento primario" : "Primary sort"}
+        >
+          {(
+            [
+              { id: "indication" as const, en: "By indication", it: "Per indicazione" },
+              { id: "modality" as const, en: "By modality", it: "Per modality" },
+            ] as const
+          ).map((opt) => {
+            const on = primaryAxis === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
+                  on ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-white"
+                }`}
+                aria-pressed={on}
+                onClick={() => choosePrimary(opt.id)}
+              >
+                {it ? opt.it : opt.en}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-[minmax(0,200px)_minmax(0,0.95fr)_minmax(0,1.15fr)]">
         <div className="h-[220px] min-w-0">
@@ -271,12 +435,13 @@ export function IndicationAreaSession({
                   onClick={(_, index) => {
                     const row = chartData[index];
                     if (!row) return;
-                    chooseSlice(row.id);
+                    if (byIndication) chooseAreaSlice(row.id as StartupAreaPieId);
+                    else chooseModalitySlice(row.id as StartupModalityPieId);
                   }}
                 >
                   {chartData.map((row) => (
                     <Cell
-                      key={row.id}
+                      key={String(row.id)}
                       fill={row.fill}
                       stroke={selectedId === row.id ? "#0f172a" : "#fff"}
                       strokeWidth={selectedId === row.id ? 2 : 1}
@@ -299,49 +464,100 @@ export function IndicationAreaSession({
           )}
         </div>
         <ul className="m-0 grid list-none grid-cols-1 gap-1 p-0 content-start">
-          {groups.map((group) => {
-            const groupSlices = group.ids
-              .map((id) => slices.find((slice) => slice.id === id))
-              .filter((slice): slice is (typeof slices)[number] => Boolean(slice))
-              .filter((slice) => slice.value > 0 || STARTUP_AREA_VIVID.includes(slice.id as StartupAreaId));
-            if (!groupSlices.length) return null;
-            return (
-              <li key={group.label} className="contents">
-                <p className="mb-0 mt-1 px-2 text-[10px] font-semibold uppercase tracking-wide text-black/45">
-                  {group.label}
-                </p>
-                {groupSlices.map((slice) => {
-                  const on = selectedId === slice.id;
-                  const shown = shownValue(slice);
-                  const pct = Math.round((shown / visibleTotal) * 1000) / 10;
-                  return (
-                    <button
-                      key={slice.id}
-                      type="button"
-                      className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left ${
-                        on ? "border-slate-800/40 bg-slate-900/5" : "border-transparent hover:bg-black/5"
-                      }`}
-                      onClick={() => chooseSlice(slice.id)}
-                    >
-                      <span
-                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
-                        style={{ background: STARTUP_AREA_PIE_COLOR[slice.id] }}
-                      />
-                      <span className="min-w-0 flex-1 text-[12px] font-medium text-ink">
-                        {STARTUP_AREA_PIE_LABEL[slice.id][lang]}
-                      </span>
-                      <span
-                        className="font-mono text-[11.5px] tabular-nums text-ink-muted"
-                      >
-                        {shown}
-                        <span className="ml-1 text-ink-muted/70">{pct}%</span>
-                      </span>
-                    </button>
+          {byIndication
+            ? areaGroups.map((group) => {
+                const groupSlices = group.ids
+                  .map((id) => areaSlices.find((slice) => slice.id === id))
+                  .filter((slice): slice is (typeof areaSlices)[number] => Boolean(slice))
+                  .filter(
+                    (slice) =>
+                      slice.value > 0 || STARTUP_AREA_VIVID.includes(slice.id as StartupAreaId),
                   );
-                })}
-              </li>
-            );
-          })}
+                if (!groupSlices.length) return null;
+                return (
+                  <li key={group.label} className="contents">
+                    <p className="mb-0 mt-1 px-2 text-[10px] font-semibold uppercase tracking-wide text-black/45">
+                      {group.label}
+                    </p>
+                    {groupSlices.map((slice) => {
+                      const on = selectedAreaId === slice.id;
+                      const shown = shownValue(slice);
+                      const pct = Math.round((shown / visibleTotal) * 1000) / 10;
+                      return (
+                        <button
+                          key={slice.id}
+                          type="button"
+                          className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left ${
+                            on ? "border-slate-800/40 bg-slate-900/5" : "border-transparent hover:bg-black/5"
+                          }`}
+                          onClick={() => chooseAreaSlice(slice.id)}
+                        >
+                          <span
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                            style={{ background: STARTUP_AREA_PIE_COLOR[slice.id] }}
+                          />
+                          <span className="min-w-0 flex-1 text-[12px] font-medium text-ink">
+                            {STARTUP_AREA_PIE_LABEL[slice.id]?.[lang] || slice.id}
+                          </span>
+                          <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">
+                            {shown}
+                            <span className="ml-1 text-ink-muted/70">{pct}%</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </li>
+                );
+              })
+            : modalityGroups.map((group) => {
+                const groupSlices = group.ids
+                  .map((id) => modalitySlices.find((slice) => slice.id === id))
+                  .filter((slice): slice is (typeof modalitySlices)[number] => Boolean(slice))
+                  // Always list Digital Health / AI (even at 0) so the slice is findable
+                  // while screening No modality; hide other empty treatment rows? No —
+                  // keep zeros for treatment modalities, only drop empty unclassified.
+                  .filter(
+                    (slice) =>
+                      slice.value > 0 ||
+                      slice.id === "digital_health" ||
+                      slice.id !== STARTUP_UNCATEGORIZED,
+                  );
+                if (!groupSlices.length) return null;
+                return (
+                  <li key={group.label} className="contents">
+                    <p className="mb-0 mt-1 px-2 text-[10px] font-semibold uppercase tracking-wide text-black/45">
+                      {group.label}
+                    </p>
+                    {groupSlices.map((slice) => {
+                      const on = selectedModalityId === slice.id;
+                      const shown = shownValue(slice);
+                      const pct = Math.round((shown / visibleTotal) * 1000) / 10;
+                      return (
+                        <button
+                          key={slice.id}
+                          type="button"
+                          className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left ${
+                            on ? "border-slate-800/40 bg-slate-900/5" : "border-transparent hover:bg-black/5"
+                          }`}
+                          onClick={() => chooseModalitySlice(slice.id)}
+                        >
+                          <span
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                            style={{ background: STARTUP_MODALITY_PIE_COLOR[slice.id] }}
+                          />
+                          <span className="min-w-0 flex-1 text-[12px] font-medium text-ink">
+                            {STARTUP_MODALITY_PIE_LABEL[slice.id]?.[lang] || slice.id}
+                          </span>
+                          <span className="font-mono text-[11.5px] tabular-nums text-ink-muted">
+                            {shown}
+                            <span className="ml-1 text-ink-muted/70">{pct}%</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </li>
+                );
+              })}
         </ul>
         <div className="flex min-w-0 flex-col gap-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -361,7 +577,7 @@ export function IndicationAreaSession({
               countrySelected={selectedCountry === "uk"}
               countryMuted={selectedCountry !== null && selectedCountry !== "uk"}
               onSelectCountry={() => chooseCountry("uk")}
-              pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
+              pinColor={pinColor}
               entityNoun={noun}
             />
             <TargetCoverageCountryMap
@@ -380,22 +596,69 @@ export function IndicationAreaSession({
               countrySelected={selectedCountry === "it"}
               countryMuted={selectedCountry !== null && selectedCountry !== "it"}
               onSelectCountry={() => chooseCountry("it")}
-              pinColor={selectedId ? STARTUP_AREA_PIE_COLOR[selectedId] : "#64748b"}
+              pinColor={pinColor}
               entityNoun={noun}
             />
           </div>
-          {selectedId ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {listFilterCountries.map((id) => {
+              const n = inSlice.filter((row) => row.country === id).length;
+              const on = selectedCountry === id;
+              const label =
+                id === "us"
+                  ? `US Form D (${n || usInSlice})`
+                  : `${STARTUP_DESK_COUNTRY_LABEL[id][lang]} (${n})`;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+                    on
+                      ? "border-indigo-300 bg-indigo-50 font-semibold text-indigo-900"
+                      : "border-black/10 text-black/70 hover:bg-black/[0.03]"
+                  }`}
+                  onClick={() => chooseCountry(id)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+            <span className="text-[11px] text-ink-muted">
+              {it
+                ? "Filtri lista (senza mappa città) per US Form D e hub EU/globali."
+                : "List filters (no city map) for US Form D and EU/global hubs."}
+            </span>
+          </div>
+          {selectedId && byIndication ? (
             <IndicationBars
               it={it}
               lang={lang}
               areaLabel={
-                STARTUP_AREA_PIE_LABEL[selectedId][lang] +
+                primaryLabel +
                 (countryTag ? ` · ${countryTag}` : "") +
                 (selectedCity ? ` · ${selectedCity}` : "")
               }
               rows={filtered}
               baselineRows={inSlice}
               fraction={false}
+              barPick={barPick}
+              onPickBar={(pick) => {
+                setBarPick(pick);
+                setOpenId(null);
+              }}
+              noun={noun}
+            />
+          ) : null}
+          {selectedId && !byIndication ? (
+            <AreaBars
+              it={it}
+              lang={lang}
+              modalityLabel={
+                primaryLabel +
+                (countryTag ? ` · ${countryTag}` : "") +
+                (selectedCity ? ` · ${selectedCity}` : "")
+              }
+              rows={filtered}
               barPick={barPick}
               onPickBar={(pick) => {
                 setBarPick(pick);
@@ -411,7 +674,11 @@ export function IndicationAreaSession({
           it={it}
           lang={lang}
           rows={filtered.filter((row) => barMatches(row, barPick))}
-          pickedName={drillBarLabel(filtered, barPick, lang, it)}
+          pickedName={
+            byIndication
+              ? drillBarLabel(filtered, barPick, lang, it)
+              : drillAreaLabel(barPick, lang)
+          }
           noun={noun}
           openId={openId}
           onOpen={(id) => setOpenId(openId === id ? null : id)}
@@ -431,7 +698,13 @@ export function IndicationAreaSession({
 function barMatches(row: IndicationDeskItem, pick: BarPick): boolean {
   if (pick.axis === "none") return row.modalities.length === 0 && row.technologies.length === 0;
   if (pick.axis === "modality") return row.modalities.includes(pick.id);
+  if (pick.axis === "area") return (row.area ?? STARTUP_UNCATEGORIZED) === pick.id;
   return row.technologies.includes(pick.id);
+}
+
+function drillAreaLabel(pick: BarPick, lang: "en" | "it"): string {
+  if (pick.axis !== "area") return "—";
+  return STARTUP_AREA_PIE_LABEL[pick.id]?.[lang] || pick.id;
 }
 
 function sourceLabel(source: IndicationDeskItem["source"], it: boolean): string {
@@ -444,7 +717,7 @@ function sourceLabel(source: IndicationDeskItem["source"], it: boolean): string 
 function modalityNames(ids: string[], lang: "en" | "it"): string {
   const labels = ids
     .filter((id): id is StartupModalityId => (STARTUP_MODALITY_ORDER as readonly string[]).includes(id))
-    .map((id) => STARTUP_MODALITY_LABEL[id][lang]);
+    .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id);
   return labels.join(" · ") || "—";
 }
 
@@ -458,9 +731,9 @@ function technologyNames(ids: string[], lang: "en" | "it"): string {
 function buildBars(rows: IndicationDeskItem[], lang: "en" | "it", it: boolean) {
   const modalityBars = STARTUP_MODALITY_ORDER.map((id) => ({
     pick: { axis: "modality", id } as BarPick,
-    name: STARTUP_MODALITY_LABEL[id][lang],
+    name: STARTUP_MODALITY_LABEL[id]?.[lang] || id,
     value: rows.filter((row) => row.modalities.includes(id)).length,
-    fill: STARTUP_MODALITY_COLOR[id],
+    fill: STARTUP_MODALITY_COLOR[id] || "#94a3b8",
   })).filter((bar) => bar.value > 0);
   const technologyBars = PLATFORM_FAMILY_ORDER.map((id) => ({
     pick: { axis: "technology", id } as BarPick,
@@ -502,6 +775,108 @@ function drillBarLabel(
   return bars.find((bar) => bar.pick.axis === pick.axis && bar.pick.id === pick.id)?.name || "—";
 }
 
+function AreaBars({
+  it,
+  lang,
+  modalityLabel,
+  rows,
+  barPick,
+  onPickBar,
+  noun,
+}: {
+  it: boolean;
+  lang: "en" | "it";
+  modalityLabel: string;
+  rows: IndicationDeskItem[];
+  barPick: BarPick | null;
+  onPickBar: (pick: BarPick) => void;
+  noun: { singular: { en: string; it: string }; plural: { en: string; it: string } };
+}) {
+  const groups = [
+    { label: "Top 5 + Alzheimer", ids: STARTUP_AREA_VIVID as readonly StartupAreaPieId[] },
+    {
+      label: it ? "Altre aree terapeutiche" : "Other therapeutic areas",
+      ids: [...STARTUP_AREA_EXTENDED] as StartupAreaPieId[],
+    },
+    {
+      label: it ? "Trasversali" : "Across indications",
+      ids: [STARTUP_PLATFORM_SLICE, STARTUP_UNCATEGORIZED] as StartupAreaPieId[],
+    },
+  ];
+  const counts = STARTUP_AREA_PIE_ORDER.map((id) => ({
+    id,
+    value: rows.filter((row) => (row.area ?? STARTUP_UNCATEGORIZED) === id).length,
+  }));
+  const maxBar = Math.max(1, ...counts.map((bar) => bar.value));
+  const any = counts.some((bar) => bar.value > 0);
+
+  return (
+    <div className="border-t border-black/10 pt-3">
+      <p className="m-0 text-[12px] font-semibold text-ink">{modalityLabel}</p>
+      <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
+        {it
+          ? `${rows.length} in questa modality. Clicca un’indicazione per la lista.`
+          : `${rows.length} in this modality. Click an indication for the list.`}
+      </p>
+      {any ? (
+        <div className="flex flex-col gap-1">
+          {groups.map((group) => {
+            const bars = group.ids
+              .map((id) => counts.find((row) => row.id === id))
+              .filter((bar): bar is (typeof counts)[number] => Boolean(bar && bar.value > 0));
+            if (!bars.length) return null;
+            return (
+              <Fragment key={group.label}>
+                <p className="m-0 mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-faint">
+                  {group.label}
+                </p>
+                {bars.map((bar) => {
+                  const on = Boolean(barPick && barPick.axis === "area" && barPick.id === bar.id);
+                  const width = Math.max(8, Math.round((bar.value / maxBar) * 100));
+                  return (
+                    <button
+                      key={bar.id}
+                      type="button"
+                      className={`flex items-center gap-2 rounded-md px-1 py-0.5 text-left ${
+                        on ? "bg-black/[0.05]" : "hover:bg-black/[0.03]"
+                      }`}
+                      onClick={() => onPickBar({ axis: "area", id: bar.id })}
+                      aria-pressed={on}
+                    >
+                      <span
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm"
+                        style={{ background: STARTUP_AREA_PIE_COLOR[bar.id] }}
+                      />
+                      <span className="w-[148px] shrink-0 truncate text-[11.5px] text-ink">
+                        {STARTUP_AREA_PIE_LABEL[bar.id][lang]}
+                      </span>
+                      <span
+                        className="h-3.5 min-w-[8px] rounded-sm"
+                        style={{
+                          width: `${width}%`,
+                          background: STARTUP_AREA_PIE_COLOR[bar.id],
+                          opacity: barPick && !on ? 0.4 : 1,
+                        }}
+                      />
+                      <span className="font-mono text-[11px] tabular-nums text-ink-muted">{bar.value}</span>
+                    </button>
+                  );
+                })}
+              </Fragment>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="m-0 text-[12px] text-ink-muted">
+          {it
+            ? `Nessun ${noun.singular.it} in questa modality.`
+            : `No ${noun.plural.en} in this modality.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function IndicationBars({
   it,
   lang,
@@ -536,8 +911,8 @@ function IndicationBars({
       <p className="m-0 text-[12px] font-semibold text-ink">{areaLabel}</p>
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {it
-          ? `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in questa fetta. Modality = composizione (oligo / protein / small mol); Technology = famiglie di delivery. La platform non è una modality.`
-          : `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in this slice. Modality = composition of matter (oligo / protein / small mol); Technology = delivery families. Platform is not a modality.`}
+          ? `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in questa fetta. Modality = composizione / trattamento (o Platform se tech abilitante); Technology = famiglie di delivery.`
+          : `${fraction ? `${rows.length}/${baselineRows.length}` : rows.length} in this slice. Modality = composition / treatment (or Platform for enabling tech); Technology = delivery families.`}
       </p>
       {bars.length ? (
         <div className="flex flex-col gap-1">
@@ -771,9 +1146,10 @@ function IndicationTable({
           peopleHeader!,
           "Progetto / società",
           "Indicazione",
-          "Fase",
-          "Completion",
-          "Dati / readout",
+          "Tecnologia",
+          "Phase",
+          "Series",
+          "Raised",
           "Paese",
           "Città / istituto",
         ]
@@ -783,9 +1159,10 @@ function IndicationTable({
           peopleHeader!,
           "Project / company",
           "Indication",
+          "Technology",
           "Phase",
-          "Completion",
-          "Data / readout",
+          "Series",
+          "Raised",
           "Country",
           "City / institute",
         ]
@@ -821,8 +1198,8 @@ function IndicationTable({
       <p className="mb-2 mt-0.5 text-[11.5px] text-ink-muted">
         {peopleColumn === "team"
           ? it
-            ? "Click su una riga → scheda società (scopo, pipeline/lead, technology & science, clinica CT.gov se c’è, stadio discovery/preclinical, lead investors)."
-            : "Click a row → company sheet (purpose, pipeline/lead, technology & science, CT.gov clinical if any, discovery/preclinical stage, lead investors)."
+            ? "Click su una riga → scheda società. Phase = preclinical / clinical / mkt. Series e Raised = ultimo round e capitale totale (na se assenti). Completion e readout CT.gov nella scheda."
+            : "Click a row → company sheet. Phase = preclinical / clinical / mkt. Series and Raised = last round and total capital (na if missing). CT.gov completion and readout live in the sheet."
           : it
             ? "Doppio click → scheda prodotto (inventori/autori, H-index). Modality = composizione (protein / oligo / small mol; PROTAC incluso). Tecnologia = delivery (coniugazione, linker, payload, carrier, barriera, half-life) — non è la modality."
             : "Double-click → product sheet (inventors/authors, H-index). Modality = composition (protein / oligo / small mol; PROTAC included). Technology = delivery (conjugation, linker, payload, carrier, barrier, half-life) — not the modality."}
@@ -832,16 +1209,17 @@ function IndicationTable({
           <colgroup>
             {showPeopleCol ? (
               <>
-                <col className="w-[6%]" />
-                <col className="w-[4%]" />
-                <col className="w-[14%]" />
-                <col className="w-[16%]" />
-                <col className="w-[12%]" />
-                <col className="w-[10%]" />
-                <col className="w-[9%]" />
-                <col className="w-[9%]" />
                 <col className="w-[5%]" />
+                <col className="w-[4%]" />
+                <col className="w-[11%]" />
                 <col className="w-[15%]" />
+                <col className="w-[12%]" />
+                <col className="w-[14%]" />
+                <col className="w-[7%]" />
+                <col className="w-[6%]" />
+                <col className="w-[8%]" />
+                <col className="w-[5%]" />
+                <col className="w-[13%]" />
               </>
             ) : (
               <>
@@ -959,27 +1337,23 @@ function IndicationTable({
                     </td>
                     {clinicalCols ? (
                       <>
-                        <td className="px-3 py-2 text-[12px] font-medium leading-snug text-slate-900">
-                          {row.clinicalPhase?.trim() || "—"}
+                        <td className="px-3 py-2 text-[12px] leading-snug text-slate-800">
+                          <HoverFullText
+                            label={
+                              row.technologyLabel?.trim() ||
+                              technologyNames(row.technologies, lang).replace(/^—$/, "")
+                            }
+                            full={row.technologyLabel?.trim() || undefined}
+                          />
                         </td>
-                        <td className="px-3 py-2 font-mono text-[11.5px] tabular-nums text-slate-800">
-                          {row.clinicalCompletion?.trim() || "—"}
+                        <td className="px-3 py-2 text-[12px] font-medium leading-snug text-slate-900">
+                          {row.companyStage?.trim() || "na"}
+                        </td>
+                        <td className="px-3 py-2 text-[12px] font-medium leading-snug text-slate-900">
+                          {row.lastFundingSeries?.trim() || "na"}
                         </td>
                         <td className="px-3 py-2 text-[11.5px] leading-snug text-slate-800">
-                          {row.clinicalHref && row.clinicalNctId ? (
-                            <a
-                              href={row.clinicalHref}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-[rgb(var(--accent))] hover:underline"
-                              onClick={(e) => e.stopPropagation()}
-                              title={row.clinicalData || row.clinicalNctId}
-                            >
-                              {row.clinicalData?.trim() || row.clinicalNctId}
-                            </a>
-                          ) : (
-                            <HoverFullText label={row.clinicalData?.trim() || ""} />
-                          )}
+                          {row.totalRaised?.trim() || "na"}
                         </td>
                       </>
                     ) : (

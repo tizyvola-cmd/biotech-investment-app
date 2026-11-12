@@ -243,6 +243,47 @@ export function molecularTargetFromText(blob: string): string | null {
   return null;
 }
 
+const INDICATION_NAV =
+  /\b(?:about us|about|home|homepage|contact us|contact|contatti|careers|our team|the team|chi sono|login|sign in|privacy policy|cookie policy|read more|vai ai contenuti|pubblicazioni|protocollo|menu|newsletter)\b/gi;
+
+/** Homepage chrome / menu dump mistaken for an indication. */
+export function isNavOrMenuScrap(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return true;
+  if (
+    /no named disease|indication not stated|nessuna malattia|non dichiarata|review claims|rivedi i claim/i.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  if (isPersonBioScrap(t)) return true;
+  const navHits = (t.match(INDICATION_NAV) || []).length;
+  if (navHits >= 2) return true;
+  if (/\b(?:homepage|vai ai contenuti|chi sono|pubblicazioni|contatti)\b/i.test(t) && navHits >= 1) {
+    return true;
+  }
+  // Title + phone + marketing slogan, no clear disease sentence.
+  if (/\b\d{6,}\b/.test(t) && navHits >= 1) return true;
+  return false;
+}
+
+/** Team / CV blurbs scraped into indication or technology fields. */
+export function isPersonBioScrap(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length < 12) return false;
+  if (
+    /^[A-ZÀ-ÖØ-Ý][\w'`.-]+\s+[A-ZÀ-ÖØ-Ý][\w'`.-]+(?:\s+[A-ZÀ-ÖØ-Ý][\w'`.-]+)?\s+(?:Technology Officer|Clinical Development|Business Manager|Senior Researcher|Medical specialist|Chief (?:Executive|Scientific|Technology|Medical|Operating) Officer|Managing Director|Scientific Advisor)\b/.test(
+      t,
+    )
+  ) {
+    return true;
+  }
+  return /\b(?:Technology Officer|Clinical Development(?:\s*&\s*Business)?\s*Manager|Business Manager|Senior Researcher|Medical specialist|Chief (?:Executive|Scientific|Technology|Medical|Operating) Officer)\b/i.test(
+    t,
+  );
+}
+
 /** Compact indication for dense tables — drop auto-ingest placeholders. */
 export function indicationLabelForTable(
   indication: { en?: string; it?: string } | string | null | undefined,
@@ -256,18 +297,25 @@ export function indicationLabelForTable(
         : indication?.en || indication?.it || "";
   const text = raw.replace(/\s+/g, " ").trim();
   if (!text) return "";
-  if (
-    /no named disease|indication not stated|nessuna malattia|non dichiarata|review claims|rivedi i claim/i.test(
-      text,
-    )
-  ) {
+  if (isNavOrMenuScrap(text)) return "";
+  // Desk UI is bilingual, but company website scrapes often land Italian in `.en`.
+  if (lang === "en" && looksMostlyItalian(text) && !/\b(cancer|oncolog|tumor|disease|therapy|patient)\b/i.test(text)) {
+    const enAlt =
+      typeof indication === "object" && indication?.en && indication.en !== text
+        ? indication.en
+        : "";
+    if (enAlt && !isNavOrMenuScrap(enAlt) && !looksMostlyItalian(enAlt)) return enAlt;
     return "";
   }
   return text.split(/\s+[—–]\s+(?:inferred|inferita)/i)[0]?.trim() || text;
 }
 
-const INDICATION_NAV =
-  /\b(?:about us|about|home|contact us|contact|careers|our team|the team|login|sign in|privacy policy|cookie policy|read more)\b/gi;
+function looksMostlyItalian(text: string): boolean {
+  const t = text.toLowerCase();
+  const itCue = (t.match(/\b(?:il|lo|la|gli|le|di|del|della|dei|delle|per|con|una|uno|sono|utilizza|attraverso|obiettivo|cancro|tumore|neoplasie|prevenire|proteggere)\b/g) || []).length;
+  const enCue = (t.match(/\b(?:the|and|for|with|from|into|cancer|therapy|disease|platform|patients?)\b/g) || []).length;
+  return itCue >= 3 && itCue > enCue;
+}
 
 /**
  * Turn a scraped homepage into a readable indication.
@@ -277,6 +325,7 @@ export function readableIndication(
   raw: string,
   companyName = "",
 ): { label: string; full: string } {
+  if (isNavOrMenuScrap(raw)) return { label: "", full: "" };
   let text = String(raw || "")
     .replace(/[\uFFFD\u2022\u00b7\u2013\u2014|]/g, " ")
     .replace(/\s+/g, " ")
@@ -290,16 +339,88 @@ export function readableIndication(
   }
   text = text
     .replace(INDICATION_NAV, " ")
+    .replace(/\b\d{6,14}\b/g, " ")
     .replace(/\s+/g, " ")
     .replace(/^[^a-z0-9]+/i, "")
     .trim();
-  if (text.length < 8) return { label: "", full: "" };
+  if (text.length < 8 || isNavOrMenuScrap(text)) return { label: "", full: "" };
   const clauses = [...text.matchAll(/\bfor\s+([^.]{6,140})/gi)];
   const picked = clauses.length ? clauses[clauses.length - 1][1].trim() : "";
   let label = picked || text.split(/(?<=\.)\s+/)[0] || text;
   label = label.replace(/\s+/g, " ").trim();
+  if (label.length > 160) label = `${label.slice(0, 157)}…`;
   label = label.charAt(0).toUpperCase() + label.slice(1);
   return { label, full: text };
+}
+
+/** Prefer a real disease/use label over website chrome for company rows. */
+export function companyIndicationForTable(opts: {
+  indication?: { en?: string; it?: string } | string | null;
+  indications?: string[] | null;
+  valueProposition?: { en?: string; it?: string } | null;
+  therapeuticArea?: string | null;
+  vertical?: string | null;
+  companyName?: string;
+  /** CT.gov lead study — preferred over Gemini grab-bag indication lists. */
+  clinicalPrimary?: PlatformCompanyClinicalTrial | null;
+  leadCandidate?: string | null;
+  lang: "en" | "it";
+}): { label: string; full: string } {
+  const { lang, companyName = "" } = opts;
+
+  // Lead clinical program first (Rubedo RLS-1496 → Actinic Keratosis, not oncology).
+  const leadBits = [
+    opts.clinicalPrimary?.indication,
+    ...(opts.clinicalPrimary?.conditions || []),
+    opts.leadCandidate,
+  ]
+    .map((x) => String(x || "").trim())
+    .filter(Boolean);
+  if (leadBits.length) {
+    const leadJoined = [...new Set(leadBits)].join(" · ");
+    const leadRead = readableIndication(leadJoined, companyName);
+    if (leadRead.label) return leadRead;
+    return { label: leadJoined, full: leadJoined };
+  }
+
+  const fromField = indicationLabelForTable(opts.indication, lang);
+  const readable = readableIndication(fromField, companyName);
+  if (readable.label) return readable;
+
+  const listed = (opts.indications || []).map((x) => String(x || "").trim()).filter(Boolean);
+  // Skip grab-bag area ids (oncology, psoriasis, …) when we have no real disease phrase.
+  const diseaseListed = listed.filter(
+    (x) => !/^(oncology|platform|unknown|other)$/i.test(x) && !/^[a-z_]+$/.test(x),
+  );
+  if (diseaseListed.length) {
+    const joined = diseaseListed.join(" · ");
+    const r = readableIndication(joined, companyName);
+    if (r.label) return r;
+    const pretty = joined.charAt(0).toUpperCase() + joined.slice(1);
+    return { label: pretty, full: pretty };
+  }
+
+  const area = String(opts.therapeuticArea || opts.vertical || "").trim();
+  if (area && area !== "platform" && area !== "oncology") {
+    const pretty = area.replace(/_/g, " ");
+    return {
+      label: pretty.charAt(0).toUpperCase() + pretty.slice(1),
+      full: pretty,
+    };
+  }
+
+  const vp =
+    lang === "it"
+      ? opts.valueProposition?.it || opts.valueProposition?.en || ""
+      : opts.valueProposition?.en || opts.valueProposition?.it || "";
+  if (vp && !isNavOrMenuScrap(vp)) {
+    const sentence = vp.split(/(?<=\.)\s+/)[0]?.trim() || vp.trim();
+    return {
+      label: sentence.length > 140 ? `${sentence.slice(0, 137)}…` : sentence,
+      full: vp.trim(),
+    };
+  }
+  return { label: "", full: "" };
 }
 
 export function modalitiesOfText(blob: string): PlatformModalityId[] {
@@ -2086,7 +2207,12 @@ export type PlatformCompany = {
    * (`oncology` … `alzheimer` | `platform`).
    */
   vertical?: string;
+  /** disease_cue | platform_cue | ateco | none — which rule decided vertical. */
   verticalSource?: string;
+  /** out_of_scope when ATECO/SIC is not life-science (Gate 1 sector gate). */
+  sectorFlag?: string;
+  /** legal_name when status inferred from denominazione (IN LIQUIDAZIONE…). */
+  statusSource?: string;
   webCheckedAt?: string;
   /** discovery | preclinical | clinical | phase1–3 | approved | unknown */
   developmentStage?: string;
@@ -2099,6 +2225,11 @@ export type PlatformCompany = {
   pipeline?: { en: string; it: string };
   /** Named lead asset / candidate when known. */
   leadCandidate?: string | null;
+  /**
+   * Treatment modalities from Gemini search
+   * (small_mol | peptide | antibody | adc | cell_therapy | gene_therapy | rna | protac | degrader).
+   */
+  modalities?: string[];
   technology?: { en: string; it: string };
   ipSummary?: { en: string; it: string };
   founders?: PlatformCompanyPerson[];
@@ -2448,8 +2579,22 @@ export function developmentStageForCompany(
   return "clinical";
 }
 
-/** True when desk marks the newco as clinical / Ph1–Ph3. */
+/** True when the company has at least one CT.gov clinical program (NCT). */
+export function companyHasClinicalPrograms(row: PlatformCompany): boolean {
+  if (Number(row.clinicalCount || 0) > 0) return true;
+  const primaryNct = String(row.clinicalPrimary?.nctId || "").trim();
+  if (primaryNct) return true;
+  const trials = row.clinicalTrials || [];
+  return trials.some((t) => Boolean(String(t?.nctId || "").trim()));
+}
+
+/**
+ * True for Clinical filter / rose highlight: CT.gov programs, Ph1–Ph3 /
+ * approved, or an explicit stored ``clinical`` / clinical-stage label from
+ * the company site (e.g. Cartesian Therapeutics).
+ */
 export function isClinicalStageCompany(row: PlatformCompany): boolean {
+  if (companyHasClinicalPrograms(row)) return true;
   const stage = String(row.developmentStage || "")
     .trim()
     .toLowerCase()
@@ -2464,9 +2609,114 @@ export function isClinicalStageCompany(row: PlatformCompany): boolean {
   ) {
     return true;
   }
-  // CT.gov lead-sponsor hit also counts as in-clinic for Start-ups filters.
-  if (Number(row.clinicalCount || 0) > 0 || Boolean(row.clinicalPrimary)) return true;
-  return false;
+  const blob = [
+    row.webSnippet,
+    typeof row.technology === "object" ? row.technology?.en : "",
+    typeof row.valueProposition === "object" ? row.valueProposition?.en : "",
+    typeof row.pipeline === "object" ? row.pipeline?.en : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  return /\bclinical[-\s]?stage\b/i.test(blob);
+}
+
+/** Start-ups table Phase bucket: preclinical | clinical | mkt | na. */
+export type CompanyStageBucket = "preclinical" | "clinical" | "mkt" | "na";
+
+export function companyStageBucket(row: PlatformCompany): CompanyStageBucket {
+  const hasPrograms = companyHasClinicalPrograms(row);
+  const key = developmentStageForCompany(
+    row.developmentStage,
+    row.clinicalTrials || (row.clinicalPrimary ? [row.clinicalPrimary] : []),
+  )
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "");
+  if (!key || key === "unknown" || key === "n/a" || key === "na") {
+    return hasPrograms ? "clinical" : "na";
+  }
+  if (key === "approved" || key === "commercial" || key === "marketed" || key === "mkt") {
+    return "mkt";
+  }
+  if (
+    key === "phase1" ||
+    key === "phase2" ||
+    key === "phase3" ||
+    /^ph(?:ase)?[123]$/.test(key)
+  ) {
+    return "clinical";
+  }
+  if (key === "clinical") {
+    return "clinical";
+  }
+  if (key === "discovery" || key === "preclinical" || key === "pre-clinical") {
+    return "preclinical";
+  }
+  if (hasPrograms) return "clinical";
+  return "na";
+}
+
+export function companyStageBucketLabel(
+  bucket: CompanyStageBucket,
+  lang: "en" | "it" = "en",
+): string {
+  if (bucket === "na") return "na";
+  if (bucket === "mkt") return "Mkt";
+  if (bucket === "clinical") return lang === "it" ? "Clinical" : "Clinical";
+  return lang === "it" ? "Preclinical" : "Preclinical";
+}
+
+/** Normalize funding round labels to Seed / A / B / C / … */
+export function normalizeFundingSeries(raw: string | null | undefined): string | null {
+  const t = String(raw || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ");
+  if (!t) return null;
+  if (/\bpre[\s-]?seed\b/.test(t)) return "Pre-Seed";
+  if (/\bseed\b/.test(t)) return "Seed";
+  if (/\b(series|round)\s*a\b|\bseries\s*a\b|\ba\s*round\b/.test(t) || t === "a") return "A";
+  if (/\b(series|round)\s*b\b|\bb\s*round\b/.test(t) || t === "b") return "B";
+  if (/\b(series|round)\s*c\b|\bc\s*round\b/.test(t) || t === "c") return "C";
+  if (/\b(series|round)\s*d\b|\bd\s*round\b/.test(t) || t === "d") return "D";
+  if (/\bangel\b/.test(t)) return "Angel";
+  if (/\bbridge\b/.test(t)) return "Bridge";
+  if (/\bgrowth\b|\blate\b/.test(t)) return "Growth";
+  if (/\bipo\b/.test(t)) return "IPO";
+  // Keep a short cleaned token if it looks like a round name.
+  const cleaned = String(raw || "").trim();
+  return cleaned.length <= 18 ? cleaned : cleaned.slice(0, 18);
+}
+
+function investmentSortKey(inv: PlatformCompanyInvestment): number {
+  const d = String(inv.date || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(d)) return Date.parse(`${d.slice(0, 10)}T12:00:00Z`) || 0;
+  if (/^\d{4}-\d{2}$/.test(d)) return Date.parse(`${d}-01T12:00:00Z`) || 0;
+  if (/^\d{4}$/.test(d)) return Date.parse(`${d}-01-01T12:00:00Z`) || 0;
+  return 0;
+}
+
+/** Most recent disclosed round (Seed / A / B / …), or ``na``. */
+export function companyLastFundingSeries(row: PlatformCompany): string {
+  const list = [...(row.investments || [])].filter((inv) => inv && (inv.round || inv.amount || inv.date));
+  if (!list.length) return "na";
+  list.sort((a, b) => investmentSortKey(a) - investmentSortKey(b));
+  const last = list[list.length - 1]!;
+  return normalizeFundingSeries(last.round) || "na";
+}
+
+/** Total capital raised when known, else ``na``. */
+export function companyTotalRaisedLabel(row: PlatformCompany): string {
+  const raised = String(row.totalRaised || "").trim();
+  if (raised) return raised;
+  // Fall back to summing/joining disclosed round amounts when total is missing.
+  const amounts = (row.investments || [])
+    .map((inv) => String(inv.amount || "").trim())
+    .filter(Boolean);
+  if (amounts.length === 1) return amounts[0]!;
+  if (amounts.length > 1) return amounts.join(" + ");
+  return "na";
 }
 
 /** Build the Start-ups table Team cell from desk company fields. */

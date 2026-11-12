@@ -1,7 +1,8 @@
 /**
- * Start-ups desk — biotech newcos (UK + IT).
+ * Start-ups desk — biotech newcos (UK + IT + US Form D).
  * Opens on incorporations from the last 2 weeks (area, patent cliff, $ at risk,
  * modality, country, city / institute). The indication pie opens modality and technology bars.
+ * US rows use Form D file date as ``incorporatedOn`` (capital-raise / newco proxy).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DeskPageScroll } from "./DeskPageScroll";
@@ -10,11 +11,16 @@ import { IndicationAreaSession, type IndicationDeskItem } from "./IndicationArea
 import { fetchPlatformsDesk } from "../api/supernova";
 import {
   applyPlatformsDeskOverlay,
+  companyLastFundingSeries,
+  companyStageBucket,
+  companyStageBucketLabel,
   companyTeamCell,
+  companyTotalRaisedLabel,
   deskCompanies,
-  indicationLabelForTable,
-  readableIndication,
+  companyIndicationForTable,
+  companyHasClinicalPrograms,
   isClinicalStageCompany,
+  isPersonBioScrap,
   molecularTargetFromText,
   technologiesOfActivity,
   type PlatformCompany,
@@ -35,14 +41,20 @@ import {
   indicationAreaBucket,
   classifyStartupModality,
   companyHasPlatformTechnology,
+  companyStoredAsPlatform,
+  modalitiesWithPlatformFallback,
   incorporatedWithinDays,
+  startupDisplayCountry,
   startupCity,
   startupModalities,
+  startupVisibleOnTab,
   type StartupActivityKind,
   type StartupAreaId,
+  type StartupDeskCountry,
   type StartupModalityId,
 } from "../sheet/platformStartupVerticals";
 import { cliffRiskForArea, formatCliffRiskBn } from "../sheet/sessionCliffRisk";
+import { consumePlatformDeskFocus } from "../sheet/platformDeskFocus";
 import { StartupCompanyCardBody } from "./StartupCompanyCard";
 
 type Classified = {
@@ -52,7 +64,7 @@ type Classified = {
   modalities: StartupModalityId[];
   activity: StartupActivityKind;
   city: string;
-  country: "it" | "uk";
+  country: StartupDeskCountry;
 };
 
 type ActivityFilter = StartupActivityKind | "all";
@@ -79,8 +91,8 @@ function companyMatchesQuery(item: Classified, qNorm: string): boolean {
       item.row.province,
       ...(item.row.sicCodes || []),
       ...(item.row.indications || []),
-      item.area ? STARTUP_AREA_LABEL[item.area].en : "",
-      item.area ? STARTUP_AREA_LABEL[item.area].it : "",
+      item.area ? STARTUP_AREA_LABEL[item.area]?.en || "" : "",
+      item.area ? STARTUP_AREA_LABEL[item.area]?.it || "" : "",
     ]
       .filter(Boolean)
       .join(" "),
@@ -89,17 +101,16 @@ function companyMatchesQuery(item: Classified, qNorm: string): boolean {
 }
 
 function companyIsPlatform(row: PlatformCompany): boolean {
-  return (
-    companyHasPlatformTechnology(row) ||
-    String(row.vertical || "") === "platform" ||
-    String(row.therapeuticArea || "") === "platform"
-  );
+  // Gate 1: never treat a bare stored "platform" without a positive cue as platform.
+  return companyHasPlatformTechnology(row) || companyStoredAsPlatform(row);
 }
 
 function areaOrIndication(item: Classified, lang: "en" | "it"): string {
-  const area = item.area ? STARTUP_AREA_LABEL[item.area][lang] : "";
+  const area = item.area ? STARTUP_AREA_LABEL[item.area]?.[lang] || "" : "";
   const indication =
-    item.row.indication?.[lang] ||
+    (typeof item.row.indication === "object" && item.row.indication
+      ? item.row.indication[lang] || item.row.indication.en
+      : "") ||
     item.row.indications?.find((label) => label.trim()) ||
     "";
   if (indication && area && indication.toLowerCase() !== area.toLowerCase()) {
@@ -116,7 +127,10 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
   const institute = String(item.row.universityName || "").trim();
   const place = [item.city, institute].filter(Boolean).join(" · ") || "—";
   const modality =
-    item.modalities.map((id) => STARTUP_MODALITY_LABEL[id][lang]).join(" · ") ||
+    item.modalities
+      .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id)
+      .filter(Boolean)
+      .join(" · ") ||
     (lang === "it" ? "Non classificata" : "Not classified");
   return {
     id: item.row.id,
@@ -134,6 +148,7 @@ function openingRow(item: Classified, lang: "en" | "it"): SessionOpeningRow {
     country: item.country,
     place,
     nasdaqTicker: item.row.nasdaqTicker || null,
+    clinicalStage: isClinicalStageCompany(item.row),
   };
 }
 
@@ -146,8 +161,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
   const [clinicalOnly, setClinicalOnly] = useState(false);
   const [companyQuery, setCompanyQuery] = useState("");
   const [searchOpenId, setSearchOpenId] = useState<string | null>(null);
-  const [mapCountry, setMapCountry] = useState<"it" | "uk" | null>(null);
-  const onMapCountry = useCallback((country: "it" | "uk" | null) => {
+  const [mapCountry, setMapCountry] = useState<StartupDeskCountry | null>(null);
+  const onMapCountry = useCallback((country: StartupDeskCountry | null) => {
     setMapCountry(country);
   }, []);
 
@@ -176,19 +191,37 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
     };
   }, []);
 
+  // Deep-link from Traction interest map (open company sheet by id / name).
+  useEffect(() => {
+    const focus = consumePlatformDeskFocus("platformStartups");
+    if (!focus) return;
+    if (focus.query) setCompanyQuery(focus.query);
+    if (focus.id) setSearchOpenId(focus.id);
+  }, [deskRevision]);
+
   const companies = useMemo(() => deskCompanies(), [deskRevision]);
 
   const classifiedAll = useMemo<Classified[]>(
     () =>
-      companies.map((row) => ({
-        row,
-        area: classifyStartupArea(row),
-        modality: classifyStartupModality(row),
-        modalities: startupModalities(row),
-        activity: classifyStartupActivityKind(row),
-        city: startupCity(row),
-        country: (row.country === "it" ? "it" : "uk") as "it" | "uk",
-      })),
+      companies
+        // Gate 1: hide unknown vertical / inactive / out_of_scope from Startups tab
+        // (Form D / register hits stay visible while vertical enrich is pending).
+        .filter((row) => startupVisibleOnTab(row))
+        .flatMap((row) => {
+          const country = startupDisplayCountry(row);
+          if (!country) return [];
+          return [
+            {
+              row,
+              area: classifyStartupArea(row),
+              modality: classifyStartupModality(row),
+              modalities: startupModalities(row),
+              activity: classifyStartupActivityKind(row),
+              city: startupCity(row),
+              country,
+            },
+          ];
+        }),
     [companies],
   );
 
@@ -231,14 +264,15 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           ...(item.row.indications || []),
           ...(item.row.techHints || []),
         ].join("\n");
+        const areaBucket = indicationAreaBucket(item.area, companyIsPlatform(item.row));
         return {
           id: item.row.id,
           title: item.row.name,
-          area: indicationAreaBucket(item.area, companyIsPlatform(item.row)),
+          area: areaBucket,
           country: item.country,
           city: item.row.mapCity || item.city,
           meta: String(item.row.universityName || ""),
-          modalities: item.modalities,
+          modalities: modalitiesWithPlatformFallback(item.modalities, areaBucket),
           technologies: technologiesOfActivity(item.row.families, blob),
           source: "company" as const,
           year: (() => {
@@ -246,19 +280,47 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
             return m ? Number(m[1]) : null;
           })(),
           ...(() => {
-            const raw =
-              indicationLabelForTable(item.row.indication, lang) ||
-              (item.row.indications || []).filter(Boolean).join(" · ");
-            const readable = readableIndication(raw, item.row.name);
+            const readable = companyIndicationForTable({
+              indication: item.row.indication,
+              indications: item.row.indications,
+              valueProposition: item.row.valueProposition,
+              therapeuticArea: item.row.therapeuticArea,
+              vertical: item.row.vertical,
+              clinicalPrimary: item.row.clinicalPrimary,
+              leadCandidate: item.row.leadCandidate,
+              companyName: item.row.name,
+              lang,
+            });
             return {
               indication: readable.label || null,
               indicationFull: readable.full && readable.full !== readable.label ? readable.full : null,
             };
           })(),
+          technologyLabel: (() => {
+            const tech = item.row.technology;
+            const text =
+              lang === "it"
+                ? tech?.it || tech?.en || ""
+                : tech?.en || tech?.it || "";
+            const cleaned = text.replace(/\s+/g, " ").trim();
+            if (cleaned && !isPersonBioScrap(cleaned)) return cleaned;
+            // Fallback: short scientific value proposition (never team bios).
+            const vp =
+              lang === "it"
+                ? item.row.valueProposition?.it || item.row.valueProposition?.en || ""
+                : item.row.valueProposition?.en || item.row.valueProposition?.it || "";
+            const vpClean = vp.replace(/\s+/g, " ").trim();
+            if (vpClean && !isPersonBioScrap(vpClean) && vpClean.length <= 180) return vpClean;
+            return null;
+          })(),
           molecularTarget: molecularTargetFromText(blob),
           team: companyTeamCell(item.row),
-          clinicalStage: isClinicalStageCompany(item.row),
+          // Rose row highlight = CT.gov clinical programs only (not bare stage labels).
+          clinicalStage: companyHasClinicalPrograms(item.row),
           nasdaqTicker: item.row.nasdaqTicker || null,
+          companyStage: companyStageBucketLabel(companyStageBucket(item.row), lang),
+          lastFundingSeries: companyLastFundingSeries(item.row),
+          totalRaised: companyTotalRaisedLabel(item.row),
           clinicalPhase: item.row.clinicalPrimary?.phase || null,
           clinicalCompletion:
             item.row.clinicalPrimary?.primaryCompletion ||
@@ -292,12 +354,28 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
 
   const itCount = classified.filter((c) => c.country === "it").length;
   const ukCount = classified.filter((c) => c.country === "uk").length;
+  const usCount = classified.filter((c) => c.country === "us").length;
   const itRecent = recent.filter((c) => c.country === "it").length;
   const ukRecent = recent.filter((c) => c.country === "uk").length;
-  const companyAll = ukCount + itCount;
-  const recentAll = ukRecent + itRecent;
-  const selectedCount = mapCountry === "uk" ? ukCount : mapCountry === "it" ? itCount : companyAll;
-  const selectedRecent = mapCountry === "uk" ? ukRecent : mapCountry === "it" ? itRecent : recentAll;
+  const usRecent = recent.filter((c) => c.country === "us").length;
+  const companyAll = ukCount + itCount + usCount;
+  const recentAll = ukRecent + itRecent + usRecent;
+  const selectedCount =
+    mapCountry === "uk"
+      ? ukCount
+      : mapCountry === "it"
+        ? itCount
+        : mapCountry === "us"
+          ? usCount
+          : companyAll;
+  const selectedRecent =
+    mapCountry === "uk"
+      ? ukRecent
+      : mapCountry === "it"
+        ? itRecent
+        : mapCountry === "us"
+          ? usRecent
+          : recentAll;
 
   const enrichFunnel = useMemo(() => {
     let pending = 0;
@@ -466,8 +544,8 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Incorporate negli ultimi 14 giorni. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area, non il fatturato della newco. Verde = Italia, azzurro = UK."
-              : "Incorporated in the last 14 days. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE, not the newco's sales. Green = Italy, azure = UK."
+              ? "Incorporate negli ultimi 14 giorni (US: Form D; FR: NAF; DE/NL/DK/…: OpenCorporates). Area, patent cliff, LOE a rischio, modality, paese, città. Colori per paese; rosa = clinica."
+              : "Incorporated in the last 14 days (US: Form D; FR: NAF; DE/NL/DK/…: OpenCorporates). Area, patent cliff, LOE at risk, modality, country, city. Country colours; rose = clinical."
           }
           rows={openingRows}
           empty={
@@ -491,14 +569,15 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                 </p>
                 <p className="m-0 mt-0.5 text-[11.5px] leading-snug text-black/70">
                   {it
-                    ? `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} risultati per «${companyQuery.trim()}» · verde Italia / azzurro UK`
-                    : `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} results for “${companyQuery.trim()}” · green Italy / azure UK`}
+                    ? `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} risultati per «${companyQuery.trim()}» · colori paese (UK/IT/US/FR/DE/NL/DK/…) · rosa clinica`
+                    : `${searchHits.length}${searchHits.length >= 100 ? "+" : ""} results for “${companyQuery.trim()}” · country colours (UK/IT/US/FR/DE/NL/DK/…) · rose = clinical`}
                 </p>
               </div>
             </div>
             <ul className="m-0 max-h-[420px] list-none space-y-1.5 overflow-auto p-0">
               {searchHits.map(({ row, country, city, area, modalities, activity }) => {
-                const chrome = ukItCountryChrome(country);
+                const clinical = isClinicalStageCompany(row);
+                const chrome = ukItCountryChrome(country, clinical);
                 const open = searchOpenId === row.id;
                 return (
                   <li key={`search-${row.id}`}>
@@ -516,6 +595,11 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                         >
                           {country.toUpperCase()}
                         </span>
+                        {clinical ? (
+                          <span className="rounded border border-rose-300/80 bg-rose-100 px-1.5 py-0 text-[10px] font-semibold uppercase tracking-wide text-rose-950">
+                            Clinical
+                          </span>
+                        ) : null}
                         <span className="font-mono text-[10.5px] text-black/70">
                           {row.incorporatedOn || "—"} · {city}
                         </span>
@@ -524,7 +608,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                         </span>
                         <span className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80">
                           {area
-                            ? STARTUP_AREA_LABEL[area][lang]
+                            ? STARTUP_AREA_LABEL[area]?.[lang] || area
                             : companyIsPlatform(row)
                               ? STARTUP_AREA_PIE_LABEL.platform[lang]
                               : STARTUP_AREA_PIE_LABEL.uncategorized[lang]}
@@ -534,7 +618,7 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                             key={m}
                             className="rounded border border-black/10 bg-white/70 px-1 text-[10px] text-black/80"
                           >
-                            {STARTUP_MODALITY_LABEL[m][lang]}
+                            {STARTUP_MODALITY_LABEL[m]?.[lang] || m}
                           </span>
                         ))}
                         {row.nasdaqTicker ? (
@@ -581,9 +665,13 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                       ? it
                         ? "UK biotech (totale)"
                         : "UK biotech (total)"
-                      : it
-                        ? "Italia biotech (totale)"
-                        : "Italy biotech (total)",
+                      : mapCountry === "us"
+                        ? it
+                          ? "US Form D (totale)"
+                          : "US Form D (total)"
+                        : it
+                          ? "Italia biotech (totale)"
+                          : "Italy biotech (total)",
                 },
                 {
                   n: String(selectedRecent),
@@ -606,16 +694,16 @@ export function PlatformStartupsPage({ it = false }: { it?: boolean }) {
                   label: it ? "Italia biotech (totale)" : "Italy biotech (total)",
                 },
                 {
-                  n: String(companies.length),
-                  label: it ? "Totale UK+IT" : "Total UK+IT",
+                  n: String(usCount),
+                  label: it ? "US Form D (totale)" : "US Form D (total)",
                 },
                 {
-                  n: String(recent.length),
-                  label: it ? "Newco ultimo mese" : "Newcos last month",
+                  n: String(companyAll),
+                  label: it ? "Totale UK+IT+US" : "Total UK+IT+US",
                 },
                 {
-                  n: `${ukRecent} · ${itRecent}`,
-                  label: it ? "UK · IT (ultimo mese)" : "UK · IT (last month)",
+                  n: `${ukRecent} · ${itRecent} · ${usRecent}`,
+                  label: it ? "UK · IT · US (mese)" : "UK · IT · US (month)",
                 },
                 {
                   n: `${enrichFunnel.withArea} · ${enrichFunnel.partial} · ${enrichFunnel.pending}`,

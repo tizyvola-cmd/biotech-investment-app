@@ -624,6 +624,10 @@ const DICT = {
     en: "Discovery",
     it: "Discovery",
   },
+  "sidebar.item.blackFriday": {
+    en: "BlackFriday",
+    it: "BlackFriday",
+  },
   "sidebar.item.patentCliff": {
     en: "Patent Cliff",
     it: "Patent Cliff",
@@ -647,6 +651,14 @@ const DICT = {
   "sidebar.item.platformStartups": {
     en: "Start-ups",
     it: "Start-ups",
+  },
+  "sidebar.item.vcNews": {
+    en: "News",
+    it: "News",
+  },
+  "sidebar.item.vcTraction": {
+    en: "Traction",
+    it: "Traction",
   },
   "sidebar.item.vi26Founders": {
     en: "Founders",

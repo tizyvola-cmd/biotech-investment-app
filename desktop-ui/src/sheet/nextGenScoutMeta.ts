@@ -404,13 +404,26 @@ export type NextGenSupplyNode = {
   evidence?: Partial<Record<NextGenPlatformId, NextGenPlatformEvidence>>;
 };
 
-/** Pastel chrome: Italy = soft green, UK = soft azure. */
-export function ukItCountryChrome(country: string): {
+type DeskChrome = {
   card: string;
   header: string;
   headerOpen: string;
   badge: string;
-} {
+};
+
+/** Clinical-stage start-ups — rose overrides country green / azure / indigo. */
+export function clinicalStageChrome(): DeskChrome {
+  return {
+    card: "border-rose-300/90 bg-rose-50/95",
+    header: "bg-rose-50/95 hover:bg-rose-100/90",
+    headerOpen: "bg-rose-100/95",
+    badge: "bg-rose-100/95 text-rose-900 border border-rose-300/80",
+  };
+}
+
+/** Pastel chrome by desk country. Clinical → rose. */
+export function ukItCountryChrome(country: string, clinical?: boolean): DeskChrome {
+  if (clinical) return clinicalStageChrome();
   const c = (country || "").toLowerCase();
   if (c === "it") {
     return {
@@ -420,6 +433,71 @@ export function ukItCountryChrome(country: string): {
       badge: "bg-emerald-100/90 text-emerald-800 border border-emerald-200/70",
     };
   }
+  if (c === "us" || c === "usa") {
+    return {
+      card: "border-indigo-200/80 bg-indigo-50/90",
+      header: "bg-indigo-50/90 hover:bg-indigo-100/80",
+      headerOpen: "bg-indigo-100/95",
+      badge: "bg-indigo-100/90 text-indigo-800 border border-indigo-200/70",
+    };
+  }
+  if (c === "fr") {
+    return {
+      card: "border-violet-200/80 bg-violet-50/90",
+      header: "bg-violet-50/90 hover:bg-violet-100/80",
+      headerOpen: "bg-violet-100/95",
+      badge: "bg-violet-100/90 text-violet-800 border border-violet-200/70",
+    };
+  }
+  if (c === "de") {
+    return {
+      card: "border-amber-200/80 bg-amber-50/90",
+      header: "bg-amber-50/90 hover:bg-amber-100/80",
+      headerOpen: "bg-amber-100/95",
+      badge: "bg-amber-100/90 text-amber-900 border border-amber-200/70",
+    };
+  }
+  if (c === "nl") {
+    return {
+      card: "border-orange-200/80 bg-orange-50/90",
+      header: "bg-orange-50/90 hover:bg-orange-100/80",
+      headerOpen: "bg-orange-100/95",
+      badge: "bg-orange-100/90 text-orange-900 border border-orange-200/70",
+    };
+  }
+  if (c === "dk" || c === "se" || c === "fi") {
+    return {
+      card: "border-cyan-200/80 bg-cyan-50/90",
+      header: "bg-cyan-50/90 hover:bg-cyan-100/80",
+      headerOpen: "bg-cyan-100/95",
+      badge: "bg-cyan-100/90 text-cyan-900 border border-cyan-200/70",
+    };
+  }
+  if (c === "ch" || c === "be" || c === "ie" || c === "es" || c === "at" || c === "pt") {
+    return {
+      card: "border-teal-200/80 bg-teal-50/90",
+      header: "bg-teal-50/90 hover:bg-teal-100/80",
+      headerOpen: "bg-teal-100/95",
+      badge: "bg-teal-100/90 text-teal-900 border border-teal-200/70",
+    };
+  }
+  if (c === "il" || c === "ca" || c === "au" || c === "sg") {
+    return {
+      card: "border-fuchsia-200/80 bg-fuchsia-50/90",
+      header: "bg-fuchsia-50/90 hover:bg-fuchsia-100/80",
+      headerOpen: "bg-fuchsia-100/95",
+      badge: "bg-fuchsia-100/90 text-fuchsia-900 border border-fuchsia-200/70",
+    };
+  }
+  if (c === "jp" || c === "kr" || c === "cn") {
+    return {
+      card: "border-rose-200/80 bg-rose-50/80",
+      header: "bg-rose-50/80 hover:bg-rose-100/70",
+      headerOpen: "bg-rose-100/90",
+      badge: "bg-rose-100/90 text-rose-900 border border-rose-200/70",
+    };
+  }
+  // UK default (and unknown → soft azure).
   return {
     card: "border-sky-200/80 bg-sky-50/90",
     header: "bg-sky-50/90 hover:bg-sky-100/80",

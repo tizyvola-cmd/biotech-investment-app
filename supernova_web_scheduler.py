@@ -51,6 +51,15 @@ Schedule (``Europe/Rome`` by default):
   Ogni 14 giorni (lunedì ≥07:20 Rome) → ``scripts/run_platform_biweekly_ingest.py``
   (OPS/keyword patents + papers → ``data/platforms_desk.json`` + new-hit popup).
 
+* **VC Traction desk**:
+  Lunedì ~08:45 Rome → Gemini refresh corpus M&A/partnerships (cache settimanale).
+  Catch-up automatico mar–dom se il lunedì è stato saltato.
+
+* **Traction Path chart (mensile)**:
+  Primo lunedì del mese ≥07:35 Rome → ``scripts/run_traction_path_monthly_refresh.py``
+  (papers OpenAlex + patents Google global/USPTO + clinical M CT.gov + deals + platforms).
+  Catch-up automatico dopo il primo lunedì se il server era down.
+
 * **Legacy hourly live** (``SUPERNOVA_SCHEDULED_REFRESH_MINUTES`` > 0, hourly financial off):
   ``refresh_live_signals.py`` every N minutes Mon–Fri.
 
@@ -83,6 +92,9 @@ from supernova_schedule import (
     trends_refresh_slot_id,
     should_run_guidance_calendar_weekly,
     should_run_8k_dossier_weekly,
+    should_run_vc_traction_weekly,
+    should_run_traction_path_monthly,
+    calendar_month_key,
     iso_week_key,
 )
 
@@ -99,7 +111,9 @@ _EIS_MORNING_REFRESH = ROOT / "scripts" / "eis_morning_refresh.py"
 _MODEL_LAB_ACCURACY_REFRESH = ROOT / "scripts" / "model_lab_accuracy_refresh.py"
 _SATURDAY_WEEKLY_FULL = ROOT / "scripts" / "saturday_weekly_full_refresh.py"
 _PLATFORM_BIWEEKLY = ROOT / "scripts" / "run_platform_biweekly_ingest.py"
+_TRACTION_PATH_MONTHLY = ROOT / "scripts" / "run_traction_path_monthly_refresh.py"
 _LOCK = threading.Lock()
+_traction_path_thread: threading.Thread | None = None
 _last_daily_run: date | None = None
 _last_hourly_slot: int | None = None
 _last_hourly_date: date | None = None
@@ -115,6 +129,7 @@ _last_daily_news_hour: int | None = None
 _last_eis_date: date | None = None
 _last_guidance_cal_week: str | None = None
 _last_8k_dossier_week: str | None = None
+_last_vc_traction_week: str | None = None
 _last_model_lab_date: date | None = None
 _last_saturday_weekly_full_date: date | None = None
 _last_trends_slot: str | None = None
@@ -127,6 +142,7 @@ _last_event_vol_date: date | None = None
 _last_catalyst_si_date: date | None = None
 _last_catalyst_uoa_date: date | None = None
 _last_platform_screen_date: date | None = None
+_last_traction_path_month: str | None = None
 
 # Cursors live in memory only unless persisted. A gunicorn restart (deploy,
 # or a worker killed mid-job) used to re-run Wednesday 8-K, Trends, and the
@@ -155,10 +171,12 @@ _DATE_STATE_KEYS = (
 _STR_STATE_KEYS = (
     ("guidance_cal_week", "_last_guidance_cal_week"),
     ("k8_dossier_week", "_last_8k_dossier_week"),
+    ("vc_traction_week", "_last_vc_traction_week"),
     ("trends_slot", "_last_trends_slot"),
     ("fda_adcom_month", "_last_fda_adcom_month"),
     ("universe_discovery_month", "_last_universe_discovery_month"),
     ("catalyst_calendar_month", "_last_catalyst_calendar_month"),
+    ("traction_path_month", "_last_traction_path_month"),
 )
 _INT_STATE_KEYS = (
     ("hourly_slot", "_last_hourly_slot"),
@@ -614,6 +632,62 @@ def run_ticker_8k_dossier_weekly() -> bool:
         return False
 
 
+def run_vc_traction_weekly() -> bool:
+    """Monday morning: Gemini refresh of Traction M&A/partnership corpus (weekly cache)."""
+    global _last_vc_traction_week
+    try:
+        from vc_traction_desk import get_vc_traction
+
+        with _LOCK:
+            payload = get_vc_traction(force_refresh=True)
+        _last_vc_traction_week = iso_week_key(date.today())
+        save_scheduler_state()
+        logger.info(
+            "Scheduler: VC Traction weekly OK — deals=%s source=%s gemini=%s week=%s",
+            payload.get("dealCount"),
+            payload.get("source"),
+            (payload.get("gemini") or {}).get("ok"),
+            _last_vc_traction_week,
+        )
+        return bool(payload.get("ok"))
+    except Exception:
+        logger.exception("Scheduler: VC Traction weekly failed")
+        return False
+
+
+def run_traction_path_monthly() -> bool:
+    """First Monday of the month: refresh Path chart papers/patents/clinical M/deals/start-ups."""
+    global _last_traction_path_month, _traction_path_thread
+    month = calendar_month_key(date.today())
+    if _traction_path_thread is not None and _traction_path_thread.is_alive():
+        logger.info("Scheduler: Traction Path monthly already running — skip")
+        return False
+
+    # In-memory soft-lock only (not persisted) so a crash mid-run can catch up;
+    # reset token in the script prevents a second wipe of the same month.
+    _last_traction_path_month = month
+
+    def _target() -> None:
+        global _last_traction_path_month
+        # Do not hold _LOCK for multi-hour census waits.
+        code = _run_subprocess(_TRACTION_PATH_MONTHLY)
+        if code != 0:
+            logger.warning("Scheduler: Traction Path monthly exit %s — will retry", code)
+            _last_traction_path_month = None
+            return
+        _last_traction_path_month = month
+        save_scheduler_state()
+        bump_desktop_manifest()
+        logger.info("Scheduler: Traction Path monthly OK — month=%s", month)
+
+    _traction_path_thread = threading.Thread(
+        target=_target, name="traction-path-monthly", daemon=True
+    )
+    _traction_path_thread.start()
+    logger.info("Scheduler: Traction Path monthly started — month=%s", month)
+    return True
+
+
 def run_model_lab_accuracy_refresh() -> bool:
     """RA Calibration + SDS Accuracy data refresh + manifest timestamps."""
     global _last_model_lab_date
@@ -772,7 +846,7 @@ def _run_market_context_mcs_snapshot() -> None:
 
 
 def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
-    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date, _last_platform_screen_date
+    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_vc_traction_week, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date, _last_platform_screen_date, _last_traction_path_month
 
     poll_sec = max(30, cfg.scheduler_poll_seconds)
     daily_hour = cfg.daily_refresh_hour
@@ -802,11 +876,13 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
         schedule_bits += f", legacy live ogni {cfg.scheduled_refresh_minutes} min"
     if daily_hour >= 0:
         schedule_bits += f", legacy daily alle {daily_hour:02d}:00"
-    if cfg.trends_enabled:
+    trends_on = bool(getattr(cfg, "trends_enabled", True))
+    if trends_on:
         schedule_bits += ", Trends 3×/giorno (open) / 11:30+17:00 (chiuso)"
     schedule_bits += ", FDA AdCom 1° del mese 07:15 (3 mesi) + briefing T-2 07:45 + event-vol 08:15 + SI 08:20 (bi-mensile, non intra-day)"
     schedule_bits += ", Universe Discovery 2° del mese 07:30 → SEC Calendar (mensile)"
     schedule_bits += ", Platforms screen ogni 14g lun ≥07:20"
+    schedule_bits += ", VC Traction lun ≥08:45 (settimanale)"
 
     logger.info(
         "Web scheduler avviato (poll %ss, tz=%s%s)",
@@ -861,6 +937,18 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
                 continue
         except Exception:
             logger.exception("Scheduler: Universe Discovery gate failed")
+
+        # ── Traction Path chart — first Monday of the month ≥07:35 ──
+        try:
+            if should_run_traction_path_monthly(
+                now_local,
+                last_month=_last_traction_path_month,
+                at=dt_time(7, 35),
+            ):
+                run_traction_path_monthly()
+                continue
+        except Exception:
+            logger.exception("Scheduler: Traction Path monthly gate failed")
 
         # ── SEC Calendar monthly — 2nd ≥08:00 (Sim+Discovery full typology) ──
         try:
@@ -1010,6 +1098,15 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
             _last_eis_date = today
             continue
 
+        # ── VC Traction (Monday ~08:45 + mid-week catch-up) ──
+        if should_run_vc_traction_weekly(
+            now_local,
+            last_week=_last_vc_traction_week,
+            at=dt_time(8, 45),
+        ):
+            run_vc_traction_weekly()
+            continue
+
         # ── Guidance Calendar (Monday ~10:30 + mid-week catch-up) ──
         if should_run_guidance_calendar_weekly(
             now_local,
@@ -1076,7 +1173,7 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
             continue
 
         # ── Google Trends early-warning (3× open / 11:30+17:00 closed) ──
-        if cfg.trends_enabled and should_run_trends_refresh(
+        if bool(getattr(cfg, "trends_enabled", True)) and should_run_trends_refresh(
             now_local,
             last_slot=_last_trends_slot,
         ):
@@ -1100,19 +1197,9 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
 def start_web_scheduler(cfg: SupernovaConfig) -> threading.Event | None:
     """Avvia thread daemon se almeno un job schedulato è configurato."""
     global _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month
-    enabled = (
-        cfg.hourly_financial_enabled
-        or cfg.morning_refresh_enabled
-        or cfg.sds_refresh_enabled
-        or cfg.eis_refresh_enabled
-        or cfg.model_lab_refresh_enabled
-        or cfg.saturday_weekly_full_enabled
-        or cfg.scheduled_refresh_minutes > 0
-        or cfg.daily_refresh_hour >= 0
-        or cfg.trends_enabled
-    )
-    if not enabled:
-        return None
+    trends_on = bool(getattr(cfg, "trends_enabled", True))
+    # Always start on web host: VC Traction weekly + Platforms/FDA/… are not
+    # gated by the legacy feature-flag bundle alone.
     stop = threading.Event()
     threading.Thread(
         target=_scheduler_loop,
@@ -1126,7 +1213,7 @@ def start_web_scheduler(cfg: SupernovaConfig) -> threading.Event | None:
         warm_desk_competition()
     except Exception as exc:
         logger.warning("competition warm at scheduler start skipped: %s", exc)
-    if cfg.trends_enabled:
+    if trends_on:
         threading.Thread(
             target=run_trends_refresh,
             kwargs={"force": False},
@@ -1245,6 +1332,9 @@ __all__ = [
     "run_fda_adcom_briefing_refresh",
     "run_universe_discovery_monthly",
     "run_guidance_calendar_refresh",
+    "run_ticker_8k_dossier_weekly",
+    "run_vc_traction_weekly",
+    "run_traction_path_monthly",
     "run_event_vol_refresh",
     "run_catalyst_short_interest_refresh",
     "run_catalyst_uoa_refresh",

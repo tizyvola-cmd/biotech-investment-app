@@ -1,0 +1,1517 @@
+/**
+ * Traction BD interest map: prolonged traction vs recent interest.
+ * Match lists (start-ups / patents / papers) stay hidden until a chip is selected;
+ * then the space lists open with deep-dive links onto Platforms desks.
+ */
+import { useEffect, useMemo, useState } from "react";
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  fetchPlatformsDesk,
+  fetchSpaceYearClinicalCensus,
+  fetchSpaceYearPaperCensus,
+  fetchSpaceYearPatentCensus,
+  type SpaceYearClinicalCensus,
+  type SpaceYearPaperCensus,
+  type SpaceYearPatentCensus,
+  type VcTractionDeal,
+} from "../api/supernova";
+import type { PlatformCompany } from "../sheet/modalityPlatformPatentScreen";
+import { requestPlatformDeskFocus } from "../sheet/platformDeskFocus";
+import {
+  buildSpaceInterestYearSeries,
+  buildTractionInterestMap,
+  fmtCompactUsd,
+  interestTagLabel,
+  matchBelongsToTheme,
+  matchPapersToInterest,
+  matchPatentsToInterest,
+  matchStartupsToInterest,
+  pickCensusSpaceSeries,
+  themeIdentity,
+  type DeskPaperLite,
+  type DeskPatentLite,
+  type InterestTag,
+  type InterestTheme,
+  type MatchedOpportunity,
+  type SpaceYearPoint,
+} from "../sheet/tractionInterestMap";
+
+const PAPER_LINE = "#7c3aed";
+const PATENT_LINE = "#0284c7";
+const STARTUP_LINE = "#be185d";
+const CLINICAL_M_LINE = "#0d9488";
+const CAPITAL_BAR = "#0f766e";
+const DEAL_BAR = "#d97706";
+
+const TAG_STYLE: Record<InterestTag, string> = {
+  surging: "border-amber-300/90 bg-amber-50 text-amber-950",
+  enduring: "border-emerald-300/90 bg-emerald-50 text-emerald-950",
+  emerging: "border-sky-300/90 bg-sky-50 text-sky-950",
+};
+
+/** Patent-cliff indication chips — distinct from prolonged/recent bands. */
+const CLIFF_CHIP_STYLE =
+  "border-rose-300/90 bg-rose-50 text-rose-950";
+
+const KIND_STYLE: Record<"startup" | "patent" | "paper", string> = {
+  startup: "border-amber-300 bg-amber-100 text-amber-950",
+  patent: "border-sky-300 bg-sky-100 text-sky-950",
+  paper: "border-violet-300 bg-violet-100 text-violet-950",
+};
+
+/** White columns; saturated borders discriminate the three lanes. */
+const KIND_COLUMN: Record<"startup" | "patent" | "paper", string> = {
+  startup: "border-2 border-amber-500 bg-white",
+  patent: "border-2 border-sky-500 bg-white",
+  paper: "border-2 border-violet-500 bg-white",
+};
+
+const KIND_TITLE: Record<"startup" | "patent" | "paper", string> = {
+  startup: "text-amber-800",
+  patent: "text-sky-800",
+  paper: "text-violet-800",
+};
+
+function kindLabel(kind: "startup" | "patent" | "paper", it: boolean): string {
+  if (kind === "startup") return it ? "Start-up" : "Start-up";
+  if (kind === "patent") return it ? "Brevetto" : "Patent";
+  return "Paper";
+}
+
+function countryBadge(country: string | null | undefined): string | null {
+  const c = String(country || "").trim().toLowerCase();
+  if (!c) return null;
+  if (c === "it" || c === "italy" || c === "italia") return "IT";
+  if (c === "uk" || c === "gb" || c === "united kingdom") return "UK";
+  if (c === "fr" || c === "france") return "FR";
+  if (c === "dk" || c === "denmark" || c === "danmark") return "DK";
+  if (c === "nl" || c === "netherlands" || c === "holland") return "NL";
+  if (c === "de" || c === "germany" || c === "deutschland") return "DE";
+  if (c === "us" || c === "usa" || c === "united states") return "US";
+  if (c === "se" || c === "sweden") return "SE";
+  if (c === "ch" || c === "switzerland") return "CH";
+  if (c === "be" || c === "belgium") return "BE";
+  if (c === "ie" || c === "ireland") return "IE";
+  if (c === "es" || c === "spain") return "ES";
+  if (c === "il" || c === "israel") return "IL";
+  if (c === "ca" || c === "canada") return "CA";
+  if (c === "au" || c === "australia") return "AU";
+  if (c === "sg" || c === "singapore") return "SG";
+  if (c === "jp" || c === "japan") return "JP";
+  if (c === "kr" || c === "korea" || c === "south korea") return "KR";
+  if (c === "cn" || c === "china") return "CN";
+  return c.toUpperCase().slice(0, 3);
+}
+
+function formatEventDate(raw: string | null | undefined, it: boolean): string | null {
+  const s = String(raw || "").trim();
+  if (!s) return null;
+  if (/^\d{4}$/.test(s)) return s;
+  const d = new Date(s.length <= 10 ? `${s}T12:00:00Z` : s);
+  if (Number.isNaN(d.getTime())) return s.slice(0, 10);
+  return d.toLocaleDateString(it ? "it-IT" : "en-GB", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function eventDateCaption(
+  kind: "startup" | "patent" | "paper",
+  raw: string | null | undefined,
+  it: boolean,
+): string | null {
+  const fmt = formatEventDate(raw, it);
+  if (!fmt) return null;
+  if (kind === "startup") return it ? `Incorp. ${fmt}` : `Incorp. ${fmt}`;
+  if (kind === "patent") return it ? `Pub. ${fmt}` : `Pub. ${fmt}`;
+  return it ? `Pub. ${fmt}` : `Pub. ${fmt}`;
+}
+
+/** Countries present in desk company/patent/paper collections. */
+type SpaceCountry =
+  | "it"
+  | "uk"
+  | "fr"
+  | "dk"
+  | "nl"
+  | "de"
+  | "us"
+  | "se"
+  | "ch"
+  | "be"
+  | "ie"
+  | "es"
+  | "il"
+  | "ca"
+  | "au"
+  | "sg"
+  | "jp"
+  | "kr"
+  | "cn";
+
+/** Always-on hub pills above Patents / Paper / Start-ups (plus extras when present). */
+const SPACE_COUNTRY_CORE: readonly SpaceCountry[] = [
+  "uk",
+  "us",
+  "it",
+  "fr",
+  "de",
+  "nl",
+  "dk",
+] as const;
+
+const SPACE_COUNTRY_ORDER: SpaceCountry[] = [
+  ...SPACE_COUNTRY_CORE,
+  "se",
+  "ch",
+  "ie",
+  "be",
+  "es",
+  "il",
+  "ca",
+  "au",
+  "sg",
+  "jp",
+  "kr",
+  "cn",
+];
+
+const _BTN = {
+  sky: {
+    on: "border-sky-500 bg-sky-100 text-sky-950 ring-2 ring-sky-500/25",
+    off: "border-sky-200 bg-sky-50/80 text-sky-900 hover:bg-sky-50",
+  },
+  emerald: {
+    on: "border-emerald-500 bg-emerald-100 text-emerald-950 ring-2 ring-emerald-500/25",
+    off: "border-emerald-200 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-50",
+  },
+  slate: {
+    on: "border-slate-500 bg-slate-100 text-slate-950 ring-2 ring-slate-500/25",
+    off: "border-slate-200 bg-slate-50/80 text-slate-900 hover:bg-slate-50",
+  },
+  amber: {
+    on: "border-amber-500 bg-amber-100 text-amber-950 ring-2 ring-amber-500/25",
+    off: "border-amber-200 bg-amber-50/80 text-amber-900 hover:bg-amber-50",
+  },
+  indigo: {
+    on: "border-indigo-500 bg-indigo-100 text-indigo-950 ring-2 ring-indigo-500/25",
+    off: "border-indigo-200 bg-indigo-50/80 text-indigo-900 hover:bg-indigo-50",
+  },
+  orange: {
+    on: "border-orange-500 bg-orange-100 text-orange-950 ring-2 ring-orange-500/25",
+    off: "border-orange-200 bg-orange-50/80 text-orange-900 hover:bg-orange-50",
+  },
+  cyan: {
+    on: "border-cyan-500 bg-cyan-100 text-cyan-950 ring-2 ring-cyan-500/25",
+    off: "border-cyan-200 bg-cyan-50/80 text-cyan-900 hover:bg-cyan-50",
+  },
+  teal: {
+    on: "border-teal-500 bg-teal-100 text-teal-950 ring-2 ring-teal-500/25",
+    off: "border-teal-200 bg-teal-50/80 text-teal-900 hover:bg-teal-50",
+  },
+  fuchsia: {
+    on: "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-950 ring-2 ring-fuchsia-500/25",
+    off: "border-fuchsia-200 bg-fuchsia-50/80 text-fuchsia-900 hover:bg-fuchsia-50",
+  },
+  rose: {
+    on: "border-rose-500 bg-rose-100 text-rose-950 ring-2 ring-rose-500/25",
+    off: "border-rose-200 bg-rose-50/80 text-rose-900 hover:bg-rose-50",
+  },
+} as const;
+
+const SPACE_COUNTRY_BTN: Record<SpaceCountry, { on: string; off: string }> = {
+  uk: _BTN.sky,
+  it: _BTN.emerald,
+  us: _BTN.slate,
+  de: _BTN.amber,
+  fr: _BTN.indigo,
+  nl: _BTN.orange,
+  dk: _BTN.cyan,
+  se: _BTN.cyan,
+  ch: _BTN.teal,
+  be: _BTN.teal,
+  ie: _BTN.teal,
+  es: _BTN.teal,
+  il: _BTN.fuchsia,
+  ca: _BTN.fuchsia,
+  au: _BTN.fuchsia,
+  sg: _BTN.fuchsia,
+  jp: _BTN.rose,
+  kr: _BTN.rose,
+  cn: _BTN.rose,
+};
+
+function normalizeSpaceCountry(country: string | null | undefined): SpaceCountry | null {
+  const badge = countryBadge(country);
+  const map: Record<string, SpaceCountry> = {
+    IT: "it",
+    UK: "uk",
+    FR: "fr",
+    DK: "dk",
+    NL: "nl",
+    DE: "de",
+    US: "us",
+    SE: "se",
+    CH: "ch",
+    BE: "be",
+    IE: "ie",
+    ES: "es",
+    IL: "il",
+    CA: "ca",
+    AU: "au",
+    SG: "sg",
+    JP: "jp",
+    KR: "kr",
+    CN: "cn",
+  };
+  return badge ? map[badge] || null : null;
+}
+
+function rowMatchesSpaceCountry(
+  row: { country?: string | null; kind?: string },
+  country: SpaceCountry | null,
+  opts?: { keepUnknown?: boolean },
+): boolean {
+  if (!country) return true;
+  const c = normalizeSpaceCountry(row.country);
+  // Worldwide patent census often has no assignee country — keep those rows.
+  if (!c) return Boolean(opts?.keepUnknown || row.kind === "patent");
+  return c === country;
+}
+
+function collectSpaceCountries(
+  rows: Array<{ country?: string | null }>,
+): SpaceCountry[] {
+  const seen = new Set<SpaceCountry>();
+  for (const row of rows) {
+    const c = normalizeSpaceCountry(row.country);
+    if (c) seen.add(c);
+  }
+  const extras = SPACE_COUNTRY_ORDER.filter(
+    (c) => seen.has(c) && !(SPACE_COUNTRY_CORE as readonly string[]).includes(c),
+  );
+  return [...SPACE_COUNTRY_CORE, ...extras];
+}
+
+function countRowsForCountry(
+  rows: Array<{ country?: string | null; kind?: string }>,
+  country: SpaceCountry | null,
+): number {
+  return rows.filter((r) => rowMatchesSpaceCountry(r, country)).length;
+}
+
+function SpaceCountryFilterBar({
+  it,
+  countryFilter,
+  availableCountries,
+  rows,
+  onPick,
+  onClear,
+}: {
+  it: boolean;
+  countryFilter: SpaceCountry | null;
+  availableCountries: SpaceCountry[];
+  rows: Array<{ country?: string | null; kind?: string }>;
+  onPick: (c: SpaceCountry) => void;
+  onClear: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-black/10 bg-white/80 px-2 py-1.5">
+      <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+        {it ? "Paese" : "Country"}
+      </span>
+      <button
+        type="button"
+        aria-pressed={countryFilter == null}
+        className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold ${
+          countryFilter == null
+            ? "border-teal-500 bg-teal-100 text-teal-950 ring-2 ring-teal-500/25"
+            : "border-black/10 bg-white text-ink hover:bg-black/[0.03]"
+        }`}
+        title={
+          it
+            ? "Tutti i paesi; deal sempre globali"
+            : "All countries; deals always global"
+        }
+        onClick={onClear}
+      >
+        {it ? "Tutti" : "All"}
+        <span className="ml-1 font-mono text-[10px] opacity-80">({rows.length})</span>
+      </button>
+      {availableCountries.map((c) => {
+        const active = countryFilter === c;
+        const style = SPACE_COUNTRY_BTN[c];
+        const n = countRowsForCountry(rows, c);
+        return (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={active}
+            disabled={n === 0 && !active}
+            className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
+              active ? style.on : style.off
+            }`}
+            title={
+              it
+                ? `Filtra paper e start-up a ${c.toUpperCase()} (brevetti worldwide restano)`
+                : `Filter papers and start-ups to ${c.toUpperCase()} (worldwide patents stay)`
+            }
+            onClick={() => onPick(c)}
+          >
+            {c.toUpperCase()}
+            <span className="ml-1 font-mono text-[10px] opacity-80">({n})</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ThemeChips({
+  title,
+  themes,
+  it,
+  selectedId,
+  onPick,
+  limit = 12,
+  variant = "interest",
+}: {
+  title: string;
+  themes: InterestTheme[];
+  it: boolean;
+  selectedId: string | null;
+  onPick?: (theme: InterestTheme) => void;
+  limit?: number;
+  /** Patent-cliff block uses rose chips and shows LOE $ at risk. */
+  variant?: "interest" | "cliff";
+}) {
+  if (!themes.length) {
+    return (
+      <div>
+        <h3 className="m-0 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+          {title}
+        </h3>
+        <p className="mb-0 mt-1 text-[12px] text-ink-muted">
+          {it ? "Nessun tema in questa fascia." : "No themes in this band."}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <h3 className="m-0 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+        {title}
+        <span className="ml-1 font-normal normal-case tracking-normal">({themes.length})</span>
+      </h3>
+      <ul className="mb-0 mt-1.5 flex list-none flex-wrap gap-1.5 p-0">
+        {themes.slice(0, limit).map((t) => {
+          const id = themeIdentity(t);
+          const selected = selectedId === id;
+          const chipClass =
+            variant === "cliff"
+              ? CLIFF_CHIP_STYLE
+              : t.tag === "enduring"
+                ? TAG_STYLE.enduring
+                : TAG_STYLE.surging;
+          return (
+            <li key={`${variant}-${id}`}>
+              <button
+                type="button"
+                aria-pressed={selected}
+                className={`rounded-md border px-2 py-1 text-left text-[11px] font-medium ${chipClass} hover:brightness-[0.98] ${selected ? "ring-2 ring-ink/40 ring-offset-1" : ""}`}
+                title={
+                  variant === "cliff"
+                    ? it
+                      ? `Patent cliff · LOE a rischio ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deal focus`
+                      : `Patent cliff · LOE at risk ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deals focus`
+                    : t.hotToday
+                      ? it
+                        ? `🔥 Hot oggi · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                        : `🔥 Hot today · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                      : it
+                        ? `${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                        : `${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                }
+                onClick={() => onPick?.(t)}
+              >
+                <span className="block leading-tight">
+                  {t.hotToday ? (
+                    <span className="mr-0.5" aria-hidden>
+                      🔥
+                    </span>
+                  ) : null}
+                  {t.label}
+                  {t.hotToday ? (
+                    <span className="sr-only">{it ? " hot oggi" : " hot today"}</span>
+                  ) : null}
+                </span>
+                <span className="block text-[10px] font-normal opacity-80">
+                  {variant === "cliff"
+                    ? `${it ? "LOE" : "LOE"} ${fmtCompactUsd(t.cliffRiskUsd || 0)}${
+                        t.focusDeals > 0
+                          ? ` · ${t.focusDeals} ${it ? "nel focus" : "in focus"}`
+                          : ""
+                      }`
+                    : `${t.axis} · ${t.focusDeals} ${it ? "nel focus" : "in focus"}${
+                        t.focusValueUsd > 0 ? ` · ${fmtCompactUsd(t.focusValueUsd)}` : ""
+                      }${t.lift >= 2 ? ` · ↑${t.lift}×` : ""}`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+function openDeepDive(row: MatchedOpportunity) {
+  if (row.kind === "startup") {
+    requestPlatformDeskFocus({
+      screen: "platformStartups",
+      id: row.id,
+      query: row.name,
+      kind: "company",
+    });
+    return;
+  }
+  if (row.kind === "patent" || row.kind === "paper") {
+    requestPlatformDeskFocus({
+      screen: "modalityPlatforms",
+      id: row.id,
+      query: row.kind === "patent" ? row.relatedPatentNumbers?.[0] || row.name : row.name,
+      kind: row.kind,
+    });
+  }
+}
+
+function SpaceMatchList({
+  title,
+  kind,
+  rows,
+  it,
+  empty,
+  spaceLabel,
+  countryFilter,
+  countryCounts,
+  onPickCountry,
+  onClearCountry,
+}: {
+  title: string;
+  kind: "startup" | "patent" | "paper";
+  rows: MatchedOpportunity[];
+  it: boolean;
+  empty: string;
+  /** Selected interest-map chip label — shown first on each row. */
+  spaceLabel: string;
+  countryFilter: SpaceCountry | null;
+  /** Unfiltered theme rows for this kind — drives per-column country pills. */
+  countryCounts: Array<{ country: SpaceCountry; n: number }>;
+  onPickCountry: (c: SpaceCountry) => void;
+  onClearCountry: () => void;
+}) {
+  return (
+    <div className={`min-w-0 rounded-lg px-2.5 py-2 shadow-sm ${KIND_COLUMN[kind]}`}>
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <h3 className={`m-0 text-[13px] font-semibold ${KIND_TITLE[kind]}`}>
+          {title}
+          <span className="ml-1.5 text-[11px] font-normal text-ink-muted">({rows.length})</span>
+        </h3>
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={countryFilter == null}
+            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+              countryFilter == null
+                ? "border-teal-500 bg-teal-100 text-teal-950"
+                : "border-black/10 bg-white/80 text-ink-muted hover:bg-white"
+            }`}
+            onClick={onClearCountry}
+          >
+            {it ? "Tutti" : "All"}
+          </button>
+          {countryCounts
+            .filter(({ n, country: c }) => n > 0 || countryFilter === c)
+            .map(({ country: c, n }) => {
+              const active = countryFilter === c;
+              const style = SPACE_COUNTRY_BTN[c];
+              return (
+                <button
+                  key={`${kind}-${c}`}
+                  type="button"
+                  aria-pressed={active}
+                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                    active ? style.on : style.off
+                  }`}
+                  title={`${c.toUpperCase()} · ${n}`}
+                  onClick={() => onPickCountry(c)}
+                >
+                  {c.toUpperCase()}
+                  <span className="ml-0.5 font-mono opacity-80">{n}</span>
+                </button>
+              );
+            })}
+        </div>
+      </div>
+      {rows.length === 0 ? (
+        <p className="mb-0 mt-1 text-[12px] text-ink-muted">{empty}</p>
+      ) : (
+        <ul className="mb-0 mt-2 flex max-h-[min(52vh,520px)] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-1">
+          {rows.map((r) => {
+            const cc = countryBadge(r.country);
+            const dateLine = eventDateCaption(kind, r.eventDate, it);
+            const clinical = kind === "startup" && Boolean(r.clinical);
+            return (
+              <li
+                key={`${r.kind}-${r.id}`}
+                className={
+                  clinical
+                    ? "rounded-md border-2 border-rose-300 bg-rose-100 px-2.5 py-1.5 text-ink shadow-[inset_3px_0_0_0_rgb(244,63,94)]"
+                    : "rounded-md border border-black/15 bg-white px-2.5 py-1.5 text-ink"
+                }
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="min-w-0 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                        clinical
+                          ? "border-rose-400 bg-rose-200/90 text-rose-950"
+                          : KIND_STYLE[kind]
+                      }`}
+                    >
+                      {clinical ? (it ? "Clinica" : "Clinical") : kindLabel(kind, it)}
+                    </span>
+                    {cc ? (
+                      <span
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                          clinical
+                            ? "border-rose-200 bg-rose-50 text-rose-900"
+                            : cc === "IT"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                              : cc === "UK"
+                                ? "border-sky-200 bg-sky-50 text-sky-900"
+                                : "border-black/10 bg-black/[0.03] text-ink-muted"
+                        }`}
+                      >
+                        {cc}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="min-w-0 whitespace-normal break-words text-left text-[13px] font-semibold leading-snug text-ink underline-offset-2 hover:underline"
+                      onClick={() => openDeepDive(r)}
+                      title={it ? "Apri scheda di approfondimento" : "Open deep-dive sheet"}
+                    >
+                      {r.name}
+                    </button>
+                  </div>
+                  <span className="shrink-0 text-[11px] text-ink-muted">
+                    score {r.score}
+                    {r.detail ? ` · ${r.detail}` : ""}
+                  </span>
+                </div>
+                {dateLine ? (
+                  <p className="mb-0 mt-0.5 text-[11px] tabular-nums text-ink-muted">{dateLine}</p>
+                ) : null}
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  <span className="rounded border border-teal-300/80 bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-950">
+                    {spaceLabel}
+                  </span>
+                  {r.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${TAG_STYLE[tag]}`}
+                    >
+                      {interestTagLabel(tag, it)}
+                    </span>
+                  ))}
+                  {r.matchedThemes
+                    .filter((m) => m.label !== spaceLabel)
+                    .slice(0, 2)
+                    .map((m) => (
+                    <span
+                      key={`${m.axis}:${m.key}`}
+                      className="rounded border border-black/10 bg-black/[0.03] px-1.5 py-0.5 text-[10px] text-ink-muted"
+                    >
+                      {m.label}
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    className="ml-auto rounded border border-[rgb(var(--accent))]/40 bg-[rgb(var(--accent))]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[rgb(var(--accent))] hover:bg-[rgb(var(--accent))]/15"
+                    onClick={() => openDeepDive(r)}
+                  >
+                    {it ? "Approfondimento →" : "Deep dive →"}
+                  </button>
+                  {kind === "startup" && (r.relatedPatentNumbers?.length || 0) > 0 ? (
+                    <button
+                      type="button"
+                      className="rounded border border-sky-300/80 bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-950 hover:bg-sky-100"
+                      onClick={() =>
+                        requestPlatformDeskFocus({
+                          screen: "modalityPlatforms",
+                          id: r.relatedPatentNumbers![0],
+                          query: r.relatedPatentNumbers![0],
+                          kind: "patent",
+                        })
+                      }
+                    >
+                      {it
+                        ? `Brevetti (${r.relatedPatentNumbers!.length}) →`
+                        : `Patents (${r.relatedPatentNumbers!.length}) →`}
+                    </button>
+                  ) : null}
+                  {r.href ? (
+                    <a
+                      href={r.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded border border-black/10 px-1.5 py-0.5 text-[10px] text-ink-muted hover:bg-black/[0.03]"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {it ? "Fonte" : "Source"}
+                    </a>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+type SpaceChartRow = {
+  year: string;
+  deals: number;
+  valueM: number;
+  papers: number | null;
+  patents: number | null;
+  startups: number | null;
+  /** Clinical maturity M as 0–100 for the chart axis. */
+  clinicalMPct: number | null;
+};
+
+function fmtUsdM(valueM: number): string {
+  if (!Number.isFinite(valueM) || valueM <= 0) return "$0";
+  if (valueM >= 1000) {
+    const billions = valueM / 1000;
+    return `$${billions >= 10 ? billions.toFixed(0) : billions.toFixed(1)}B`;
+  }
+  if (valueM >= 100) return `$${Math.round(valueM)}M`;
+  return `$${valueM >= 10 ? valueM.toFixed(0) : valueM.toFixed(1)}M`;
+}
+
+function axisUsdM(valueM: number): string {
+  if (!Number.isFinite(valueM) || valueM <= 0) return "0";
+  if (valueM >= 1000) return `${(valueM / 1000).toFixed(valueM >= 10000 ? 0 : 1)}B`;
+  return valueM >= 100 ? String(Math.round(valueM)) : String(Math.round(valueM * 10) / 10);
+}
+
+function peakOf(
+  series: SpaceYearPoint[],
+  pick: (row: SpaceYearPoint) => number | null,
+): { year: number; n: number } | null {
+  let best: { year: number; n: number } | null = null;
+  for (const row of series) {
+    const n = pick(row);
+    if (n == null || n <= 0) continue;
+    if (!best || n > best.n) best = { year: row.year, n };
+  }
+  return best;
+}
+
+function coveredSpan(
+  series: SpaceYearPoint[],
+  key: "papers" | "patents" | "startups" | "clinicalM",
+): string | null {
+  const years = series.filter((row) => row[key] != null).map((row) => row.year);
+  if (!years.length) return null;
+  return years[0] === years[years.length - 1]
+    ? String(years[0])
+    : `${years[0]}–${years[years.length - 1]}`;
+}
+
+function SpaceYearTooltip({
+  active,
+  payload,
+  it,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload?: SpaceChartRow }>;
+  it: boolean;
+}) {
+  const row = payload?.[0]?.payload;
+  if (!active || !row) return null;
+  const missing = it ? "non raccolti" : "not collected";
+  return (
+    <div className="rounded-md border border-black/10 bg-white px-2.5 py-2 text-[11px] shadow-md">
+      <div className="font-semibold text-ink">{row.year}</div>
+      <div className="mt-1" style={{ color: CAPITAL_BAR }}>
+        {it ? "Capitale" : "Capital"}: {fmtUsdM(row.valueM)}
+      </div>
+      <div style={{ color: DEAL_BAR }}>
+        {it ? "Deal" : "Deals"}: {row.deals}
+      </div>
+      <div style={{ color: PAPER_LINE }}>
+        Paper: {row.papers == null ? missing : row.papers.toLocaleString("en-US")}
+      </div>
+      <div style={{ color: PATENT_LINE }}>
+        {it ? "Brevetti" : "Patents"}:{" "}
+        {row.patents == null ? missing : row.patents.toLocaleString("en-US")}
+      </div>
+      <div style={{ color: STARTUP_LINE }}>
+        Start-up: {row.startups == null ? missing : row.startups}
+      </div>
+      <div style={{ color: CLINICAL_M_LINE }}>
+        M (Ph3+4 / Ph1–4):{" "}
+        {row.clinicalMPct == null ? missing : `${row.clinicalMPct.toFixed(1)}%`}
+      </div>
+    </div>
+  );
+}
+
+function SpaceInterestYearChart({
+  theme,
+  deals,
+  patents,
+  papers,
+  startups,
+  paperCensus,
+  patentCensus,
+  clinicalCensus,
+  countryFilter,
+  it,
+  loading,
+}: {
+  theme: InterestTheme;
+  deals: VcTractionDeal[];
+  patents: DeskPatentLite[];
+  papers: DeskPaperLite[];
+  startups: Array<{ eventDate?: string | null }>;
+  paperCensus: SpaceYearPaperCensus | null;
+  patentCensus: SpaceYearPatentCensus | null;
+  clinicalCensus: SpaceYearClinicalCensus | null;
+  countryFilter: SpaceCountry | null;
+  it: boolean;
+  loading: boolean;
+}) {
+  /**
+   * Deals + papers + clinical + patent census = keyword/worldwide (no country
+   * slice on patents — modality/area/tech bag × year only). Country chip still
+   * filters desk start-up lists; patent Path stays on census when present.
+   */
+  const usePaperCensus = !countryFilter;
+  const usePatentCensus = Boolean(patentCensus?.spaces);
+  const censusPaperByYear = usePaperCensus
+    ? pickCensusSpaceSeries(paperCensus?.spaces, theme)
+    : null;
+  const censusPatentByYear = usePatentCensus
+    ? pickCensusSpaceSeries(patentCensus?.spaces, theme)
+    : null;
+  const censusClinicalByYear = pickCensusSpaceSeries(clinicalCensus?.spaces, theme);
+  /** Patent census is keyword-only; always read the worldwide keyword total. */
+  const patentSlice = "global" as const;
+  const series = useMemo(
+    () =>
+      buildSpaceInterestYearSeries({
+        theme,
+        deals,
+        patents,
+        papers,
+        startups,
+        censusPaperByYear,
+        censusPaperYearFrom: usePaperCensus ? paperCensus?.yearFrom ?? null : null,
+        censusPaperYearTo: usePaperCensus ? paperCensus?.yearTo ?? null : null,
+        censusPatentByYear,
+        censusPatentYearFrom: usePatentCensus ? patentCensus?.yearFrom ?? null : null,
+        censusPatentYearTo: usePatentCensus ? patentCensus?.yearTo ?? null : null,
+        censusPatentCountry: patentSlice,
+        censusClinicalByYear,
+        censusClinicalYearFrom: clinicalCensus?.yearFrom ?? null,
+        censusClinicalYearTo: clinicalCensus?.yearTo ?? null,
+      }),
+    [
+      theme,
+      deals,
+      patents,
+      papers,
+      startups,
+      censusPaperByYear,
+      usePaperCensus,
+      paperCensus?.yearFrom,
+      paperCensus?.yearTo,
+      censusPatentByYear,
+      usePatentCensus,
+      patentCensus?.yearFrom,
+      patentCensus?.yearTo,
+      patentSlice,
+      censusClinicalByYear,
+      clinicalCensus?.yearFrom,
+      clinicalCensus?.yearTo,
+    ],
+  );
+  const rows = useMemo<SpaceChartRow[]>(
+    () =>
+      series.map((row) => ({
+        year: String(row.year),
+        deals: row.deals,
+        valueM: Math.round((row.valueUsd / 1e6) * 10) / 10,
+        papers: row.papers,
+        patents: row.patents,
+        startups: row.startups,
+        clinicalMPct:
+          row.clinicalM == null ? null : Math.round(row.clinicalM * 1000) / 10,
+      })),
+    [series],
+  );
+  const endYear = series[series.length - 1]?.year ?? new Date().getFullYear();
+  const paperSpan = coveredSpan(series, "papers");
+  const patentSpan = coveredSpan(series, "patents");
+  const startupSpan = coveredSpan(series, "startups");
+  const clinicalSpan = coveredSpan(series, "clinicalM");
+  const capitalPeak = peakOf(series, (row) => (row.valueUsd > 0 ? row.valueUsd : null));
+  const dealPeak = peakOf(series, (row) => (row.deals > 0 ? row.deals : null));
+  const paperPeak = peakOf(series, (row) => row.papers);
+  const patentPeak = peakOf(series, (row) => row.patents);
+  const startupPeak = peakOf(series, (row) => row.startups);
+  const clinicalPeak = peakOf(series, (row) =>
+    row.clinicalM == null ? null : row.clinicalM * 100,
+  );
+  const hasPapers = paperSpan != null;
+  const usingPatentCensus = Boolean(censusPatentByYear);
+  const usingClinicalCensus = Boolean(censusClinicalByYear);
+
+  const peaks = [
+    capitalPeak
+      ? `${it ? "Picco capitale" : "Capital peak"} ${capitalPeak.year} · ${fmtCompactUsd(capitalPeak.n)}`
+      : null,
+    dealPeak ? `${it ? "Picco deal" : "Deal peak"} ${dealPeak.year} · ${dealPeak.n}` : null,
+    paperPeak ? `Paper ${paperPeak.year} · ${paperPeak.n}` : null,
+    patentPeak
+      ? `${it ? "Brevetti" : "Patents"} ${patentPeak.year} · ${patentPeak.n}`
+      : null,
+    startupPeak
+      ? `Start-up ${startupPeak.year} · ${startupPeak.n}`
+      : null,
+    clinicalPeak
+      ? `M ${clinicalPeak.year} · ${clinicalPeak.n.toFixed(1)}%`
+      : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="rounded-lg border border-black/10 bg-white px-3 py-3 shadow-sm">
+      <h3 className="m-0 text-[13px] font-semibold text-ink">
+        {it
+          ? `Andamento · ${theme.label} · 2019–${endYear}`
+          : `Path · ${theme.label} · 2019–${endYear}`}
+      </h3>
+      <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
+        {it
+          ? "Deal e capitale = globali. Paper = OpenAlex worldwide. Brevetti = Google Patents per modality/area/tech × anno; se manca il census → desk (fallback). Start-up = desk hub (UK/IT/US/FR/DE/NL/DK/SE/CH/…). M = CT.gov."
+          : "Deals and capital = global. Papers = OpenAlex worldwide. Patents = Google Patents by modality/area/tech × year; if census missing → desk (fallback). Start-ups = desk hubs (UK/IT/US/FR/DE/NL/DK/SE/CH/…). M = CT.gov."}
+      </p>
+      <p className="mb-0 mt-1 text-[11px] text-ink-muted">
+        {loading && !hasPapers && !usingPatentCensus && !usingClinicalCensus
+          ? it
+            ? "Carico paper, brevetti e M clinico…"
+            : "Loading papers, patents and clinical M…"
+          : it
+            ? `Paper ${paperSpan || "non nel corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · brevetti ${patentSpan || "non nel corpus"}${usingPatentCensus ? " (Google Patents · keyword × anno)" : " (desk fallback)"} · start-up ${startupSpan || "senza data incorp."}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · desk hubs"} · M ${clinicalSpan || "non nel corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`
+            : `Papers ${paperSpan || "not in the corpus"}${censusPaperByYear ? ` (${paperCensus?.scope === "worldwide" || !paperCensus?.scope ? "OpenAlex worldwide" : paperCensus.scope})` : countryFilter ? ` (${countryFilter.toUpperCase()} desk)` : ""} · patents ${patentSpan || "not in the corpus"}${usingPatentCensus ? " (Google Patents · keyword × year)" : " (desk fallback)"} · start-ups ${startupSpan || "no incorp. date"}${countryFilter ? ` · ${countryFilter.toUpperCase()}` : " · desk hubs"} · M ${clinicalSpan || "not in the corpus"}${usingClinicalCensus ? " (CT.gov)" : ""}.`}
+      </p>
+      {peaks.length ? (
+        <p className="mb-0 mt-1 text-[11px] font-medium text-ink">{peaks.join(" · ")}</p>
+      ) : null}
+      <div className="mt-2 h-[280px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={rows} margin={{ top: 12, right: 8, left: 0, bottom: 4 }} barGap={2} barCategoryGap="22%">
+            <CartesianGrid stroke="rgba(15,23,42,0.08)" vertical={false} />
+            <XAxis
+              dataKey="year"
+              tick={{ fontSize: 10, fill: "#64748b" }}
+              axisLine={false}
+              tickLine={false}
+              interval={0}
+              angle={-30}
+              textAnchor="end"
+              height={42}
+            />
+            <YAxis
+              yAxisId="usd"
+              tick={{ fontSize: 10, fill: CAPITAL_BAR }}
+              axisLine={false}
+              tickLine={false}
+              width={40}
+              tickFormatter={axisUsdM}
+            />
+            <YAxis
+              yAxisId="counts"
+              orientation="right"
+              allowDecimals={false}
+              domain={[0, (dataMax: number) => Math.max(50, Number(dataMax) || 0)]}
+              tickCount={6}
+              tick={{ fontSize: 10, fill: "#475569" }}
+              axisLine={false}
+              tickLine={false}
+              width={36}
+            />
+            <YAxis yAxisId="lit" hide />
+            <YAxis yAxisId="maturity" domain={[0, 100]} hide />
+            <Tooltip content={<SpaceYearTooltip it={it} />} />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Bar
+              yAxisId="usd"
+              dataKey="valueM"
+              name={it ? "Capitale $M" : "Capital $M"}
+              fill={CAPITAL_BAR}
+              maxBarSize={16}
+              radius={[2, 2, 0, 0]}
+            />
+            <Bar
+              yAxisId="counts"
+              dataKey="deals"
+              name={it ? "N. deal" : "Deals"}
+              fill={DEAL_BAR}
+              maxBarSize={16}
+              radius={[2, 2, 0, 0]}
+            />
+            {hasPapers ? (
+              <Line
+                yAxisId="lit"
+                type="monotone"
+                dataKey="papers"
+                name={censusPaperByYear ? (it ? "Paper OpenAlex" : "OpenAlex papers") : "Paper"}
+                stroke={PAPER_LINE}
+                strokeWidth={2.25}
+                dot={{ r: 3, fill: PAPER_LINE }}
+                connectNulls={false}
+              />
+            ) : null}
+            <Line
+              yAxisId="counts"
+              type="monotone"
+              dataKey="patents"
+              name={
+                usingPatentCensus
+                  ? it
+                    ? "Brevetti Google Patents"
+                    : "Google Patents"
+                  : it
+                    ? "Brevetti"
+                    : "Patents"
+              }
+              stroke={PATENT_LINE}
+              strokeWidth={2.25}
+              strokeDasharray="5 3"
+              dot={{ r: 3, fill: PATENT_LINE }}
+              connectNulls={false}
+            />
+            <Line
+              yAxisId="counts"
+              type="monotone"
+              dataKey="startups"
+              name="Start-up"
+              stroke={STARTUP_LINE}
+              strokeWidth={2.25}
+              strokeDasharray="2 3"
+              dot={{ r: 3, fill: STARTUP_LINE }}
+              connectNulls={false}
+            />
+            <Line
+              yAxisId="maturity"
+              type="monotone"
+              dataKey="clinicalMPct"
+              name={it ? "M clinico %" : "Clinical M %"}
+              stroke={CLINICAL_M_LINE}
+              strokeWidth={2.25}
+              dot={{ r: 3, fill: CLINICAL_M_LINE }}
+              connectNulls={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+export function VcTractionInterestPanel({
+  deals,
+  it,
+  focusYear,
+  selectedTheme,
+  onSelectTheme,
+}: {
+  deals: VcTractionDeal[];
+  it: boolean;
+  focusYear: number;
+  selectedTheme: InterestTheme | null;
+  onSelectTheme: (theme: InterestTheme | null) => void;
+}) {
+  const [companies, setCompanies] = useState<PlatformCompany[]>([]);
+  const [patents, setPatents] = useState<
+    Array<{
+      id?: string;
+      number?: string;
+      title?: string;
+      short?: { en?: string; it?: string } | null;
+      href?: string | null;
+      families?: string[];
+      modalities?: string[];
+      indication?: { en?: string; it?: string } | string | null;
+      technology?: { en?: string; it?: string } | string | null;
+      valueProposition?: { en?: string; it?: string } | string | null;
+      note?: { en?: string; it?: string } | string | null;
+      claims?: string | null;
+      owners?: string[];
+      country?: string | null;
+      year?: number | null;
+      filingYear?: number | null;
+    }>
+  >([]);
+  const [papers, setPapers] = useState<
+    Array<{
+      id?: string;
+      title?: string;
+      href?: string | null;
+      note?: { en?: string; it?: string } | null;
+      abstract?: string | null;
+      venue?: string | null;
+      country?: string | null;
+      publishedDate?: string | null;
+      year?: number | null;
+    }>
+  >([]);
+  const [paperCensus, setPaperCensus] = useState<SpaceYearPaperCensus | null>(null);
+  const [patentCensus, setPatentCensus] = useState<SpaceYearPatentCensus | null>(null);
+  const [clinicalCensus, setClinicalCensus] = useState<SpaceYearClinicalCensus | null>(null);
+  const [loadingOpp, setLoadingOpp] = useState(false);
+  const [oppError, setOppError] = useState<string | null>(null);
+  /** Optional IT / UK filter on space lists (toggle off by re-clicking). */
+  const [countryFilter, setCountryFilter] = useState<SpaceCountry | null>(null);
+
+  const interest = useMemo(
+    () =>
+      buildTractionInterestMap(deals, {
+        focusYear,
+        priorYears: [focusYear - 3, focusYear - 2, focusYear - 1],
+        it,
+      }),
+    [deals, focusYear, it],
+  );
+
+  const selectedId = selectedTheme ? themeIdentity(selectedTheme) : null;
+
+  const startupMatchesRaw = useMemo(
+    () => matchStartupsToInterest(companies, interest, { limit: 500 }),
+    [companies, interest],
+  );
+
+  const patentMatchesAll = useMemo(
+    () => matchPatentsToInterest(patents, interest, { limit: 400 }),
+    [patents, interest],
+  );
+
+  const paperMatchesAll = useMemo(
+    () => matchPapersToInterest(papers, interest, { limit: 300 }),
+    [papers, interest],
+  );
+
+  const startupMatches = useMemo(() => {
+    if (!patents.length) return startupMatchesRaw;
+    return startupMatchesRaw.map((s) => {
+      if (s.relatedPatentNumbers?.length) return s;
+      const stem = s.name
+        .toLowerCase()
+        .replace(/\b(limited|ltd|plc|inc|corp|s\.?r\.?l\.?|s\.?p\.?a\.?|gmbh)\b/g, " ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter((w) => w.length >= 4)
+        .slice(0, 3);
+      if (!stem.length) return s;
+      const nums: string[] = [];
+      for (const p of patents) {
+        const owners = (p.owners || []).join(" ").toLowerCase();
+        if (!owners) continue;
+        if (stem.some((tok) => owners.includes(tok))) {
+          const n = String(p.number || "").trim();
+          if (n && !nums.includes(n)) nums.push(n);
+        }
+        if (nums.length >= 6) break;
+      }
+      return nums.length ? { ...s, relatedPatentNumbers: nums } : s;
+    });
+  }, [startupMatchesRaw, patents]);
+
+  const themeStartups = useMemo(() => {
+    if (!selectedTheme) return [];
+    return startupMatches.filter((r) => matchBelongsToTheme(r, selectedTheme));
+  }, [startupMatches, selectedTheme]);
+
+  const themePatents = useMemo(() => {
+    if (!selectedTheme) return [];
+    return patentMatchesAll.filter((r) => matchBelongsToTheme(r, selectedTheme));
+  }, [patentMatchesAll, selectedTheme]);
+
+  const themePapers = useMemo(() => {
+    if (!selectedTheme) return [];
+    return paperMatchesAll.filter((r) => matchBelongsToTheme(r, selectedTheme));
+  }, [paperMatchesAll, selectedTheme]);
+
+  /** Countries that actually have rows in this space (drive the top-right pills). */
+  const availableCountries = useMemo(
+    () => collectSpaceCountries([...themeStartups, ...themePatents, ...themePapers]),
+    [themeStartups, themePatents, themePapers],
+  );
+
+  useEffect(() => {
+    if (countryFilter && !availableCountries.includes(countryFilter)) {
+      setCountryFilter(null);
+    }
+  }, [availableCountries, countryFilter]);
+
+  const chartStartups = useMemo(
+    () => themeStartups.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
+    [themeStartups, countryFilter],
+  );
+  /** Clinical-stage first, then score — light-pink cards stay easy to spot. */
+  const spaceStartups = useMemo(() => {
+    return [...chartStartups].sort((a, b) => {
+      const ac = a.clinical ? 1 : 0;
+      const bc = b.clinical ? 1 : 0;
+      if (ac !== bc) return bc - ac;
+      return b.score - a.score || a.name.localeCompare(b.name);
+    });
+  }, [chartStartups]);
+  const spacePatents = useMemo(
+    () => themePatents.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
+    [themePatents, countryFilter],
+  );
+  const spacePapers = useMemo(
+    () => themePapers.filter((r) => rowMatchesSpaceCountry(r, countryFilter)),
+    [themePapers, countryFilter],
+  );
+
+  const pickCountry = (c: SpaceCountry | null) => {
+    setCountryFilter((prev) => (prev === c ? null : c));
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingOpp(true);
+    setOppError(null);
+    void (async () => {
+      try {
+        const [desk, paperDirect, patentDirect, clinDirect] = await Promise.all([
+          fetchPlatformsDesk({
+            include:
+              "companies,patents,papers,spaceYearPaperCensus,spaceYearPatentCensus,spaceYearClinicalCensus",
+            timeoutMs: 90_000,
+          }),
+          fetchSpaceYearPaperCensus().catch(() => null),
+          fetchSpaceYearPatentCensus().catch(() => null),
+          fetchSpaceYearClinicalCensus().catch(() => null),
+        ]);
+        if (cancelled) return;
+        setCompanies((desk?.companies || []) as PlatformCompany[]);
+        const paperDesk = desk?.spaceYearPaperCensus || null;
+        const patentDesk = desk?.spaceYearPatentCensus || null;
+        setPaperCensus(
+          paperDirect?.spaces && Object.keys(paperDirect.spaces).length
+            ? paperDirect
+            : paperDesk,
+        );
+        setPatentCensus(
+          patentDirect?.spaces && Object.keys(patentDirect.spaces).length
+            ? patentDirect
+            : patentDesk,
+        );
+        const clinDesk = desk?.spaceYearClinicalCensus || null;
+        const clin =
+          clinDirect?.spaces && Object.keys(clinDirect.spaces).length
+            ? clinDirect
+            : clinDesk;
+        setClinicalCensus(clin);
+        setPatents(
+          ((desk?.patents || []) as Array<Record<string, unknown>>).map((p, i) => ({
+            id: String(p.number || p.id || `patent-${i}`),
+            number: p.number != null ? String(p.number) : undefined,
+            title: p.title != null ? String(p.title) : undefined,
+            short: (p.short as { en?: string; it?: string } | null) || null,
+            href: p.href != null ? String(p.href) : null,
+            families: Array.isArray(p.families) ? p.families.map(String) : [],
+            modalities: Array.isArray(p.modalities) ? p.modalities.map(String) : [],
+            indication: (p.indication as { en?: string; it?: string } | string | null) || null,
+            technology: (p.technology as { en?: string; it?: string } | string | null) || null,
+            valueProposition:
+              (p.valueProposition as { en?: string; it?: string } | string | null) || null,
+            note: (p.note as { en?: string; it?: string } | string | null) || null,
+            claims: p.claims != null ? String(p.claims) : null,
+            owners: Array.isArray(p.owners) ? p.owners.map(String) : [],
+            country: p.country != null ? String(p.country) : null,
+            year: typeof p.year === "number" ? p.year : p.year != null ? Number(p.year) : null,
+            filingYear:
+              typeof p.filingYear === "number"
+                ? p.filingYear
+                : p.filingYear != null
+                  ? Number(p.filingYear)
+                  : null,
+          })),
+        );
+        setPapers(
+          ((desk?.papers || []) as Array<Record<string, unknown>>).map((p, i) => ({
+            id: String(p.href || p.id || `paper-${i}`),
+            title: p.title != null ? String(p.title) : undefined,
+            href: p.href != null ? String(p.href) : null,
+            note: (p.note as { en?: string; it?: string } | null) || null,
+            abstract: p.abstract != null ? String(p.abstract) : null,
+            venue: p.venue != null ? String(p.venue) : null,
+            country: p.country != null ? String(p.country) : null,
+            publishedDate: p.publishedDate != null ? String(p.publishedDate) : null,
+            year: typeof p.year === "number" ? p.year : p.year != null ? Number(p.year) : null,
+          })),
+        );
+      } catch (exc) {
+        if (!cancelled) {
+          setOppError(exc instanceof Error ? exc.message : String(exc));
+        }
+      } finally {
+        if (!cancelled) setLoadingOpp(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pick = (theme: InterestTheme) => {
+    if (selectedTheme && themeIdentity(selectedTheme) === themeIdentity(theme)) {
+      onSelectTheme(null);
+      return;
+    }
+    onSelectTheme(theme);
+  };
+
+  return (
+    <section className="rounded-xl border border-teal-200/80 bg-gradient-to-b from-teal-50/70 to-white px-3 py-3 shadow-sm sm:px-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="m-0 text-[15px] font-semibold text-ink">
+            {it ? "Mappa interesse BD" : "BD interest map"}
+          </h2>
+          <p className="mb-0 mt-0.5 max-w-[92ch] text-[12px] text-ink-muted">
+            {it
+              ? `Clicca uno spazio (es. Peptide): compare l’andamento 2019–oggi, capitale e numero di deal insieme a paper e brevetti, poi le liste. I grafici sotto seguono lo stesso filtro. (${interest.priorYears.join("–")} → ${focusYear})`
+              : `Click a space (e.g. Peptide): the 2019–today path opens, deal capital and count with papers and patents, then the lists. Charts below follow the same filter. (${interest.priorYears.join("–")} → ${focusYear})`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className={`rounded-md border px-2 py-1 font-medium ${TAG_STYLE.enduring}`}>
+            {interest.enduring.length} {it ? "prolungata" : "prolonged"}
+          </span>
+          <span className={`rounded-md border px-2 py-1 font-medium ${TAG_STYLE.surging}`}>
+            {interest.surging.length + interest.emerging.length}{" "}
+            {it ? "recente" : "recent"}
+          </span>
+          <span className={`rounded-md border px-2 py-1 font-medium ${CLIFF_CHIP_STYLE}`}>
+            {interest.cliffAreas.length} {it ? "patent cliff" : "patent cliff"}
+          </span>
+          {selectedTheme ? (
+            <button
+              type="button"
+              className="rounded-md border border-black/15 bg-white px-2 py-1 font-medium text-ink hover:bg-black/[0.03]"
+              onClick={() => onSelectTheme(null)}
+            >
+              {it ? "Chiudi spazio" : "Close space"}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="mt-3 grid gap-3 lg:grid-cols-3 md:grid-cols-2">
+        <ThemeChips
+          title={it ? "Traction prolungata" : "Prolonged traction"}
+          themes={interest.enduring}
+          it={it}
+          selectedId={selectedId}
+          onPick={pick}
+          limit={16}
+        />
+        <ThemeChips
+          title={it ? "Interesse recente" : "Recent interest"}
+          themes={[...interest.surging, ...interest.emerging]}
+          it={it}
+          selectedId={selectedId}
+          onPick={pick}
+          limit={24}
+        />
+        <ThemeChips
+          title={it ? "Patent cliff · indicazioni" : "Patent cliff · indications"}
+          themes={interest.cliffAreas}
+          it={it}
+          selectedId={selectedId}
+          onPick={pick}
+          limit={16}
+          variant="cliff"
+        />
+      </div>
+
+      {!selectedTheme ? (
+        <p className="mb-0 mt-4 rounded-md border border-dashed border-teal-300/80 bg-white/70 px-3 py-3 text-[13px] text-ink-muted">
+          {it
+            ? "Nessuna lista aperta. Clicca un box sopra (traction, interesse recente o patent cliff) per vedere l’andamento dello spazio e le liste di start-up, brevetti e paper."
+            : "No list open. Click a box above (prolonged, recent, or patent cliff) to see that space’s path and its start-ups, patents and papers."}
+        </p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="mb-0 text-[12px] font-medium text-ink">
+              {it ? "Spazio selezionato:" : "Selected space:"}{" "}
+              <span
+                className={`rounded border px-1.5 py-0.5 ${
+                  selectedTheme.fromCliff ? CLIFF_CHIP_STYLE : TAG_STYLE[selectedTheme.tag]
+                }`}
+              >
+                {selectedTheme.label}
+              </span>
+              <span className="ml-2 font-normal text-ink-muted">
+                {it
+                  ? `${spaceStartups.length} start-up · ${spacePatents.length} brevetti · ${spacePapers.length} paper`
+                  : `${spaceStartups.length} start-ups · ${spacePatents.length} patents · ${spacePapers.length} papers`}
+                {countryFilter
+                  ? ` · ${countryFilter.toUpperCase()}`
+                  : it
+                    ? " · tutti i paesi · deal globali"
+                    : " · all countries · global deals"}
+              </span>
+            </p>
+          </div>
+          <SpaceInterestYearChart
+            theme={selectedTheme}
+            deals={deals}
+            patents={patents.filter((p) =>
+              rowMatchesSpaceCountry(p, countryFilter, { keepUnknown: true }),
+            )}
+            papers={papers.filter((p) => rowMatchesSpaceCountry(p, countryFilter))}
+            startups={chartStartups}
+            paperCensus={paperCensus}
+            patentCensus={patentCensus}
+            clinicalCensus={clinicalCensus}
+            countryFilter={countryFilter}
+            it={it}
+            loading={loadingOpp}
+          />
+          <SpaceCountryFilterBar
+            it={it}
+            countryFilter={countryFilter}
+            availableCountries={availableCountries}
+            rows={[...themePatents, ...themePapers, ...themeStartups]}
+            onPick={pickCountry}
+            onClear={() => setCountryFilter(null)}
+          />
+          <div className="grid gap-3 lg:grid-cols-3">
+            <SpaceMatchList
+              kind="patent"
+              title={it ? "Brevetti" : "Patents"}
+              rows={spacePatents}
+              it={it}
+              spaceLabel={selectedTheme.label}
+              countryFilter={countryFilter}
+              countryCounts={availableCountries.map((c) => ({
+                country: c,
+                n: countRowsForCountry(themePatents, c),
+              }))}
+              onPickCountry={pickCountry}
+              onClearCountry={() => setCountryFilter(null)}
+              empty={
+                loadingOpp
+                  ? it
+                    ? "Carico brevetti…"
+                    : "Loading patents…"
+                  : countryFilter
+                    ? it
+                      ? `Nessun brevetto ${countryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${countryFilter.toUpperCase()} patent in this space.`
+                    : it
+                      ? "Nessun brevetto in questo spazio."
+                      : "No patent in this space."
+              }
+            />
+            <SpaceMatchList
+              kind="paper"
+              title="Paper"
+              rows={spacePapers}
+              it={it}
+              spaceLabel={selectedTheme.label}
+              countryFilter={countryFilter}
+              countryCounts={availableCountries.map((c) => ({
+                country: c,
+                n: countRowsForCountry(themePapers, c),
+              }))}
+              onPickCountry={pickCountry}
+              onClearCountry={() => setCountryFilter(null)}
+              empty={
+                loadingOpp
+                  ? it
+                    ? "Carico paper…"
+                    : "Loading papers…"
+                  : countryFilter
+                    ? it
+                      ? `Nessun paper ${countryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${countryFilter.toUpperCase()} paper in this space.`
+                    : it
+                      ? "Nessun paper in questo spazio."
+                      : "No paper in this space."
+              }
+            />
+            <SpaceMatchList
+              kind="startup"
+              title={it ? "Start-up" : "Start-ups"}
+              rows={spaceStartups}
+              it={it}
+              spaceLabel={selectedTheme.label}
+              countryFilter={countryFilter}
+              countryCounts={availableCountries.map((c) => ({
+                country: c,
+                n: countRowsForCountry(themeStartups, c),
+              }))}
+              onPickCountry={pickCountry}
+              onClearCountry={() => setCountryFilter(null)}
+              empty={
+                loadingOpp
+                  ? it
+                    ? "Carico start-up…"
+                    : "Loading start-ups…"
+                  : countryFilter
+                    ? it
+                      ? `Nessuna start-up ${countryFilter.toUpperCase()} in questo spazio.`
+                      : `No ${countryFilter.toUpperCase()} start-up in this space.`
+                    : it
+                      ? "Nessuna start-up in questo spazio."
+                      : "No start-up in this space."
+              }
+            />
+          </div>
+        </div>
+      )}
+      {oppError ? (
+        <p className="mb-0 mt-2 text-[12px] text-rose-800">
+          {it ? "Match desk:" : "Desk match:"} {oppError}
+        </p>
+      ) : null}
+    </section>
+  );
+}

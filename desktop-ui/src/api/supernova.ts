@@ -751,6 +751,203 @@ export function fetchUniverseDiscoverySnapshot() {
   return api<UniverseDiscoverySnapshot>("/api/universe-discovery/snapshot");
 }
 
+export type BlackFridayOffer = {
+  title?: string;
+  url: string;
+  snippet?: string;
+  merchant?: string;
+  price?: number | null;
+  /** Non-discounted / list / recommended price; null → UI shows n/a. */
+  listPrice?: number | null;
+  /** Pack size in litres when parsed from the title (paint, liquids). */
+  packLiters?: number | null;
+  /** € / litre when packLiters is known. */
+  pricePerLiter?: number | null;
+  currency?: string;
+  rating?: number | null;
+  reviewCount?: number | null;
+  source?: string;
+  discountPct?: number | null;
+  /** € saved vs search benchmark (lowest non-discounted today). */
+  savingsEur?: number | null;
+};
+
+export type BlackFridayReviewSource = {
+  rating?: number | null;
+  reviewCount?: number | null;
+  url?: string | null;
+  summary?: string | null;
+  sources?: string[];
+};
+
+export type BlackFridayExpertArticle = {
+  title: string;
+  url: string;
+  outlet?: string | null;
+  summary?: string | null;
+  verdict?: string | null;
+};
+
+export type BlackFridayCategoryProduct = {
+  name: string;
+  ok?: boolean;
+  query?: string;
+  /** Preferred pack size used for bestPrice (e.g. 14 for wall paint). */
+  packLiters?: number | null;
+  bestPrice?: number | null;
+  benchmarkPrice?: number | null;
+  benchmarkSource?: string | null;
+  bestSavingsEur?: number | null;
+  discountPct?: number | null;
+  offerCount?: number | null;
+  topOffers?: BlackFridayOffer[];
+  reviews?: {
+    amazon?: BlackFridayReviewSource | null;
+    google?: BlackFridayReviewSource | null;
+    aggregate?: BlackFridayReviewSource | null;
+  } | null;
+  rating?: number | null;
+  reviewCount?: number | null;
+  shopDeepLinks?: Array<{ merchant: string; url: string; kind?: string }>;
+  error?: string | null;
+};
+
+export type BlackFridaySearchResult = {
+  ok?: boolean;
+  error?: string;
+  query?: string;
+  /** auto-resolved: product | category */
+  mode?: "product" | "category" | string;
+  category?: string | null;
+  productNames?: string[];
+  products?: BlackFridayCategoryProduct[];
+  product?: {
+    title?: string | null;
+    url?: string | null;
+    rating?: number | null;
+    reviewCount?: number | null;
+    reviewSource?: string | null;
+    image?: string | null;
+  } | null;
+  /** Lowest non-discounted price seen today (savings reference). */
+  benchmarkPrice?: number | null;
+  benchmarkSource?: string | null;
+  avgPrice30d?: number | null;
+  avgPrice30dSource?: string | null;
+  currency?: string;
+  offers?: BlackFridayOffer[];
+  shopDeepLinks?: Array<{ merchant: string; url: string; kind?: string }>;
+  reviews?: {
+    amazon?: BlackFridayReviewSource | null;
+    google?: BlackFridayReviewSource | null;
+    aggregate?: BlackFridayReviewSource | null;
+  } | null;
+  expertArticles?: BlackFridayExpertArticle[];
+  techNotes?: string | null;
+  geminiIntel?: { ok?: boolean; cached?: boolean; error?: string | null };
+  geminiExpand?: {
+    ok?: boolean;
+    kind?: string;
+    cached?: boolean;
+    error?: string | null;
+    note?: string | null;
+  };
+  errors?: string[];
+  note?: string;
+  updated_at?: string;
+  cached?: boolean;
+};
+
+export function searchBlackFriday(
+  q: string,
+  opts?: { mode?: "auto" | "product" | "category"; maxProducts?: number },
+) {
+  const qs = new URLSearchParams({ q: q.trim() });
+  if (opts?.mode) qs.set("mode", opts.mode);
+  if (opts?.maxProducts) qs.set("max_products", String(opts.maxProducts));
+  // Category expands many products; product/auto (product-like) is parallel & faster.
+  const timeoutMs = opts?.mode === "category" ? 150_000 : 75_000;
+  return api<BlackFridaySearchResult>(`/api/black-friday/search?${qs.toString()}`, undefined, {
+    timeoutMs,
+  });
+}
+
+export type VcTractionDealType =
+  | "m_and_a"
+  | "partnership"
+  | "licensing"
+  | "option"
+  | "jv"
+  | "asset_purchase"
+  | "other";
+
+export type VcTractionDeal = {
+  id: string;
+  date?: string | null;
+  dealType: VcTractionDealType | string;
+  title: string;
+  buyer?: string | null;
+  partner?: string | null;
+  target?: string | null;
+  valueUsd?: number | null;
+  upfrontUsd?: number | null;
+  milestonesUsd?: number | null;
+  valueNote?: string | null;
+  description?: string;
+  technologies?: string[];
+  pipeline?: string[];
+  stage?: string;
+  /** Coarse bucket: discovery | preclinical | clinical | approved | unknown */
+  stageBucket?: string | null;
+  /** Plot code: D | P | C | A | ? */
+  stageCode?: string | null;
+  modality?: string[];
+  indications?: string[];
+  therapeuticArea?: string | null;
+  sources?: Array<{ title?: string; url: string }>;
+  patentCliff?: {
+    onCliff?: boolean;
+    areas?: Array<{
+      k: string;
+      ta?: string | null;
+      risk?: number | null;
+      u0?: number | null;
+      matchedKeywords?: string[];
+    }>;
+    reason?: string | null;
+  };
+};
+
+export type VcTractionSnapshot = {
+  ok?: boolean;
+  deals?: VcTractionDeal[];
+  dealCount?: number;
+  cliffHitCount?: number;
+  cliffAreas?: Array<Record<string, unknown>>;
+  source?: string;
+  gemini?: { ok?: boolean; error?: string | null; cached?: boolean };
+  refreshCadence?: "weekly" | string;
+  note?: string;
+  updated_at?: string;
+  cached?: boolean;
+  error?: string;
+};
+
+export function fetchVcTraction(opts?: { refresh?: boolean }) {
+  const qs = new URLSearchParams();
+  if (opts?.refresh) qs.set("refresh", "1");
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return api<VcTractionSnapshot>(`/api/vc/traction${suffix}`, undefined, {
+    timeoutMs: opts?.refresh ? 120_000 : 45_000,
+  });
+}
+
+export function refreshVcTraction() {
+  return api<VcTractionSnapshot>("/api/vc/traction/refresh", { method: "POST" }, {
+    timeoutMs: 120_000,
+  });
+}
+
 export function reviewUniverseDiscoveryCandidate(
   cik: string,
   status: "new" | "reviewed_added" | "reviewed_rejected",
@@ -4881,6 +5078,55 @@ export type PlatformsDeskPayload = {
       clinicalCompanies: number;
     };
   };
+  /** OpenAlex worldwide paper counts by Traction space × year (from 2019). */
+  spaceYearPaperCensus?: SpaceYearPaperCensus | null;
+  /** Google Patents GB/IT counts by Traction space × year (from 2019). */
+  spaceYearPatentCensus?: SpaceYearPatentCensus | null;
+  /** ClinicalTrials.gov maturity M=(n3+n4)/(n1..n4) by Traction space × year. */
+  spaceYearClinicalCensus?: SpaceYearClinicalCensus | null;
+};
+
+export type SpaceYearPaperCensus = {
+  ok?: boolean;
+  asOf?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  /** ``worldwide`` after OpenAlex global census; legacy files may omit. */
+  scope?: string;
+  instituteIds?: number | null;
+  note?: string;
+  spaces?: Record<string, Record<string, number>>;
+};
+
+export type SpaceYearPatentCensus = {
+  ok?: boolean;
+  asOf?: string;
+  generatedAt?: string;
+  scope?: string;
+  source?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  note?: string;
+  spaces?: Record<
+    string,
+    Record<
+      string,
+      number | { uk?: number; it?: number; us?: number; global?: number; total?: number }
+    >
+  >;
+};
+
+export type SpaceYearClinicalCensus = {
+  ok?: boolean;
+  asOf?: string;
+  yearFrom?: number;
+  yearTo?: number;
+  note?: string;
+  formula?: string;
+  spaces?: Record<
+    string,
+    Record<string, number | { n1_4?: number; n3_4?: number; m?: number }>
+  >;
 };
 
 export function fetchPlatformsDesk(opts?: {
@@ -4891,6 +5137,24 @@ export function fetchPlatformsDesk(opts?: {
   const q = opts?.include ? `?include=${encodeURIComponent(opts.include)}` : "";
   return api<PlatformsDeskPayload>(`/api/platforms/desk${q}`, undefined, {
     timeoutMs: opts?.timeoutMs ?? 90_000,
+  });
+}
+
+export function fetchSpaceYearPaperCensus() {
+  return api<SpaceYearPaperCensus>("/api/platforms/space-year-paper-census", undefined, {
+    timeoutMs: 30_000,
+  });
+}
+
+export function fetchSpaceYearPatentCensus() {
+  return api<SpaceYearPatentCensus>("/api/platforms/space-year-patent-census", undefined, {
+    timeoutMs: 30_000,
+  });
+}
+
+export function fetchSpaceYearClinicalCensus() {
+  return api<SpaceYearClinicalCensus>("/api/platforms/space-year-clinical-census", undefined, {
+    timeoutMs: 30_000,
   });
 }
 
@@ -4979,8 +5243,19 @@ export type PlatformsCompanyProfilePayload = {
     pipeline?: { en?: string; it?: string } | null;
     leadCandidate?: string | null;
     technology?: { en?: string; it?: string } | null;
+    indication?: { en?: string; it?: string } | null;
+    modalities?: string[];
+    molecularTarget?: string | null;
+    activityKind?: string | null;
     developmentStage?: string | null;
     leadInvestors?: string[];
+    investments?: Array<{
+      round?: string | null;
+      amount?: string | null;
+      date?: string | null;
+      investors?: string[];
+    }>;
+    totalRaised?: string | null;
     profileGeminiAt?: string | null;
   } | null;
 };

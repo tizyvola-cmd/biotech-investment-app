@@ -19,6 +19,7 @@ import {
   paperIsHighlyCited,
   patentWorkKey,
   readableIndication,
+  companyIndicationForTable,
 } from "./modalityPlatformPatentScreen";
 
 const NOW = new Date("2026-10-26T12:00:00Z");
@@ -58,6 +59,49 @@ describe("readableIndication", () => {
     expect(read.label.toLowerCase()).toContain("neuropsychiatry");
     expect(read.label.toLowerCase()).not.toContain("about us");
     expect(read.full.toLowerCase()).toContain("ideal twin model");
+  });
+
+  it("rejects Italian homepage chrome mistaken for an indication", () => {
+    const raw =
+      "Expo Genesis – Studi tumorali Vai ai contenuti Homepage Chi Sono Protocollo Montilla Pubblicazioni Contatti 347 3307706 Molecular Cancer Prevent Window Prevenire.";
+    const read = readableIndication(raw, "EXPOGENESIS SOCIETA' A RESPONSABILITA' LIMITATA");
+    expect(read.label).toBe("");
+  });
+});
+
+describe("companyIndicationForTable", () => {
+  it("skips team bios mistaken for indication and uses disease list", () => {
+    const read = companyIndicationForTable({
+      indication: {
+        en: "Gianluca De Danieli Clinical Development & Business Manager Medical specialist in clinical and pre-clinical development.",
+        it: "Gianluca De Danieli Clinical Development & Business Manager Medical specialist in clinical and pre-clinical development.",
+      },
+      indications: ["Alzheimer's disease", "oncology"],
+      therapeuticArea: "alzheimer",
+      companyName: "ALGELYX SRL",
+      lang: "en",
+    });
+    expect(read.label.toLowerCase()).toContain("alzheimer");
+    expect(read.label.toLowerCase()).not.toContain("gianluca");
+  });
+
+  it("falls back to oncology when indication is website chrome", () => {
+    const read = companyIndicationForTable({
+      indication: {
+        en: "Expo Genesis – Studi tumorali Vai ai contenuti Homepage Chi Sono Contatti 347 3307706",
+        it: "Expo Genesis – Studi tumorali Vai ai contenuti Homepage Chi Sono Contatti 347 3307706",
+      },
+      indications: ["oncology"],
+      valueProposition: {
+        en: "To provide predictive oncology services by identifying individual cancer risk factors.",
+        it: "Fornire servizi di oncologia predittiva.",
+      },
+      therapeuticArea: "oncology",
+      companyName: "EXPOGENESIS SOCIETA' A RESPONSABILITA' LIMITATA",
+      lang: "en",
+    });
+    expect(read.label.toLowerCase()).toContain("oncology");
+    expect(read.label.toLowerCase()).not.toContain("homepage");
   });
 });
 

@@ -5,7 +5,12 @@
  */
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ukItCountryChrome } from "../sheet/nextGenScoutMeta";
-import type { StartupActivityKind } from "../sheet/platformStartupVerticals";
+import {
+  STARTUP_DESK_COUNTRY_LABEL,
+  STARTUP_DESK_COUNTRY_ORDER,
+  type StartupActivityKind,
+  type StartupDeskCountry,
+} from "../sheet/platformStartupVerticals";
 
 export type SessionOpeningRow = {
   id: string;
@@ -18,7 +23,7 @@ export type SessionOpeningRow = {
   cliffHint: string;
   riskLabel: string;
   modality: string;
-  country: "it" | "uk";
+  country: StartupDeskCountry;
   place: string;
   /** Therapeutics / diagnostics / lab tools / other. Used by the activity filter. */
   activity?: StartupActivityKind;
@@ -26,9 +31,11 @@ export type SessionOpeningRow = {
   newToday?: boolean;
   /** Nasdaq ticker when the newco is (or is a sub of) a listed biotech. */
   nasdaqTicker?: string | null;
+  /** Clinical-stage — rose row chrome instead of country green/azure. */
+  clinicalStage?: boolean;
 };
 
-type CountryFilter = "all" | "it" | "uk";
+type CountryFilter = "all" | StartupDeskCountry;
 
 export function SessionOpeningList({
   it,
@@ -67,18 +74,30 @@ export function SessionOpeningList({
     detailRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [openId]);
 
+  const countryCounts = useMemo(() => {
+    const map = new Map<StartupDeskCountry, number>();
+    for (const row of rows) {
+      map.set(row.country, (map.get(row.country) || 0) + 1);
+    }
+    return map;
+  }, [rows]);
+
+  const countryChips = useMemo(
+    () => STARTUP_DESK_COUNTRY_ORDER.filter((id) => (countryCounts.get(id) || 0) > 0),
+    [countryCounts],
+  );
+
   const shown = useMemo(
     () => (country === "all" ? rows : rows.filter((row) => row.country === country)),
     [rows, country],
   );
-  const itN = rows.filter((row) => row.country === "it").length;
-  const ukN = rows.filter((row) => row.country === "uk").length;
 
   const headers = it
     ? ["Data", "Nome", "Area / indicazione", "Patent cliff", "Revenue a rischio", "Modality", "Paese", "Città / istituto"]
     : ["Date", "Name", "Area / indication", "Patent cliff", "Revenue at risk", "Modality", "Country", "City / institute"];
 
   const todayN = rows.filter((row) => row.newToday).length;
+  const lang = it ? "it" : "en";
 
   return (
     <section
@@ -95,12 +114,17 @@ export function SessionOpeningList({
             {blurb}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex max-w-full flex-wrap gap-1">
           {(
             [
-              ["it", it ? `Italia (${itN})` : `Italy (${itN})`],
-              ["uk", `UK (${ukN})`],
-              ["all", it ? `Tutte (${rows.length})` : `All (${rows.length})`],
+              ...countryChips.map(
+                (id) =>
+                  [
+                    id,
+                    `${STARTUP_DESK_COUNTRY_LABEL[id][lang]} (${countryCounts.get(id) || 0})`,
+                  ] as const,
+              ),
+              ["all", it ? `Tutte (${rows.length})` : `All (${rows.length})`] as const,
             ] as const
           ).map(([id, label]) => (
             <button
@@ -135,7 +159,7 @@ export function SessionOpeningList({
           </thead>
           <tbody>
             {shown.map((row) => {
-              const chrome = ukItCountryChrome(row.country);
+              const chrome = ukItCountryChrome(row.country, row.clinicalStage);
               const open = openId === row.id;
               const interactive = Boolean(renderDetail || onOpen);
               const activate = (event?: { preventDefault?: () => void; stopPropagation?: () => void }) => {
@@ -165,65 +189,31 @@ export function SessionOpeningList({
                     }
                   >
                     <td className="px-2 py-1.5 font-mono text-[11px] text-black/70">{row.when || "—"}</td>
-                    <td className="px-2 py-1.5">
-                      <div className="mb-0.5 flex flex-wrap items-center gap-1">
-                        {row.kind ? (
-                          <span className="text-[10px] font-semibold uppercase tracking-wide text-black/45">
-                            {row.kind}
-                          </span>
-                        ) : null}
-                        {row.newToday ? (
-                          <span
-                            className="text-[11px] leading-none"
-                            title={
-                              it
-                                ? "Nuovo oggi — sparisce da solo a mezzanotte (Roma)"
-                                : "New today — clears at midnight (Rome)"
-                            }
-                            aria-label={it ? "Segnalibro nuovo oggi" : "New today bookmark"}
-                          >
-                            🔖
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold leading-snug">
-                        <span>{row.title}</span>
-                        {row.nasdaqTicker ? (
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-full border border-indigo-300/80 bg-indigo-50 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-indigo-800"
-                            title={it ? `Quotata Nasdaq · ${row.nasdaqTicker}` : `Nasdaq-listed · ${row.nasdaqTicker}`}
-                          >
-                            IPO{" "}
-                            <span className="font-mono font-semibold normal-case tracking-normal">
-                              {String(row.nasdaqTicker).toUpperCase()}
-                            </span>
-                          </span>
-                        ) : null}
-                      </span>
+                    <td className="px-2 py-1.5 text-[12.5px] font-semibold leading-snug">
+                      {row.title}
+                      {row.newToday ? <span className="ml-1">🔖</span> : null}
+                      {row.nasdaqTicker ? (
+                        <span className="ml-1 font-mono text-[10px] font-normal text-indigo-800">
+                          {String(row.nasdaqTicker).toUpperCase()}
+                        </span>
+                      ) : null}
                     </td>
-                    <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.areaOrIndication}</td>
-                    <td className="px-2 py-1.5 text-[12px] font-medium text-black/80">
-                      {row.inCliff ? (it ? "Sì" : "Yes") : "No"}
+                    <td className="px-2 py-1.5 text-[11.5px] text-black/80">{row.areaOrIndication || "—"}</td>
+                    <td className="px-2 py-1.5 text-[11.5px]">{row.inCliff ? (it ? "Sì" : "Yes") : "—"}</td>
+                    <td className="px-2 py-1.5 font-mono text-[11px]" title={row.cliffHint || undefined}>
+                      {row.riskLabel || "—"}
                     </td>
-                    <td className="px-2 py-1.5 font-mono text-[12px] tabular-nums" title={row.cliffHint || undefined}>
-                      {row.riskLabel}
-                    </td>
-                    <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.modality}</td>
+                    <td className="px-2 py-1.5 text-[11.5px] text-black/80">{row.modality || "—"}</td>
                     <td className="px-2 py-1.5">
                       <span className={`inline-block rounded px-1.5 py-0 text-[10px] font-semibold ${chrome.badge}`}>
                         {row.country.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-[12px] leading-snug text-black/80">{row.place}</td>
+                    <td className="px-2 py-1.5 text-[11.5px] text-black/75">{row.place || "—"}</td>
                   </tr>
                   {open && renderDetail ? (
-                    <tr
-                      key={`${row.id}-detail`}
-                      ref={detailRef}
-                      className="border-b border-black/5"
-                      onClick={(event) => event.stopPropagation()}
-                    >
-                      <td colSpan={8} className="session-opening-sheet px-3 py-2">
+                    <tr ref={detailRef} className="border-b border-black/5 bg-white">
+                      <td colSpan={headers.length} className="px-2 py-2">
                         {renderDetail(row.id)}
                       </td>
                     </tr>
@@ -231,9 +221,15 @@ export function SessionOpeningList({
                 </Fragment>
               );
             })}
+            {!shown.length ? (
+              <tr>
+                <td colSpan={headers.length} className="px-2 py-4 text-[12.5px] text-ink-muted">
+                  {empty}
+                </td>
+              </tr>
+            ) : null}
           </tbody>
         </table>
-        {!shown.length ? <p className="mb-0 px-2 py-3 text-[12.5px] text-ink-muted">{empty}</p> : null}
       </div>
     </section>
   );

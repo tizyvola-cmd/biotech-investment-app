@@ -23,12 +23,14 @@ import { ViewErrorBoundary } from "./components/ViewErrorBoundary";
 import { CatalystDaysPage } from "./components/CatalystDaysPage";
 import { GuidanceCalendarPanel } from "./components/GuidanceCalendarPanel";
 import { UniverseDiscoveryFeedPanel } from "./components/UniverseDiscoveryFeedPanel";
+import { BlackFridayPage } from "./components/BlackFridayPage";
 import { PatentCliffPage } from "./components/PatentCliffPage";
 import { Vi26Top5Page } from "./components/Vi26Top5Page";
 import { Vi26UkItalyPage } from "./components/Vi26UkItalyPage";
 import { NextGenScoutPage } from "./components/NextGenScoutPage";
 import { ModalityPlatformPage } from "./components/ModalityPlatformPage";
 import { PlatformStartupsPage } from "./components/PlatformStartupsPage";
+import { VcTractionPage } from "./components/VcTractionPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
 import type { CatalystChartsSubPanel } from "./components/CatalystHubView";
 import { RefreshDataModal } from "./components/RefreshDataModal";
@@ -154,6 +156,7 @@ import {
 import type { ApiStatus, AppScreen, CatalystRow, SheetTable } from "./types";
 import { useScreenNavigation } from "./shared/useScreenNavigation";
 import { parseScreenDeepLink } from "./shared/screenDeepLink";
+import { onPlatformDeskNavigateRequest } from "./sheet/platformDeskFocus";
 import { resolveLiveScreen } from "./shared/retiredScreens";
 import { setEvalLabProfile } from "./sheet/evalLabProfileStore";
 import type { LossAnalysisProfile } from "./sheet/portfolioLossAnalysis";
@@ -296,6 +299,13 @@ export default function App() {
       navigateTo(defaultScreenForScope("vc"), { immediate: true });
     }
   }, [vcOnly, screen, navigateTo]);
+
+  // Traction interest map → Start-ups / Patents desk deep-link.
+  useEffect(() => {
+    return onPlatformDeskNavigateRequest((next) => {
+      navigateTo(next, { immediate: true });
+    });
+  }, [navigateTo]);
 
   // Landing sign-up / sign-in opens that session directly. No blank Nasdaq/VC menu.
   const entryConsumedRef = useRef(false);
@@ -1819,13 +1829,16 @@ export default function App() {
             screen === "catalystDesk" ||
             screen === "simulation" ||
             screen === "discovery" ||
+            screen === "blackFriday" ||
             screen === "calendar" ||
             screen === "patentCliff" ||
             screen === "vi26Top5" ||
             screen === "vi26UkItaly" ||
             screen === "nextGenScout" ||
             screen === "modalityPlatforms" ||
-            screen === "platformStartups"
+            screen === "platformStartups" ||
+            screen === "vcNews" ||
+            screen === "vcTraction"
               ? "relative flex flex-col overflow-hidden p-0"
               : "relative flex flex-col overflow-y-auto overscroll-contain p-4"
           }`}
@@ -1908,6 +1921,14 @@ export default function App() {
           </div>
         )}
 
+        {renderedScreen === "blackFriday" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="BlackFriday" showTechnicalDetail={showAccessAdmin}>
+              <BlackFridayPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
         {renderedScreen === "patentCliff" && (
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Patent Cliff" showTechnicalDetail={showAccessAdmin}>
@@ -1958,6 +1979,22 @@ export default function App() {
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Start-ups" showTechnicalDetail={showAccessAdmin}>
               <PlatformStartupsPage it={lang === "it"} />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "vcNews" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="News" showTechnicalDetail={showAccessAdmin}>
+              <VcTractionPage it={lang === "it"} mode="news" />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "vcTraction" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="Traction" showTechnicalDetail={showAccessAdmin}>
+              <VcTractionPage it={lang === "it"} mode="desk" />
             </ViewErrorBoundary>
           </div>
         )}

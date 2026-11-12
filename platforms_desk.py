@@ -1123,6 +1123,67 @@ def _uk_it_corpus_stats(desk: dict[str, Any]) -> dict[str, dict[str, int]]:
     return out
 
 
+SPACE_YEAR_PAPER_CENSUS_PATH = ROOT / "data" / "space_year_paper_census.json"
+SPACE_YEAR_PAPER_CENSUS_LEGACY_PATH = ROOT / "data" / "uk_it_space_year_paper_census.json"
+SPACE_YEAR_PATENT_CENSUS_PATH = ROOT / "data" / "uk_it_space_year_patent_census.json"
+SPACE_YEAR_CLINICAL_CENSUS_PATH = ROOT / "data" / "space_year_clinical_maturity_census.json"
+
+
+def load_space_year_paper_census() -> dict[str, Any] | None:
+    """OpenAlex worldwide year×space paper counts (2019+) for the Traction path chart."""
+    raw = _read_json(SPACE_YEAR_PAPER_CENSUS_PATH)
+    if (not raw or not isinstance(raw.get("spaces"), dict)) and SPACE_YEAR_PAPER_CENSUS_LEGACY_PATH.is_file():
+        raw = _read_json(SPACE_YEAR_PAPER_CENSUS_LEGACY_PATH)
+    if not raw or not isinstance(raw.get("spaces"), dict):
+        return None
+    return {
+        "ok": bool(raw.get("ok", True)),
+        "asOf": raw.get("asOf"),
+        "generatedAt": raw.get("generatedAt") or raw.get("asOf"),
+        "yearFrom": raw.get("yearFrom"),
+        "yearTo": raw.get("yearTo"),
+        "scope": raw.get("scope") or "worldwide",
+        "source": raw.get("source") or "openalex",
+        "instituteIds": raw.get("instituteIds"),
+        "note": raw.get("note"),
+        "spaces": raw.get("spaces") or {},
+    }
+
+
+def load_space_year_patent_census() -> dict[str, Any] | None:
+    """Google Patents worldwide year×space counts (2019+) for the Traction path chart."""
+    raw = _read_json(SPACE_YEAR_PATENT_CENSUS_PATH)
+    if not raw or not isinstance(raw.get("spaces"), dict):
+        return None
+    return {
+        "ok": bool(raw.get("ok", True)),
+        "asOf": raw.get("asOf"),
+        "generatedAt": raw.get("generatedAt"),
+        "scope": raw.get("scope") or "worldwide",
+        "source": raw.get("source") or "google_patents_xhr",
+        "yearFrom": raw.get("yearFrom"),
+        "yearTo": raw.get("yearTo"),
+        "note": raw.get("note"),
+        "spaces": raw.get("spaces") or {},
+    }
+
+
+def load_space_year_clinical_census() -> dict[str, Any] | None:
+    """ClinicalTrials.gov maturity M=(n3+n4)/(n1+n2+n3+n4) by space × year."""
+    raw = _read_json(SPACE_YEAR_CLINICAL_CENSUS_PATH)
+    if not raw or not isinstance(raw.get("spaces"), dict):
+        return None
+    return {
+        "ok": bool(raw.get("ok", True)),
+        "asOf": raw.get("asOf"),
+        "yearFrom": raw.get("yearFrom"),
+        "yearTo": raw.get("yearTo"),
+        "note": raw.get("note"),
+        "formula": raw.get("formula") or "M = (n3 + n4) / (n1 + n2 + n3 + n4)",
+        "spaces": raw.get("spaces") or {},
+    }
+
+
 def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
     """Build the Platforms desk API payload.
 
@@ -1164,6 +1225,30 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
     patents_raw = (desk.get("patents") or []) if _want("patents") else []
     unis_raw = (desk.get("universities") or []) if _want("universities") else []
     papers_raw = (desk.get("papers") or []) if _want("papers") else []
+    space_year = (
+        load_space_year_paper_census()
+        if _want("spaceyearpapercensus")
+        or _want("space_year_paper_census")
+        or _want("spaceyear")
+        or wanted is None
+        else None
+    )
+    space_year_patents = (
+        load_space_year_patent_census()
+        if _want("spaceyearpatentcensus")
+        or _want("space_year_patent_census")
+        or _want("spaceyear")
+        or wanted is None
+        else None
+    )
+    space_year_clinical = (
+        load_space_year_clinical_census()
+        if _want("spaceyearclinicalcensus")
+        or _want("space_year_clinical_census")
+        or _want("spaceyear")
+        or wanted is None
+        else None
+    )
 
     return {
         "version": desk.get("version", 1),
@@ -1189,6 +1274,9 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
         # Always included (cheap) so Start-ups / Patents corpus bars stay filled
         # even when the client fetches only one slice of the desk.
         "ukItCorpus": _uk_it_corpus_stats(desk),
+        "spaceYearPaperCensus": space_year,
+        "spaceYearPatentCensus": space_year_patents,
+        "spaceYearClinicalCensus": space_year_clinical,
     }
 
 
@@ -1248,8 +1336,33 @@ def known_company_ids(desk: dict[str, Any] | None = None) -> set[str]:
     return out
 
 
+_COMPANY_COUNTRIES = frozenset(
+    {
+        "it",
+        "uk",
+        "fr",
+        "dk",
+        "nl",
+        "de",
+        "us",
+        "se",
+        "ch",
+        "be",
+        "ie",
+        "es",
+        "il",
+        "ca",
+        "au",
+        "sg",
+        "jp",
+        "kr",
+        "cn",
+    }
+)
+
+
 def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = None) -> dict[str, Any]:
-    """Append newly screened biotech companies (UK Companies House + IT startup innovative)."""
+    """Append newly screened biotech companies (UK/IT + EU/global hub screens)."""
     desk = load_desk()
     batch = batch_id or date.today().isoformat()
     known = known_company_ids(desk)
@@ -1257,26 +1370,52 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
     new_hits: list[dict[str, Any]] = list(desk.get("newHits") or [])
     added = 0
 
+    scripts = str(ROOT / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from platform_company_web import (  # type: ignore
+        classify_sector_flag,
+        status_from_legal_name,
+    )
+
     for hit in hits:
         if not isinstance(hit, dict):
             continue
         cid = str(hit.get("id") or "").strip()
         number = re.sub(r"\s+", "", str(hit.get("companyNumber") or "").upper())
         country = str(hit.get("country") or "uk").lower()
-        if country not in ("it", "uk"):
+        if country not in _COMPANY_COUNTRIES:
             country = "uk"
         if not cid and number:
-            cid = f"it-{number}" if country == "it" else f"uk-{number}"
+            cid = f"{country}-{number}"
         if not cid or cid in known:
             continue
+        legal_name = str(hit.get("name") or cid)
+        # Status: never invent "active". Prefer hit status; legal-name cues → inactive.
+        raw_status = str(hit.get("status") or "").strip().lower()
+        status_source = str(hit.get("statusSource") or "").strip() or None
+        name_status, name_src = status_from_legal_name(legal_name)
+        if name_status:
+            status = name_status
+            status_source = name_src
+        elif raw_status:
+            status = raw_status
+        else:
+            status = "unknown"
+        sic_codes = list(hit.get("sicCodes") or [])
+        sector_flag = hit.get("sectorFlag")
+        if not sector_flag:
+            sector_flag = classify_sector_flag(
+                sic_codes, name=legal_name, country=country
+            )
         row = {
             "id": cid,
             "companyNumber": number or str(hit.get("companyNumber") or ""),
-            "name": str(hit.get("name") or cid),
+            "name": legal_name,
             "country": country,
             "incorporatedOn": str(hit.get("incorporatedOn") or "")[:10],
-            "sicCodes": list(hit.get("sicCodes") or []),
-            "status": str(hit.get("status") or "active"),
+            "sicCodes": sic_codes,
+            "status": status,
             "href": str(hit.get("href") or ""),
             "techHints": list(hit.get("techHints") or []),
             "families": list(hit.get("families") or []),
@@ -1287,6 +1426,10 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
             "batchId": batch,
             "ingestedAt": _utc_now(),
         }
+        if status_source:
+            row["statusSource"] = status_source
+        if sector_flag:
+            row["sectorFlag"] = sector_flag
         for opt in (
             "website",
             "city",
@@ -1298,8 +1441,14 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
             "developmentStage",
             "therapeuticArea",
             "indications",
+            "modalities",
             "valueProposition",
             "technology",
+            "pipeline",
+            "leadCandidate",
+            "leadInvestors",
+            "molecularTarget",
+            "activityKind",
             "ipSummary",
             "founders",
             "team",

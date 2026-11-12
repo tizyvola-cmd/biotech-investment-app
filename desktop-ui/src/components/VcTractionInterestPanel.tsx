@@ -318,6 +318,7 @@ function SpaceCountryFilterBar({
   rows,
   onPick,
   onClear,
+  sticky = false,
 }: {
   it: boolean;
   countryFilter: SpaceCountry | null;
@@ -325,19 +326,27 @@ function SpaceCountryFilterBar({
   rows: Array<{ country?: string | null; kind?: string }>;
   onPick: (c: SpaceCountry) => void;
   onClear: () => void;
+  /** Pin above Patents / Paper / Start-ups while scrolling the chart away. */
+  sticky?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-black/10 bg-white/80 px-2 py-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-        {it ? "Paese" : "Country"}
+    <div
+      className={`flex flex-wrap items-center gap-2 rounded-lg border-2 border-teal-400/70 bg-teal-50 px-3 py-2 shadow-sm ${
+        sticky ? "sticky top-0 z-20" : ""
+      }`}
+      role="toolbar"
+      aria-label={it ? "Filtra opportunità per paese" : "Filter opportunities by country"}
+    >
+      <span className="text-[12px] font-bold uppercase tracking-wide text-teal-950">
+        {it ? "Filtra per paese" : "Filter by country"}
       </span>
       <button
         type="button"
         aria-pressed={countryFilter == null}
-        className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold ${
+        className={`rounded-md border px-3 py-1.5 text-[12px] font-bold ${
           countryFilter == null
-            ? "border-teal-500 bg-teal-100 text-teal-950 ring-2 ring-teal-500/25"
-            : "border-black/10 bg-white text-ink hover:bg-black/[0.03]"
+            ? "border-teal-600 bg-teal-200 text-teal-950 ring-2 ring-teal-500/40"
+            : "border-teal-300/80 bg-white text-teal-900 hover:bg-teal-100"
         }`}
         title={
           it
@@ -347,7 +356,7 @@ function SpaceCountryFilterBar({
         onClick={onClear}
       >
         {it ? "Tutti" : "All"}
-        <span className="ml-1 font-mono text-[10px] opacity-80">({rows.length})</span>
+        <span className="ml-1 font-mono text-[11px] font-semibold opacity-80">({rows.length})</span>
       </button>
       {availableCountries.map((c) => {
         const active = countryFilter === c;
@@ -358,19 +367,18 @@ function SpaceCountryFilterBar({
             key={c}
             type="button"
             aria-pressed={active}
-            disabled={n === 0 && !active}
-            className={`rounded-md border px-2.5 py-1 text-[11px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
-              active ? style.on : style.off
+            className={`rounded-md border px-3 py-1.5 text-[12px] font-bold ${
+              active ? style.on : `${style.off} ${n === 0 ? "opacity-50" : ""}`
             }`}
             title={
               it
-                ? `Filtra paper e start-up a ${c.toUpperCase()} (brevetti worldwide restano)`
-                : `Filter papers and start-ups to ${c.toUpperCase()} (worldwide patents stay)`
+                ? `Mostra paper e start-up ${c.toUpperCase()} (${n}) — i brevetti worldwide restano`
+                : `Show ${c.toUpperCase()} papers and start-ups (${n}) — worldwide patents stay`
             }
             onClick={() => onPick(c)}
           >
             {c.toUpperCase()}
-            <span className="ml-1 font-mono text-[10px] opacity-80">({n})</span>
+            <span className="ml-1 font-mono text-[11px] font-semibold opacity-80">({n})</span>
           </button>
         );
       })}
@@ -528,40 +536,38 @@ function SpaceMatchList({
           {title}
           <span className="ml-1.5 text-[11px] font-normal text-ink-muted">({rows.length})</span>
         </h3>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1" aria-label={it ? "Paese" : "Country"}>
           <button
             type="button"
             aria-pressed={countryFilter == null}
-            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+            className={`rounded border px-2 py-0.5 text-[11px] font-bold ${
               countryFilter == null
-                ? "border-teal-500 bg-teal-100 text-teal-950"
-                : "border-black/10 bg-white/80 text-ink-muted hover:bg-white"
+                ? "border-teal-600 bg-teal-200 text-teal-950"
+                : "border-black/15 bg-white text-ink-muted hover:bg-black/[0.04]"
             }`}
             onClick={onClearCountry}
           >
             {it ? "Tutti" : "All"}
           </button>
-          {countryCounts
-            .filter(({ n, country: c }) => n > 0 || countryFilter === c)
-            .map(({ country: c, n }) => {
-              const active = countryFilter === c;
-              const style = SPACE_COUNTRY_BTN[c];
-              return (
-                <button
-                  key={`${kind}-${c}`}
-                  type="button"
-                  aria-pressed={active}
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                    active ? style.on : style.off
-                  }`}
-                  title={`${c.toUpperCase()} · ${n}`}
-                  onClick={() => onPickCountry(c)}
-                >
-                  {c.toUpperCase()}
-                  <span className="ml-0.5 font-mono opacity-80">{n}</span>
-                </button>
-              );
-            })}
+          {countryCounts.map(({ country: c, n }) => {
+            const active = countryFilter === c;
+            const style = SPACE_COUNTRY_BTN[c];
+            return (
+              <button
+                key={`${kind}-${c}`}
+                type="button"
+                aria-pressed={active}
+                className={`rounded border px-2 py-0.5 text-[11px] font-bold ${
+                  active ? style.on : `${style.off} ${n === 0 ? "opacity-45" : ""}`
+                }`}
+                title={`${c.toUpperCase()} · ${n}`}
+                onClick={() => onPickCountry(c)}
+              >
+                {c.toUpperCase()}
+                <span className="ml-0.5 font-mono text-[10px] opacity-80">{n}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
       {rows.length === 0 ? (
@@ -1399,6 +1405,14 @@ export function VcTractionInterestPanel({
               </span>
             </p>
           </div>
+          <SpaceCountryFilterBar
+            it={it}
+            countryFilter={countryFilter}
+            availableCountries={availableCountries}
+            rows={[...themePatents, ...themePapers, ...themeStartups]}
+            onPick={pickCountry}
+            onClear={() => setCountryFilter(null)}
+          />
           <SpaceInterestYearChart
             theme={selectedTheme}
             deals={deals}
@@ -1421,6 +1435,7 @@ export function VcTractionInterestPanel({
             rows={[...themePatents, ...themePapers, ...themeStartups]}
             onPick={pickCountry}
             onClear={() => setCountryFilter(null)}
+            sticky
           />
           <div className="grid gap-3 lg:grid-cols-3">
             <SpaceMatchList

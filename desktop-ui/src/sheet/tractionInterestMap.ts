@@ -57,6 +57,11 @@ export type InterestTheme = {
   fromCliff?: boolean;
   /** LOE revenue at risk on the cliff dataset (USD). */
   cliffRiskUsd?: number;
+  /**
+   * False for synthetic cliff chips (e.g. Alzheimer) that are not a patent-list TA —
+   * UI paints those blue instead of rose.
+   */
+  cliffOnPatentList?: boolean;
 };
 
 /** Max themes flagged as hottest in the focus year. */
@@ -858,6 +863,7 @@ function buildPatentCliffInterestThemes(
       sampleDealIds,
       fromCliff: true,
       cliffRiskUsd: cliff.riskMn > 0 ? cliff.riskMn * 1e6 : 0,
+      cliffOnPatentList: cliff.onPatentList !== false,
     });
   }
 

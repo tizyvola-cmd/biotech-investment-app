@@ -56,6 +56,8 @@ export type PatentCliffIndication = {
   riskMn: number;
   /** Molecule count on the cliff in this TA. */
   molCount: number;
+  /** False when we inject a Path chip that is not a patent-cliff TA row. */
+  onPatentList: boolean;
 };
 
 /** Patent-cliff indication list for the BD interest-map third block. */
@@ -71,6 +73,7 @@ export function listPatentCliffIndications(): PatentCliffIndication[] {
         areaId: CLIFF_TA_TO_AREA[label] || null,
         riskMn,
         molCount,
+        onPatentList: true,
       };
     })
     .filter((row) => row.label);
@@ -88,6 +91,7 @@ export function listPatentCliffIndications(): PatentCliffIndication[] {
       areaId: "alzheimer",
       riskMn: 0,
       molCount: 0,
+      onPatentList: false,
     });
   }
 

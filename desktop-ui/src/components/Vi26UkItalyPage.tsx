@@ -22,7 +22,6 @@ import { stashNextGenScoutFocus } from "../sheet/nextGenScoutFocus";
 import { takeUkItalyIndicationFocus } from "../sheet/ukItalyIndicationFocus";
 import { personFitsLaneDesk, type LaneTopicContext } from "../sheet/nextGenAssetSignal";
 import { DeskPageScroll } from "./DeskPageScroll";
-import { UkItCorpusCompareChart } from "./UkItCorpusCharts";
 import {
   IndicationResearchersChart,
   type IndicationChartRow,
@@ -1006,8 +1005,6 @@ export function Vi26UkItalyPage({
             </p>
           </aside>
         </div>
-
-        <UkItCorpusCompareChart it={it} />
 
         <LeadershipMap it={it} filterArea={filterArea} onOpenScout={onOpenScout} />
 

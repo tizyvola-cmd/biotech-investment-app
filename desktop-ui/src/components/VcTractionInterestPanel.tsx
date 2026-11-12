@@ -62,6 +62,9 @@ const TAG_STYLE: Record<InterestTag, string> = {
 /** Patent-cliff indication chips — distinct from prolonged/recent bands. */
 const CLIFF_CHIP_STYLE =
   "border-rose-300/90 bg-rose-50 text-rose-950";
+/** Cliff-block chip not on the patent list (e.g. Alzheimer synthetic). */
+const CLIFF_OFFLIST_CHIP_STYLE =
+  "border-blue-300/90 bg-blue-50 text-blue-950";
 
 const KIND_STYLE: Record<"startup" | "patent" | "paper", string> = {
   startup: "border-amber-300 bg-amber-100 text-amber-950",
@@ -432,7 +435,9 @@ function ThemeChips({
           const selected = selectedId === id;
           const chipClass =
             variant === "cliff"
-              ? CLIFF_CHIP_STYLE
+              ? t.cliffOnPatentList === false
+                ? CLIFF_OFFLIST_CHIP_STYLE
+                : CLIFF_CHIP_STYLE
               : t.tag === "enduring"
                 ? TAG_STYLE.enduring
                 : TAG_STYLE.surging;
@@ -444,9 +449,13 @@ function ThemeChips({
                 className={`rounded-md border px-2 py-1 text-left text-[11px] font-medium ${chipClass} hover:brightness-[0.98] ${selected ? "ring-2 ring-ink/40 ring-offset-1" : ""}`}
                 title={
                   variant === "cliff"
-                    ? it
-                      ? `Patent cliff · LOE a rischio ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deal focus`
-                      : `Patent cliff · LOE at risk ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deals focus`
+                    ? t.cliffOnPatentList === false
+                      ? it
+                        ? `Non in patent list · ${t.focusDeals} deal focus`
+                        : `Not on patent list · ${t.focusDeals} deals focus`
+                      : it
+                        ? `Patent cliff · LOE a rischio ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deal focus`
+                        : `Patent cliff · LOE at risk ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deals focus`
                     : t.hotToday
                       ? it
                         ? `🔥 Hot oggi · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}`

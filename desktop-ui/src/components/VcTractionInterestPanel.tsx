@@ -39,6 +39,7 @@ import {
   pickCensusSpaceSeries,
   themeCensusKeys,
   themeIdentity,
+  umbrellaAreaIdForTheme,
   type DeskPaperLite,
   type DeskPatentLite,
   type InterestTag,
@@ -67,20 +68,71 @@ const CLIFF_CHIP_STYLE =
 const CLIFF_OFFLIST_CHIP_STYLE =
   "border-blue-300/90 bg-blue-50 text-blue-950";
 
+/** √(LOE / maxLOE) → 0..1 intensity; 0 when no LOE. */
+function loeIntensity(riskUsd: number, maxRiskUsd: number): number {
+  if (!(riskUsd > 0) || !(maxRiskUsd > 0)) return 0;
+  return Math.sqrt(riskUsd / maxRiskUsd);
+}
+
 /**
  * Rose intensity tracks LOE $ at risk vs the max chip in the block
  * (√ scale so mid-tier cliffs stay readable).
  */
 function cliffChipStyleByLoe(riskUsd: number, maxRiskUsd: number): string {
-  if (!(riskUsd > 0) || !(maxRiskUsd > 0)) {
-    return "border-rose-200/70 bg-white text-rose-900/75";
-  }
-  const t = Math.sqrt(riskUsd / maxRiskUsd);
+  const t = loeIntensity(riskUsd, maxRiskUsd);
   if (t >= 0.85) return "border-rose-600 bg-rose-300 text-rose-950";
   if (t >= 0.65) return "border-rose-500 bg-rose-200 text-rose-950";
   if (t >= 0.45) return "border-rose-400 bg-rose-100 text-rose-950";
   if (t >= 0.28) return "border-rose-300/95 bg-rose-50 text-rose-950";
-  return "border-rose-200/90 bg-white text-rose-900/85";
+  return "border-rose-200/70 bg-white text-rose-900/75";
+}
+
+/** Prolonged (emerald) / recent (amber) chips — same LOE intensity ladder. */
+function interestChipStyleByLoe(
+  tag: InterestTag,
+  riskUsd: number,
+  maxRiskUsd: number,
+): string {
+  const t = loeIntensity(riskUsd, maxRiskUsd);
+  if (tag === "enduring") {
+    if (t >= 0.85) return "border-emerald-600 bg-emerald-300 text-emerald-950";
+    if (t >= 0.65) return "border-emerald-500 bg-emerald-200 text-emerald-950";
+    if (t >= 0.45) return "border-emerald-400 bg-emerald-100 text-emerald-950";
+    if (t >= 0.28) return "border-emerald-300/95 bg-emerald-50 text-emerald-950";
+    return "border-emerald-200/70 bg-white text-emerald-900/75";
+  }
+  // surging + emerging share the recent-interest amber band
+  if (t >= 0.85) return "border-amber-600 bg-amber-300 text-amber-950";
+  if (t >= 0.65) return "border-amber-500 bg-amber-200 text-amber-950";
+  if (t >= 0.45) return "border-amber-400 bg-amber-100 text-amber-950";
+  if (t >= 0.28) return "border-amber-300/95 bg-amber-50 text-amber-950";
+  return "border-amber-200/70 bg-white text-amber-900/75";
+}
+
+function normLoeLabel(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** LOE $ for an interest chip: own cliff field, else match patent-cliff area. */
+function loeUsdForTheme(
+  theme: InterestTheme,
+  cliffLoeByAreaId: Map<string, number>,
+  cliffLoeByLabel: Map<string, number>,
+): number {
+  if (theme.cliffRiskUsd && theme.cliffRiskUsd > 0) return theme.cliffRiskUsd;
+  const areaId = umbrellaAreaIdForTheme(theme);
+  if (areaId) {
+    const byId = cliffLoeByAreaId.get(areaId);
+    if (byId && byId > 0) return byId;
+  }
+  const byLabel = cliffLoeByLabel.get(normLoeLabel(theme.label));
+  if (byLabel && byLabel > 0) return byLabel;
+  const byKey = cliffLoeByLabel.get(normLoeLabel(theme.key));
+  return byKey && byKey > 0 ? byKey : 0;
 }
 
 const KIND_STYLE: Record<"startup" | "patent" | "paper", string> = {
@@ -428,6 +480,9 @@ function ThemeChips({
   onPick,
   limit = 12,
   variant = "interest",
+  cliffLoeByAreaId,
+  cliffLoeByLabel,
+  maxLoeUsd = 0,
 }: {
   title: string;
   themes: InterestTheme[];
@@ -437,6 +492,11 @@ function ThemeChips({
   limit?: number;
   /** Patent-cliff block uses rose chips and shows LOE $ at risk. */
   variant?: "interest" | "cliff";
+  /** Area-id → LOE USD (from cliff block) — drives prolonged/recent intensity. */
+  cliffLoeByAreaId?: Map<string, number>;
+  cliffLoeByLabel?: Map<string, number>;
+  /** Shared max LOE across the three columns (Oncology ceiling). */
+  maxLoeUsd?: number;
 }) {
   if (!themes.length) {
     return (
@@ -451,10 +511,17 @@ function ThemeChips({
     );
   }
   const visible = themes.slice(0, limit);
+  const loeByArea = cliffLoeByAreaId || new Map<string, number>();
+  const loeByLabel = cliffLoeByLabel || new Map<string, number>();
   const maxCliffLoeUsd =
-    variant === "cliff"
-      ? Math.max(0, ...visible.map((t) => (t.cliffRiskUsd && t.cliffRiskUsd > 0 ? t.cliffRiskUsd : 0)))
-      : 0;
+    maxLoeUsd > 0
+      ? maxLoeUsd
+      : Math.max(
+          0,
+          ...visible.map((t) =>
+            loeUsdForTheme(t, loeByArea, loeByLabel),
+          ),
+        );
 
   return (
     <div>
@@ -466,14 +533,13 @@ function ThemeChips({
         {visible.map((t) => {
           const id = themeIdentity(t);
           const selected = selectedId === id;
+          const loeUsd = loeUsdForTheme(t, loeByArea, loeByLabel);
           const chipClass =
             variant === "cliff"
               ? t.cliffOnPatentList === false
                 ? CLIFF_OFFLIST_CHIP_STYLE
-                : cliffChipStyleByLoe(t.cliffRiskUsd || 0, maxCliffLoeUsd)
-              : t.tag === "enduring"
-                ? TAG_STYLE.enduring
-                : TAG_STYLE.surging;
+                : cliffChipStyleByLoe(loeUsd, maxCliffLoeUsd)
+              : interestChipStyleByLoe(t.tag, loeUsd, maxCliffLoeUsd);
           return (
             <li key={`${variant}-${id}`}>
               <button
@@ -487,15 +553,15 @@ function ThemeChips({
                         ? `Non in patent list · ${t.focusDeals} deal focus`
                         : `Not on patent list · ${t.focusDeals} deals focus`
                       : it
-                        ? `Patent cliff · LOE a rischio ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deal focus`
-                        : `Patent cliff · LOE at risk ${fmtCompactUsd(t.cliffRiskUsd || 0)} · ${t.focusDeals} deals focus`
+                        ? `Patent cliff · LOE a rischio ${fmtCompactUsd(loeUsd)} · ${t.focusDeals} deal focus`
+                        : `Patent cliff · LOE at risk ${fmtCompactUsd(loeUsd)} · ${t.focusDeals} deals focus`
                     : t.hotToday
                       ? it
-                        ? `🔥 Hot oggi · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}`
-                        : `🔥 Hot today · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                        ? `🔥 Hot oggi · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                        : `🔥 Hot today · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
                       : it
-                        ? `${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}`
-                        : `${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}`
+                        ? `${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                        : `${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
                 }
                 onClick={() => onPick?.(t)}
               >
@@ -1230,6 +1296,27 @@ export function VcTractionInterestPanel({
     [deals, focusYear, it],
   );
 
+  /** Shared LOE scale for prolonged / recent / cliff chip intensity. */
+  const { cliffLoeByAreaId, cliffLoeByLabel, maxCliffLoeUsd } = useMemo(() => {
+    const byArea = new Map<string, number>();
+    const byLabel = new Map<string, number>();
+    let maxUsd = 0;
+    for (const t of interest.cliffAreas) {
+      const usd = t.cliffRiskUsd && t.cliffRiskUsd > 0 ? t.cliffRiskUsd : 0;
+      if (usd > maxUsd) maxUsd = usd;
+      if (usd <= 0) continue;
+      const areaId = umbrellaAreaIdForTheme(t);
+      if (areaId) byArea.set(areaId, usd);
+      byLabel.set(normLoeLabel(t.label), usd);
+      byLabel.set(normLoeLabel(t.key), usd);
+    }
+    return {
+      cliffLoeByAreaId: byArea,
+      cliffLoeByLabel: byLabel,
+      maxCliffLoeUsd: maxUsd,
+    };
+  }, [interest.cliffAreas]);
+
   const selectedId = selectedTheme ? themeIdentity(selectedTheme) : null;
 
   const startupMatchesRaw = useMemo(
@@ -1484,6 +1571,9 @@ export function VcTractionInterestPanel({
           selectedId={selectedId}
           onPick={pick}
           limit={16}
+          cliffLoeByAreaId={cliffLoeByAreaId}
+          cliffLoeByLabel={cliffLoeByLabel}
+          maxLoeUsd={maxCliffLoeUsd}
         />
         <ThemeChips
           title={it ? "Interesse recente" : "Recent interest"}
@@ -1492,6 +1582,9 @@ export function VcTractionInterestPanel({
           selectedId={selectedId}
           onPick={pick}
           limit={24}
+          cliffLoeByAreaId={cliffLoeByAreaId}
+          cliffLoeByLabel={cliffLoeByLabel}
+          maxLoeUsd={maxCliffLoeUsd}
         />
         <ThemeChips
           title={it ? "Patent cliff · indicazioni" : "Patent cliff · indications"}
@@ -1501,6 +1594,9 @@ export function VcTractionInterestPanel({
           onPick={pick}
           limit={16}
           variant="cliff"
+          cliffLoeByAreaId={cliffLoeByAreaId}
+          cliffLoeByLabel={cliffLoeByLabel}
+          maxLoeUsd={maxCliffLoeUsd}
         />
       </div>
 

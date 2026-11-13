@@ -63,9 +63,22 @@ const WORKSPACES: {
 /**
  * Reachable screens that stay in a workspace but are not sidebar tabs.
  * Next Gen Scout is the researcher deep dive opened from Top 6 and UK & IT.
+ * Hidden Nasdaq routes (Deep Dive / Clinical / …) must still pin the Nasdaq pill.
  */
 const WORKSPACE_DESTINATIONS: Partial<Record<AppScreen, WorkspaceId>> = {
   nextGenScout: "vc",
+  simulation: "nasdaq",
+  clinical: "nasdaq",
+  secK8: "nasdaq",
+  financial: "nasdaq",
+  eisDeepDive: "nasdaq",
+  catalyst: "nasdaq",
+  decisionLab: "nasdaq",
+  piggyBank: "nasdaq",
+  catalystFeed: "nasdaq",
+  wind: "nasdaq",
+  main: "nasdaq",
+  models: "nasdaq",
 };
 
 const SCREEN_TO_WORKSPACE: Partial<Record<AppScreen, WorkspaceId>> = {
@@ -191,7 +204,10 @@ export const AppSidebar = memo(function AppSidebar({
   const [ctxMenu, setCtxMenu] = useState<CtxMenu | null>(null);
   /** Paint the clicked tab immediately — App's screen update can lag Home. */
   const [pendingScreen, setPendingScreen] = useState<AppScreen | null>(null);
+  /** Optimistic Nasdaq↔VC pill while Deep Dive / heavy desk unmounts. */
+  const [pendingWorkspace, setPendingWorkspace] = useState<WorkspaceId | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const pointerWorkspaceRef = useRef<WorkspaceId | null>(null);
 
   useEffect(() => {
     if (pendingScreen != null && pendingScreen === screen) {
@@ -200,9 +216,19 @@ export const AppSidebar = memo(function AppSidebar({
   }, [screen, pendingScreen]);
 
   const visualScreen = pendingScreen ?? screen;
+  const screenWorkspace = SCREEN_TO_WORKSPACE[visualScreen];
   const activeWorkspace: WorkspaceId = vcOnly
     ? "vc"
-    : (SCREEN_TO_WORKSPACE[visualScreen] ?? readActiveWorkspace());
+    : pendingWorkspace ??
+      screenWorkspace ??
+      readActiveWorkspace();
+
+  useEffect(() => {
+    if (!pendingWorkspace) return;
+    if (screenWorkspace === pendingWorkspace) {
+      setPendingWorkspace(null);
+    }
+  }, [screenWorkspace, pendingWorkspace]);
 
   useEffect(() => {
     const ws = SCREEN_TO_WORKSPACE[screen];
@@ -331,20 +357,37 @@ export const AppSidebar = memo(function AppSidebar({
             >
               {WORKSPACES.map((w) => {
                 const on = activeWorkspace === w.id;
+                const switchTo = () => {
+                  if (on && pendingWorkspace == null) return;
+                  if (pendingWorkspace === w.id) return;
+                  flushSync(() => setPendingWorkspace(w.id));
+                  onOpenWorkspace(w.id);
+                };
                 return (
                   <button
                     key={w.id}
                     type="button"
                     role="tab"
                     aria-selected={on}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                    data-workspace={w.id}
+                    className={`relative z-20 cursor-pointer rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors ${
                       on
                         ? "bg-[rgb(var(--ink))] text-[rgb(var(--bg-deep))]"
-                        : "text-ink-muted hover:text-ink"
+                        : "text-ink-muted hover:text-ink hover:bg-[rgb(var(--accent))]/12"
                     }`}
-                    onClick={() => {
-                      if (on) return;
-                      onOpenWorkspace(w.id);
+                    onMouseDown={(e) => {
+                      if (e.button !== 0) return;
+                      e.stopPropagation();
+                      pointerWorkspaceRef.current = w.id;
+                      switchTo();
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (pointerWorkspaceRef.current === w.id) {
+                        pointerWorkspaceRef.current = null;
+                        return;
+                      }
+                      switchTo();
                     }}
                   >
                     {t(w.titleKey)}

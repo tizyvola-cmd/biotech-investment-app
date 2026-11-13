@@ -1731,6 +1731,16 @@ export default function App() {
                 : (ws) => {
                     writeActiveWorkspace(ws);
                     setPlatform("pharma");
+                    // Unmount Deep Dive before VC mounts — otherwise the heavy
+                    // desk can eat the click / freeze the tab switch.
+                    flushSync(() => {
+                      setSimulationFocus(null);
+                      try {
+                        sessionStorage.removeItem("supernova_deep_dive_held_v1");
+                      } catch {
+                        /* ignore */
+                      }
+                    });
                     navigateTo(workspaceEntryScreen(ws), { immediate: true });
                   }
             }

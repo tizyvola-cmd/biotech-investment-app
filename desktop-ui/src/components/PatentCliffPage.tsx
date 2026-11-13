@@ -4,7 +4,7 @@
  * LOE-year cliff + TA stacked bars, company drill-down (LOE products
  * with indication / share / efficacy / safety; click → Challengers).
  */
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
 import detailsRaw from "../sheet/vi26Top5ProductDetails.json";
 import {
@@ -63,6 +63,10 @@ type CliffProductDetail = {
   id: string;
   brand: string;
   inn: string;
+  co?: string;
+  modality?: string;
+  moa?: string;
+  target?: string;
   summary?: string;
   indications: CliffIndicationDetail[];
   competitorsPh3?: CliffCompetitor[];
@@ -75,6 +79,19 @@ const DETAILS = detailsRaw as {
   nameToId: Record<string, string>;
 };
 
+type ChallengerCard = {
+  name: string;
+  co: string;
+  modality: string;
+  moa: string;
+  target: string;
+  phase: string;
+  threat: string;
+  note: string;
+  efficacy: string;
+  safety: string;
+};
+
 function threatFromPhase(phase: string | undefined): string {
   const p = String(phase || "").toLowerCase();
   if (/ph\s*3|phase\s*iii|approved/.test(p)) return "High";
@@ -82,15 +99,26 @@ function threatFromPhase(phase: string | undefined): string {
   return "Watch";
 }
 
+function ChallengerField({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  if (children == null || children === "") return null;
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] uppercase tracking-wide text-ink-muted font-semibold">
+        {label}
+      </div>
+      <div className="text-[12px] text-ink leading-snug mt-0.5">{children}</div>
+    </div>
+  );
+}
+
 /** Competitors for an incumbent brand — dossier Ph3→preclinical as challenger cards. */
-function competitorsForIncumbent(productName: string): Array<{
-  name: string;
-  co: string;
-  mech: string;
-  threat: string;
-  note: string;
-  phase: string;
-}> {
+function competitorsForIncumbent(productName: string): ChallengerCard[] {
   const det = lookupCliffDetail(productName);
   if (!det) return [];
   const rows: CliffCompetitor[] = [
@@ -99,14 +127,22 @@ function competitorsForIncumbent(productName: string): Array<{
     ...(det.competitorsPh1 || []),
     ...(det.competitorsPreclinical || []),
   ];
-  return rows.map((r) => ({
-    name: r.name,
-    co: r.co,
-    mech: [r.modality, r.moa].filter(Boolean).join(" · "),
-    threat: threatFromPhase(r.phase),
-    note: r.note || "",
-    phase: r.phase || "",
-  }));
+  return rows.map((r) => {
+    const own = lookupCliffDetail(r.name);
+    const ind0 = own?.indications?.[0];
+    return {
+      name: r.name,
+      co: r.co || own?.co || "",
+      modality: r.modality || own?.modality || "",
+      moa: r.moa || own?.moa || "",
+      target: own?.target || "",
+      phase: r.phase || "",
+      threat: threatFromPhase(r.phase),
+      note: r.note || own?.summary || "",
+      efficacy: ind0?.efficacy || "",
+      safety: ind0?.sideEffects || "",
+    };
+  });
 }
 
 function normCliffName(s: string): string {
@@ -1266,7 +1302,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                                       : `No competitors mapped for ${selectedIncumbent}.`}
                                   </p>
                                 ) : (
-                                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30 max-h-[min(50vh,420px)] overflow-y-auto">
+                                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30 max-h-[min(55vh,520px)] overflow-y-auto">
                                     {selectedChallengers.map((c) => (
                                       <li
                                         key={`${c.name}-${c.co}-${c.phase}`}
@@ -1278,23 +1314,50 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                                               {c.name}
                                             </div>
                                             <div className="text-[12px] text-ink-muted mt-0.5">
-                                              {c.co}
-                                              {c.mech ? (
-                                                <span className="text-ink-muted/80">
-                                                  {" "}
-                                                  · {c.mech}
-                                                </span>
-                                              ) : null}
-                                              {c.phase ? (
-                                                <span className="text-ink-muted/70">
-                                                  {" "}
-                                                  · {c.phase}
-                                                </span>
-                                              ) : null}
+                                              {[c.co, c.modality]
+                                                .filter(Boolean)
+                                                .join(" · ")}
                                             </div>
                                           </div>
                                           <ThreatPill t={c.threat} />
                                         </div>
+                                        <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-md border border-[rgb(var(--border))]/50 bg-[rgb(var(--panel-lab-card-bg))]/60 px-2.5 py-2">
+                                          <ChallengerField
+                                            label={
+                                              c.target
+                                                ? "Target"
+                                                : it
+                                                  ? "MoA / target"
+                                                  : "MoA / target"
+                                            }
+                                          >
+                                            {c.target || c.moa || null}
+                                          </ChallengerField>
+                                          <ChallengerField
+                                            label={it ? "Meccanismo (MoA)" : "MoA"}
+                                          >
+                                            {c.target && c.moa ? c.moa : null}
+                                          </ChallengerField>
+                                          <ChallengerField
+                                            label={
+                                              it ? "Stadio di sviluppo" : "Development stage"
+                                            }
+                                          >
+                                            {c.phase || null}
+                                          </ChallengerField>
+                                        </div>
+                                        {(c.efficacy || c.safety) && (
+                                          <div className="mt-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+                                            <ChallengerField
+                                              label={it ? "Efficacia" : "Efficacy"}
+                                            >
+                                              {c.efficacy || null}
+                                            </ChallengerField>
+                                            <ChallengerField label="Safety / AE">
+                                              {c.safety || null}
+                                            </ChallengerField>
+                                          </div>
+                                        )}
                                         {c.note ? (
                                           <p className="text-[12px] text-ink-muted mt-1.5 mb-0 leading-relaxed">
                                             {c.note}

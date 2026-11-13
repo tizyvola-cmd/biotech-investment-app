@@ -2,12 +2,11 @@
  * Big Pharma Patent Cliff desk — Vi26 strategic-plan modality:
  * sticky filters, KPI strip, thesis (% FY revenue at risk) →
  * LOE-year cliff + TA stacked bars, company drill-down (LOE products
- * with indication / share / efficacy / safety), product tables.
+ * with indication / share / efficacy / safety; click → Challengers).
  */
 import { Fragment, useEffect, useMemo, useState } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
 import detailsRaw from "../sheet/vi26Top5ProductDetails.json";
-import top5Raw from "../sheet/vi26Top5Dataset.json";
 import {
   PATENT_CLIFF_BUCKET_COLOR,
   PATENT_CLIFF_BUCKET_LABEL,
@@ -23,30 +22,6 @@ import { DeskPageScroll } from "./DeskPageScroll";
 
 const D = rawDataset as PatentCliffDataset;
 
-/** Competition Top-6 areas — exposure + product analysis at page bottom. */
-type Top5Incumbent = {
-  co: string;
-  p: string;
-  bn: string;
-  expiry: string;
-  ind?: string;
-  mech?: string;
-};
-type Top5Challenger = {
-  name: string;
-  co: string;
-  mech?: string;
-  threat?: string;
-  note?: string;
-};
-type Top5Area = {
-  k: string;
-  bnLabel: string;
-  color: string;
-  incumbents: Top5Incumbent[];
-  challengers: Top5Challenger[];
-};
-const TOP5 = top5Raw as { areas: Top5Area[] };
 const THREAT_STYLE: Record<string, { bg: string; fg: string }> = {
   High: { bg: "#c2410c", fg: "#fff" },
   Medium: { bg: "#d97706", fg: "#1b1400" },
@@ -65,14 +40,6 @@ function ThreatPill({ t }: { t: string }) {
     </span>
   );
 }
-const TOP5_AREA_COLOR: Record<string, string> = {
-  "Oncology & haem-onc": "#2a78d6",
-  "Cardiovascular & renal": "#eb6834",
-  "Immunology & dermatology": "#1baf7a",
-  "Diabetes & obesity": "#eda100",
-  "Neuroscience & psychiatry": "#4a3aa7",
-  "Alzheimer & neurodegeneration": "#0e7490",
-};
 const CO_BY_NAME = new Map(D.co.map((c) => [c.name, c]));
 const N_CO = D.co.length;
 const N_PR = D.pr.length;
@@ -578,8 +545,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     }
     return { ...EMPTY_FILTERS };
   });
-  const [exposureAreaKey, setExposureAreaKey] = useState(TOP5.areas[0]?.k ?? "");
-  /** Incumbent product selected → drives Challengers panel. */
+  /** LOE product clicked in company drill-down → drives Challengers panel. */
   const [selectedIncumbent, setSelectedIncumbent] = useState<string | null>(null);
 
   useEffect(() => {
@@ -712,9 +678,13 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     [filtered],
   );
 
-  const reset = () => setFilters({ ...EMPTY_FILTERS });
+  const reset = () => {
+    setSelectedIncumbent(null);
+    setFilters({ ...EMPTY_FILTERS });
+  };
 
   const pickCompany = (name: string) => {
+    setSelectedIncumbent(null);
     setFilters((f) => ({ ...f, co: f.co === name ? "" : name }));
   };
 
@@ -725,17 +695,12 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
 
   const lang = it ? "it" : "en";
 
-  const exposureArea = useMemo(
-    () => TOP5.areas.find((a) => a.k === exposureAreaKey) ?? TOP5.areas[0],
-    [exposureAreaKey],
-  );
-
-  // When switching vertical, clear product selection (or keep if still in list).
+  // Clear challenger selection if the product leaves the visible LOE list.
   useEffect(() => {
-    if (!exposureArea || !selectedIncumbent) return;
-    const stillThere = exposureArea.incumbents.some((r) => r.p === selectedIncumbent);
+    if (!selectedIncumbent) return;
+    const stillThere = selectedCoLoeProducts.some((p) => p.p === selectedIncumbent);
     if (!stillThere) setSelectedIncumbent(null);
-  }, [exposureArea, selectedIncumbent]);
+  }, [selectedCoLoeProducts, selectedIncumbent]);
 
   const selectedChallengers = useMemo(() => {
     if (!selectedIncumbent) return [];
@@ -1187,13 +1152,37 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                                         r.rev > 0
                                           ? Math.round(((p.u[2] || 0) / r.rev) * 100)
                                           : 0;
+                                      const on = selectedIncumbent === p.p;
+                                      const nComp = competitorsForIncumbent(p.p).length;
                                       return (
                                         <tr
                                           key={`${p.co}|${p.p}`}
-                                          className="border-b border-[rgb(var(--border))]/50 align-top"
+                                          role="button"
+                                          tabIndex={0}
+                                          aria-pressed={on}
+                                          className={`border-b border-[rgb(var(--border))]/50 align-top cursor-pointer transition-colors ${
+                                            on
+                                              ? "bg-[rgb(var(--accent))]/12"
+                                              : "hover:bg-[rgb(var(--accent))]/8"
+                                          }`}
+                                          onClick={() =>
+                                            setSelectedIncumbent((prev) =>
+                                              prev === p.p ? null : p.p,
+                                            )
+                                          }
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter" || e.key === " ") {
+                                              e.preventDefault();
+                                              setSelectedIncumbent((prev) =>
+                                                prev === p.p ? null : p.p,
+                                              );
+                                            }
+                                          }}
                                         >
                                           <td className="px-2 py-2 min-w-[140px]">
-                                            <b className="text-ink">{p.p}</b>
+                                            <b className="text-[rgb(var(--accent))] underline-offset-2">
+                                              {p.p}
+                                            </b>
                                             <div className="text-[11px] text-ink-muted">
                                               {p.m}
                                             </div>
@@ -1206,6 +1195,15 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                                             >
                                               {PATENT_CLIFF_BUCKET_LABEL[p.bk][lang]}
                                             </span>
+                                            <div className="text-[10.5px] text-ink-muted mt-1">
+                                              {nComp
+                                                ? it
+                                                  ? `${nComp} challenger`
+                                                  : `${nComp} challenger${nComp === 1 ? "" : "s"}`
+                                                : it
+                                                  ? "Nessun challenger mappato"
+                                                  : "No challengers mapped"}
+                                            </div>
                                           </td>
                                           <td className="px-2 py-2 text-ink leading-snug min-w-[140px]">
                                             {clin.indication}
@@ -1246,9 +1244,68 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                             )}
                             <p className="text-[11px] text-ink-muted m-0 mt-2">
                               {it
-                                ? "Share / efficacia / safety da dossier Top5 quando disponibile; altrimenti % sul fatturato FY come proxy di esposizione."
-                                : "Share / efficacy / safety from Top5 dossiers when available; otherwise % of FY revenue as exposure proxy."}
+                                ? "Clicca un prodotto per vedere i challenger. Share / efficacia / safety da dossier Top5 quando disponibile."
+                                : "Click a product to see challengers. Share / efficacy / safety from Top5 dossiers when available."}
                             </p>
+                            {selectedIncumbent ? (
+                              <div className="mt-3 rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden">
+                                <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
+                                  <h4 className="text-[14px] font-semibold m-0 text-ink">
+                                    {it
+                                      ? "Challenger — chi attacca più forte"
+                                      : "Challengers — who is attacking hardest"}
+                                  </h4>
+                                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
+                                    Vs {selectedIncumbent}
+                                  </p>
+                                </div>
+                                {selectedChallengers.length === 0 ? (
+                                  <p className="m-0 px-4 py-6 text-[12.5px] text-ink-muted">
+                                    {it
+                                      ? `Nessun competitor mappato per ${selectedIncumbent}.`
+                                      : `No competitors mapped for ${selectedIncumbent}.`}
+                                  </p>
+                                ) : (
+                                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30 max-h-[min(50vh,420px)] overflow-y-auto">
+                                    {selectedChallengers.map((c) => (
+                                      <li
+                                        key={`${c.name}-${c.co}-${c.phase}`}
+                                        className="px-4 py-3"
+                                      >
+                                        <div className="flex items-start justify-between gap-2 flex-wrap">
+                                          <div className="min-w-0">
+                                            <div className="text-[13px] font-semibold text-ink">
+                                              {c.name}
+                                            </div>
+                                            <div className="text-[12px] text-ink-muted mt-0.5">
+                                              {c.co}
+                                              {c.mech ? (
+                                                <span className="text-ink-muted/80">
+                                                  {" "}
+                                                  · {c.mech}
+                                                </span>
+                                              ) : null}
+                                              {c.phase ? (
+                                                <span className="text-ink-muted/70">
+                                                  {" "}
+                                                  · {c.phase}
+                                                </span>
+                                              ) : null}
+                                            </div>
+                                          </div>
+                                          <ThreatPill t={c.threat} />
+                                        </div>
+                                        {c.note ? (
+                                          <p className="text-[12px] text-ink-muted mt-1.5 mb-0 leading-relaxed">
+                                            {c.note}
+                                          </p>
+                                        ) : null}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </div>
+                            ) : null}
                           </td>
                         </tr>
                       ) : null}
@@ -1258,210 +1315,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
               </tbody>
             </table>
           </div>
-        </section>
-
-        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4">
-          <h3 className="text-[15px] font-semibold m-0 text-ink">
-            {it
-              ? "Prodotti in scadenza · challengers"
-              : "Expiring products · challengers"}
-          </h3>
-          <p className="text-[12px] text-ink-muted mt-0.5 mb-3">
-            {it
-              ? "Scegli un verticale, poi clicca un prodotto a sinistra per vedere chi lo attacca."
-              : "Pick a vertical, then click a product on the left to see who is attacking it."}
-          </p>
-          <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
-            {TOP5.areas.map((a) => {
-              const on = a.k === exposureArea?.k;
-              const color = TOP5_AREA_COLOR[a.k] ?? a.color;
-              return (
-                <button
-                  key={a.k}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  className={`text-[12px] rounded-md px-2.5 py-1.5 border transition-colors ${
-                    on
-                      ? "border-transparent text-white"
-                      : "border-[rgb(var(--border))] text-ink bg-[rgb(var(--bg-deep))]/40 hover:bg-[rgb(var(--accent))]/10"
-                  }`}
-                  style={on ? { background: color } : undefined}
-                  onClick={() => {
-                    setExposureAreaKey(a.k);
-                    setSelectedIncumbent(null);
-                  }}
-                >
-                  <span className="font-medium">{a.k}</span>
-                  <span className={`ml-1.5 tabular-nums ${on ? "opacity-90" : "text-ink-muted"}`}>
-                    {a.bnLabel}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {exposureArea ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
-                <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
-                  <h4 className="text-[14px] font-semibold m-0 text-ink">
-                    {it
-                      ? "Incumbent — chi perde esclusività"
-                      : "Incumbents — who loses exclusivity"}
-                  </h4>
-                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
-                    {exposureArea.k} · {exposureArea.bnLabel}
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-[12.5px] border-collapse">
-                    <thead>
-                      <tr className="text-[11px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50">
-                        <th className="px-3 py-2 font-medium">
-                          {it ? "Azienda" : "Company"}
-                        </th>
-                        <th className="px-3 py-2 font-medium">
-                          {it ? "Prodotto" : "Product"}
-                        </th>
-                        <th className="px-3 py-2 font-medium text-right">$bn</th>
-                        <th className="px-3 py-2 font-medium">
-                          {it ? "Scadenza" : "Expiry"}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {exposureArea.incumbents.map((row) => {
-                        const on = selectedIncumbent === row.p;
-                        const nComp = competitorsForIncumbent(row.p).length;
-                        return (
-                          <tr
-                            key={`${row.co}-${row.p}`}
-                            role="button"
-                            tabIndex={0}
-                            aria-pressed={on}
-                            className={`border-b border-[rgb(var(--border))]/30 last:border-0 align-top cursor-pointer transition-colors ${
-                              on
-                                ? "bg-[rgb(var(--accent))]/12"
-                                : "hover:bg-[rgb(var(--accent))]/8"
-                            }`}
-                            onClick={() =>
-                              setSelectedIncumbent((prev) =>
-                                prev === row.p ? null : row.p,
-                              )
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                setSelectedIncumbent((prev) =>
-                                  prev === row.p ? null : row.p,
-                                );
-                              }
-                            }}
-                          >
-                            <td className="px-3 py-2.5 text-ink font-medium whitespace-nowrap">
-                              {row.co}
-                            </td>
-                            <td className="px-3 py-2.5">
-                              <div className="text-ink font-medium text-[rgb(var(--accent))] underline-offset-2">
-                                {row.p}
-                              </div>
-                              {row.mech ? (
-                                <div className="text-[11px] text-ink-muted mt-0.5">
-                                  {row.mech}
-                                </div>
-                              ) : null}
-                              {row.ind ? (
-                                <div className="text-[11px] text-ink-muted/80 mt-0.5">
-                                  {row.ind}
-                                </div>
-                              ) : null}
-                              <div className="text-[10.5px] text-ink-muted mt-1">
-                                {nComp
-                                  ? it
-                                    ? `${nComp} challenger`
-                                    : `${nComp} challenger${nComp === 1 ? "" : "s"}`
-                                  : it
-                                    ? "Nessun challenger mappato"
-                                    : "No challengers mapped"}
-                              </div>
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink whitespace-nowrap">
-                              {row.bn}
-                            </td>
-                            <td className="px-3 py-2.5 text-ink-muted whitespace-nowrap text-[12px]">
-                              {row.expiry}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
-                <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
-                  <h4 className="text-[14px] font-semibold m-0 text-ink">
-                    {it
-                      ? "Challenger — chi attacca più forte"
-                      : "Challengers — who is attacking hardest"}
-                  </h4>
-                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
-                    {selectedIncumbent
-                      ? it
-                        ? `Vs ${selectedIncumbent}`
-                        : `Vs ${selectedIncumbent}`
-                      : it
-                        ? "Seleziona un prodotto a sinistra"
-                        : "Select a product on the left"}
-                  </p>
-                </div>
-                {!selectedIncumbent ? (
-                  <p className="m-0 px-4 py-6 text-[12.5px] text-ink-muted">
-                    {it
-                      ? "Clicca un prodotto in scadenza per aprire la lista dei competitor (Ph3 → preclinical) dal dossier Competition."
-                      : "Click an expiring product to open its competitor list (Ph3 → preclinical) from the Competition dossier."}
-                  </p>
-                ) : selectedChallengers.length === 0 ? (
-                  <p className="m-0 px-4 py-6 text-[12.5px] text-ink-muted">
-                    {it
-                      ? `Nessun competitor mappato per ${selectedIncumbent}.`
-                      : `No competitors mapped for ${selectedIncumbent}.`}
-                  </p>
-                ) : (
-                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30 max-h-[min(60vh,520px)] overflow-y-auto">
-                    {selectedChallengers.map((c) => (
-                      <li key={`${c.name}-${c.co}-${c.phase}`} className="px-4 py-3">
-                        <div className="flex items-start justify-between gap-2 flex-wrap">
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-semibold text-ink">
-                              {c.name}
-                            </div>
-                            <div className="text-[12px] text-ink-muted mt-0.5">
-                              {c.co}
-                              {c.mech ? (
-                                <span className="text-ink-muted/80"> · {c.mech}</span>
-                              ) : null}
-                              {c.phase ? (
-                                <span className="text-ink-muted/70"> · {c.phase}</span>
-                              ) : null}
-                            </div>
-                          </div>
-                          <ThreatPill t={c.threat} />
-                        </div>
-                        {c.note ? (
-                          <p className="text-[12px] text-ink-muted mt-1.5 mb-0 leading-relaxed">
-                            {c.note}
-                          </p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          ) : null}
         </section>
 
         <footer className="text-[12px] text-ink-muted max-w-[100ch] leading-relaxed">

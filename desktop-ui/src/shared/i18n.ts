@@ -633,8 +633,8 @@ const DICT = {
     it: "Patent Cliff",
   },
   "sidebar.item.vi26Top5": {
-    en: "Top 6 Areas",
-    it: "Top 6 Aree",
+    en: "Competition",
+    it: "Competition",
   },
   "sidebar.item.vi26UkItaly": {
     en: "UK & IT",

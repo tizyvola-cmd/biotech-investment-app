@@ -1941,7 +1941,7 @@ export default function App() {
 
         {renderedScreen === "vi26Top5" && (
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
-            <ViewErrorBoundary label="Top 6 Areas" showTechnicalDetail={showAccessAdmin}>
+            <ViewErrorBoundary label="Competition" showTechnicalDetail={showAccessAdmin}>
               <Vi26Top5Page
                 it={lang === "it"}
                 onOpenScout={() => navigateTo("nextGenScout", { immediate: true })}

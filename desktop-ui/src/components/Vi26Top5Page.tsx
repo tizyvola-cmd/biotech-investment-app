@@ -702,31 +702,6 @@ export function Vi26Top5Page({
     () => D.areas.find((a) => a.k === areaKey) ?? D.areas[0],
     [areaKey],
   );
-  /** Companies with LOE / franchise exposure inside the selected vertical only. */
-  const areaExposure = useMemo(() => {
-    if (!area) return [] as { co: string; bn: number; pct: string; note: string }[];
-    const areaTotal = Number(String(area.bnLabel).replace(/[^0-9.]/g, "")) || 0;
-    const byCo = new Map<string, { bn: number; parts: string[] }>();
-    for (const inc of area.incumbents) {
-      const bn = Number(String(inc.bn).split("·")[0]?.trim()) || 0;
-      const cur = byCo.get(inc.co) ?? { bn: 0, parts: [] };
-      cur.bn += bn;
-      cur.parts.push(`${inc.p} ($${bn.toFixed(1)}bn · ${inc.expiry})`);
-      byCo.set(inc.co, cur);
-    }
-    return [...byCo.entries()]
-      .map(([co, v]) => {
-        const share =
-          areaTotal > 0 ? Math.round((100 * v.bn) / areaTotal) : 0;
-        return {
-          co,
-          bn: v.bn,
-          pct: `${share}%`,
-          note: v.parts.join("; "),
-        };
-      })
-      .sort((a, b) => b.bn - a.bn);
-  }, [area]);
   const selectedDetail = useMemo(
     () => (selectedName ? lookupDetail(selectedName) : null),
     [selectedName],
@@ -829,50 +804,12 @@ export function Vi26Top5Page({
                 </span>
               </h2>
               <p className="text-[12.5px] text-ink-muted mt-1 mb-0">{area.sub}</p>
-            </div>
-
-            <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4">
-              <h3 className="text-[15px] font-semibold m-0 text-ink">
-                {it ? "Esposizione relativa al cliff" : "Relative cliff exposure"}
-              </h3>
-              <p className="text-[12px] text-ink-muted mt-0.5 mb-3">
+              <p className="text-[12px] text-ink-muted mt-2 mb-0">
                 {it
-                  ? `Quota del fatturato a rischio in questo verticale (${area.k} · ${area.bnLabel})`
-                  : `Share of revenue at risk in this vertical (${area.k} · ${area.bnLabel})`}
+                  ? "Clicca un prodotto per indicazioni, linea, eleggibilità, efficacia, side effects, modality/MoA e competitor da preclinical a Ph III."
+                  : "Click a product for indications, line, eligibility, efficacy, side effects, modality/MoA and competitors from preclinical through Ph III."}
               </p>
-              {areaExposure.length ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-                  {areaExposure.map((e) => (
-                    <div
-                      key={e.co}
-                      className="rounded-lg border border-[rgb(var(--border))]/70 px-3 py-2.5 bg-[rgb(var(--bg-deep))]/40"
-                    >
-                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                        <span className="text-[13px] font-medium text-ink">{e.co}</span>
-                        <span className="font-mono text-[14px] text-[#c2410c] tabular-nums shrink-0">
-                          ${e.bn.toFixed(1)}bn · {e.pct}
-                        </span>
-                      </div>
-                      <p className="text-[11.5px] text-ink-muted mt-1 mb-0 leading-snug whitespace-pre-wrap break-words">
-                        {e.note}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[12px] text-ink-muted m-0">
-                  {it
-                    ? "Nessun incumbent LOE mappato per questo verticale."
-                    : "No LOE incumbent mapped for this vertical."}
-                </p>
-              )}
-            </section>
-
-            <p className="text-[12px] text-ink-muted m-0 -mt-1">
-              {it
-                ? "Clicca un prodotto per indicazioni, linea, eleggibilità, efficacia, side effects, modality/MoA e competitor da preclinical a Ph III."
-                : "Click a product for indications, line, eligibility, efficacy, side effects, modality/MoA and competitors from preclinical through Ph III."}
-            </p>
+            </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] overflow-hidden min-w-0">

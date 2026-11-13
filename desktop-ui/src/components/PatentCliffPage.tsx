@@ -7,6 +7,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
 import detailsRaw from "../sheet/vi26Top5ProductDetails.json";
+import top5Raw from "../sheet/vi26Top5Dataset.json";
 import {
   PATENT_CLIFF_BUCKET_COLOR,
   PATENT_CLIFF_BUCKET_LABEL,
@@ -21,6 +22,24 @@ import {
 import { DeskPageScroll } from "./DeskPageScroll";
 
 const D = rawDataset as PatentCliffDataset;
+
+/** Competition Top-6 areas — relative cliff exposure block at page bottom. */
+type Top5Incumbent = { co: string; p: string; bn: string; expiry: string };
+type Top5Area = {
+  k: string;
+  bnLabel: string;
+  color: string;
+  incumbents: Top5Incumbent[];
+};
+const TOP5 = top5Raw as { areas: Top5Area[] };
+const TOP5_AREA_COLOR: Record<string, string> = {
+  "Oncology & haem-onc": "#2a78d6",
+  "Cardiovascular & renal": "#eb6834",
+  "Immunology & dermatology": "#1baf7a",
+  "Diabetes & obesity": "#eda100",
+  "Neuroscience & psychiatry": "#4a3aa7",
+  "Alzheimer & neurodegeneration": "#0e7490",
+};
 const CO_BY_NAME = new Map(D.co.map((c) => [c.name, c]));
 const N_CO = D.co.length;
 const N_PR = D.pr.length;
@@ -480,6 +499,7 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     }
     return { ...EMPTY_FILTERS };
   });
+  const [exposureAreaKey, setExposureAreaKey] = useState(TOP5.areas[0]?.k ?? "");
 
   useEffect(() => {
     try {
@@ -623,6 +643,34 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
       : `${kpis.mc.toLocaleString("en-US", { maximumFractionDigits: 0 })}bn`;
 
   const lang = it ? "it" : "en";
+
+  const exposureArea = useMemo(
+    () => TOP5.areas.find((a) => a.k === exposureAreaKey) ?? TOP5.areas[0],
+    [exposureAreaKey],
+  );
+  const areaExposure = useMemo(() => {
+    if (!exposureArea) return [] as { co: string; bn: number; pct: string; note: string }[];
+    const areaTotal = Number(String(exposureArea.bnLabel).replace(/[^0-9.]/g, "")) || 0;
+    const byCo = new Map<string, { bn: number; parts: string[] }>();
+    for (const inc of exposureArea.incumbents) {
+      const bn = Number(String(inc.bn).split("·")[0]?.trim()) || 0;
+      const cur = byCo.get(inc.co) ?? { bn: 0, parts: [] };
+      cur.bn += bn;
+      cur.parts.push(`${inc.p} ($${bn.toFixed(1)}bn · ${inc.expiry})`);
+      byCo.set(inc.co, cur);
+    }
+    return [...byCo.entries()]
+      .map(([co, v]) => {
+        const share = areaTotal > 0 ? Math.round((100 * v.bn) / areaTotal) : 0;
+        return {
+          co,
+          bn: v.bn,
+          pct: `${share}%`,
+          note: v.parts.join("; "),
+        };
+      })
+      .sort((a, b) => b.bn - a.bn);
+  }, [exposureArea]);
 
   return (
     <DeskPageScroll data-page="patentCliff" className="bg-[rgb(var(--bg-deep))]">
@@ -1140,6 +1188,76 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4">
+          <h3 className="text-[15px] font-semibold m-0 text-ink">
+            {it ? "Esposizione relativa al cliff" : "Relative cliff exposure"}
+          </h3>
+          <p className="text-[12px] text-ink-muted mt-0.5 mb-3">
+            {it
+              ? "Quota del fatturato a rischio per verticale Top interests (Competition)."
+              : "Share of revenue at risk by Top-interest vertical (Competition)."}
+          </p>
+          <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
+            {TOP5.areas.map((a) => {
+              const on = a.k === exposureArea?.k;
+              const color = TOP5_AREA_COLOR[a.k] ?? a.color;
+              return (
+                <button
+                  key={a.k}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  className={`text-[12px] rounded-md px-2.5 py-1.5 border transition-colors ${
+                    on
+                      ? "border-transparent text-white"
+                      : "border-[rgb(var(--border))] text-ink bg-[rgb(var(--bg-deep))]/40 hover:bg-[rgb(var(--accent))]/10"
+                  }`}
+                  style={on ? { background: color } : undefined}
+                  onClick={() => setExposureAreaKey(a.k)}
+                >
+                  <span className="font-medium">{a.k}</span>
+                  <span className={`ml-1.5 tabular-nums ${on ? "opacity-90" : "text-ink-muted"}`}>
+                    {a.bnLabel}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {exposureArea ? (
+            <p className="text-[12px] text-ink-muted mt-0 mb-2.5">
+              {it
+                ? `Verticale: ${exposureArea.k} · ${exposureArea.bnLabel}`
+                : `Vertical: ${exposureArea.k} · ${exposureArea.bnLabel}`}
+            </p>
+          ) : null}
+          {areaExposure.length ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+              {areaExposure.map((e) => (
+                <div
+                  key={e.co}
+                  className="rounded-lg border border-[rgb(var(--border))]/70 px-3 py-2.5 bg-[rgb(var(--bg-deep))]/40"
+                >
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                    <span className="text-[13px] font-medium text-ink">{e.co}</span>
+                    <span className="font-mono text-[14px] text-[#c2410c] tabular-nums shrink-0">
+                      ${e.bn.toFixed(1)}bn · {e.pct}
+                    </span>
+                  </div>
+                  <p className="text-[11.5px] text-ink-muted mt-1 mb-0 leading-snug whitespace-pre-wrap break-words">
+                    {e.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[12px] text-ink-muted m-0">
+              {it
+                ? "Nessun incumbent LOE mappato per questo verticale."
+                : "No LOE incumbent mapped for this vertical."}
+            </p>
+          )}
         </section>
 
         <footer className="text-[12px] text-ink-muted max-w-[100ch] leading-relaxed">

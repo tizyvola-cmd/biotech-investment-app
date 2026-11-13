@@ -67,6 +67,22 @@ const CLIFF_CHIP_STYLE =
 const CLIFF_OFFLIST_CHIP_STYLE =
   "border-blue-300/90 bg-blue-50 text-blue-950";
 
+/**
+ * Rose intensity tracks LOE $ at risk vs the max chip in the block
+ * (√ scale so mid-tier cliffs stay readable).
+ */
+function cliffChipStyleByLoe(riskUsd: number, maxRiskUsd: number): string {
+  if (!(riskUsd > 0) || !(maxRiskUsd > 0)) {
+    return "border-rose-200/70 bg-white text-rose-900/75";
+  }
+  const t = Math.sqrt(riskUsd / maxRiskUsd);
+  if (t >= 0.85) return "border-rose-600 bg-rose-300 text-rose-950";
+  if (t >= 0.65) return "border-rose-500 bg-rose-200 text-rose-950";
+  if (t >= 0.45) return "border-rose-400 bg-rose-100 text-rose-950";
+  if (t >= 0.28) return "border-rose-300/95 bg-rose-50 text-rose-950";
+  return "border-rose-200/90 bg-white text-rose-900/85";
+}
+
 const KIND_STYLE: Record<"startup" | "patent" | "paper", string> = {
   startup: "border-amber-300 bg-amber-100 text-amber-950",
   patent: "border-sky-300 bg-sky-100 text-sky-950",
@@ -337,7 +353,6 @@ function SpaceCountryFilterBar({
   rows,
   onPick,
   onClear,
-  sticky = false,
 }: {
   it: boolean;
   countryFilter: SpaceCountry | null;
@@ -346,15 +361,11 @@ function SpaceCountryFilterBar({
   rows: Array<{ country?: string | null; kind?: string }>;
   onPick: (c: SpaceCountry) => void;
   onClear: () => void;
-  /** Pin above Patents / Paper / Start-ups while scrolling the chart away. */
-  sticky?: boolean;
 }) {
   const nStartups = rows.filter((r) => r.kind === "startup").length;
   return (
     <div
-      className={`flex flex-wrap items-center gap-2 rounded-lg border-2 border-teal-400/70 bg-teal-50 px-3 py-2 shadow-sm ${
-        sticky ? "sticky top-0 z-20" : ""
-      }`}
+      className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-teal-400/70 bg-teal-50 px-3 py-2 shadow-sm"
       role="toolbar"
       aria-label={it ? "Filtra opportunità per paese" : "Filter opportunities by country"}
     >
@@ -439,6 +450,12 @@ function ThemeChips({
       </div>
     );
   }
+  const visible = themes.slice(0, limit);
+  const maxCliffLoeUsd =
+    variant === "cliff"
+      ? Math.max(0, ...visible.map((t) => (t.cliffRiskUsd && t.cliffRiskUsd > 0 ? t.cliffRiskUsd : 0)))
+      : 0;
+
   return (
     <div>
       <h3 className="m-0 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
@@ -446,14 +463,14 @@ function ThemeChips({
         <span className="ml-1 font-normal normal-case tracking-normal">({themes.length})</span>
       </h3>
       <ul className="mb-0 mt-1.5 flex list-none flex-wrap gap-1.5 p-0">
-        {themes.slice(0, limit).map((t) => {
+        {visible.map((t) => {
           const id = themeIdentity(t);
           const selected = selectedId === id;
           const chipClass =
             variant === "cliff"
               ? t.cliffOnPatentList === false
                 ? CLIFF_OFFLIST_CHIP_STYLE
-                : CLIFF_CHIP_STYLE
+                : cliffChipStyleByLoe(t.cliffRiskUsd || 0, maxCliffLoeUsd)
               : t.tag === "enduring"
                 ? TAG_STYLE.enduring
                 : TAG_STYLE.surging;
@@ -1500,7 +1517,19 @@ export function VcTractionInterestPanel({
               {it ? "Spazio selezionato:" : "Selected space:"}{" "}
               <span
                 className={`rounded border px-1.5 py-0.5 ${
-                  selectedTheme.fromCliff ? CLIFF_CHIP_STYLE : TAG_STYLE[selectedTheme.tag]
+                  selectedTheme.fromCliff
+                    ? selectedTheme.cliffOnPatentList === false
+                      ? CLIFF_OFFLIST_CHIP_STYLE
+                      : cliffChipStyleByLoe(
+                          selectedTheme.cliffRiskUsd || 0,
+                          Math.max(
+                            0,
+                            ...interest.cliffAreas.map((t) =>
+                              t.cliffRiskUsd && t.cliffRiskUsd > 0 ? t.cliffRiskUsd : 0,
+                            ),
+                          ),
+                        )
+                    : TAG_STYLE[selectedTheme.tag]
                 }`}
               >
                 {selectedTheme.label}
@@ -1547,15 +1576,6 @@ export function VcTractionInterestPanel({
             countryFilter={countryFilter}
             it={it}
             loading={loadingOpp}
-          />
-          <SpaceCountryFilterBar
-            it={it}
-            countryFilter={countryFilter}
-            availableCountries={availableCountries}
-            rows={[...themePatentsAll, ...themePapersAll, ...themeStartupsAll]}
-            onPick={pickCountry}
-            onClear={() => setCountryFilter(null)}
-            sticky
           />
           <div className="grid gap-3 lg:grid-cols-3">
             <SpaceMatchList

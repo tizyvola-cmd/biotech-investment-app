@@ -1,13 +1,48 @@
 /**
  * Patent-cliff membership for the Start-ups / Patents opening lists.
- * Revenue is the LOE dollars of the matching cliff therapeutic area
- * (dataset `vc.ta[].risk`, USD millions), not the company's own sales.
+ * Revenue is LOE dollars for the therapeutic area — not the company's own sales.
+ *
+ * For the Top 6 desk areas we reuse ``vi26Top5Dataset`` area totals so the BD
+ * interest-map chips match the expiring-revenue sunburst ($273.5bn). Other cliff
+ * TAs keep ``vc.ta[].risk`` from the patent-cliff dataset.
  */
 import cliffRaw from "./patentCliffDataset.json";
+import top5Raw from "./vi26Top5Dataset.json";
 import type { PatentCliffDataset } from "./patentCliffMeta";
 import type { StartupAreaId } from "./platformStartupVerticals";
 
 const CLIFF = cliffRaw as PatentCliffDataset;
+
+type Top5AreaLoe = { k: string; bnLabel: string };
+
+/** Top 6 sunburst area LOE (USD millions), keyed by normalized label. */
+const TOP5_LOE_MN_BY_LABEL: Map<string, number> = (() => {
+  const out = new Map<string, number>();
+  const areas = (top5Raw as { areas?: Top5AreaLoe[] }).areas || [];
+  for (const area of areas) {
+    const label = String(area.k || "").trim();
+    if (!label) continue;
+    const bn = Number(String(area.bnLabel || "").replace(/[^0-9.]/g, "")) || 0;
+    if (bn <= 0) continue;
+    out.set(normCliffLabel(label), bn * 1000);
+  }
+  return out;
+})();
+
+function normCliffLabel(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Prefer Top 6 sunburst LOE when the TA is one of those areas. */
+function loeMnForCliffLabel(label: string, cliffRiskMn: number): number {
+  const top = TOP5_LOE_MN_BY_LABEL.get(normCliffLabel(label));
+  if (top != null && top > 0) return top;
+  return cliffRiskMn > 0 ? cliffRiskMn : 0;
+}
 
 /** Canonical Alzheimer chip label (desk + Traction Path + cliff block). */
 export const ALZHEIMER_CLIFF_LABEL = "Alzheimer & neurodegeneration";
@@ -66,12 +101,12 @@ export function listPatentCliffIndications(): PatentCliffIndication[] {
   const out = rows
     .map((row) => {
       const label = String(row.k || "").trim();
-      const riskMn = Number(row.risk) || 0;
+      const cliffRiskMn = Number(row.risk) || 0;
       const molCount = Number(row.n) || (row.mols || []).length || 0;
       return {
         label,
         areaId: CLIFF_TA_TO_AREA[label] || null,
-        riskMn,
+        riskMn: loeMnForCliffLabel(label, cliffRiskMn),
         molCount,
         onPatentList: true,
       };
@@ -79,7 +114,8 @@ export function listPatentCliffIndications(): PatentCliffIndication[] {
     .filter((row) => row.label);
 
   // Dataset has no separate Alzheimer TA (psychiatry/MS dominate Neuroscience).
-  // Still expose Alzheimer as its own interest-map + Path chip (census area:alzheimer).
+  // Still expose Alzheimer as its own interest-map + Path chip (census area:alzheimer),
+  // with the Top 6 sunburst LOE so the $ matches the donut.
   const hasAlzheimer = out.some(
     (row) =>
       row.areaId === "alzheimer" ||
@@ -89,7 +125,7 @@ export function listPatentCliffIndications(): PatentCliffIndication[] {
     out.push({
       label: ALZHEIMER_CLIFF_LABEL,
       areaId: "alzheimer",
-      riskMn: 0,
+      riskMn: loeMnForCliffLabel(ALZHEIMER_CLIFF_LABEL, 0),
       molCount: 0,
       onPatentList: false,
     });
@@ -110,7 +146,12 @@ export function cliffRiskForArea(area: StartupAreaId | null): CliffAreaRisk {
   if (!area) return { inCliff: false, cliffArea: "", riskMn: null };
   const taName = AREA_TO_CLIFF_TA[area];
   const ta = (CLIFF.vc?.ta || []).find((row) => row.k === taName);
-  const risk = Number(ta?.risk) || 0;
+  const cliffRisk = Number(ta?.risk) || 0;
+  const risk = loeMnForCliffLabel(taName || "", cliffRisk);
+  // Alzheimer is a Top 6 chip even without a patent-list TA row.
+  if (area === "alzheimer" && risk > 0) {
+    return { inCliff: true, cliffArea: ALZHEIMER_CLIFF_LABEL, riskMn: risk };
+  }
   if (!ta || risk <= 0) return { inCliff: false, cliffArea: taName, riskMn: null };
   return { inCliff: true, cliffArea: ta.k, riskMn: risk };
 }

@@ -634,12 +634,14 @@ describe("buildSpaceInterestYearSeries", () => {
     expect(onc).toBeTruthy();
     expect(onc!.fromCliff).toBe(true);
     expect(onc!.label).toMatch(/Oncology/i);
-    expect((onc!.cliffRiskUsd || 0) > 0).toBe(true);
+    // Same Top 6 sunburst total ($107.5bn), not the wider cliff TA ($142.8bn).
+    expect(onc!.cliffRiskUsd).toBeCloseTo(107.5e9, -7);
     const alz = map.cliffAreas.find((t) => t.key === "alzheimer");
     expect(alz).toBeTruthy();
     expect(alz!.fromCliff).toBe(true);
     expect(alz!.axis).toBe("area");
     expect(alz!.label).toMatch(/Alzheimer/i);
+    expect(alz!.cliffRiskUsd).toBeCloseTo(7.0e9, -7);
     expect(dealMatchesInterestTheme(
       deal({
         id: "x",

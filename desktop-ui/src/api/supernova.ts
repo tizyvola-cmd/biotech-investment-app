@@ -5263,6 +5263,9 @@ export type PlatformsCompanyProfilePayload = {
       investors?: string[];
     }>;
     totalRaised?: string | null;
+    website?: string | null;
+    rejectedWebsite?: string | null;
+    rejectedWebsiteHq?: string | null;
     profileGeminiAt?: string | null;
   } | null;
 };

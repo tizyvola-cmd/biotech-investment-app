@@ -479,12 +479,30 @@ export function StartupCompanyCardBody({
   const [modalityIds, setModalityIds] = useState<string[]>(row.modalities || []);
   const [investments, setInvestments] = useState<PlatformCompanyInvestment[]>(row.investments || []);
   const [totalRaised, setTotalRaised] = useState<string | null>(row.totalRaised || null);
+  const [website, setWebsite] = useState<string | null>(row.website || null);
+  const [rejectedWebsite, setRejectedWebsite] = useState<string | null>(
+    row.rejectedWebsite || null,
+  );
+  const [rejectedWebsiteHq, setRejectedWebsiteHq] = useState<string | null>(
+    row.rejectedWebsiteHq || null,
+  );
 
   useEffect(() => {
     setModalityIds(row.modalities || []);
     setInvestments(row.investments || []);
     setTotalRaised(row.totalRaised || null);
-  }, [row.id, row.modalities, row.investments, row.totalRaised]);
+    setWebsite(row.website || null);
+    setRejectedWebsite(row.rejectedWebsite || null);
+    setRejectedWebsiteHq(row.rejectedWebsiteHq || null);
+  }, [
+    row.id,
+    row.modalities,
+    row.investments,
+    row.totalRaised,
+    row.website,
+    row.rejectedWebsite,
+    row.rejectedWebsiteHq,
+  ]);
 
   useEffect(() => {
     let cancelled = false;
@@ -501,8 +519,31 @@ export function StartupCompanyCardBody({
       setModalityIds(row.modalities || []);
       setInvestments(row.investments || []);
       setTotalRaised(row.totalRaised || null);
+      setWebsite(row.website || null);
+      setRejectedWebsite(row.rejectedWebsite || null);
+      setRejectedWebsiteHq(row.rejectedWebsiteHq || null);
       setProfileLoading(false);
       setProfileError(null);
+      // Cached Gemini profile — still probe once for a missing website.
+      if (!row.website) {
+        void (async () => {
+          try {
+            const pack = await fetchPlatformsCompanyProfile({
+              name: row.name,
+              companyId: row.id,
+              persist: true,
+              force: false,
+            });
+            if (cancelled) return;
+            const p = pack.profile || {};
+            if (p.website) setWebsite(String(p.website));
+            if (p.rejectedWebsite) setRejectedWebsite(String(p.rejectedWebsite));
+            if (p.rejectedWebsiteHq) setRejectedWebsiteHq(String(p.rejectedWebsiteHq));
+          } catch {
+            /* ignore — card already usable */
+          }
+        })();
+      }
       return () => {
         cancelled = true;
       };
@@ -568,6 +609,9 @@ export function StartupCompanyCardBody({
           );
         }
         if (p.totalRaised) setTotalRaised(String(p.totalRaised));
+        if (p.website) setWebsite(String(p.website));
+        if (p.rejectedWebsite) setRejectedWebsite(String(p.rejectedWebsite));
+        if (p.rejectedWebsiteHq) setRejectedWebsiteHq(String(p.rejectedWebsiteHq));
       } catch {
         if (!cancelled) {
           setProfileError(
@@ -709,35 +753,62 @@ export function StartupCompanyCardBody({
         </Section>
       ) : null}
 
-      {row.website ? (
-        <div className="mb-2 mt-0 space-y-1">
-          {startupWebsiteBrandMismatch(row) ? (
-            <p className="mb-0 rounded border border-amber-300/80 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-950">
-              {it
-                ? `Attenzione: il sito collegato parla di «${startupWebsiteBrand(row) || "un brand diverso"}», non della ragione sociale del registro. Purpose / Technology dal sito sono nascosti — match probabilmente sbagliato.`
-                : `Warning: the linked site is about “${startupWebsiteBrand(row) || "a different brand"}”, not this registry legal name. Purpose / Technology from that site are hidden — likely a bad match.`}
-            </p>
-          ) : null}
-          <p className="mb-0">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
-              {it ? "Sito · " : "Website · "}
-            </span>
+      <div className="mb-2 mt-0 space-y-1">
+        {website && startupWebsiteBrandMismatch({ ...row, website }) ? (
+          <p className="mb-0 rounded border border-amber-300/80 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-950">
+            {it
+              ? `Attenzione: il sito collegato parla di «${startupWebsiteBrand({ ...row, website }) || "un brand diverso"}», non della ragione sociale del registro. Purpose / Technology dal sito sono nascosti — match probabilmente sbagliato.`
+              : `Warning: the linked site is about “${startupWebsiteBrand({ ...row, website }) || "a different brand"}”, not this registry legal name. Purpose / Technology from that site are hidden — likely a bad match.`}
+          </p>
+        ) : null}
+        <p className="mb-0">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+            {it ? "Sito web · " : "Website · "}
+          </span>
+          {website ? (
+            <>
+              <a
+                href={website.startsWith("http") ? website : `https://${website}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[rgb(var(--accent))] hover:underline"
+              >
+                {website.replace(/^https?:\/\//, "")}
+              </a>
+              {startupWebsiteBrand({ ...row, website }) ? (
+                <span className="ml-1 text-[11.5px] text-black/70">
+                  ({it ? "brand pagina" : "page brand"}:{" "}
+                  {startupWebsiteBrand({ ...row, website })})
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className="text-black/65">—</span>
+          )}
+        </p>
+        {!website && rejectedWebsite ? (
+          <p className="mb-0 text-[11px] text-amber-900">
+            {it
+              ? `Candidato scartato${rejectedWebsiteHq ? ` (HQ ${String(rejectedWebsiteHq).toUpperCase()})` : ""}: `
+              : `Rejected candidate${rejectedWebsiteHq ? ` (HQ ${String(rejectedWebsiteHq).toUpperCase()})` : ""}: `}
             <a
-              href={row.website}
+              href={
+                rejectedWebsite.startsWith("http")
+                  ? rejectedWebsite
+                  : `https://${rejectedWebsite}`
+              }
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-[rgb(var(--accent))] hover:underline"
+              className="underline"
             >
-              {row.website.replace(/^https?:\/\//, "")}
+              {rejectedWebsite.replace(/^https?:\/\//, "")}
             </a>
-            {startupWebsiteBrand(row) ? (
-              <span className="ml-1 text-[11.5px] text-black/70">
-                ({it ? "brand pagina" : "page brand"}: {startupWebsiteBrand(row)})
-              </span>
-            ) : null}
+            {it
+              ? " — non collegato come sito ufficiale (HQ fuori desk UK/IT)."
+              : " — not linked as official site (HQ outside UK/IT desk)."}
           </p>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
 
       {profileLoading ? (
         <p className="mb-2 mt-0 text-[11.5px] text-black/65">
@@ -751,7 +822,8 @@ export function StartupCompanyCardBody({
       ) : null}
 
       {(() => {
-        const brandMismatch = startupWebsiteBrandMismatch(row);
+        const rowWithSite = { ...row, website: website || row.website };
+        const brandMismatch = startupWebsiteBrandMismatch(rowWithSite);
         // Wrong-site dumps (e.g. CARTESIAN S.R.L. ← cartesiantherapeutics.com) stay hidden.
         const safeVp = !brandMismatch && vp && !isNarrativeScrap(vp) ? vp : "";
         const safeTech = !brandMismatch && tech && !isNarrativeScrap(tech) ? tech : "";
@@ -853,7 +925,9 @@ export function StartupCompanyCardBody({
       })()}
 
       {/* Raw homepage scrape only when no safe purpose and site brand matches. */}
-      {row.webSnippet && !startupWebsiteBrandMismatch(row) && !(vp && !isNarrativeScrap(vp)) ? (
+      {row.webSnippet &&
+      !startupWebsiteBrandMismatch({ ...row, website: website || row.website }) &&
+      !(vp && !isNarrativeScrap(vp)) ? (
         <Section title={it ? "Snippet sito (grezzo)" : "Website snippet (raw)"}>
           <p className="mb-0 mt-0 text-[11.5px] text-black/70">{row.webSnippet}</p>
         </Section>
@@ -865,7 +939,7 @@ export function StartupCompanyCardBody({
             ? it
               ? [
                   webDone
-                    ? row.website
+                    ? website
                       ? "Sito controllato: poco testo utile per disease/pipeline."
                       : "Sito non trovato (guess dominio / search)."
                     : null,
@@ -879,7 +953,7 @@ export function StartupCompanyCardBody({
                   .join(" ")
               : [
                   webDone
-                    ? row.website
+                    ? website
                       ? "Website checked: little disease/pipeline text."
                       : "No website found (domain guess / search)."
                     : null,

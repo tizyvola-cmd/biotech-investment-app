@@ -260,8 +260,69 @@ _COMPANY_PROFILE_SCHEMA: dict[str, Any] = {
             "nullable": True,
         },
         "total_raised": {"type": "string", "nullable": True},
+        "website": {"type": "string", "nullable": True},
     },
 }
+
+
+_URL_RE = re.compile(r"^https?://[^\s<>\"']+$", re.I)
+
+
+def _normalize_website_url(raw: str | None) -> str | None:
+    s = str(raw or "").strip()
+    if not s or _PLACEHOLDER_RE.match(s):
+        return None
+    if not re.match(r"^https?://", s, re.I):
+        s = "https://" + s.lstrip("/")
+    if not _URL_RE.match(s):
+        return None
+    return s.rstrip("/")
+
+
+def _ensure_company_website(company: dict[str, Any]) -> bool:
+    """Discover + stamp website when missing. Returns True if the row changed."""
+    if str(company.get("website") or "").strip():
+        return False
+    name = str(company.get("name") or "").strip()
+    if len(name) < 2:
+        return False
+    changed = False
+    try:
+        import sys
+        from pathlib import Path
+
+        scripts = str(Path(__file__).resolve().parent / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from platform_company_web import probe_website  # type: ignore
+    except Exception:  # noqa: BLE001
+        probe_website = None  # type: ignore
+
+    if probe_website is not None and not company.get("webCheckedAt"):
+        try:
+            hit = probe_website(
+                name,
+                known_url=None,
+                desk_country=str(company.get("country") or "") or None,
+            )
+            company["webCheckedAt"] = _now_iso()
+            changed = True
+            disc = str(hit.get("discovery") or "")
+            if disc.startswith("rejected_hq:") or disc == "rejected_spam":
+                rejected = str(hit.get("rejectedWebsite") or "").strip() or None
+                if rejected:
+                    company["rejectedWebsite"] = rejected
+                    if hit.get("rejectedHqCountry"):
+                        company["rejectedWebsiteHq"] = hit.get("rejectedHqCountry")
+            elif hit.get("website"):
+                company["website"] = hit["website"]
+                company.pop("rejectedWebsite", None)
+                company.pop("rejectedWebsiteHq", None)
+                if hit.get("webText"):
+                    company["webSnippet"] = str(hit["webText"])[:1200]
+        except Exception:  # noqa: BLE001
+            logger.exception("website probe failed for %s", name)
+    return changed
 
 
 def _scrub_placeholder(value: Any) -> Any:
@@ -420,14 +481,19 @@ def enrich_company_profile(
         return {"ok": False, "error": "missing_name", "company": name}
 
     # Hard cache: once Gemini has stamped the desk row, never re-query on
-    # deep-dive open (force=true is the only refresh path).
+    # deep-dive open (force=true is the only refresh path). Still try to
+    # fill a missing website so the card can show the link.
     if not force and company.get("profileGeminiAt"):
+        website_updated = _ensure_company_website(company)
         return {
             "ok": True,
             "cached": True,
+            "websiteUpdated": website_updated,
             "company": name,
             "profile": _profile_view(company),
         }
+
+    website_updated = _ensure_company_website(company)
 
     try:
         import ai_secrets_store as sec
@@ -459,8 +525,10 @@ def enrich_company_profile(
         "purpose_en, purpose_it, pipeline_en, pipeline_it, lead_candidate, "
         "technology_en, technology_it, indication_en, indication_it, "
         "modalities, development_stage, lead_investors, molecular_target, "
-        "moa_en, moa_it, activity_kind, investments, total_raised.\n"
+        "moa_en, moa_it, activity_kind, investments, total_raised, website.\n"
         "Writing rules (critical — avoid website dump):\n"
+        "- website = official company homepage URL (https://…) when found; null if unknown. "
+        "Never invent a domain.\n"
         "- purpose_* = 1–2 plain sentences: what the company does and for whom. "
         "No slogans, menus, cookie banners, or nav chrome.\n"
         "- pipeline_* = short program list (asset → indication → stage) when known; "
@@ -498,7 +566,7 @@ def enrich_company_profile(
     prompt = (
         f"Look up this UK/IT biotech / life-science start-up and extract a desk card.\n"
         f"Company legal name: {name}\n"
-        f"Website: {website or 'unknown'}\n"
+        f"Website: {website or 'unknown — please find the official homepage URL'}\n"
         f"Search queries to use: \"{name} biotech\", \"{name} modality\", "
         f"\"{name} MoA\", \"{name} target\", "
         f"\"{name} funding\", \"{name} Series A\", \"{name} raised\", "
@@ -644,6 +712,16 @@ def enrich_company_profile(
         company["investments"] = rounds_out
     if total_raised and (force or not company.get("totalRaised")):
         company["totalRaised"] = total_raised
+
+    gem_site = _normalize_website_url(
+        parsed.get("website") or parsed.get("homepage") or parsed.get("url")
+    )
+    if gem_site and (force or not str(company.get("website") or "").strip()):
+        company["website"] = gem_site
+        company.pop("rejectedWebsite", None)
+        company.pop("rejectedWebsiteHq", None)
+        website_updated = True
+
     # Flatten round investors into investors list when still empty.
     if rounds_out and not (company.get("investors") or company.get("leadInvestors")):
         flat: list[str] = []
@@ -662,6 +740,8 @@ def enrich_company_profile(
     return {
         "ok": True,
         "cached": False,
+        "websiteUpdated": website_updated
+        or bool(str(company.get("website") or "").strip()),
         "company": name,
         "provider": ai_provider.active_provider(),
         "profile": _profile_view(company),
@@ -683,6 +763,9 @@ def _profile_view(company: dict[str, Any]) -> dict[str, Any]:
         "leadInvestors": company.get("leadInvestors") or company.get("investors") or [],
         "investments": company.get("investments") or [],
         "totalRaised": company.get("totalRaised"),
+        "website": company.get("website"),
+        "rejectedWebsite": company.get("rejectedWebsite"),
+        "rejectedWebsiteHq": company.get("rejectedWebsiteHq"),
         "profileGeminiAt": company.get("profileGeminiAt"),
     }
 

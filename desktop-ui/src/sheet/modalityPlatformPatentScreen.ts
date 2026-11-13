@@ -2214,6 +2214,9 @@ export type PlatformCompany = {
   /** legal_name when status inferred from denominazione (IN LIQUIDAZIONE…). */
   statusSource?: string;
   webCheckedAt?: string;
+  /** Candidate site rejected (foreign HQ / spam) — shown as note, not linked as official. */
+  rejectedWebsite?: string | null;
+  rejectedWebsiteHq?: string | null;
   /** discovery | preclinical | clinical | phase1–3 | approved | unknown */
   developmentStage?: string;
   /** Disease vertical id when known (mirrors `vertical` when not platform). */

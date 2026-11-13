@@ -1369,7 +1369,9 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             return _json_safe({"ok": False, "error": "company_not_found", "company": company_name})
         try:
             pack = attach_profile_to_company(company, force=bool(force))
-            if persist and pack.get("ok") and not pack.get("cached"):
+            if persist and pack.get("ok") and (
+                not pack.get("cached") or pack.get("websiteUpdated")
+            ):
                 desk["companies"] = companies
                 _pd.save_desk(desk)
             return _json_safe(pack)

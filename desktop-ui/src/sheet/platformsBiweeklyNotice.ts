@@ -3,6 +3,11 @@ import { incorporatedWithinDays, STARTUP_FORTNIGHT_DAYS } from "./platformStartu
 
 /** Last biweekly batch, kept after dismiss so Patents can reopen the screen. */
 const KEY = "sn_platforms_biweekly_notice_v1";
+/** Hit ids already shown / dismissed — survives refresh so the popup does not repeat. */
+const PRESENTED_KEY = "sn_platforms_biweekly_presented_hits_v1";
+/** Fingerprint of the last auto-opened unread set (guards against ack failures). */
+const AUTO_FP_KEY = "sn_platforms_biweekly_auto_fp_v1";
+const PRESENTED_CAP = 2500;
 
 export type BiweeklyNotice = {
   batchId: string;
@@ -10,13 +15,62 @@ export type BiweeklyNotice = {
   startupCount: number;
 };
 
-/** Batches already auto-opened in this page load. Resets on refresh / login. */
-const openedBatches = new Set<string>();
-
 /** Keep only true fortnight new entries (drop historical backfill dumps). */
 export function isFortnightNewHit(hit: PlatformsNewHit): boolean {
   if ((hit as { backfill?: boolean }).backfill) return false;
   return incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS);
+}
+
+function hitId(hit: PlatformsNewHit): string {
+  return String(hit.id || "").trim();
+}
+
+export function loadPresentedHitIds(): Set<string> {
+  if (typeof localStorage === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(PRESENTED_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw) as string[];
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.map(String).filter(Boolean));
+  } catch {
+    return new Set();
+  }
+}
+
+export function markHitsPresented(ids: string[]): void {
+  if (typeof localStorage === "undefined" || !ids.length) return;
+  try {
+    const next = loadPresentedHitIds();
+    for (const id of ids) {
+      const s = String(id || "").trim();
+      if (s) next.add(s);
+    }
+    const list = [...next];
+    const trimmed =
+      list.length > PRESENTED_CAP ? list.slice(list.length - PRESENTED_CAP) : list;
+    localStorage.setItem(PRESENTED_KEY, JSON.stringify(trimmed));
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+/** Hits the user has not yet been shown (or dismissed). */
+export function unpresentedHits(hits: PlatformsNewHit[]): PlatformsNewHit[] {
+  const presented = loadPresentedHitIds();
+  if (!presented.size) return hits.filter((h) => Boolean(hitId(h)));
+  return hits.filter((h) => {
+    const id = hitId(h);
+    return id && !presented.has(id);
+  });
+}
+
+function fingerprint(hits: PlatformsNewHit[]): string {
+  return hits
+    .map(hitId)
+    .filter(Boolean)
+    .sort()
+    .join("\n");
 }
 
 export function readBiweeklyNotice(): BiweeklyNotice | null {
@@ -59,10 +113,24 @@ export function noticeFromHits(hits: PlatformsNewHit[]): BiweeklyNotice {
   return { batchId, research, startupCount };
 }
 
-/** True the first time this batch should pop in the current page load. */
-export function claimBiweeklyAutoOpen(batchId: string): boolean {
-  const id = batchId || "unread";
-  if (openedBatches.has(id)) return false;
-  openedBatches.add(id);
-  return true;
+/**
+ * Auto-open only for hits never presented before.
+ * Marks them presented immediately so refresh / next day will not repeat the
+ * same list — later popups show only genuinely new ids.
+ * Returns the fresh hits to show, or [] if nothing should auto-open.
+ */
+export function claimBiweeklyAutoOpen(hits: PlatformsNewHit[]): PlatformsNewHit[] {
+  const fresh = unpresentedHits(hits.filter(isFortnightNewHit));
+  if (!fresh.length) return [];
+  const fp = fingerprint(fresh);
+  if (typeof localStorage !== "undefined") {
+    try {
+      if (localStorage.getItem(AUTO_FP_KEY) === fp) return [];
+      localStorage.setItem(AUTO_FP_KEY, fp);
+    } catch {
+      /* ignore */
+    }
+  }
+  markHitsPresented(fresh.map(hitId));
+  return fresh;
 }

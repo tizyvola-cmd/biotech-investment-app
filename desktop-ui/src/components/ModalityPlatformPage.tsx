@@ -18,8 +18,10 @@ import {
 import {
   claimBiweeklyAutoOpen,
   isFortnightNewHit,
+  markHitsPresented,
   noticeFromHits,
   readBiweeklyNotice,
+  unpresentedHits,
   writeBiweeklyNotice,
   type BiweeklyNotice,
 } from "../sheet/platformsBiweeklyNotice";
@@ -1091,6 +1093,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   const [deskRevision, setDeskRevision] = useState(0);
   const [notice, setNotice] = useState<BiweeklyNotice | null>(() => readBiweeklyNotice());
   const [newHitsOpen, setNewHitsOpen] = useState(false);
+  /** Auto-popup payload = only never-shown hits; null = manual reopen of full notice. */
+  const [autoPopupHits, setAutoPopupHits] = useState<PlatformsNewHit[] | null>(null);
   /** Same activity session as Start-ups. Default keeps diagnostics and lab tools off the LOE view. */
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>("therapeutics");
   const [deskQuery, setDeskQuery] = useState("");
@@ -1182,7 +1186,11 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           const next = noticeFromHits(unread);
           writeBiweeklyNotice(next);
           setNotice(next);
-          if (claimBiweeklyAutoOpen(next.batchId)) setNewHitsOpen(true);
+          const fresh = claimBiweeklyAutoOpen(unread);
+          if (fresh.length) {
+            setAutoPopupHits(fresh);
+            setNewHitsOpen(true);
+          }
           return;
         }
         const saved = desk.biweeklyNotice;
@@ -1215,11 +1223,21 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   }, []);
 
   const dismissNewHits = async () => {
+    const shown =
+      autoPopupHits ||
+      (notice?.research || []).filter(isFortnightNewHit);
+    const ids = shown.map((h) => String(h.id || "").trim()).filter(Boolean);
+    markHitsPresented(ids);
     setNewHitsOpen(false);
+    setAutoPopupHits(null);
     try {
-      await ackPlatformsNewHits({ all: true });
+      if (ids.length) {
+        await ackPlatformsNewHits({ ids, all: false });
+      } else {
+        await ackPlatformsNewHits({ all: true });
+      }
     } catch {
-      /* ignore — the session copy stays on the Patents button */
+      /* local presented set already blocks re-auto-open */
     }
   };
 
@@ -1469,9 +1487,25 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
   return (
     <DeskPageScroll data-page="modalityPlatforms" className="bg-[rgb(var(--bg-deep))]">
       <PlatformsNewHitsModal
-        open={newHitsOpen && Boolean(notice && (notice.research.length > 0 || notice.startupCount > 0))}
-        hits={(notice?.research || []).filter(isFortnightNewHit)}
-        startupCount={notice?.startupCount || 0}
+        open={
+          newHitsOpen &&
+          Boolean(
+            (autoPopupHits && autoPopupHits.length > 0) ||
+              (notice &&
+                (notice.research.filter(isFortnightNewHit).length > 0 ||
+                  notice.startupCount > 0)),
+          )
+        }
+        hits={
+          autoPopupHits
+            ? autoPopupHits.filter((h) => h.kind !== "company")
+            : (notice?.research || []).filter(isFortnightNewHit)
+        }
+        startupCount={
+          autoPopupHits
+            ? autoPopupHits.filter((h) => h.kind === "company").length
+            : notice?.startupCount || 0
+        }
         it={it}
         onClose={() => {
           void dismissNewHits();
@@ -1494,7 +1528,10 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
               <button
                 type="button"
                 className="mt-1 shrink-0 rounded-full border border-[rgb(var(--border))] px-3 py-1 text-[12px] font-semibold text-ink hover:bg-[rgb(var(--accent))]/10"
-                onClick={() => setNewHitsOpen(true)}
+                onClick={() => {
+                  setAutoPopupHits(null);
+                  setNewHitsOpen(true);
+                }}
               >
                 {it
                   ? `Screening biweekly · ${notice.research.filter(isFortnightNewHit).length}`

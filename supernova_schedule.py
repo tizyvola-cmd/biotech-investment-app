@@ -9,7 +9,8 @@ Timezone-aware refresh windows for the web host scheduler (``Europe/Rome`` defau
 * **Saturday WeeklyFull** — Sabato, una volta al giorno nella finestra ``at``–``window_end`` (default 07:00–14:00).
 * **Guidance Calendar** — Lunedì ``at`` (default 10:30) + catch-up mid-week se saltato.
 * **8-K dossier** — Mercoledì ``at`` (default 07:15) + catch-up late-week se saltato.
-* **VC Traction** — Lunedì ``at`` (default 08:45) + catch-up mid-week se saltato.
+* **VC Traction daily** — Lun–Ven ≥ ``10:00`` Gemini Search deals settimana corrente (+ catch-up stesso giorno).
+* **VC Traction full** — Lunedì ``at`` (default 08:45) + catch-up mid-week se saltato.
 * **Traction Path chart** — primo lunedì del mese ``at`` (default 07:35) + catch-up dopo se saltato
   (papers / patents / clinical M / deals / start-ups).
 * **Google Trends** — giorni NYSE aperti 10:00/16:00/21:00 Rome; weekend/festivi 11:30/17:00.
@@ -253,6 +254,23 @@ def should_run_vc_traction_weekly(
     return should_run_guidance_calendar_weekly(now, last_week=last_week, at=at)
 
 
+def should_run_vc_traction_daily(
+    now: dt.datetime,
+    *,
+    last_date: dt.date | None,
+    at: dt.time,
+) -> bool:
+    """
+    Weekday once after ``at`` (default 10:00 Rome): Gemini current-week deals.
+    Catch-up any time later the same day if the 10:00 slot was missed.
+    """
+    if not is_weekday(now.date()):
+        return False
+    if last_date == now.date():
+        return False
+    return _minutes(now.time()) >= _minutes(at)
+
+
 def calendar_month_key(d: dt.date) -> str:
     return f"{d.year:04d}-{d.month:02d}"
 
@@ -356,6 +374,7 @@ __all__ = [
     "should_run_guidance_calendar_weekly",
     "should_run_8k_dossier_weekly",
     "should_run_vc_traction_weekly",
+    "should_run_vc_traction_daily",
     "calendar_month_key",
     "first_monday_of_month",
     "should_run_first_monday_monthly",

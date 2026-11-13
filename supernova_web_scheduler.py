@@ -52,8 +52,10 @@ Schedule (``Europe/Rome`` by default):
   (OPS/keyword patents + papers → ``data/platforms_desk.json`` + new-hit popup).
 
 * **VC Traction desk**:
-  Lunedì ~08:45 Rome → Gemini refresh corpus M&A/partnerships (cache settimanale).
-  Catch-up automatico mar–dom se il lunedì è stato saltato.
+  Lun–Ven ≥10:00 Rome → Gemini Search dei deals della settimana corrente
+  (merge nel corpus; aggiorna «Deals of the week»).
+  Catch-up automatico più tardi nello stesso giorno se le 10:00 sono state saltate.
+  Lunedì ~08:45 Rome → refresh corpus storico completo (opzionale / force).
 
 * **Traction Path chart (mensile)**:
   Primo lunedì del mese ≥07:35 Rome → ``scripts/run_traction_path_monthly_refresh.py``
@@ -93,6 +95,7 @@ from supernova_schedule import (
     should_run_guidance_calendar_weekly,
     should_run_8k_dossier_weekly,
     should_run_vc_traction_weekly,
+    should_run_vc_traction_daily,
     should_run_traction_path_monthly,
     calendar_month_key,
     iso_week_key,
@@ -130,6 +133,7 @@ _last_eis_date: date | None = None
 _last_guidance_cal_week: str | None = None
 _last_8k_dossier_week: str | None = None
 _last_vc_traction_week: str | None = None
+_last_vc_traction_date: date | None = None
 _last_model_lab_date: date | None = None
 _last_saturday_weekly_full_date: date | None = None
 _last_trends_slot: str | None = None
@@ -159,6 +163,7 @@ _DATE_STATE_KEYS = (
     ("sds_date", "_last_sds_date"),
     ("daily_news_date", "_last_daily_news_date"),
     ("eis_date", "_last_eis_date"),
+    ("vc_traction_date", "_last_vc_traction_date"),
     ("model_lab_date", "_last_model_lab_date"),
     ("daily_run", "_last_daily_run"),
     ("saturday_weekly_full_date", "_last_saturday_weekly_full_date"),
@@ -633,14 +638,15 @@ def run_ticker_8k_dossier_weekly() -> bool:
 
 
 def run_vc_traction_weekly() -> bool:
-    """Monday morning: Gemini refresh of Traction M&A/partnership corpus (weekly cache)."""
-    global _last_vc_traction_week
+    """Monday morning: full Gemini refresh of Traction M&A/partnership corpus."""
+    global _last_vc_traction_week, _last_vc_traction_date
     try:
         from vc_traction_desk import get_vc_traction
 
         with _LOCK:
             payload = get_vc_traction(force_refresh=True)
         _last_vc_traction_week = iso_week_key(date.today())
+        _last_vc_traction_date = date.today()
         save_scheduler_state()
         logger.info(
             "Scheduler: VC Traction weekly OK — deals=%s source=%s gemini=%s week=%s",
@@ -652,6 +658,29 @@ def run_vc_traction_weekly() -> bool:
         return bool(payload.get("ok"))
     except Exception:
         logger.exception("Scheduler: VC Traction weekly failed")
+        return False
+
+
+def run_vc_traction_daily() -> bool:
+    """Weekday ≥10:00 Rome: Gemini Search for current-week deals → Deals of the week."""
+    global _last_vc_traction_date
+    try:
+        from vc_traction_desk import refresh_vc_traction_current_week
+
+        with _LOCK:
+            payload = refresh_vc_traction_current_week()
+        _last_vc_traction_date = date.today()
+        save_scheduler_state()
+        logger.info(
+            "Scheduler: VC Traction daily OK — deals=%s weekDeals=%s gemini=%s date=%s",
+            payload.get("dealCount"),
+            payload.get("weekDealCount"),
+            (payload.get("gemini") or {}).get("ok"),
+            _last_vc_traction_date,
+        )
+        return bool(payload.get("ok"))
+    except Exception:
+        logger.exception("Scheduler: VC Traction daily failed")
         return False
 
 
@@ -846,7 +875,7 @@ def _run_market_context_mcs_snapshot() -> None:
 
 
 def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
-    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_vc_traction_week, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date, _last_platform_screen_date, _last_traction_path_month
+    global _last_hourly_slot, _last_hourly_date, _last_morning_date, _last_hot_zone_migrate_date, _last_desk_morning_cache_date, _last_desk_hourly_slot, _last_desk_hourly_date, _last_sds_date, _last_daily_news_date, _last_daily_news_hour, _last_eis_date, _last_guidance_cal_week, _last_8k_dossier_week, _last_vc_traction_week, _last_vc_traction_date, _last_model_lab_date, _last_daily_run, _last_saturday_weekly_full_date, _last_trends_slot, _last_fda_adcom_month, _last_universe_discovery_month, _last_catalyst_calendar_month, _last_fda_briefing_date, _last_fda_briefing_at, _last_event_vol_date, _last_catalyst_si_date, _last_catalyst_uoa_date, _last_platform_screen_date, _last_traction_path_month
 
     poll_sec = max(30, cfg.scheduler_poll_seconds)
     daily_hour = cfg.daily_refresh_hour
@@ -1098,7 +1127,16 @@ def _scheduler_loop(cfg: SupernovaConfig, stop: threading.Event) -> None:
             _last_eis_date = today
             continue
 
-        # ── VC Traction (Monday ~08:45 + mid-week catch-up) ──
+        # ── VC Traction daily (Lun–Ven ≥10:00) — current-week Gemini Search ──
+        if should_run_vc_traction_daily(
+            now_local,
+            last_date=_last_vc_traction_date,
+            at=dt_time(10, 0),
+        ):
+            run_vc_traction_daily()
+            continue
+
+        # ── VC Traction full corpus (Monday ~08:45 + mid-week catch-up) ──
         if should_run_vc_traction_weekly(
             now_local,
             last_week=_last_vc_traction_week,
@@ -1334,6 +1372,7 @@ __all__ = [
     "run_guidance_calendar_refresh",
     "run_ticker_8k_dossier_weekly",
     "run_vc_traction_weekly",
+    "run_vc_traction_daily",
     "run_traction_path_monthly",
     "run_event_vol_refresh",
     "run_catalyst_short_interest_refresh",

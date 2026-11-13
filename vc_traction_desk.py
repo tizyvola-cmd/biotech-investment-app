@@ -1,7 +1,8 @@
 """
 VC Traction desk — recent pharma/biotech M&A and partnerships.
 
-Gemini + Google Search refresh (cached weekly). Each deal is tagged with deal type,
+Gemini + Google Search: current-week deals refresh daily (scheduler 10:00 Rome);
+full corpus can still be force-refreshed. Each deal is tagged with deal type,
 technologies, pipeline, stage, modality, and whether it sits in a SuperNova
 patent-cliff clinical space (from patentCliffDataset.json).
 """
@@ -19,10 +20,10 @@ from typing import Any
 logger = logging.getLogger("supernova.vc_traction")
 
 _CACHE_DIR = Path("data") / "cache" / "vc_traction"
-_CACHE_TTL_S = 7 * 24 * 3600  # weekly refresh cadence
+_CACHE_TTL_S = 36 * 3600  # daily week refresh; allow overnight stale reads
 _CACHE_KEY = "deals_v4"
 _HISTORY_START_YEAR = 2018
-_REFRESH_CADENCE = "weekly"
+_REFRESH_CADENCE = "daily"
 # Prefer lite / Flash SKUs that still accept new keys (2.x Flash returned 404).
 _GEMINI_MODELS = (
     "gemini-3.5-flash",
@@ -1519,6 +1520,233 @@ def _merge_deals(
     return out
 
 
+def _current_week_bounds(
+    now: datetime | None = None,
+) -> tuple[datetime, datetime]:
+    now = now or datetime.now(timezone.utc)
+    day = datetime(now.year, now.month, now.day, tzinfo=timezone.utc)
+    start = day - timedelta(days=day.weekday())
+    end = start + timedelta(days=6, hours=23, minutes=59, seconds=59)
+    return start, end
+
+
+def _gemini_fetch_current_week_deals() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Gemini + Search for deals announced in the current ISO week only."""
+    meta: dict[str, Any] = {
+        "ok": False,
+        "error": None,
+        "cached": False,
+        "windows": [],
+        "modelsUsed": [],
+        "rawDealCount": 0,
+        "fill": "current_week",
+    }
+    try:
+        import ai_secrets_store as sec
+
+        sec.load_and_apply()
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import ai_provider
+        from google import genai
+        from google.genai import types
+    except Exception as exc:  # noqa: BLE001
+        meta["error"] = f"import:{type(exc).__name__}"
+        return [], meta
+
+    api_key = ai_provider.get_api_key("gemini")
+    if not api_key or "gemini" not in ai_provider.configured_providers():
+        meta["error"] = "no_ai_key"
+        return [], meta
+
+    cliff_names = [a["k"] for a in _load_cliff_areas()[:24]]
+    system = (
+        "You are a biotech/pharma BD analyst. Return ONLY valid JSON. "
+        "Focus on publicly reported landmark and mid-size deals "
+        "(M&A, partnerships, licensing, options, JVs, asset purchases). "
+        "Prefer disclosed economics. Use Google Search. No markdown. "
+        "Do not invent deals."
+    )
+    schema_hint = (
+        "Return JSON: {\"deals\":[{\n"
+        '  "date":"YYYY-MM-DD",\n'
+        '  "dealType":"m_and_a|partnership|licensing|option|jv|asset_purchase|other",\n'
+        '  "title":"...",\n'
+        '  "buyer":"acquirer or lead partner",\n'
+        '  "partner":"other partner if not acquisition",\n'
+        '  "target":"acquired company if M&A",\n'
+        '  "valueUsd": number or null,\n'
+        '  "upfrontUsd": number or null,\n'
+        '  "milestonesUsd": number or null,\n'
+        '  "valueNote":"short note",\n'
+        '  "description":"2-4 sentences on strategic rationale",\n'
+        '  "technologies":["..."],\n'
+        '  "pipeline":["asset or program names"],\n'
+        '  "stage":"discovery|preclinical|phase1|phase2|phase3|filed|approved|commercial|mixed|unknown",\n'
+        '  "modality":["small_mol|peptide|antibody|adc|bispecific|cell_therapy|gene_therapy|rna|protac|degrader|radioligand|vaccine|platform|other"],\n'
+        '  "indications":["..."],\n'
+        '  "sources":[{"title":"...","url":"https://..."}]\n'
+        "}]}\n"
+        "Split economics into upfrontUsd vs milestonesUsd whenever disclosed; valueUsd = total if known.\n"
+        "When relevant, emphasize overlaps with these patent-cliff spaces:\n"
+        + "; ".join(cliff_names)
+        + "\nIf value unknown, use null."
+    )
+
+    week_start, week_end = _current_week_bounds()
+    prompt = (
+        f"Search for pharma/biotech M&A, asset purchases, licensing, partnership, "
+        f"option and JV deals announced between {week_start.date().isoformat()} and "
+        f"{week_end.date().isoformat()} (inclusive, current calendar week). "
+        f"Include Big Pharma and mid-cap biotech. List every publicly reported deal "
+        f"you can verify for that week; if none, return {{\"deals\":[]}}.\n"
+        + schema_hint
+    )
+
+    client = genai.Client(api_key=api_key)
+    raw_text, err, model_used = _gemini_generate_json(
+        client=client,
+        types_mod=types,
+        system=system,
+        prompt=prompt,
+        models=_GEMINI_MODELS,
+    )
+    wmeta: dict[str, Any] = {
+        "from": week_start.date().isoformat(),
+        "to": week_end.date().isoformat(),
+        "ok": False,
+        "count": 0,
+        "model": model_used,
+        "error": None,
+        "fill": "current_week",
+    }
+    if model_used:
+        meta["modelsUsed"].append(model_used)
+    if not raw_text:
+        wmeta["error"] = err or "gemini_empty"
+        meta["error"] = wmeta["error"]
+        meta["windows"].append(wmeta)
+        return [], meta
+
+    kept: list[dict[str, Any]] = []
+    for row in _parse_gemini_deals_json(raw_text):
+        ds = str(row.get("date") or "")[:10]
+        try:
+            dt = datetime.fromisoformat(ds).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if week_start <= dt <= week_end:
+            kept.append(row)
+
+    # Deduplicate within the week batch.
+    deduped: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in kept:
+        key = _deal_dedupe_key(row)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(row)
+
+    wmeta["ok"] = bool(deduped)
+    wmeta["count"] = len(deduped)
+    if not deduped:
+        wmeta["error"] = "empty_or_out_of_window"
+        meta["error"] = wmeta["error"]
+    meta["windows"].append(wmeta)
+    meta["rawDealCount"] = len(deduped)
+    meta["ok"] = bool(deduped)
+    return deduped, meta
+
+
+def refresh_vc_traction_current_week() -> dict[str, Any]:
+    """
+    Daily job: Gemini-search this week's deals and merge into the cached corpus.
+    Preserves prior history; updates ``updated_at`` and week window metadata.
+    """
+    week_start, week_end = _current_week_bounds()
+    week_deals, gi_week = _gemini_fetch_current_week_deals()
+    normalized_week: list[dict[str, Any]] = []
+    for i, raw in enumerate(week_deals):
+        d = _normalize_deal(raw if isinstance(raw, dict) else {}, idx=7000 + i)
+        if d:
+            normalized_week.append(d)
+
+    cached = _cache_get(_CACHE_KEY, allow_stale=True) or {}
+    existing = list(cached.get("deals") or [])
+    seed = [
+        d
+        for i, raw in enumerate(_seed_deals())
+        if (d := _normalize_deal(raw, idx=i)) is not None
+    ]
+    live = [d for d in existing if not str(d.get("id", "")).startswith("seed")]
+    live.extend(normalized_week)
+    merged = _annotate(_merge_deals(seed, live))
+
+    gi = dict(cached.get("gemini") or {})
+    gi["ok"] = bool(gi.get("ok")) or bool(gi_week.get("ok"))
+    if gi_week.get("error") and not gi_week.get("ok"):
+        gi["lastWeekError"] = gi_week.get("error")
+    else:
+        gi.pop("lastWeekError", None)
+    gi["rawDealCount"] = len({_deal_dedupe_key(d) for d in live})
+    windows = [w for w in list(gi.get("windows") or []) if w.get("fill") != "current_week"]
+    windows.extend(gi_week.get("windows") or [])
+    gi["windows"] = windows
+    models = list(gi.get("modelsUsed") or [])
+    for m in gi_week.get("modelsUsed") or []:
+        if m and m not in models:
+            models.append(m)
+    gi["modelsUsed"] = models
+
+    end_year = datetime.now(timezone.utc).year
+    week_n = 0
+    for d in merged:
+        ds = str(d.get("date") or "")[:10]
+        try:
+            dt = datetime.fromisoformat(ds).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if week_start <= dt <= week_end:
+            week_n += 1
+
+    payload = {
+        "ok": True,
+        "deals": merged,
+        "dealCount": len(merged),
+        "cliffHitCount": sum(
+            1 for d in merged if (d.get("patentCliff") or {}).get("onCliff")
+        ),
+        "historyFromYear": cached.get("historyFromYear", _HISTORY_START_YEAR),
+        "historyToYear": end_year,
+        "cliffAreas": cached.get("cliffAreas") or _load_cliff_areas(),
+        "source": "seed+gemini" if live else (cached.get("source") or "seed"),
+        "gemini": gi,
+        "refreshCadence": _REFRESH_CADENCE,
+        "weekDealCount": week_n,
+        "note": (
+            f"Pharma/biotech M&A and partnerships {_HISTORY_START_YEAR}–{end_year}. "
+            "Patent-cliff flag = overlap with SuperNova LOE clinical spaces. "
+            "Current-week deals refresh daily via Gemini Search (10:00 Rome)."
+        ),
+        "updated_at": _now_iso(),
+        "cached": False,
+    }
+    _cache_set(_CACHE_KEY, {k: v for k, v in payload.items() if k != "cached"})
+    logger.info(
+        "VC Traction week refresh: week=%s..%s new_gemini=%s week_total=%s corpus=%s ok=%s err=%s",
+        week_start.date().isoformat(),
+        week_end.date().isoformat(),
+        len(normalized_week),
+        week_n,
+        payload["dealCount"],
+        gi_week.get("ok"),
+        gi_week.get("error"),
+    )
+    return payload
+
+
 def get_vc_traction(*, force_refresh: bool = False) -> dict[str, Any]:
     """Return traction payload for the VC desk UI (history from 2018)."""
     if not force_refresh:
@@ -1554,7 +1782,7 @@ def get_vc_traction(*, force_refresh: bool = False) -> dict[str, Any]:
         "note": (
             f"Pharma/biotech M&A and partnerships {_HISTORY_START_YEAR}–{end_year}. "
             "Patent-cliff flag = overlap with SuperNova LOE clinical spaces. "
-            "Corpus refresh is weekly."
+            "Current-week deals refresh daily via Gemini Search (10:00 Rome)."
         ),
         "updated_at": _now_iso(),
         "cached": False,

@@ -429,17 +429,43 @@ export function InvestmentSimulationView({
   const [topOpps, setTopOpps] = useState<TopOppsSnapshot>(() => getActiveTopOpps());
   const [top2BuySell, setTop2BuySell] = useState<Top2BuySellSnapshot>(() => getTop2BuySell());
   const [lastRecalcAt, setLastRecalcAt] = useState(() => Date.now());
+  const HELD_DIVE_LS = "supernova_deep_dive_held_v1";
   const [heldDeepDive, setHeldDeepDive] = useState<{ ticker: string | null; rowKey: string | null }>(
-    () => ({
-      ticker: focusTicker?.ticker?.trim().toUpperCase() || null,
-      rowKey: focusTicker?.rowKey?.trim() || null,
-    }),
+    () => {
+      const fromFocus = {
+        ticker: focusTicker?.ticker?.trim().toUpperCase() || null,
+        rowKey: focusTicker?.rowKey?.trim() || null,
+      };
+      if (fromFocus.ticker || fromFocus.rowKey) return fromFocus;
+      try {
+        const raw = sessionStorage.getItem(HELD_DIVE_LS);
+        if (!raw) return { ticker: null, rowKey: null };
+        const parsed = JSON.parse(raw) as { ticker?: string; rowKey?: string };
+        return {
+          ticker: parsed.ticker?.trim().toUpperCase() || null,
+          rowKey: parsed.rowKey?.trim() || null,
+        };
+      } catch {
+        return { ticker: null, rowKey: null };
+      }
+    },
   );
   useEffect(() => {
     const ticker = focusTicker?.ticker?.trim().toUpperCase() || null;
     const rowKey = focusTicker?.rowKey?.trim() || null;
     if (ticker || rowKey) setHeldDeepDive({ ticker, rowKey });
   }, [focusTicker?.ticker, focusTicker?.rowKey]);
+  useEffect(() => {
+    try {
+      if (heldDeepDive.ticker || heldDeepDive.rowKey) {
+        sessionStorage.setItem(HELD_DIVE_LS, JSON.stringify(heldDeepDive));
+      } else {
+        sessionStorage.removeItem(HELD_DIVE_LS);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [heldDeepDive]);
   const [cdScanBusy, setCdScanBusy] = useState(false);
   const [cdScanPhase, setCdScanPhase] = useState<string | null>(null);
   const [cdScanError, setCdScanError] = useState<string | null>(null);

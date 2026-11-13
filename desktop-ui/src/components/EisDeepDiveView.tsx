@@ -76,15 +76,16 @@ export function EisDeepDiveView({
     if (!tk) return;
     setTickerInput(tk);
     const cur = getEisDeepDiveFocus();
-    if (!cur || cur.ticker !== tk) {
-      const row = findSimRowForTicker(simTable, tk);
-      setEisDeepDiveFocus({
-        ticker: tk,
-        clinicalKpi: clinicalKpiFromSimRow(row),
-        simRow: row,
-      });
-    }
-  }, [tickerProp, simTable]);
+    if (cur?.ticker === tk) return;
+    const row = findSimRowForTicker(simTable, tk);
+    setEisDeepDiveFocus({
+      ticker: tk,
+      clinicalKpi: clinicalKpiFromSimRow(row),
+      simRow: row,
+    });
+    // Intentionally only when the parent ticker changes — not on every simTable identity churn.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tickerProp]);
 
   useEffect(() => {
     if (focus?.ticker) setTickerInput(focus.ticker);

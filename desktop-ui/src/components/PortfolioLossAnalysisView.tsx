@@ -176,6 +176,7 @@ import { PortfolioExitButton, type PortfolioSellHandler } from "./PortfolioExitB
 import { PortfolioRegisterBuyButton, type PortfolioRegisterBuyHandler } from "./PortfolioRegisterBuyButton";
 import { EisDeepDiveView } from "./EisDeepDiveView";
 import { TickerFinancial8kPanel } from "./TickerFinancial8kPanel";
+import { ViewErrorBoundary } from "./ViewErrorBoundary";
 import {
   setEisDeepDiveFocus,
   getEisDeepDiveFocus,
@@ -4816,23 +4817,16 @@ export function PortfolioLossAnalysisView({
   useEffect(() => {
     const rowKey = focusRowKey?.trim();
     const tk = focusTicker?.trim().toUpperCase();
-    if (!rowKey && !tk) {
-      // Focus consumed — keep landedTickerKey so held-ticker churn cannot
-      // re-run landOnCompanyDive and snap R&D / Financial back to dive.
-      return;
-    }
-    const focusTag = `${rowKey ?? ""}|${tk ?? ""}|${focusNonce ?? 0}`;
+    if (!rowKey && !tk) return;
+
     const tickerKey = `${rowKey ?? ""}|${tk ?? ""}`;
-    // After the first open for this ticker, ignore re-renders unless App sends
-    // a fresh focusNonce (explicit new navigation).
-    if (
-      focusNonce == null &&
-      landedTickerKeyRef.current === tickerKey &&
-      deepDiveKey
-    ) {
-      return;
+    // One-shot per ticker unless App sends a fresh focusNonce (new navigation).
+    if (focusNonce == null && landedTickerKeyRef.current === tickerKey) return;
+    if (focusNonce != null) {
+      const focusTag = `${tickerKey}|${focusNonce}`;
+      if (scrolledFocusTagRef.current === focusTag) return;
+      scrolledFocusTagRef.current = focusTag;
     }
-    if (scrolledFocusTagRef.current === focusTag) return;
 
     const land = resolveTopKpiLandTarget(
       rowKey,
@@ -4846,46 +4840,41 @@ export function PortfolioLossAnalysisView({
       (rowKey ? visibleItems.find((i) => i.key === rowKey) : undefined) ??
       (tk ? visibleItems.find((i) => i.ticker.toUpperCase() === tk) : undefined);
 
-    /** Top KPI table removed — catalyst deep-links always open the company dive. */
     const landOnCompanyDive = (key: string) => {
-      scrolledFocusTagRef.current = focusTag;
       landedTickerKeyRef.current = tickerKey;
       scrollToItem(key, undefined, {
         eis: openEis,
-        // Re-runs keep R&D / Financial if the user already switched tabs.
         preservePane: !openEis,
       });
     };
 
     if (!hit) {
-      if (openDeepDive || preferTopKpi || tk) {
-        const simRow = tk
-          ? (simTable?.rows ?? []).find(
-              (r) => String(r["Ticker"] ?? "").trim().toUpperCase() === tk,
-            )
-          : undefined;
-        const diveKey =
-          rowKey ||
-          (tk && simRow
-            ? normalizedRowKey(tk, String(simRow["Completion Date"] ?? ""))
-            : null) ||
-          tk ||
-          null;
-        if (!diveKey) return;
-        if (openEis && tk) {
-          const rowRec = (simRow as Record<string, unknown> | undefined) ?? null;
-          const focus = getEisDeepDiveFocus();
-          if (!focus || focus.ticker !== tk) {
-            setEisDeepDiveFocus({
-              ticker: tk,
-              clinicalKpi: clinicalKpiFromSimRow(rowRec),
-              simRow: rowRec,
-            });
-          }
+      if (!(openDeepDive || preferTopKpi || tk)) return;
+      const simRow = tk
+        ? (simTable?.rows ?? []).find(
+            (r) => String(r["Ticker"] ?? "").trim().toUpperCase() === tk,
+          )
+        : undefined;
+      const diveKey =
+        rowKey ||
+        (tk && simRow
+          ? normalizedRowKey(tk, String(simRow["Completion Date"] ?? ""))
+          : null) ||
+        tk ||
+        null;
+      if (!diveKey) return;
+      if (openEis && tk) {
+        const rowRec = (simRow as Record<string, unknown> | undefined) ?? null;
+        const focus = getEisDeepDiveFocus();
+        if (!focus || focus.ticker !== tk) {
+          setEisDeepDiveFocus({
+            ticker: tk,
+            clinicalKpi: clinicalKpiFromSimRow(rowRec),
+            simRow: rowRec,
+          });
         }
-        landOnCompanyDive(diveKey);
-        return;
       }
+      landOnCompanyDive(diveKey);
       return;
     }
 
@@ -4901,24 +4890,10 @@ export function PortfolioLossAnalysisView({
       }
     }
     landOnCompanyDive(hit.key);
-  }, [
-    focusRowKey,
-    focusTicker,
-    focusNonce,
-    preferTopKpi,
-    openDeepDive,
-    openEis,
-    scrollToItem,
-    onFocusTickerConsumed,
-    visibleItems,
-    visibleKpiItems,
-    portfolioItems,
-    opportunityItemsAllScopes,
-    catalystItems,
-    simTable,
-    rowByKey,
-    deepDiveKey,
-  ]);
+    // Do NOT depend on visibleItems / deepDiveKey / scrollToItem identity —
+    // those churn and were re-landing the pane (freeze + kick back to Catalyst).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRowKey, focusTicker, focusNonce, openEis, openDeepDive, preferTopKpi]);
 
   const summary = useMemo(() => summarizeLossAnalysis(visibleItems), [visibleItems]);
 
@@ -4999,7 +4974,7 @@ export function PortfolioLossAnalysisView({
           <div
             className="relative z-20 flex gap-0.5 p-0.5 rounded-md seg-toggle-track shrink-0"
             role="tablist"
-            data-dive-tabs="v2"
+            data-dive-tabs="v3"
             aria-label={lang === "it" ? "Sezioni Deep Dive" : "Deep Dive sections"}
           >
               <span
@@ -5111,33 +5086,29 @@ export function PortfolioLossAnalysisView({
             : "panel-stack-scroll flex-1 min-h-0 overflow-y-auto overscroll-y-contain px-3 pt-2 pb-3 space-y-2"
         }
       >
+        {/* One heavy pane at a time — mounting Financial+R&D+card together froze / kicked out. */}
         {mode !== "hub" && evalPane === "eis" ? (
-          <EisDeepDiveView
-            simTable={simTable}
-            it={lang === "it"}
-            embedded
-            ticker={
-              deepDiveItem?.ticker ?? deepDiveKey?.split("|")[0] ?? null
-            }
-            onBack={() => setEvalPane("dive")}
-            backLabel={
-              deepDiveItem?.ticker ??
-              deepDiveKey?.split("|")[0] ??
-              t("sim.lossAnalysis.pane.diveTip")
-            }
-          />
+          <ViewErrorBoundary label="Deep Dive R&D">
+            <EisDeepDiveView
+              simTable={simTable}
+              it={lang === "it"}
+              embedded
+              ticker={
+                deepDiveItem?.ticker ?? deepDiveKey?.split("|")[0] ?? null
+              }
+              onBack={() => setEvalPane("dive")}
+              backLabel={
+                deepDiveItem?.ticker ??
+                deepDiveKey?.split("|")[0] ??
+                t("sim.lossAnalysis.pane.diveTip")
+              }
+            />
+          </ViewErrorBoundary>
         ) : null}
-        {/* Prefetch Financial while on company/R&D; show only on Financial tab. */}
         {mode !== "hub" &&
+        evalPane === "financial" &&
         (deepDiveItem?.ticker || deepDiveKey?.split("|")[0]) ? (
-          <div
-            className={
-              evalPane === "financial"
-                ? "block"
-                : "hidden pointer-events-none"
-            }
-            aria-hidden={evalPane !== "financial"}
-          >
+          <ViewErrorBoundary label="Deep Dive Financial">
             <TickerFinancial8kPanel
               ticker={
                 deepDiveItem?.ticker ??
@@ -5147,7 +5118,7 @@ export function PortfolioLossAnalysisView({
               company={deepDiveItem?.company ?? null}
               it={lang === "it"}
             />
-          </div>
+          </ViewErrorBoundary>
         ) : null}
         {mode !== "hub" && evalPane === "dive" ? (
           deepDiveItem ? (

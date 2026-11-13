@@ -50,27 +50,13 @@ import {
 
 // #region agent log
 function dbgKpiLog(
-  hypothesisId: string,
-  location: string,
-  message: string,
-  data: Record<string, unknown>,
-  runId = "post-fix-v4",
+  _hypothesisId: string,
+  _location: string,
+  _message: string,
+  _data: Record<string, unknown>,
+  _runId = "post-fix-v4",
 ): void {
-  const payload = {
-    sessionId: "adfce3",
-    runId,
-    hypothesisId,
-    location,
-    message,
-    data,
-    timestamp: Date.now(),
-  };
-  if (import.meta.env.DEV) console.debug("[kpi-debug]", payload);
-  fetch("http://127.0.0.1:7443/ingest/63a622b5-654b-444c-ad8f-190102d8c47d", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Debug-Session-Id": "adfce3" },
-    body: JSON.stringify(payload),
-  }).catch(() => {});
+  // Debug ingest disabled — was firing on KPI churn and added main-thread noise.
 }
 // #endregion
 
@@ -4192,19 +4178,19 @@ export function PortfolioLossAnalysisView({
 
   /**
    * Top KPI table removed — Deep Dive is company-only.
-   * If a dive key is open, keep the shell (missing-item UI) — never bounce to Catalyst
-   * just because the row is still resolving. Only bounce empty landings with no key.
+   * Only exit to Catalyst when we truly have no ticker context after a short
+   * grace period (avoid race: openDeepDive true before seedDeepDiveKey lands).
    */
   useEffect(() => {
     if (!onBack) return;
     if (deepDiveKey) return;
-    const awaitingFocus = Boolean(
-      focusTicker?.trim() || focusRowKey?.trim(),
-    );
-    if (awaitingFocus) return;
-    if (openDeepDive || preferTopKpi) {
+    if (focusTicker?.trim() || focusRowKey?.trim()) return;
+    if (!(openDeepDive || preferTopKpi)) return;
+    const timer = window.setTimeout(() => {
+      if (landedTickerKeyRef.current) return;
       onBack();
-    }
+    }, 800);
+    return () => window.clearTimeout(timer);
   }, [
     onBack,
     deepDiveKey,
@@ -4255,12 +4241,23 @@ export function PortfolioLossAnalysisView({
     [simTable, chartBundle, sdsRows],
   );
 
+  /**
+   * Company Deep Dive no longer shows Top KPI — computing pattern/EIS for the
+   * full universe froze the tab ("Page Unresponsive"). Only the open card.
+   */
   const patternRecByKey = useMemo(() => {
     const map = new Map<string, CdPatternTickerRecommendation>();
     if (!simTable?.rows?.length) return map;
+    const targets =
+      deepDiveKey && deepDiveItem
+        ? [deepDiveItem]
+        : embedded
+          ? []
+          : items;
+    if (!targets.length) return map;
     const merged = reconcileInvestSimInputs(inputs, simTable.rows);
     const langCode = lang === "it" ? "it" : "en";
-    for (const item of items) {
+    for (const item of targets) {
       const simRow = rowByKey.get(item.key);
       if (!simRow) continue;
       const chartPts = item.seriesKey ? pointsBySeriesKey.get(item.seriesKey) ?? null : null;
@@ -4287,10 +4284,18 @@ export function PortfolioLossAnalysisView({
     pointsBySeriesKey,
     lang,
     eisSuperScoreState,
+    deepDiveKey,
+    deepDiveItem,
+    embedded,
   ]);
 
   /** Top KPI table only — portfolio first, then ≤2 mo off-book catalysts. */
   const visibleKpiItems = useMemo(() => {
+    // Deep Dive page: no Top KPI table — keep list empty so volume/FDA/intraday
+    // batch hooks do not fan out across the whole universe.
+    if (embedded && deepDiveKey) {
+      return deepDiveItem ? [deepDiveItem] : [];
+    }
     let base = unifiedTopKpiItems;
     if (
       kpiFocusPinKey &&
@@ -4316,6 +4321,9 @@ export function PortfolioLossAnalysisView({
     }
     return base;
   }, [
+    embedded,
+    deepDiveKey,
+    deepDiveItem,
     unifiedTopKpiItems,
     sortByActionSolidity,
     kpiFocusPinKey,
@@ -4458,13 +4466,21 @@ export function PortfolioLossAnalysisView({
     return base;
   }, [items, sortByActionSolidity]);
 
-  const kpiTickerKey = useMemo(
-    () =>
-      [...new Set(items.map((i) => i.ticker.trim().toUpperCase()).filter(Boolean))]
-        .slice(0, 80)
-        .join(","),
-    [items],
-  );
+  const kpiTickerKey = useMemo(() => {
+    if (embedded && deepDiveKey) {
+      const tk = (
+        deepDiveItem?.ticker ||
+        deepDiveKey.split("|")[0] ||
+        ""
+      )
+        .trim()
+        .toUpperCase();
+      return tk;
+    }
+    return [...new Set(items.map((i) => i.ticker.trim().toUpperCase()).filter(Boolean))]
+      .slice(0, 80)
+      .join(",");
+  }, [embedded, deepDiveKey, deepDiveItem, items]);
 
   useEffect(() => {
     if (!kpiTickerKey) {
@@ -4974,7 +4990,7 @@ export function PortfolioLossAnalysisView({
           <div
             className="relative z-20 flex gap-0.5 p-0.5 rounded-md seg-toggle-track shrink-0"
             role="tablist"
-            data-dive-tabs="v3"
+            data-dive-tabs="v4"
             aria-label={lang === "it" ? "Sezioni Deep Dive" : "Deep Dive sections"}
           >
               <span

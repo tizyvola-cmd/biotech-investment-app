@@ -575,29 +575,29 @@ function InterestMapLegend({ it }: { it: boolean }) {
           {interestTagLabel("enduring", it)}
         </span>
         {it
-          ? " — interesse persistente (deal solidi prior + ancora attivi)"
-          : " — prolonged interest (solid prior deals, still active)"}
+          ? " — interesse persistente (deal prior + ancora nel focus)"
+          : " — prolonged interest (prior deals + still in focus)"}
       </span>
       <span>
         <span className="font-semibold text-amber-800">
           {interestTagLabel("surging", it)}
         </span>
         {it
-          ? " — in forte aumento (deal focus ≥2× vs media prior)"
-          : " — hard acceleration (focus deals ≥2× vs prior avg)"}
+          ? " — in forte aumento (lift ≥2× vs prior)"
+          : " — hard acceleration (lift ≥2× vs prior)"}
       </span>
       <span>
         <span className="font-semibold text-sky-800">
           {interestTagLabel("emerging", it)}
         </span>
         {it
-          ? " — nuova area (poca storia prior, compare nel focus)"
-          : " — newly visible (little prior history, shows in focus)"}
+          ? " — nuova area (poca storia prior)"
+          : " — newly visible (little prior history)"}
       </span>
       <span>
         {it
-          ? "Intensità colore ∝ LOE $ · un tema = una lista · 🔥 = hot oggi"
-          : "Color intensity ∝ LOE $ · one theme = one list · 🔥 = hot today"}
+          ? "Colore ∝ LOE $ · un tema = una lista · 🔥 = hot oggi"
+          : "Color ∝ LOE $ · one theme = one list · 🔥 = hot today"}
       </span>
     </p>
   );

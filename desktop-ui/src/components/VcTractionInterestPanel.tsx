@@ -569,51 +569,37 @@ function ThemeChips({
 
 function InterestMapLegend({ it }: { it: boolean }) {
   return (
-    <aside className="rounded-lg border border-teal-200/70 bg-white/80 px-2.5 py-2 text-[11px] leading-snug text-ink">
-      <h3 className="m-0 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
-        {it ? "Legenda" : "Legend"}
-      </h3>
-      <ul className="mb-0 mt-1.5 list-none space-y-2 p-0">
-        <li>
-          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.enduring}`}>
-            {interestTagLabel("enduring", it)}
-          </span>
-          <p className="mb-0 mt-0.5 text-ink-muted">
-            {it
-              ? "Interesse persistente: il tema aveva già deal solidi negli anni prior ed è ancora attivo nel focus."
-              : "Prolonged interest: solid prior-year deal flow and still active in the focus year."}
-          </p>
-        </li>
-        <li>
-          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.surging}`}>
-            {interestTagLabel("surging", it)}
-          </span>
-          <p className="mb-0 mt-0.5 text-ink-muted">
-            {it
-              ? "In forte aumento: nel focus i deal salgono ≥2× rispetto alla media degli anni prior."
-              : "Hard acceleration: focus-year deals lift ≥2× vs the prior-year average."}
-          </p>
-        </li>
-        <li>
-          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.emerging}`}>
-            {interestTagLabel("emerging", it)}
-          </span>
-          <p className="mb-0 mt-0.5 text-ink-muted">
-            {it
-              ? "Nuova area: poca o nessuna storia prior, compare (o ricompare) nel focus."
-              : "New / newly visible: little prior history; shows up in the focus year."}
-          </p>
-        </li>
-      </ul>
-      <p className="mb-0 mt-2 border-t border-black/10 pt-2 text-ink-muted">
+    <p className="mb-0 mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[11px] leading-snug text-ink-muted">
+      <span>
+        <span className="font-semibold text-emerald-800">
+          {interestTagLabel("enduring", it)}
+        </span>
         {it
-          ? "Colore: intensità ∝ LOE $ a rischio (più scuro = cliff più grande). Un tema compare in una sola lista."
-          : "Color: intensity ∝ LOE $ at risk (darker = larger cliff). Each theme appears in only one list."}
-      </p>
-      <p className="mb-0 mt-1 text-ink-muted">
-        {it ? "🔥 = hot oggi (top accelerazioni nel focus)." : "🔥 = hot today (top focus-year accelerations)."}
-      </p>
-    </aside>
+          ? " — interesse persistente (deal solidi prior + ancora attivi)"
+          : " — prolonged interest (solid prior deals, still active)"}
+      </span>
+      <span>
+        <span className="font-semibold text-amber-800">
+          {interestTagLabel("surging", it)}
+        </span>
+        {it
+          ? " — in forte aumento (deal focus ≥2× vs media prior)"
+          : " — hard acceleration (focus deals ≥2× vs prior avg)"}
+      </span>
+      <span>
+        <span className="font-semibold text-sky-800">
+          {interestTagLabel("emerging", it)}
+        </span>
+        {it
+          ? " — nuova area (poca storia prior, compare nel focus)"
+          : " — newly visible (little prior history, shows in focus)"}
+      </span>
+      <span>
+        {it
+          ? "Intensità colore ∝ LOE $ · un tema = una lista · 🔥 = hot oggi"
+          : "Color intensity ∝ LOE $ · one theme = one list · 🔥 = hot today"}
+      </span>
+    </p>
   );
 }
 
@@ -1599,7 +1585,7 @@ export function VcTractionInterestPanel({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_minmax(200px,0.9fr)]">
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <ThemeChips
           title={interestTagLabel("enduring", it)}
           themes={bands.enduring}
@@ -1633,8 +1619,8 @@ export function VcTractionInterestPanel({
           cliffLoeByLabel={cliffLoeByLabel}
           maxLoeUsd={maxCliffLoeUsd}
         />
-        <InterestMapLegend it={it} />
       </div>
+      <InterestMapLegend it={it} />
 
       {!selectedTheme ? (
         <p className="mb-0 mt-4 rounded-md border border-dashed border-teal-300/80 bg-white/70 px-3 py-3 text-[13px] text-ink-muted">

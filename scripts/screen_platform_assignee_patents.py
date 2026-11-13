@@ -68,7 +68,7 @@ def google(query: str, assignee: str) -> list[dict]:
     raw = (
         f"q={urllib.parse.quote_plus(query)}"
         f"&assignee={urllib.parse.quote_plus(assignee)}"
-        f"&after={patent_min_ymd(years=5)}&num=8"
+        f"&after={patent_min_ymd()}&num=8"
     )
     url = "https://patents.google.com/xhr/query?url=" + urllib.parse.quote(raw, safe="") + "&exp="
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})

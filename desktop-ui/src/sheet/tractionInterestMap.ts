@@ -84,6 +84,60 @@ export type TractionInterestMap = {
   cliffAreas: InterestTheme[];
 };
 
+/** Deduped Path chip bands — each theme identity appears in exactly one list. */
+export type UniqueInterestBands = {
+  enduring: InterestTheme[];
+  surging: InterestTheme[];
+  emerging: InterestTheme[];
+};
+
+/**
+ * Fold deal-flow + cliff chips into Enduring / Surging / Emerging with no
+ * duplicates. Prefer the deal-flow tag when both exist; copy LOE from cliff.
+ */
+export function uniqueInterestBands(map: TractionInterestMap): UniqueInterestBands {
+  const byId = new Map<string, InterestTheme>();
+
+  for (const t of [...map.enduring, ...map.surging, ...map.emerging]) {
+    byId.set(themeIdentity(t), { ...t });
+  }
+
+  for (const cliff of map.cliffAreas) {
+    const id = themeIdentity(cliff);
+    const prev = byId.get(id);
+    if (prev) {
+      byId.set(id, {
+        ...prev,
+        fromCliff: true,
+        cliffRiskUsd: Math.max(prev.cliffRiskUsd || 0, cliff.cliffRiskUsd || 0) || undefined,
+        cliffOnPatentList: cliff.cliffOnPatentList ?? prev.cliffOnPatentList,
+      });
+      continue;
+    }
+    byId.set(id, { ...cliff });
+  }
+
+  const enduring: InterestTheme[] = [];
+  const surging: InterestTheme[] = [];
+  const emerging: InterestTheme[] = [];
+  for (const t of byId.values()) {
+    if (t.tag === "enduring") enduring.push(t);
+    else if (t.tag === "surging") surging.push(t);
+    else emerging.push(t);
+  }
+
+  const rank = (a: InterestTheme, b: InterestTheme) =>
+    (b.cliffRiskUsd || 0) - (a.cliffRiskUsd || 0) ||
+    b.focusDeals - a.focusDeals ||
+    b.lift - a.lift ||
+    a.label.localeCompare(b.label);
+
+  enduring.sort(rank);
+  surging.sort(rank);
+  emerging.sort(rank);
+  return { enduring, surging, emerging };
+}
+
 export type MatchedOpportunity = {
   kind: "startup" | "simulation" | "patent" | "paper";
   id: string;
@@ -132,6 +186,16 @@ const TAG_WEIGHT: Record<InterestTag, number> = {
   enduring: 2,
   emerging: 1,
 };
+
+/** One momentum tag per card: surging > enduring > emerging. */
+export function primaryInterestTags(
+  tags: Iterable<InterestTag>,
+): InterestTag[] {
+  const ranked = [...new Set(tags)].sort(
+    (a, b) => TAG_WEIGHT[b] - TAG_WEIGHT[a],
+  );
+  return ranked.length ? [ranked[0]] : [];
+}
 
 /**
  * Umbrella therapeutic spaces → concrete indication / disease search terms.
@@ -1016,7 +1080,7 @@ export function matchStartupsToInterest(
       id: String(row.id || row.companyNumber || name),
       name,
       score,
-      tags: [...tagSet].sort((a, b) => TAG_WEIGHT[b] - TAG_WEIGHT[a]),
+      tags: primaryInterestTags(tagSet),
       matchedThemes: dedupeMatched(matched),
       modalities: mods,
       area,
@@ -1240,7 +1304,7 @@ function scoreTextAgainstInterest(
   if (axes.size >= 2) score += 2;
   return {
     score,
-    tags: [...tagSet].sort((a, b) => TAG_WEIGHT[b] - TAG_WEIGHT[a]),
+    tags: primaryInterestTags(tagSet),
     matched: dedupeMatched(matched),
     area,
     modalities: [...new Set(mods)],
@@ -1398,7 +1462,7 @@ export function matchSimulationToInterest(
       id: `${ticker}|${row.completionDate || ""}`,
       name: ticker,
       score,
-      tags: [...tagSet].sort((a, b) => TAG_WEIGHT[b] - TAG_WEIGHT[a]),
+      tags: primaryInterestTags(tagSet),
       matchedThemes: dedupeMatched(matched),
       modalities: matched.filter((m) => m.axis === "modality").map((m) => m.key),
       area: area,

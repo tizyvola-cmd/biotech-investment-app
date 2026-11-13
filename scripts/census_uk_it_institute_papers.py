@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
@@ -36,10 +37,25 @@ SIX_SEARCH = (
 )
 
 
-def _get(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": MAILTO})
-    with urllib.request.urlopen(req, timeout=60) as res:
-        return json.loads(res.read().decode("utf-8"))
+def _get(url: str, *, retries: int = 8) -> dict:
+    last: Exception | None = None
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"User-Agent": MAILTO})
+        try:
+            with urllib.request.urlopen(req, timeout=90) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            last = exc
+            if int(getattr(exc, "code", 0) or 0) != 429:
+                raise
+            wait = min(180.0, 8.0 * (2**attempt))
+            print(f"  429 backoff {wait:.0f}s (attempt {attempt + 1}/{retries})", flush=True)
+            time.sleep(wait)
+        except Exception as exc:  # noqa: BLE001 — network flake
+            last = exc
+            time.sleep(min(30.0, 2.0 * (attempt + 1)))
+    assert last is not None
+    raise last
 
 
 def resolve_institution(inst: dict) -> str | None:
@@ -111,12 +127,12 @@ def count_works(inst_ids: list[str], year_from: int, *, six_only: bool = False) 
             )
         data = _get(url)
         total += int((data.get("meta") or {}).get("count") or 0)
-        time.sleep(0.25)
+        time.sleep(0.6)
     return total
 
 
 def main() -> None:
-    year_from = paper_year_from(years=2)
+    year_from = paper_year_from()
     rows = load_institute_rows()
     id_cache: dict[str, dict] = {}
     if ID_CACHE.is_file():

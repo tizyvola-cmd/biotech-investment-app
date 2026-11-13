@@ -103,7 +103,7 @@ def get_works(query: str, year_from: int, year_to: int) -> list[dict]:
 
 def main() -> None:
     therapeutics_only = "--keep-all-activities" not in sys.argv
-    year_from = paper_year_from(years=2)
+    year_from = paper_year_from()
     year_to = date.today().year
     papers: dict = {}
     skipped_non_tx = 0

@@ -4,6 +4,7 @@ import type { PlatformCompany } from "./modalityPlatformPatentScreen";
 import {
   buildSpaceInterestYearSeries,
   buildTractionInterestMap,
+  uniqueInterestBands,
   dealMatchesInterestTheme,
   matchBelongsToTheme,
   matchPatentsToInterest,
@@ -651,6 +652,23 @@ describe("buildSpaceInterestYearSeries", () => {
       }),
       onc!,
     )).toBe(true);
+
+    const bands = uniqueInterestBands(map);
+    const ids = [
+      ...bands.enduring,
+      ...bands.surging,
+      ...bands.emerging,
+    ].map((t) => `${t.axis}:${t.key}`);
+    expect(new Set(ids).size).toBe(ids.length);
+    const oncBand =
+      bands.enduring.find((t) => t.key === "oncology") ||
+      bands.surging.find((t) => t.key === "oncology") ||
+      bands.emerging.find((t) => t.key === "oncology");
+    expect(oncBand).toBeTruthy();
+    expect(oncBand!.cliffRiskUsd).toBeCloseTo(107.5e9, -7);
+    expect(bands.enduring.filter((t) => t.key === "oncology").length +
+      bands.surging.filter((t) => t.key === "oncology").length +
+      bands.emerging.filter((t) => t.key === "oncology").length).toBe(1);
   });
 
   it("folds raw obesity indication chips onto the diabetes_obesity census", () => {

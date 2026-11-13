@@ -25,18 +25,30 @@ import {
 const NOW = new Date("2026-10-26T12:00:00Z");
 
 describe("developmentStageForCompany", () => {
-  it("calls a preclinical company clinical when a study is still in play", () => {
+  it("calls a preclinical company clinical when a CT.gov study is still in play", () => {
     expect(clinicalStudyInPlay({ status: "RECRUITING", phase: "PHASE 1" })).toBe(true);
     expect(clinicalStudyInPlay({ status: "COMPLETED", phase: "PHASE 1" })).toBe(false);
     expect(
-      developmentStageForCompany("preclinical", [{ status: "RECRUITING", phase: "PHASE 1" }]),
-    ).toBe("clinical");
+      developmentStageForCompany("preclinical", [
+        { nctId: "NCT1", status: "RECRUITING", phase: "PHASE 1" },
+      ]),
+    ).toBe("phase1");
     expect(
-      developmentStageForCompany("preclinical", [{ status: "COMPLETED", phase: "PHASE 1" }]),
-    ).toBe("preclinical");
-    expect(developmentStageForCompany("phase2", [{ status: "ACTIVE_NOT_RECRUITING", phase: "PHASE 2" }])).toBe(
-      "phase2",
-    );
+      developmentStageForCompany("preclinical", [
+        { nctId: "NCT1", status: "COMPLETED", phase: "PHASE 1" },
+      ]),
+    ).toBe("phase1");
+    expect(
+      developmentStageForCompany("phase2", [
+        { nctId: "NCT2", status: "ACTIVE_NOT_RECRUITING", phase: "PHASE 2" },
+      ]),
+    ).toBe("phase2");
+  });
+
+  it("does not keep website Phase II without an NCT (Notovir)", () => {
+    expect(developmentStageForCompany("phase2", [])).toBe("unknown");
+    expect(developmentStageForCompany("clinical", [])).toBe("unknown");
+    expect(developmentStageForCompany("preclinical", [])).toBe("preclinical");
   });
 });
 

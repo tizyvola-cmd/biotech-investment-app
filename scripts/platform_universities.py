@@ -7,7 +7,7 @@ Run 2 (university deep search) queries each row's OPS applicant CQL.
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -15,18 +15,29 @@ _ROOT = Path(__file__).resolve().parent
 _ROSTER = _ROOT / "platform_institutes_uk_it.json"
 
 
-def patent_min_ymd(*, years: int = 5) -> str:
-    """YYYYMMDD lower bound for patent publication date (rolling window)."""
-    d = date.today() - timedelta(days=365 * years)
-    return d.strftime("%Y%m%d")
+# Traction path chart + institute screens: keep filings/papers from 2019.
+PATENT_HISTORY_FLOOR_YEAR = 2019
+PAPER_HISTORY_FLOOR_YEAR = 2019
 
 
-def patent_min_year(*, years: int = 5) -> int:
-    return date.today().year - years
+def patent_min_ymd(*, years: int | None = None) -> str:
+    """YYYYMMDD lower bound for patent publication date (rolling window, floor 2019)."""
+    y = patent_min_year(years=years)
+    return f"{y}0101"
 
 
-def paper_year_from(*, years: int = 2) -> int:
-    return date.today().year - years
+def patent_min_year(*, years: int | None = None) -> int:
+    """Earliest patent year to collect. Default reaches ``PATENT_HISTORY_FLOOR_YEAR``."""
+    if years is None:
+        years = max(5, date.today().year - PATENT_HISTORY_FLOOR_YEAR)
+    return max(PATENT_HISTORY_FLOOR_YEAR, date.today().year - years)
+
+
+def paper_year_from(*, years: int | None = None) -> int:
+    """Earliest paper year. Default reaches ``PAPER_HISTORY_FLOOR_YEAR`` (OpenAlex census / screens)."""
+    if years is None:
+        years = max(2, date.today().year - PAPER_HISTORY_FLOOR_YEAR)
+    return max(PAPER_HISTORY_FLOOR_YEAR, date.today().year - years)
 
 
 def _load_institutes() -> list[dict[str, Any]]:

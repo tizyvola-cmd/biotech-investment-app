@@ -5080,7 +5080,7 @@ export type PlatformsDeskPayload = {
   };
   /** OpenAlex worldwide paper counts by Traction space × year (from 2019). */
   spaceYearPaperCensus?: SpaceYearPaperCensus | null;
-  /** Google Patents GB/IT counts by Traction space × year (from 2019). */
+  /** Keyword patent census (EPO OPS / BigQuery) by Traction space × year. */
   spaceYearPatentCensus?: SpaceYearPatentCensus | null;
   /** ClinicalTrials.gov maturity M=(n3+n4)/(n1..n4) by Traction space × year. */
   spaceYearClinicalCensus?: SpaceYearClinicalCensus | null;
@@ -5102,11 +5102,17 @@ export type SpaceYearPatentCensus = {
   ok?: boolean;
   asOf?: string;
   generatedAt?: string;
+  generated_at?: string;
   scope?: string;
   source?: string;
+  unit?: string;
+  date_basis?: string;
+  fields?: string;
   yearFrom?: number;
   yearTo?: number;
   note?: string;
+  queries?: Record<string, string>;
+  searches?: Record<string, string>;
   spaces?: Record<
     string,
     Record<
@@ -5246,6 +5252,7 @@ export type PlatformsCompanyProfilePayload = {
     indication?: { en?: string; it?: string } | null;
     modalities?: string[];
     molecularTarget?: string | null;
+    mechanismOfAction?: { en?: string; it?: string } | null;
     activityKind?: string | null;
     developmentStage?: string | null;
     leadInvestors?: string[];

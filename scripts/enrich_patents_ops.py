@@ -296,6 +296,15 @@ class OpsClient:
             return []
         return parse_search_results(raw)
 
+    def search_total(self, cql: str) -> int | None:
+        """Return OPS ``total-result-count`` without fetching the hit list."""
+        q = urllib.parse.urlencode({"q": cql})
+        url = f"{self.SEARCH_URL}?{q}"
+        raw = self._get(url, extra_headers={"X-OPS-Range": "1-1"})
+        if not raw:
+            return None
+        return parse_total_result_count(raw)
+
     def search_biblio(self, cql: str, range_end: int = 12) -> list[dict]:
         """One-shot search that returns bibliographic data (title/applicants/inventors)."""
         q = urllib.parse.urlencode({"q": cql})
@@ -363,6 +372,36 @@ def parse_search_biblio_results(xml_bytes: bytes) -> list[dict]:
         seen.add(key)
         uniq.append(b)
     return uniq
+
+
+def parse_total_result_count(xml_bytes: bytes) -> int | None:
+    """Read ``ops:biblio-search/@total-result-count`` (or exchange equivalent)."""
+    try:
+        root = ET.fromstring(xml_bytes)
+    except ET.ParseError:
+        return None
+    for el in root.iter():
+        if _local(el.tag) != "biblio-search":
+            continue
+        raw = el.attrib.get("total-result-count") or el.attrib.get(
+            "{http://ops.epo.org}total-result-count"
+        )
+        if raw is None:
+            continue
+        try:
+            return int(str(raw).replace(",", "").strip())
+        except ValueError:
+            continue
+    # Some payloads put the count only in a header-like attribute on the root child.
+    for el in list(root):
+        raw = el.attrib.get("total-result-count")
+        if raw is None:
+            continue
+        try:
+            return int(str(raw).replace(",", "").strip())
+        except ValueError:
+            continue
+    return None
 
 
 def parse_search_results(xml_bytes: bytes) -> list[dict]:
@@ -519,6 +558,48 @@ def parse_biblio(xml_bytes: bytes, fallback_num: str) -> dict:
     if re.match(r"^([A-Z]{2})\1", number or "", re.I):
         number = number[2:]
 
+    # IPC / CPC classifications (Gate 2 — persist onto company.families).
+    classifications: list[str] = []
+    for el in root.iter():
+        ln = _local(el.tag)
+        if ln not in {
+            "classification-ipcr",
+            "classification-cpc",
+            "classification-ecla",
+            "ipc",
+            "cpc",
+        }:
+            # Also catch <text> under classification nodes via parent walk below
+            pass
+        if ln in {"classification-ipcr", "classification-cpc", "classification-ecla"}:
+            text_bits: list[str] = []
+            for child in el.iter():
+                cl = _local(child.tag)
+                if cl in {"text", "symbol"} and (child.text or "").strip():
+                    text_bits.append((child.text or "").strip())
+                elif cl in {"section", "class", "subclass", "main-group", "subgroup"} and (
+                    child.text or ""
+                ).strip():
+                    text_bits.append((child.text or "").strip())
+            joined = "".join(text_bits) if text_bits and all(len(t) <= 4 for t in text_bits) else " ".join(text_bits)
+            if not joined and (el.text or "").strip():
+                joined = (el.text or "").strip()
+            code = re.sub(r"\s+", "", joined.upper())
+            # Keep stem like A61P35 or A61P35/00
+            m = re.match(r"^([A-Z]\d{2}[A-Z]?\d{0,4})", code.replace("/", ""))
+            if m:
+                stem = m.group(1)
+                # Prefer readable A61P35 form
+                pretty = re.sub(r"^([A-Z]\d{2}[A-Z])(\d+)", r"\1\2", stem)
+                if pretty and pretty not in classifications:
+                    classifications.append(pretty[:12])
+            elif code and code not in classifications and len(code) >= 4:
+                classifications.append(code[:16])
+        if ln in {"ipc", "cpc"} and (el.text or "").strip():
+            raw = re.sub(r"\s+", "", (el.text or "").strip().upper())
+            if raw and raw not in classifications:
+                classifications.append(raw[:16])
+
     return {
         "number": number,
         "title": title,
@@ -527,6 +608,7 @@ def parse_biblio(xml_bytes: bytes, fallback_num: str) -> dict:
         "inventors": inventors,
         "year": year,
         "date": date,
+        "classifications": classifications[:24],
     }
 
 

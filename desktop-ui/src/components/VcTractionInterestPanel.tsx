@@ -40,6 +40,7 @@ import {
   themeCensusKeys,
   themeIdentity,
   umbrellaAreaIdForTheme,
+  uniqueInterestBands,
   type DeskPaperLite,
   type DeskPatentLite,
   type InterestTag,
@@ -61,10 +62,7 @@ const TAG_STYLE: Record<InterestTag, string> = {
   emerging: "border-sky-300/90 bg-sky-50 text-sky-950",
 };
 
-/** Patent-cliff indication chips — distinct from prolonged/recent bands. */
-const CLIFF_CHIP_STYLE =
-  "border-rose-300/90 bg-rose-50 text-rose-950";
-/** Cliff-block chip not on the patent list (e.g. Alzheimer synthetic). */
+/** Cliff chip not on the patent list (e.g. Alzheimer synthetic). */
 const CLIFF_OFFLIST_CHIP_STYLE =
   "border-blue-300/90 bg-blue-50 text-blue-950";
 
@@ -74,20 +72,7 @@ function loeIntensity(riskUsd: number, maxRiskUsd: number): number {
   return Math.sqrt(riskUsd / maxRiskUsd);
 }
 
-/**
- * Rose intensity tracks LOE $ at risk vs the max chip in the block
- * (√ scale so mid-tier cliffs stay readable).
- */
-function cliffChipStyleByLoe(riskUsd: number, maxRiskUsd: number): string {
-  const t = loeIntensity(riskUsd, maxRiskUsd);
-  if (t >= 0.85) return "border-rose-600 bg-rose-300 text-rose-950";
-  if (t >= 0.65) return "border-rose-500 bg-rose-200 text-rose-950";
-  if (t >= 0.45) return "border-rose-400 bg-rose-100 text-rose-950";
-  if (t >= 0.28) return "border-rose-300/95 bg-rose-50 text-rose-950";
-  return "border-rose-200/70 bg-white text-rose-900/75";
-}
-
-/** Prolonged (emerald) / recent (amber) chips — same LOE intensity ladder. */
+/** Enduring (emerald) / surging+emerging (amber) — LOE intensity ladder. */
 function interestChipStyleByLoe(
   tag: InterestTag,
   riskUsd: number,
@@ -535,10 +520,8 @@ function ThemeChips({
           const selected = selectedId === id;
           const loeUsd = loeUsdForTheme(t, loeByArea, loeByLabel);
           const chipClass =
-            variant === "cliff"
-              ? t.cliffOnPatentList === false
-                ? CLIFF_OFFLIST_CHIP_STYLE
-                : cliffChipStyleByLoe(loeUsd, maxCliffLoeUsd)
+            t.cliffOnPatentList === false
+              ? CLIFF_OFFLIST_CHIP_STYLE
               : interestChipStyleByLoe(t.tag, loeUsd, maxCliffLoeUsd);
           return (
             <li key={`${variant}-${id}`}>
@@ -547,21 +530,13 @@ function ThemeChips({
                 aria-pressed={selected}
                 className={`rounded-md border px-2 py-1 text-left text-[11px] font-medium ${chipClass} hover:brightness-[0.98] ${selected ? "ring-2 ring-ink/40 ring-offset-1" : ""}`}
                 title={
-                  variant === "cliff"
-                    ? t.cliffOnPatentList === false
-                      ? it
-                        ? `Non in patent list · ${t.focusDeals} deal focus`
-                        : `Not on patent list · ${t.focusDeals} deals focus`
-                      : it
-                        ? `Patent cliff · LOE a rischio ${fmtCompactUsd(loeUsd)} · ${t.focusDeals} deal focus`
-                        : `Patent cliff · LOE at risk ${fmtCompactUsd(loeUsd)} · ${t.focusDeals} deals focus`
-                    : t.hotToday
-                      ? it
-                        ? `🔥 Hot oggi · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
-                        : `🔥 Hot today · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
-                      : it
-                        ? `${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
-                        : `${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                  t.hotToday
+                    ? it
+                      ? `🔥 Hot oggi · ${interestTagLabel(t.tag, it)} · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                      : `🔥 Hot today · ${interestTagLabel(t.tag, it)} · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                    : it
+                      ? `${interestTagLabel(t.tag, it)} · ${t.axis} · ${t.focusDeals} deal focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
+                      : `${interestTagLabel(t.tag, it)} · ${t.axis} · ${t.focusDeals} deals focus · lift ${t.lift}× · prior ${t.priorDeals}${loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""}`
                 }
                 onClick={() => onPick?.(t)}
               >
@@ -577,15 +552,11 @@ function ThemeChips({
                   ) : null}
                 </span>
                 <span className="block text-[10px] font-normal opacity-80">
-                  {variant === "cliff"
-                    ? `${it ? "LOE" : "LOE"} ${fmtCompactUsd(t.cliffRiskUsd || 0)}${
-                        t.focusDeals > 0
-                          ? ` · ${t.focusDeals} ${it ? "nel focus" : "in focus"}`
-                          : ""
-                      }`
-                    : `${t.axis} · ${t.focusDeals} ${it ? "nel focus" : "in focus"}${
-                        t.focusValueUsd > 0 ? ` · ${fmtCompactUsd(t.focusValueUsd)}` : ""
-                      }${t.lift >= 2 ? ` · ↑${t.lift}×` : ""}`}
+                  {`${t.axis} · ${t.focusDeals} ${it ? "nel focus" : "in focus"}${
+                    t.focusValueUsd > 0 ? ` · ${fmtCompactUsd(t.focusValueUsd)}` : ""
+                  }${t.lift >= 2 ? ` · ↑${t.lift}×` : ""}${
+                    loeUsd > 0 ? ` · LOE ${fmtCompactUsd(loeUsd)}` : ""
+                  }`}
                 </span>
               </button>
             </li>
@@ -593,6 +564,56 @@ function ThemeChips({
         })}
       </ul>
     </div>
+  );
+}
+
+function InterestMapLegend({ it }: { it: boolean }) {
+  return (
+    <aside className="rounded-lg border border-teal-200/70 bg-white/80 px-2.5 py-2 text-[11px] leading-snug text-ink">
+      <h3 className="m-0 text-[12px] font-semibold uppercase tracking-wide text-ink-muted">
+        {it ? "Legenda" : "Legend"}
+      </h3>
+      <ul className="mb-0 mt-1.5 list-none space-y-2 p-0">
+        <li>
+          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.enduring}`}>
+            {interestTagLabel("enduring", it)}
+          </span>
+          <p className="mb-0 mt-0.5 text-ink-muted">
+            {it
+              ? "Interesse persistente: il tema aveva già deal solidi negli anni prior ed è ancora attivo nel focus."
+              : "Prolonged interest: solid prior-year deal flow and still active in the focus year."}
+          </p>
+        </li>
+        <li>
+          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.surging}`}>
+            {interestTagLabel("surging", it)}
+          </span>
+          <p className="mb-0 mt-0.5 text-ink-muted">
+            {it
+              ? "In forte aumento: nel focus i deal salgono ≥2× rispetto alla media degli anni prior."
+              : "Hard acceleration: focus-year deals lift ≥2× vs the prior-year average."}
+          </p>
+        </li>
+        <li>
+          <span className={`inline-block rounded border px-1.5 py-0.5 font-medium ${TAG_STYLE.emerging}`}>
+            {interestTagLabel("emerging", it)}
+          </span>
+          <p className="mb-0 mt-0.5 text-ink-muted">
+            {it
+              ? "Nuova area: poca o nessuna storia prior, compare (o ricompare) nel focus."
+              : "New / newly visible: little prior history; shows up in the focus year."}
+          </p>
+        </li>
+      </ul>
+      <p className="mb-0 mt-2 border-t border-black/10 pt-2 text-ink-muted">
+        {it
+          ? "Colore: intensità ∝ LOE $ a rischio (più scuro = cliff più grande). Un tema compare in una sola lista."
+          : "Color: intensity ∝ LOE $ at risk (darker = larger cliff). Each theme appears in only one list."}
+      </p>
+      <p className="mb-0 mt-1 text-ink-muted">
+        {it ? "🔥 = hot oggi (top accelerazioni nel focus)." : "🔥 = hot today (top focus-year accelerations)."}
+      </p>
+    </aside>
   );
 }
 
@@ -702,13 +723,9 @@ function SpaceMatchList({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <div className="min-w-0 flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                        clinical
-                          ? "border-rose-400 bg-rose-200/90 text-rose-950"
-                          : KIND_STYLE[kind]
-                      }`}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${KIND_STYLE[kind]}`}
                     >
-                      {clinical ? (it ? "Clinica" : "Clinical") : kindLabel(kind, it)}
+                      {kindLabel(kind, it)}
                     </span>
                     {cc ? (
                       <span
@@ -746,14 +763,31 @@ function SpaceMatchList({
                   <span className="rounded border border-teal-300/80 bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-950">
                     {spaceLabel}
                   </span>
-                  {r.tags.map((tag) => (
+                  {kind === "startup" ? (
                     <span
-                      key={tag}
-                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${TAG_STYLE[tag]}`}
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
+                        clinical
+                          ? "border-rose-300/90 bg-rose-50 text-rose-950"
+                          : "border-slate-300/90 bg-slate-50 text-slate-800"
+                      }`}
                     >
-                      {interestTagLabel(tag, it)}
+                      {clinical
+                        ? it
+                          ? "Clinica"
+                          : "Clinical"
+                        : it
+                          ? "Preclinica"
+                          : "Preclinical"}
                     </span>
-                  ))}
+                  ) : null}
+                  {/* One momentum tag only (surging > enduring > emerging). */}
+                  {r.tags[0] ? (
+                    <span
+                      className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${TAG_STYLE[r.tags[0]]}`}
+                    >
+                      {interestTagLabel(r.tags[0], it)}
+                    </span>
+                  ) : null}
                   {r.matchedThemes
                     .filter((m) => m.label !== spaceLabel)
                     .slice(0, 2)
@@ -1296,7 +1330,7 @@ export function VcTractionInterestPanel({
     [deals, focusYear, it],
   );
 
-  /** Shared LOE scale for prolonged / recent / cliff chip intensity. */
+  /** Shared LOE scale for chip intensity (from patent-cliff LOE $). */
   const { cliffLoeByAreaId, cliffLoeByLabel, maxCliffLoeUsd } = useMemo(() => {
     const byArea = new Map<string, number>();
     const byLabel = new Map<string, number>();
@@ -1316,6 +1350,9 @@ export function VcTractionInterestPanel({
       maxCliffLoeUsd: maxUsd,
     };
   }, [interest.cliffAreas]);
+
+  /** Enduring / Surging / Emerging — cliff folded in, no duplicate identities. */
+  const bands = useMemo(() => uniqueInterestBands(interest), [interest]);
 
   const selectedId = selectedTheme ? themeIdentity(selectedTheme) : null;
 
@@ -1542,14 +1579,13 @@ export function VcTractionInterestPanel({
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <span className={`rounded-md border px-2 py-1 font-medium ${TAG_STYLE.enduring}`}>
-            {interest.enduring.length} {it ? "prolungata" : "prolonged"}
+            {bands.enduring.length} {interestTagLabel("enduring", it)}
           </span>
           <span className={`rounded-md border px-2 py-1 font-medium ${TAG_STYLE.surging}`}>
-            {interest.surging.length + interest.emerging.length}{" "}
-            {it ? "recente" : "recent"}
+            {bands.surging.length} {interestTagLabel("surging", it)}
           </span>
-          <span className={`rounded-md border px-2 py-1 font-medium ${CLIFF_CHIP_STYLE}`}>
-            {interest.cliffAreas.length} {it ? "patent cliff" : "patent cliff"}
+          <span className={`rounded-md border px-2 py-1 font-medium ${TAG_STYLE.emerging}`}>
+            {bands.emerging.length} {interestTagLabel("emerging", it)}
           </span>
           {selectedTheme ? (
             <button
@@ -1563,48 +1599,48 @@ export function VcTractionInterestPanel({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-3 md:grid-cols-2">
+      <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_minmax(200px,0.9fr)]">
         <ThemeChips
-          title={it ? "Traction prolungata" : "Prolonged traction"}
-          themes={interest.enduring}
+          title={interestTagLabel("enduring", it)}
+          themes={bands.enduring}
           it={it}
           selectedId={selectedId}
           onPick={pick}
-          limit={16}
+          limit={20}
           cliffLoeByAreaId={cliffLoeByAreaId}
           cliffLoeByLabel={cliffLoeByLabel}
           maxLoeUsd={maxCliffLoeUsd}
         />
         <ThemeChips
-          title={it ? "Interesse recente" : "Recent interest"}
-          themes={[...interest.surging, ...interest.emerging]}
+          title={interestTagLabel("surging", it)}
+          themes={bands.surging}
           it={it}
           selectedId={selectedId}
           onPick={pick}
-          limit={24}
+          limit={20}
           cliffLoeByAreaId={cliffLoeByAreaId}
           cliffLoeByLabel={cliffLoeByLabel}
           maxLoeUsd={maxCliffLoeUsd}
         />
         <ThemeChips
-          title={it ? "Patent cliff · indicazioni" : "Patent cliff · indications"}
-          themes={interest.cliffAreas}
+          title={interestTagLabel("emerging", it)}
+          themes={bands.emerging}
           it={it}
           selectedId={selectedId}
           onPick={pick}
-          limit={16}
-          variant="cliff"
+          limit={20}
           cliffLoeByAreaId={cliffLoeByAreaId}
           cliffLoeByLabel={cliffLoeByLabel}
           maxLoeUsd={maxCliffLoeUsd}
         />
+        <InterestMapLegend it={it} />
       </div>
 
       {!selectedTheme ? (
         <p className="mb-0 mt-4 rounded-md border border-dashed border-teal-300/80 bg-white/70 px-3 py-3 text-[13px] text-ink-muted">
           {it
-            ? "Nessuna lista aperta. Clicca un box sopra (traction, interesse recente o patent cliff) per vedere l’andamento dello spazio e le liste di start-up, brevetti e paper."
-            : "No list open. Click a box above (prolonged, recent, or patent cliff) to see that space’s path and its start-ups, patents and papers."}
+            ? "Nessuna lista aperta. Clicca un box sopra (Enduring, Surging o Emerging) per vedere l’andamento dello spazio e le liste di start-up, brevetti e paper."
+            : "No list open. Click a box above (Enduring, Surging, or Emerging) to see that space’s path and its start-ups, patents and papers."}
         </p>
       ) : (
         <div className="mt-4 space-y-3">
@@ -1613,19 +1649,17 @@ export function VcTractionInterestPanel({
               {it ? "Spazio selezionato:" : "Selected space:"}{" "}
               <span
                 className={`rounded border px-1.5 py-0.5 ${
-                  selectedTheme.fromCliff
-                    ? selectedTheme.cliffOnPatentList === false
-                      ? CLIFF_OFFLIST_CHIP_STYLE
-                      : cliffChipStyleByLoe(
-                          selectedTheme.cliffRiskUsd || 0,
-                          Math.max(
-                            0,
-                            ...interest.cliffAreas.map((t) =>
-                              t.cliffRiskUsd && t.cliffRiskUsd > 0 ? t.cliffRiskUsd : 0,
-                            ),
-                          ),
-                        )
-                    : TAG_STYLE[selectedTheme.tag]
+                  selectedTheme.cliffOnPatentList === false
+                    ? CLIFF_OFFLIST_CHIP_STYLE
+                    : interestChipStyleByLoe(
+                        selectedTheme.tag,
+                        loeUsdForTheme(
+                          selectedTheme,
+                          cliffLoeByAreaId,
+                          cliffLoeByLabel,
+                        ),
+                        maxCliffLoeUsd,
+                      )
                 }`}
               >
                 {selectedTheme.label}

@@ -26,16 +26,18 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import platforms_desk as pd  # noqa: E402
 
-PLATFORM_CQL = (
+# Broad therapeutics filter — Gate 2 needs A61P/CPC, not only delivery keywords.
+# (Previous PLATFORM-only CQL explains most opsHitTotal=0 on techHints rows.)
+THERAPEUTICS_CQL = (
     "("
-    'ta=conjugat or ta all "antibody drug" or ta=immunoconjugate or ta=nanobody '
-    'or ta=galnac or ta=sirna or ta=oligonucleotide or ta all "lipid nanoparticle" '
-    "or ta=liposome or ta=exosome or ta=nanoparticle or ta=micelle or ta=pegylat "
-    'or ta=linker or ta=payload or ta=protac or ta=degrader or ta all "drug delivery" '
-    'or ta all "gene delivery" or ta all "targeted delivery" or ta=transcytosis '
-    'or ta=therapeut or ta=biotech or ta=pharma or ta=vaccine'
+    "ta=therapeut or ta=biotech or ta=pharma or ta=vaccine or ta=oncolog "
+    "or ta=antibody or ta=peptide or ta=conjugat or ta all \"drug delivery\" "
+    "or cpc=/low A61P or cpc=/low A61K or cpc=/low C07K or cpc=/low C12N "
+    'or ta all "antibody drug" or ta=immunoconjugate or ta=nanobody '
+    "or ta=sirna or ta=oligonucleotide or ta=protac or ta=degrader"
     ")"
 )
+PLATFORM_CQL = THERAPEUTICS_CQL  # backward-compatible name
 
 
 def _utc_now() -> str:
@@ -76,7 +78,8 @@ def main() -> int:
         return 0
 
     client = ops.OpsClient(key, secret)
-    client.min_interval = 3.5
+    # Gate 2: conservative — EPO robot throttle hits hard above ~3s bursts.
+    client.min_interval = 5.5
 
     desk = pd.load_desk()
     companies = list(desk.get("companies") or [])
@@ -128,6 +131,7 @@ def main() -> int:
         patents: list[str] = []
         families: list[str] = []
         titles: list[str] = []
+        cpcs: list[str] = []
         for hit in page:
             number = pd.normalize_patent_number(str(hit.get("number") or ""))
             if not number:
@@ -143,31 +147,67 @@ def main() -> int:
                 families.append(fam)
             if title and title not in titles:
                 titles.append(title[:120])
+            cl_list = list(hit.get("classifications") or [])
+            # Search/biblio often omits CPC — one biblio fetch per hit when missing.
+            if not cl_list and number:
+                try:
+                    full = client.biblio({"number": number})
+                    if full:
+                        cl_list = list(full.get("classifications") or [])
+                        time.sleep(0.4)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"  biblio CPC miss {number}: {exc}", flush=True)
+            try:
+                from gate2_evidence import normalize_cpc
+            except Exception:  # noqa: BLE001
+                normalize_cpc = lambda x: None  # type: ignore
+            for raw_cl in cl_list:
+                code = normalize_cpc(str(raw_cl))
+                if code and code not in cpcs:
+                    cpcs.append(code)
         row["opsCheckedAt"] = _utc_now()
         row["opsHitTotal"] = int(total or 0)
         row["patentNumbers"] = patents[:8]
-        if families:
-            # merge with name-based families
-            merged = list(row.get("families") or [])
-            for fam in families:
-                if fam not in merged:
-                    merged.append(fam)
+        # Persist CPC/IPC into existing families[] (Gate 2 — no new top-level field).
+        merged = list(row.get("families") or [])
+        for fam in families:
+            if fam not in merged:
+                merged.append(fam)
+        for code in cpcs:
+            if code not in merged:
+                merged.append(code)
+        if merged:
             row["families"] = merged
         if titles:
             row["patentTitles"] = titles[:3]
-            row["indication"] = {
-                "en": f"Linked filing(s): {titles[0]}",
-                "it": f"Filing collegato/i: {titles[0]}",
-            }
+            if not row.get("indication"):
+                row["indication"] = {
+                    "en": f"Linked filing(s): {titles[0]}",
+                    "it": f"Filing collegato/i: {titles[0]}",
+                }
+            row["opsNote"] = (
+                f"OPS pa hit total={total} kept={len(patents)} cpc={len(cpcs)}"
+            )
         else:
-            row["opsNote"] = f"OPS pa hit total={total} after platform filter kept=0"
+            row["opsNote"] = f"OPS pa hit total={total} after therapeutics filter kept=0"
         if patents:
             matched += 1
-            print(f"  → {len(patents)} patents (ops total {total}): {', '.join(patents[:4])}", flush=True)
+            print(
+                f"  → {len(patents)} patents (ops total {total}) cpc={cpcs[:6]}: {', '.join(patents[:4])}",
+                flush=True,
+            )
         else:
             print(f"  → none (ops total {total})", flush=True)
         by_id[cid] = row
-        time.sleep(0.2)
+        # Incremental save — avoid losing Gate 2 flags if OPS is killed mid-run.
+        if not args.dry_run and i % 5 == 0:
+            desk["companies"] = list(by_id.values())
+            desk["companies"].sort(
+                key=lambda r: str(r.get("incorporatedOn") or ""), reverse=True
+            )
+            pd.save_desk(desk)
+            print(f"  checkpoint saved ({i}/{len(queue)})", flush=True)
+        time.sleep(0.35)
 
     desk["companies"] = list(by_id.values())
     desk["companies"].sort(key=lambda r: str(r.get("incorporatedOn") or ""), reverse=True)

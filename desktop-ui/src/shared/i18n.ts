@@ -645,8 +645,8 @@ const DICT = {
     it: "Next Gen Scout",
   },
   "sidebar.item.modalityPlatforms": {
-    en: "University",
-    it: "University",
+    en: "Seed",
+    it: "Seed",
   },
   "sidebar.item.vcTrials": {
     en: "Trials",

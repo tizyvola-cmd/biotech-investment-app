@@ -36,7 +36,7 @@ def google_assignee(assignee: str, num: int = 40) -> list[dict]:
     raw = (
         f"q={urllib.parse.quote_plus(q)}"
         f"&assignee={urllib.parse.quote_plus(assignee)}"
-        f"&after={patent_min_ymd(years=5)}&num={num}"
+        f"&after={patent_min_ymd()}&num={num}"
     )
     url = "https://patents.google.com/xhr/query?url=" + urllib.parse.quote(raw, safe="") + "&exp="
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SuperNova/1.0)"})
@@ -57,7 +57,7 @@ def main() -> None:
     for i, arg in enumerate(sys.argv):
         if arg == "--limit" and i + 1 < len(sys.argv):
             limit = int(sys.argv[i + 1])
-    year_min = patent_min_year(years=5)
+    year_min = patent_min_year()
     kept: list[dict] = []
     seen: set[str] = set()
     if OUT.exists() and not fresh:

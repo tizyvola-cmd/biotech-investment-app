@@ -1,7 +1,7 @@
 /**
  * Expanded newco card body — registry pack always visible, then enriched sections.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   fetchPlatformsCompanyClinical,
   fetchPlatformsCompanyProfile,
@@ -403,11 +403,16 @@ export function StartupCompanyCardBody({
   const [pipeline, setPipeline] = useState(textOf(row.pipeline, lang));
   const [leadCandidate, setLeadCandidate] = useState(String(row.leadCandidate || "").trim());
   const [stageKey, setStageKey] = useState(String(row.developmentStage || "unknown"));
+  const [molecularTarget, setMolecularTarget] = useState(
+    String(row.molecularTarget || "").trim(),
+  );
+  const [moa, setMoa] = useState(textOf(row.mechanismOfAction, lang));
   const [leadInvestors, setLeadInvestors] = useState<string[]>(
     (row.leadInvestors || row.investors || []).filter(Boolean),
   );
+  const hasCachedProfile = Boolean(row.profileGeminiAt);
   const [profileLoading, setProfileLoading] = useState(
-    !row.profileGeminiAt &&
+    !hasCachedProfile &&
       !(textOf(row.valueProposition, "en") || textOf(row.pipeline, "en") || row.leadCandidate),
   );
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -465,30 +470,28 @@ export function StartupCompanyCardBody({
   const [modalityIds, setModalityIds] = useState<string[]>(row.modalities || []);
   const [investments, setInvestments] = useState<PlatformCompanyInvestment[]>(row.investments || []);
   const [totalRaised, setTotalRaised] = useState<string | null>(row.totalRaised || null);
-  const fundingAttemptedRef = useRef<string | null>(null);
 
   useEffect(() => {
     setModalityIds(row.modalities || []);
     setInvestments(row.investments || []);
     setTotalRaised(row.totalRaised || null);
-    fundingAttemptedRef.current = null;
   }, [row.id, row.modalities, row.investments, row.totalRaised]);
-
-  const fundingThin =
-    !totalRaised &&
-    !(investments || []).some((r) => Boolean(r?.round || r?.amount));
 
   useEffect(() => {
     let cancelled = false;
-    const needFundingPass =
-      fundingThin && fundingAttemptedRef.current !== row.id;
-    const thin =
-      !textOf(row.valueProposition, "en") ||
-      !textOf(row.pipeline, "en") ||
-      !(row.leadInvestors || []).length ||
-      !(row.modalities || []).length ||
-      needFundingPass;
-    if (row.profileGeminiAt && !thin) {
+    // Desk-persisted Gemini stamp = hard cache — never re-query on open.
+    if (row.profileGeminiAt) {
+      setVp(textOf(row.valueProposition, lang));
+      setTech(textOf(row.technology, lang));
+      setPipeline(textOf(row.pipeline, lang));
+      setLeadCandidate(String(row.leadCandidate || "").trim());
+      setStageKey(String(row.developmentStage || "unknown"));
+      setMolecularTarget(String(row.molecularTarget || "").trim());
+      setMoa(textOf(row.mechanismOfAction, lang));
+      setLeadInvestors((row.leadInvestors || row.investors || []).filter(Boolean));
+      setModalityIds(row.modalities || []);
+      setInvestments(row.investments || []);
+      setTotalRaised(row.totalRaised || null);
       setProfileLoading(false);
       setProfileError(null);
       return () => {
@@ -503,10 +506,9 @@ export function StartupCompanyCardBody({
           name: row.name,
           companyId: row.id,
           persist: true,
-          force: !(row.modalities || []).length || needFundingPass,
+          force: false,
         });
         if (cancelled) return;
-        if (needFundingPass) fundingAttemptedRef.current = row.id;
         if (!pack.ok) {
           setProfileError(
             pack.error === "no_ai_key"
@@ -530,11 +532,18 @@ export function StartupCompanyCardBody({
           (p.pipeline as { en?: string; it?: string } | undefined) || row.pipeline,
           lang,
         );
+        const nextMoa = textOf(
+          (p.mechanismOfAction as { en?: string; it?: string } | undefined) ||
+            row.mechanismOfAction,
+          lang,
+        );
         if (nextVp) setVp(nextVp);
         if (nextTech) setTech(nextTech);
         if (nextPipe) setPipeline(nextPipe);
+        if (nextMoa) setMoa(nextMoa);
         if (p.leadCandidate) setLeadCandidate(String(p.leadCandidate));
         if (p.developmentStage) setStageKey(String(p.developmentStage));
+        if (p.molecularTarget) setMolecularTarget(String(p.molecularTarget).trim());
         if ((p.leadInvestors || []).length) setLeadInvestors(p.leadInvestors || []);
         if (Array.isArray(p.modalities) && p.modalities.length) {
           setModalityIds(p.modalities.map(String));
@@ -552,7 +561,6 @@ export function StartupCompanyCardBody({
         if (p.totalRaised) setTotalRaised(String(p.totalRaised));
       } catch {
         if (!cancelled) {
-          if (needFundingPass) fundingAttemptedRef.current = row.id;
           setProfileError(
             it ? "Arricchimento profilo non riuscito." : "Profile enrichment failed.",
           );
@@ -565,7 +573,7 @@ export function StartupCompanyCardBody({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [row.id, row.name, lang, fundingThin]);
+  }, [row.id, row.name, lang, row.profileGeminiAt]);
 
   const fundingRow: PlatformCompany = {
     ...row,
@@ -722,13 +730,119 @@ export function StartupCompanyCardBody({
         </div>
       ) : null}
 
-      {row.webSnippet ? (
-        <Section title={it ? "Snippet sito" : "Website snippet"}>
-          <p className="mb-0 mt-0 text-[11.5px] text-black/85">{row.webSnippet}</p>
+      {profileLoading ? (
+        <p className="mb-2 mt-0 text-[11.5px] text-black/65">
+          {it
+            ? "Gemini: cerco la società e estraggo target, modality, MoA, pipeline…"
+            : "Gemini: searching the company and extracting target, modality, MoA, pipeline…"}
+        </p>
+      ) : null}
+      {profileError ? (
+        <p className="mb-2 mt-0 text-[11.5px] text-amber-800">{profileError}</p>
+      ) : null}
+
+      {(() => {
+        const modalityLabels = modalityIds
+          .map((id) => normalizeStartupModalityId(id))
+          .filter((id): id is StartupModalityId => Boolean(id))
+          .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id);
+        const hasFacts =
+          Boolean(molecularTarget) ||
+          Boolean(moa) ||
+          modalityLabels.length > 0 ||
+          shownStage !== "unknown";
+        if (!hasFacts && !vp && !pipeline && !tech) return null;
+        return (
+          <Section title={it ? "Scheda prodotto (Gemini)" : "Product card (Gemini)"} always>
+            {hasFacts ? (
+              <dl className="mb-2 mt-0 grid gap-1.5 text-[12px] leading-snug sm:grid-cols-2">
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                    Target
+                  </dt>
+                  <dd className="mb-0 mt-0.5 font-medium text-ink">
+                    {molecularTarget || "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                    Modality
+                  </dt>
+                  <dd className="mb-0 mt-0.5 font-medium text-ink">
+                    {modalityLabels.length ? modalityLabels.join(" · ") : "—"}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                    MoA
+                  </dt>
+                  <dd className="mb-0 mt-0.5 font-medium text-ink">{moa || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                    {it ? "Stadio" : "Stage"}
+                  </dt>
+                  <dd className="mb-0 mt-0.5 flex flex-wrap items-center gap-1.5">
+                    {shownStage === "discovery" || shownStage === "preclinical" ? (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
+                        {stageLabel}
+                      </span>
+                    ) : shownStage === "unknown" ? (
+                      <span className="text-black/65">{stageLabel}</span>
+                    ) : (
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-rose-950">
+                        {stageLabel}
+                      </span>
+                    )}
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-700">
+                      {companyStageBucketLabel(companyStageBucket(row), lang)}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+            {vp ? (
+              <p className="mb-0 mt-0">
+                <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                  {it ? "Scopo · " : "Purpose · "}
+                </span>
+                {vp}
+              </p>
+            ) : null}
+            {pipeline || leadCandidate ? (
+              <div className={`mb-0 ${vp ? "mt-1.5" : "mt-0"}`}>
+                <p className="mb-0 text-[10px] font-bold uppercase tracking-wide text-black/45">
+                  {it ? "Pipeline" : "Pipeline"}
+                </p>
+                {pipeline ? <p className="mb-0 mt-0.5">{pipeline}</p> : null}
+                {leadCandidate ? (
+                  <p className={`mb-0 ${pipeline ? "mt-0.5" : "mt-0.5"}`}>
+                    <span className="font-semibold">{it ? "Lead: " : "Lead: "}</span>
+                    {leadCandidate}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+            {tech ? (
+              <p className={`mb-0 ${vp || pipeline || leadCandidate ? "mt-1.5" : "mt-0"}`}>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
+                  {it ? "Tecnologia · " : "Technology · "}
+                </span>
+                {tech}
+              </p>
+            ) : null}
+          </Section>
+        );
+      })()}
+
+      {/* Raw homepage scrape only when Gemini has not rewritten purpose yet. */}
+      {row.webSnippet && !vp ? (
+        <Section title={it ? "Snippet sito (grezzo)" : "Website snippet (raw)"}>
+          <p className="mb-0 mt-0 text-[11.5px] text-black/70">{row.webSnippet}</p>
         </Section>
       ) : null}
 
-      {!hasDeep ? (
+      {!hasDeep && !profileLoading ? (
         <p className="mb-2 mt-0 text-[11.5px] text-black/70">
           {checked
             ? it
@@ -765,72 +879,6 @@ export function StartupCompanyCardBody({
               : "Deep profile still queued (website / OPS). Registry fields above are already usable."}
         </p>
       ) : null}
-
-      {profileLoading ? (
-        <p className="mb-2 mt-0 text-[11.5px] text-black/65">
-          {it
-            ? "Gemini: cerco la società e estraggo modality, scopo, pipeline…"
-            : "Gemini: searching the company and extracting modality, purpose, pipeline…"}
-        </p>
-      ) : null}
-      {profileError ? (
-        <p className="mb-2 mt-0 text-[11.5px] text-amber-800">{profileError}</p>
-      ) : null}
-
-      <Section title={it ? "Scopo" : "Purpose"} always>
-        {vp ? <p className="mb-0 mt-0">{vp}</p> : null}
-      </Section>
-
-      <Section title={it ? "Pipeline e lead candidate" : "Pipeline & lead candidate"} always>
-        {pipeline ? <p className="mb-0 mt-0">{pipeline}</p> : null}
-        {leadCandidate ? (
-          <p className={`mb-0 ${pipeline ? "mt-1" : "mt-0"}`}>
-            <span className="font-semibold">{it ? "Lead: " : "Lead: "}</span>
-            {leadCandidate}
-          </p>
-        ) : null}
-        {!pipeline && !leadCandidate && shownStage !== "unknown" ? (
-          <p className="mb-0 mt-0 text-black/70">
-            {it ? `Stadio dichiarato: ${stageLabel}` : `Stated stage: ${stageLabel}`}
-          </p>
-        ) : null}
-      </Section>
-
-      <Section title={it ? "Technology & science" : "Technology & science"} always>
-        {tech ? <p className="mb-0 mt-0">{tech}</p> : null}
-        {(() => {
-          const labels = modalityIds
-            .map((id) => normalizeStartupModalityId(id))
-            .filter((id): id is StartupModalityId => Boolean(id))
-            .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id);
-          if (!labels.length) return null;
-          return (
-            <p className={`mb-0 ${(tech && "mt-1") || "mt-0"} text-[11.5px] text-black/80`}>
-              <span className="font-semibold">{it ? "Modality: " : "Modality: "}</span>
-              {labels.join(" · ")}
-            </p>
-          );
-        })()}
-      </Section>
-
-      <Section title={it ? "Stadio di sviluppo" : "Development stage"} always>
-        <p className="mb-0 mt-0 flex flex-wrap items-center gap-1.5">
-          {shownStage === "discovery" || shownStage === "preclinical" ? (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-950">
-              {stageLabel}
-            </span>
-          ) : shownStage === "unknown" ? (
-            <span className="text-black/65">{stageLabel}</span>
-          ) : (
-            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-rose-950">
-              {stageLabel}
-            </span>
-          )}
-          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-700">
-            {companyStageBucketLabel(companyStageBucket(row), lang)}
-          </span>
-        </p>
-      </Section>
 
       <Section title={it ? "Area terapeutica" : "Therapeutic area"}>
         {taLabel ? <p className="mb-0 mt-0">{taLabel}</p> : null}
@@ -869,13 +917,9 @@ export function StartupCompanyCardBody({
         })()}
         {!clinicalLoading && !clinicalError && !studies.length ? (
           <p className="mb-0 mt-0 text-[11.5px] text-black/70">
-            {shownStage === "discovery" || shownStage === "preclinical"
-              ? it
-                ? `Nessuno studio CT.gov — società in ${stageLabel.toLowerCase()}.`
-                : `No CT.gov study — company is ${stageLabel.toLowerCase()}.`
-              : it
-                ? "Nessuno studio CT.gov come lead sponsor. Se è discovery/preclinical, lo segnaliamo sopra."
-                : "No CT.gov study as lead sponsor. Discovery/preclinical is flagged in stage above."}
+            {it
+              ? "Nessuno studio CT.gov come sponsor/lead per questa società — niente tag Phase/Clinical rosa senza NCT."
+              : "No CT.gov study with this company as sponsor/lead — no rose Phase/Clinical tag without an NCT."}
           </p>
         ) : (
           <ClinicalStudiesBlock

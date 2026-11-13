@@ -262,8 +262,8 @@ def main() -> None:
         for arg in sys.argv[1:]
         if not arg.startswith("--")
     }
-    pd_min = patent_min_ymd(years=5)
-    year_min = patent_min_year(years=5)
+    pd_min = patent_min_ymd()
+    year_min = patent_min_year()
     ops._bootstrap_env()
     key, secret = ops.ops_credentials()
     if len(key) < 8 or len(secret) < 8:

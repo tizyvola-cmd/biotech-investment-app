@@ -237,6 +237,8 @@ _COMPANY_PROFILE_SCHEMA: dict[str, Any] = {
             "nullable": True,
         },
         "molecular_target": {"type": "string", "nullable": True},
+        "moa_en": {"type": "string", "nullable": True},
+        "moa_it": {"type": "string", "nullable": True},
         "activity_kind": {"type": "string", "nullable": True},
         "investments": {
             "type": "array",
@@ -403,19 +405,9 @@ def enrich_company_profile(
     if len(name) < 2:
         return {"ok": False, "error": "missing_name", "company": name}
 
-    has_modality = bool(normalize_modalities(company.get("modalities")))
-    if (
-        not force
-        and company.get("profileGeminiAt")
-        and has_modality
-        and (
-            company.get("valueProposition")
-            or company.get("pipeline")
-            or company.get("leadCandidate")
-            or company.get("leadInvestors")
-        )
-        and not _indication_is_scrap(company.get("indication"))
-    ):
+    # Hard cache: once Gemini has stamped the desk row, never re-query on
+    # deep-dive open (force=true is the only refresh path).
+    if not force and company.get("profileGeminiAt"):
         return {
             "ok": True,
             "cached": True,
@@ -448,12 +440,23 @@ def enrich_company_profile(
 
     modality_enum = ", ".join(_MODALITY_IDS)
     system = (
-        "You are a biotech VC analyst. Search the public web for this company when needed. "
-        "Return ONLY a JSON object (no markdown) with keys:\n"
+        "You are a biotech VC analyst writing a crisp desk card. Search the public web "
+        "when needed. Return ONLY a JSON object (no markdown) with keys:\n"
         "purpose_en, purpose_it, pipeline_en, pipeline_it, lead_candidate, "
         "technology_en, technology_it, indication_en, indication_it, "
-        "modalities, development_stage, lead_investors, molecular_target, activity_kind, "
-        "investments, total_raised.\n"
+        "modalities, development_stage, lead_investors, molecular_target, "
+        "moa_en, moa_it, activity_kind, investments, total_raised.\n"
+        "Writing rules (critical — avoid website dump):\n"
+        "- purpose_* = 1–2 plain sentences: what the company does and for whom. "
+        "No slogans, menus, cookie banners, or nav chrome.\n"
+        "- pipeline_* = short program list (asset → indication → stage) when known; "
+        "else one factual sentence. Never paste homepage boilerplate.\n"
+        "- technology_* = 1–2 sentences on the scientific platform / approach.\n"
+        "- moa_* = mechanism of action in one short clause (e.g. 'CAR-T redirected "
+        "against tumour antigens'); null if unknown.\n"
+        "- molecular_target = gene/protein/pathway id or short name (e.g. 'KRAS', "
+        "'CD19'); null if unknown or platform-only.\n"
+        "- indication_* = short disease / use focus (never website menus).\n"
         "modalities = array of treatment modality ids from this exact set only: "
         f"[{modality_enum}]. "
         "Pick every modality that clearly applies to their therapeutic approach; "
@@ -464,8 +467,6 @@ def enrich_company_profile(
         "antibody-drug conjugates → adc; CAR-T / cell therapies → cell_therapy; "
         "AAV / gene editing therapies → gene_therapy; siRNA/ASO/mRNA/oligos → rna; "
         "PROTACs → protac; other degraders / molecular glues → degrader.\n"
-        "indication_* = short disease / use focus (never website menus).\n"
-        "technology_* = what they build scientifically.\n"
         "activity_kind = one of: therapeutics, diagnostics, medical_device, lab_tools, other.\n"
         "development_stage must be one of: discovery, preclinical, clinical, phase1, phase2, "
         "phase3, approved, unknown.\n"
@@ -485,14 +486,15 @@ def enrich_company_profile(
         f"Company legal name: {name}\n"
         f"Website: {website or 'unknown'}\n"
         f"Search queries to use: \"{name} biotech\", \"{name} modality\", "
+        f"\"{name} MoA\", \"{name} target\", "
         f"\"{name} funding\", \"{name} Series A\", \"{name} raised\", "
         f"\"{name} pipeline\", and the website if known.\n\n"
-        f"Desk context (may be thin or noisy):\n{_company_context(company)}\n\n"
-        "Most important: identify the treatment modality (small molecule / peptide / "
-        "antibody / ADC / cell therapy / gene therapy / RNA / PROTAC / degrader-glue). "
-        "Then fill purpose, indication, pipeline, lead candidate, technology, stage, "
-        "target, activity kind, lead investors, AND disclosed financing rounds "
-        "(last series + total capital raised)."
+        f"Desk context (may be thin or noisy — rewrite; do not copy verbatim):\n"
+        f"{_company_context(company)}\n\n"
+        "Priority fields: modality → molecular_target → moa → purpose → pipeline → "
+        "lead candidate → technology → stage → indication → activity kind → "
+        "lead investors → disclosed financing (last series + total raised). "
+        "Rewrite noisy web snippets into clear analyst prose."
     )
 
     parsed, err = _gemini_search_json(system, prompt, max_tokens=1800)
@@ -520,6 +522,8 @@ def enrich_company_profile(
     ind_it = _nz(parsed.get("indication_it"))
     lead = _nz(parsed.get("lead_candidate") or parsed.get("leadCandidate"))
     target = _nz(parsed.get("molecular_target") or parsed.get("molecularTarget"))
+    moa_en = _nz(parsed.get("moa_en") or parsed.get("moa") or parsed.get("mechanismOfAction"))
+    moa_it = _nz(parsed.get("moa_it"))
     activity = _nz(parsed.get("activity_kind") or parsed.get("activityKind")).lower()
     stage = _nz(parsed.get("development_stage") or parsed.get("developmentStage")).lower()
     modalities = normalize_modalities(parsed.get("modalities") or parsed.get("modality"))
@@ -548,6 +552,12 @@ def enrich_company_profile(
         company["modalities"] = modalities
     if target:
         company["molecularTarget"] = target
+    if moa_en and (
+        force
+        or not (company.get("mechanismOfAction") or {}).get("en")
+        or _indication_is_scrap(company.get("mechanismOfAction"))
+    ):
+        company["mechanismOfAction"] = _lang_text(moa_en, moa_it)
     if activity in {"therapeutics", "diagnostics", "medical_device", "lab_tools", "other"}:
         if force or not company.get("activityKind"):
             company["activityKind"] = activity
@@ -644,6 +654,7 @@ def _profile_view(company: dict[str, Any]) -> dict[str, Any]:
         "indication": company.get("indication"),
         "modalities": company.get("modalities") or [],
         "molecularTarget": company.get("molecularTarget"),
+        "mechanismOfAction": company.get("mechanismOfAction"),
         "activityKind": company.get("activityKind"),
         "developmentStage": company.get("developmentStage"),
         "leadInvestors": company.get("leadInvestors") or company.get("investors") or [],

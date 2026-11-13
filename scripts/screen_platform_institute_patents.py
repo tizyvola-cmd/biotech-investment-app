@@ -55,8 +55,8 @@ def main() -> None:
     for i, arg in enumerate(sys.argv):
         if arg == "--limit" and i + 1 < len(sys.argv):
             limit = int(sys.argv[i + 1])
-    pd_min = patent_min_ymd(years=5)
-    year_min = patent_min_year(years=5)
+    pd_min = patent_min_ymd()
+    year_min = patent_min_year()
     ops._bootstrap_env()
     key, secret = ops.ops_credentials()
     if len(key) < 8 or len(secret) < 8:

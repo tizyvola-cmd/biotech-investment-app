@@ -184,7 +184,10 @@ function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolea
       .filter(Boolean)
       .join(" "),
   );
-  return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
+  const toks = qNorm.split(/\s+/).filter(Boolean);
+  // Traction “Patents (N)” hands off several pub numbers; treat that as OR.
+  const patentLike = toks.length > 1 && toks.every((tok) => /\d/.test(tok) && tok.length >= 5);
+  return patentLike ? toks.some((tok) => hay.includes(tok)) : toks.every((tok) => hay.includes(tok));
 }
 
 function openingMatchesQuery(row: SessionOpeningRow, qNorm: string): boolean {

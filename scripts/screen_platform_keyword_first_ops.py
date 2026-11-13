@@ -47,7 +47,7 @@ def main() -> None:
             # Title/abstract text search, recent pubs only.
             from platform_universities import patent_min_ymd
 
-            cql = f'txt any "{phrase}" and pd>={patent_min_ymd(years=5)}'
+            cql = f'txt any "{phrase}" and pd>={patent_min_ymd()}'
             queries += 1
             total, rows = base.search_biblio(client, cql, 1, 25)
             added = 0

@@ -1,7 +1,7 @@
 /**
- * Vi26 UK & Italy focus — leadership map (city pins + institute lists),
- * Founders/KOLs under the map (click institute), then indication coverage:
- * cliff indication → reference institutes → researchers → Next Gen Scout deep dive.
+ * Vi26 UK & Italy focus — leadership map (city pins + institute lists) and
+ * Founders/KOLs under the map (click institute). Indication / researchers
+ * chart lives on Trials (shared ``IndicationCoveragePanel``).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import raw from "../sheet/vi26UkItalyDataset.json";
@@ -955,7 +955,6 @@ export function Vi26UkItalyPage({
   onOpenScout?: () => void;
 }) {
   const lang = it ? "it" : "en";
-  const [filterArea, setFilterArea] = useState<AreaCode | null>(null);
 
   return (
     <DeskPageScroll data-page="vi26UkItaly" className="bg-[rgb(var(--bg-deep))]">
@@ -966,8 +965,8 @@ export function Vi26UkItalyPage({
           </h1>
           <p className="mt-1.5 mb-0 text-[13px] text-ink-muted max-w-[75ch] leading-relaxed">
             {it
-              ? "Mappa leadership e Founders, poi Indicazione LOE → istituti di riferimento → ricercatori → deep dive tecnologia."
-              : "Leadership map and Founders, then LOE indication → reference institutes → researchers → technology deep dive."}{" "}
+              ? "Mappa leadership UK/IT e Founders (clicca un istituto). Researchers by indication è su Trials."
+              : "UK/IT leadership map and Founders (click an institute). Researchers by indication is on Trials."}{" "}
             <span className="text-ink-muted/80">
               {it ? `Aggiornato ${D.asof}.` : `As of ${D.asof}.`}
             </span>
@@ -1006,14 +1005,7 @@ export function Vi26UkItalyPage({
           </aside>
         </div>
 
-        <LeadershipMap it={it} filterArea={filterArea} onOpenScout={onOpenScout} />
-
-        <IndicationCoveragePanel
-          it={it}
-          filterArea={filterArea}
-          onFilterArea={setFilterArea}
-          onOpenScout={onOpenScout}
-        />
+        <LeadershipMap it={it} filterArea={null} onOpenScout={onOpenScout} />
       </div>
     </DeskPageScroll>
   );

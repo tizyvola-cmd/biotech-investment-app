@@ -64,12 +64,18 @@ def main() -> int:
             print(f"WARN pipeline exit {code} — continuing with whatever hit JSON exists", flush=True)
         if do_papers and (SCRIPTS / "screen_platform_openalex_papers.py").is_file():
             _run("screen_platform_openalex_papers.py")
-        # Newcos only: last 14 days (UK Companies House + IT startup innovative).
-        # Full 5-year backfill is a one-shot: --years 5 on each screen script.
+        # Newcos only: last 14 days (UK/IT + FR/DK/NL/DE/US screens).
+        # Full 5-year backfill is a one-shot: --years 5 / --days 1825 on each screen.
         if (SCRIPTS / "screen_platform_companies_house.py").is_file():
             _run("screen_platform_companies_house.py", ["--days", "14"])
         if (SCRIPTS / "screen_platform_startup_innovative.py").is_file():
             _run("screen_platform_startup_innovative.py", ["--days", "14"])
+        if (SCRIPTS / "screen_platform_eu_us_companies.py").is_file():
+            # FR NAF recent window + broader US Form D lookback (capital raises).
+            _run(
+                "screen_platform_eu_us_companies.py",
+                ["--days", "365", "--countries", "fr,us,dk,nl,de,se,ch,be,ie,es,il,ca,au,sg"],
+            )
 
     patent_hits: list[dict] = []
     for name in (
@@ -120,6 +126,7 @@ def main() -> int:
 
     company_hits = _load_hits(SCRIPTS / "_platform_company_hits.json", "hits")
     company_hits.extend(_load_hits(SCRIPTS / "_platform_company_hits_it.json", "hits"))
+    company_hits.extend(_load_hits(SCRIPTS / "_platform_company_hits_eu_us.json", "hits"))
     known_c = pd.known_company_ids()
     new_companies = [
         h
@@ -178,7 +185,13 @@ def main() -> int:
     if (SCRIPTS / "enrich_platforms_desk_company_websites.py").is_file():
         _run(
             "enrich_platforms_desk_company_websites.py",
-            ["--prefer-ready", "--limit", "40"],
+            ["--only-hinted", "--limit", "40"],
+        )
+    # Cheap name/techHints vertical for US Form D rows still missing a disease area.
+    if (SCRIPTS / "enrich_platforms_desk_company_vertical_heuristic.py").is_file():
+        _run(
+            "enrich_platforms_desk_company_vertical_heuristic.py",
+            ["--country", "us", "--only-missing"],
         )
     if (SCRIPTS / "stamp_platform_company_enrich_status.py").is_file():
         _run("stamp_platform_company_enrich_status.py", [])

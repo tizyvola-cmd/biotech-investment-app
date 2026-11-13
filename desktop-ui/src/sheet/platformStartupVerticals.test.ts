@@ -252,7 +252,7 @@ describe("startup desk hub countries", () => {
 });
 
 describe("Cartesian-style foreign website on IT registry", () => {
-  it("shows US not IT and treats stated clinical as clinical-stage", () => {
+  it("shows US not IT; website clinical-stage alone is not rose clinical", () => {
     const row = company({
       name: "CARTESIAN S.R.L.",
       country: "it",
@@ -266,7 +266,7 @@ describe("Cartesian-style foreign website on IT registry", () => {
       },
     });
     expect(startupDisplayCountry(row)).toBe("us");
-    expect(isClinicalStageCompany(row)).toBe(true);
+    expect(isClinicalStageCompany(row)).toBe(false);
   });
 
   it("keeps a genuine Italian site as IT", () => {
@@ -296,7 +296,8 @@ describe("Nano Research / BlueWillow name clash", () => {
     expect(startupWebsiteBrandMismatch(row)).toBe(true);
     expect(String(startupWebsiteBrand(row) || "").toLowerCase()).toMatch(/bluewillow/);
     expect(startupDisplayCountry(row)).toBe("us");
-    expect(isClinicalStageCompany(row)).toBe(true);
+    // Phase I on the website without a CT.gov NCT as sponsor → not rose clinical.
+    expect(isClinicalStageCompany(row)).toBe(false);
     expect(startupVisibleOnTab(row)).toBe(true);
   });
 });

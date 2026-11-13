@@ -67,8 +67,8 @@ def main() -> int:
     uk = sum(1 for r in rows if r["country"] == "uk")
     it = sum(1 for r in rows if r["country"] == "it")
     print(f"INSTITUTES uk={uk} it={it} total={len(rows)}", flush=True)
-    print(f"PATENTS window pd>={patent_min_ymd(years=5)} (rolling 5y)", flush=True)
-    print(f"PAPERS window year>={paper_year_from(years=2)} (rolling 2y)", flush=True)
+    print(f"PATENTS window pd>={patent_min_ymd()} (from 2019)", flush=True)
+    print(f"PAPERS window year>={paper_year_from()} (from 2019)", flush=True)
     print(f"FILTER activity=therapeutics", flush=True)
     for r in rows:
         print(f"  {r['country'].upper():2}  {r['city']:<16} {r['name']}", flush=True)
@@ -80,8 +80,8 @@ def main() -> int:
                 "uk": uk,
                 "it": it,
                 "total": len(rows),
-                "patentMinYmd": patent_min_ymd(years=5),
-                "paperYearFrom": paper_year_from(years=2),
+                "patentMinYmd": patent_min_ymd(),
+                "paperYearFrom": paper_year_from(),
                 "institutes": rows,
             },
             ensure_ascii=False,

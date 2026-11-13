@@ -2230,6 +2230,10 @@ export type PlatformCompany = {
    * (small_mol | peptide | antibody | adc | cell_therapy | gene_therapy | rna | protac | degrader).
    */
   modalities?: string[];
+  /** Gene / protein / pathway target when known (Gemini). */
+  molecularTarget?: string | null;
+  /** Mechanism of action — short bilingual clause (Gemini). */
+  mechanismOfAction?: { en: string; it: string };
   technology?: { en: string; it: string };
   ipSummary?: { en: string; it: string };
   founders?: PlatformCompanyPerson[];
@@ -2560,64 +2564,53 @@ export function clinicalStudyInPlay(study: { status?: string | null; phase?: str
 }
 
 /**
- * Desk stage, except a preclinical/discovery label cannot override a study that is in play.
- * Those companies are clinical. A stated phase or approval is left as written.
+ * Desk stage from CT.gov sponsor hits.
+ * Website/LLM ``phase2`` alone is not enough — without an NCT we keep
+ * discovery/preclinical/unknown only (Notovir-style false Phase II).
  */
 export function developmentStageForCompany(
   stated: string | null | undefined,
-  studies: Array<{ status?: string | null; phase?: string | null }>,
+  studies: Array<{ status?: string | null; phase?: string | null; nctId?: string | null }>,
 ): string {
   const key = String(stated || "unknown")
     .trim()
     .toLowerCase()
     .replace(/\s+/g, "");
-  const inPlay = studies.some((study) => clinicalStudyInPlay(study));
-  if (!inPlay) return key || "unknown";
+  const withNct = studies.filter((study) => Boolean(String(study?.nctId || "").trim()));
+  if (!withNct.length) {
+    if (key === "discovery" || key === "preclinical") return key;
+    if (key === "pre-clinical") return "preclinical";
+    return "unknown";
+  }
+  const inPlay = withNct.some((study) => clinicalStudyInPlay(study));
   if (key === "approved" || key === "phase1" || key === "phase2" || key === "phase3" || key === "clinical") {
     return key;
   }
-  return "clinical";
+  // Prefer phase digits from the CT.gov rows when the site stage is vague.
+  const phaseBlob = withNct.map((s) => String(s.phase || "")).join(" ");
+  if (/\bphase\s*3\b|\biii\b/i.test(phaseBlob)) return "phase3";
+  if (/\bphase\s*2\b|\bii\b/i.test(phaseBlob)) return "phase2";
+  if (/\bphase\s*1\b|\bi\b/i.test(phaseBlob)) return "phase1";
+  if (inPlay || withNct.length) return "clinical";
+  return key || "unknown";
 }
 
 /** True when the company has at least one CT.gov clinical program (NCT). */
 export function companyHasClinicalPrograms(row: PlatformCompany): boolean {
-  if (Number(row.clinicalCount || 0) > 0) return true;
   const primaryNct = String(row.clinicalPrimary?.nctId || "").trim();
   if (primaryNct) return true;
   const trials = row.clinicalTrials || [];
-  return trials.some((t) => Boolean(String(t?.nctId || "").trim()));
+  if (trials.some((t) => Boolean(String(t?.nctId || "").trim()))) return true;
+  // Ignore clinicalCount alone — enrichment can leave a stale count without NCT.
+  return false;
 }
 
 /**
- * True for Clinical filter / rose highlight: CT.gov programs, Ph1–Ph3 /
- * approved, or an explicit stored ``clinical`` / clinical-stage label from
- * the company site (e.g. Cartesian Therapeutics).
+ * Rose clinical chrome / Clinical filter: only when CT.gov lists the company
+ * (or a linked brand) as study sponsor with an NCT — not website "clinical-stage".
  */
 export function isClinicalStageCompany(row: PlatformCompany): boolean {
-  if (companyHasClinicalPrograms(row)) return true;
-  const stage = String(row.developmentStage || "")
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, "");
-  if (
-    stage === "clinical" ||
-    stage === "phase1" ||
-    stage === "phase2" ||
-    stage === "phase3" ||
-    stage === "approved" ||
-    /^ph(?:ase)?[123]$/.test(stage)
-  ) {
-    return true;
-  }
-  const blob = [
-    row.webSnippet,
-    typeof row.technology === "object" ? row.technology?.en : "",
-    typeof row.valueProposition === "object" ? row.valueProposition?.en : "",
-    typeof row.pipeline === "object" ? row.pipeline?.en : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  return /\bclinical[-\s]?stage\b/i.test(blob);
+  return companyHasClinicalPrograms(row);
 }
 
 /** Start-ups table Phase bucket: preclinical | clinical | mkt | na. */
@@ -2632,8 +2625,11 @@ export function companyStageBucket(row: PlatformCompany): CompanyStageBucket {
     .trim()
     .toLowerCase()
     .replace(/\s+/g, "");
-  if (!key || key === "unknown" || key === "n/a" || key === "na") {
-    return hasPrograms ? "clinical" : "na";
+  if (!hasPrograms) {
+    if (key === "discovery" || key === "preclinical" || key === "pre-clinical") {
+      return "preclinical";
+    }
+    return "na";
   }
   if (key === "approved" || key === "commercial" || key === "marketed" || key === "mkt") {
     return "mkt";
@@ -2642,18 +2638,16 @@ export function companyStageBucket(row: PlatformCompany): CompanyStageBucket {
     key === "phase1" ||
     key === "phase2" ||
     key === "phase3" ||
+    key === "clinical" ||
     /^ph(?:ase)?[123]$/.test(key)
   ) {
     return "clinical";
   }
-  if (key === "clinical") {
+  if (key === "discovery" || key === "preclinical" || key === "pre-clinical") {
+    // CT.gov hit overrides a stale preclinical website label.
     return "clinical";
   }
-  if (key === "discovery" || key === "preclinical" || key === "pre-clinical") {
-    return "preclinical";
-  }
-  if (hasPrograms) return "clinical";
-  return "na";
+  return "clinical";
 }
 
 export function companyStageBucketLabel(

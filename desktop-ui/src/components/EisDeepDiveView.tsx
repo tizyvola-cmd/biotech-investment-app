@@ -44,6 +44,7 @@ export function EisDeepDiveView({
   onBack,
   backLabel,
   embedded = false,
+  ticker: tickerProp = null,
 }: {
   simTable: SheetTable | null;
   it?: boolean;
@@ -53,10 +54,15 @@ export function EisDeepDiveView({
   backLabel?: string | null;
   /** Inside Evaluation Lab deep-dive window (no app-level screen). */
   embedded?: boolean;
+  /** Parent already knows the ticker — don't wait on focus store alone. */
+  ticker?: string | null;
 }) {
   const { records, reload } = useClinicalPreCdRecords();
   const [focus, setFocus] = useState<EisDeepDiveFocus | null>(() => getEisDeepDiveFocus());
-  const [tickerInput, setTickerInput] = useState(() => getEisDeepDiveFocus()?.ticker ?? "");
+  const [tickerInput, setTickerInput] = useState(
+    () =>
+      (tickerProp || getEisDeepDiveFocus()?.ticker || "").trim().toUpperCase(),
+  );
   const [autoRegSnap, setAutoRegSnap] = useState<RegulatoryRiskSnapshot | null>(null);
   const [sdsMechanismClass, setSdsMechanismClass] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -64,6 +70,21 @@ export function EisDeepDiveView({
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => subscribeEisDeepDiveFocus(() => setFocus(getEisDeepDiveFocus())), []);
+
+  useEffect(() => {
+    const tk = (tickerProp || "").trim().toUpperCase();
+    if (!tk) return;
+    setTickerInput(tk);
+    const cur = getEisDeepDiveFocus();
+    if (!cur || cur.ticker !== tk) {
+      const row = findSimRowForTicker(simTable, tk);
+      setEisDeepDiveFocus({
+        ticker: tk,
+        clinicalKpi: clinicalKpiFromSimRow(row),
+        simRow: row,
+      });
+    }
+  }, [tickerProp, simTable]);
 
   useEffect(() => {
     if (focus?.ticker) setTickerInput(focus.ticker);

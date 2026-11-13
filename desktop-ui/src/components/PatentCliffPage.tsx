@@ -23,15 +23,48 @@ import { DeskPageScroll } from "./DeskPageScroll";
 
 const D = rawDataset as PatentCliffDataset;
 
-/** Competition Top-6 areas — relative cliff exposure block at page bottom. */
-type Top5Incumbent = { co: string; p: string; bn: string; expiry: string };
+/** Competition Top-6 areas — exposure + product analysis at page bottom. */
+type Top5Incumbent = {
+  co: string;
+  p: string;
+  bn: string;
+  expiry: string;
+  ind?: string;
+  mech?: string;
+};
+type Top5Challenger = {
+  name: string;
+  co: string;
+  mech?: string;
+  threat?: string;
+  note?: string;
+};
 type Top5Area = {
   k: string;
   bnLabel: string;
   color: string;
   incumbents: Top5Incumbent[];
+  challengers: Top5Challenger[];
 };
 const TOP5 = top5Raw as { areas: Top5Area[] };
+const THREAT_STYLE: Record<string, { bg: string; fg: string }> = {
+  High: { bg: "#c2410c", fg: "#fff" },
+  Medium: { bg: "#d97706", fg: "#1b1400" },
+  Watch: { bg: "#64748b", fg: "#fff" },
+};
+function ThreatPill({ t }: { t: string }) {
+  const s =
+    THREAT_STYLE[t] ??
+    (t === "Defence" ? { bg: "#2563eb", fg: "#fff" } : THREAT_STYLE.Watch);
+  return (
+    <span
+      className="inline-block rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap"
+      style={{ background: s.bg, color: s.fg }}
+    >
+      {t}
+    </span>
+  );
+}
 const TOP5_AREA_COLOR: Record<string, string> = {
   "Oncology & haem-onc": "#2a78d6",
   "Cardiovascular & renal": "#eb6834",
@@ -1258,6 +1291,120 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                 : "No LOE incumbent mapped for this vertical."}
             </p>
           )}
+
+          {exposureArea ? (
+            <>
+              <p className="text-[12px] text-ink-muted mt-4 mb-2">
+                {it
+                  ? "Clicca un prodotto per indicazioni / efficacia dal dossier Competition."
+                  : "Click a product for indications / efficacy from the Competition dossier."}
+              </p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
+                  <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
+                    <h4 className="text-[14px] font-semibold m-0 text-ink">
+                      {it
+                        ? "Incumbent — chi perde esclusività"
+                        : "Incumbents — who loses exclusivity"}
+                    </h4>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-[12.5px] border-collapse">
+                      <thead>
+                        <tr className="text-[11px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50">
+                          <th className="px-3 py-2 font-medium">
+                            {it ? "Azienda" : "Company"}
+                          </th>
+                          <th className="px-3 py-2 font-medium">
+                            {it ? "Prodotto" : "Product"}
+                          </th>
+                          <th className="px-3 py-2 font-medium text-right">$bn</th>
+                          <th className="px-3 py-2 font-medium">
+                            {it ? "Scadenza" : "Expiry"}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {exposureArea.incumbents.map((row) => {
+                          const det = lookupCliffDetail(row.p);
+                          return (
+                            <tr
+                              key={`${row.co}-${row.p}`}
+                              className="border-b border-[rgb(var(--border))]/30 last:border-0 align-top"
+                              title={
+                                det?.summary ||
+                                (it
+                                  ? "Dossier prodotto (Competition)"
+                                  : "Product dossier (Competition)")
+                              }
+                            >
+                              <td className="px-3 py-2.5 text-ink font-medium whitespace-nowrap">
+                                {row.co}
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <div className="text-ink font-medium">{row.p}</div>
+                                {row.mech ? (
+                                  <div className="text-[11px] text-ink-muted mt-0.5">
+                                    {row.mech}
+                                  </div>
+                                ) : null}
+                                {row.ind ? (
+                                  <div className="text-[11px] text-ink-muted/80 mt-0.5">
+                                    {row.ind}
+                                  </div>
+                                ) : null}
+                              </td>
+                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink whitespace-nowrap">
+                                {row.bn}
+                              </td>
+                              <td className="px-3 py-2.5 text-ink-muted whitespace-nowrap text-[12px]">
+                                {row.expiry}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
+                  <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
+                    <h4 className="text-[14px] font-semibold m-0 text-ink">
+                      {it
+                        ? "Challenger — chi attacca più forte"
+                        : "Challengers — who is attacking hardest"}
+                    </h4>
+                  </div>
+                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30">
+                    {(exposureArea.challengers || []).map((c) => (
+                      <li key={`${c.name}-${c.co}`} className="px-4 py-3">
+                        <div className="flex items-start justify-between gap-2 flex-wrap">
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-semibold text-ink">
+                              {c.name}
+                            </div>
+                            <div className="text-[12px] text-ink-muted mt-0.5">
+                              {c.co}
+                              {c.mech ? (
+                                <span className="text-ink-muted/80"> · {c.mech}</span>
+                              ) : null}
+                            </div>
+                          </div>
+                          {c.threat ? <ThreatPill t={c.threat} /> : null}
+                        </div>
+                        {c.note ? (
+                          <p className="text-[12px] text-ink-muted mt-1.5 mb-0 leading-relaxed">
+                            {c.note}
+                          </p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          ) : null}
         </section>
 
         <footer className="text-[12px] text-ink-muted max-w-[100ch] leading-relaxed">

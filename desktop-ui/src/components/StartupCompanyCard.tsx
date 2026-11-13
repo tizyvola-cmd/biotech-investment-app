@@ -40,6 +40,15 @@ function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"
   return value[lang] || value.en || "";
 }
 
+/** Homepage chrome / wrong-brand dump — never show as Technology / Purpose. */
+function isNarrativeScrap(text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length < 12) return true;
+  return /skip to content|salta al contenuto|leaders in\b|our approach\s+our pipeline|bringing treatments for autoimmune|seleziona una pagina|all rights reserved|home\s+about(?:\s+leadership)?(?:\s+board)?|home\s+about.{0,24}contact/i.test(
+    t,
+  );
+}
+
 const STAGE_LABEL: Record<string, { en: string; it: string }> = {
   discovery: { en: "Discovery", it: "Discovery" },
   preclinical: { en: "Preclinical", it: "Preclinico" },
@@ -705,8 +714,8 @@ export function StartupCompanyCardBody({
           {startupWebsiteBrandMismatch(row) ? (
             <p className="mb-0 rounded border border-amber-300/80 bg-amber-50 px-2 py-1 text-[11.5px] text-amber-950">
               {it
-                ? `Attenzione: il sito collegato parla di «${startupWebsiteBrand(row) || "un brand diverso"}», non della ragione sociale del registro. Probabile match sbagliato (es. NanoVax / BlueWillow su una SRL italiana).`
-                : `Warning: the linked site is about “${startupWebsiteBrand(row) || "a different brand"}”, not this registry legal name. Likely a bad website match (e.g. BlueWillow / NanoVax on an Italian SRL).`}
+                ? `Attenzione: il sito collegato parla di «${startupWebsiteBrand(row) || "un brand diverso"}», non della ragione sociale del registro. Purpose / Technology dal sito sono nascosti — match probabilmente sbagliato.`
+                : `Warning: the linked site is about “${startupWebsiteBrand(row) || "a different brand"}”, not this registry legal name. Purpose / Technology from that site are hidden — likely a bad match.`}
             </p>
           ) : null}
           <p className="mb-0">
@@ -742,16 +751,24 @@ export function StartupCompanyCardBody({
       ) : null}
 
       {(() => {
+        const brandMismatch = startupWebsiteBrandMismatch(row);
+        // Wrong-site dumps (e.g. CARTESIAN S.R.L. ← cartesiantherapeutics.com) stay hidden.
+        const safeVp = !brandMismatch && vp && !isNarrativeScrap(vp) ? vp : "";
+        const safeTech = !brandMismatch && tech && !isNarrativeScrap(tech) ? tech : "";
+        const safeMoa = !brandMismatch && moa && !isNarrativeScrap(moa) ? moa : "";
+        const safePipe =
+          !brandMismatch && pipeline && !isNarrativeScrap(pipeline) ? pipeline : "";
+        const safeLead = !brandMismatch ? leadCandidate : "";
         const modalityLabels = modalityIds
           .map((id) => normalizeStartupModalityId(id))
           .filter((id): id is StartupModalityId => Boolean(id))
           .map((id) => STARTUP_MODALITY_LABEL[id]?.[lang] || id);
         const hasFacts =
           Boolean(molecularTarget) ||
-          Boolean(moa) ||
+          Boolean(safeMoa) ||
           modalityLabels.length > 0 ||
           shownStage !== "unknown";
-        if (!hasFacts && !vp && !pipeline && !tech) return null;
+        if (!hasFacts && !safeVp && !safePipe && !safeTech && !safeLead) return null;
         return (
           <Section title={it ? "Scheda prodotto (Gemini)" : "Product card (Gemini)"} always>
             {hasFacts ? (
@@ -776,7 +793,7 @@ export function StartupCompanyCardBody({
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
                     MoA
                   </dt>
-                  <dd className="mb-0 mt-0.5 font-medium text-ink">{moa || "—"}</dd>
+                  <dd className="mb-0 mt-0.5 font-medium text-ink">{safeMoa || "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-[10px] font-bold uppercase tracking-wide text-black/45">
@@ -801,42 +818,42 @@ export function StartupCompanyCardBody({
                 </div>
               </dl>
             ) : null}
-            {vp ? (
+            {safeVp ? (
               <p className="mb-0 mt-0">
                 <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
                   {it ? "Scopo · " : "Purpose · "}
                 </span>
-                {vp}
+                {safeVp}
               </p>
             ) : null}
-            {pipeline || leadCandidate ? (
-              <div className={`mb-0 ${vp ? "mt-1.5" : "mt-0"}`}>
+            {safePipe || safeLead ? (
+              <div className={`mb-0 ${safeVp ? "mt-1.5" : "mt-0"}`}>
                 <p className="mb-0 text-[10px] font-bold uppercase tracking-wide text-black/45">
                   {it ? "Pipeline" : "Pipeline"}
                 </p>
-                {pipeline ? <p className="mb-0 mt-0.5">{pipeline}</p> : null}
-                {leadCandidate ? (
-                  <p className={`mb-0 ${pipeline ? "mt-0.5" : "mt-0.5"}`}>
+                {safePipe ? <p className="mb-0 mt-0.5">{safePipe}</p> : null}
+                {safeLead ? (
+                  <p className={`mb-0 ${safePipe ? "mt-0.5" : "mt-0.5"}`}>
                     <span className="font-semibold">{it ? "Lead: " : "Lead: "}</span>
-                    {leadCandidate}
+                    {safeLead}
                   </p>
                 ) : null}
               </div>
             ) : null}
-            {tech ? (
-              <p className={`mb-0 ${vp || pipeline || leadCandidate ? "mt-1.5" : "mt-0"}`}>
+            {safeTech ? (
+              <p className={`mb-0 ${safeVp || safePipe || safeLead ? "mt-1.5" : "mt-0"}`}>
                 <span className="text-[10px] font-bold uppercase tracking-wide text-black/45">
                   {it ? "Tecnologia · " : "Technology · "}
                 </span>
-                {tech}
+                {safeTech}
               </p>
             ) : null}
           </Section>
         );
       })()}
 
-      {/* Raw homepage scrape only when Gemini has not rewritten purpose yet. */}
-      {row.webSnippet && !vp ? (
+      {/* Raw homepage scrape only when no safe purpose and site brand matches. */}
+      {row.webSnippet && !startupWebsiteBrandMismatch(row) && !(vp && !isNarrativeScrap(vp)) ? (
         <Section title={it ? "Snippet sito (grezzo)" : "Website snippet (raw)"}>
           <p className="mb-0 mt-0 text-[11.5px] text-black/70">{row.webSnippet}</p>
         </Section>

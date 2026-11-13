@@ -20,7 +20,19 @@ logger = logging.getLogger("platforms_desk_company_profile")
 _JSON_BLOCK = re.compile(r"\{[\s\S]*\}")
 _NAV_SCRAP = re.compile(
     r"\b(?:homepage|vai ai contenuti|chi sono|pubblicazioni|contatti|about us|"
-    r"privacy policy|cookie policy|read more|careers?)\b",
+    r"privacy policy|cookie policy|read more|careers?|skip to content|"
+    r"press room|salta al contenuto)\b",
+    re.I,
+)
+# Homepage chrome pasted into technology / purpose (not analyst prose).
+_TECH_SCRAP = re.compile(
+    r"(?:"
+    r"skip to content|salta al contenuto|leaders in\b|"
+    r"our approach\s+our pipeline|home\s+about\s+(?:leadership\s+)?(?:board\s+)?|"
+    r"seleziona una pagina|all rights reserved|"
+    r"\bhome\b.{0,24}\babout\b.{0,24}\b(?:technology\s+)?contact\b|"
+    r"bringing treatments for autoimmune"
+    r")",
     re.I,
 )
 _PERSON_BIO_SCRAP = re.compile(
@@ -125,6 +137,8 @@ def _indication_is_scrap(value: Any) -> bool:
     if len(text) < 8:
         return True
     if _PERSON_BIO_SCRAP.search(text):
+        return True
+    if _TECH_SCRAP.search(text):
         return True
     hits = len(_NAV_SCRAP.findall(text))
     if hits >= 2:
@@ -534,18 +548,27 @@ def enrich_company_profile(
     elif isinstance(investors_raw, str) and investors_raw.strip():
         lead_investors = [x.strip() for x in re.split(r"[,;|]", investors_raw) if x.strip()][:12]
 
-    if purpose_en and (force or not (company.get("valueProposition") or {}).get("en") or _indication_is_scrap(company.get("valueProposition"))):
+    if purpose_en and not _indication_is_scrap(purpose_en) and (
+        force
+        or not (company.get("valueProposition") or {}).get("en")
+        or _indication_is_scrap(company.get("valueProposition"))
+    ):
         company["valueProposition"] = _lang_text(purpose_en, purpose_it)
-    if pipeline_en:
+    if pipeline_en and not _indication_is_scrap(pipeline_en):
         company["pipeline"] = _lang_text(pipeline_en, pipeline_it)
     if lead:
         company["leadCandidate"] = lead
-    if tech_en and (
+    if tech_en and not _indication_is_scrap(tech_en) and (
         force
         or not (company.get("technology") or {}).get("en")
         or _indication_is_scrap(company.get("technology"))
     ):
         company["technology"] = _lang_text(tech_en, tech_it)
+    # Drop stale homepage dumps already stamped on the desk row.
+    if _indication_is_scrap(company.get("technology")):
+        company["technology"] = None
+    if _indication_is_scrap(company.get("valueProposition")):
+        company["valueProposition"] = None
     if ind_en and (force or _indication_is_scrap(company.get("indication"))):
         company["indication"] = _lang_text(ind_en, ind_it or ind_en)
     if modalities and (force or not normalize_modalities(company.get("modalities"))):

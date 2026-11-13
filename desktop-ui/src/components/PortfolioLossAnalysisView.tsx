@@ -3889,7 +3889,7 @@ export function PortfolioLossAnalysisView({
   const scrollToItem = useCallback((
     key: string,
     section?: LossAnalysisScoreSection,
-    opts?: { eis?: boolean },
+    opts?: { eis?: boolean; preservePane?: boolean },
   ) => {
     // Home-page "hub" mount: no modal here — open the full Assessment tab.
     if (mode === "hub" && onOpenFullAssessment) {
@@ -3903,7 +3903,18 @@ export function PortfolioLossAnalysisView({
     setKpiFocusPinKey(key);
     setDeepDiveSection(section);
     setDeepDiveKey(key);
-    setEvalPane(opts?.eis ? "eis" : "dive");
+    // Catalyst re-land must not yank the user off R&D / Financial after they
+    // already opened those tabs on this company.
+    setEvalPane((prev) => {
+      if (opts?.eis) return "eis";
+      if (
+        opts?.preservePane &&
+        (prev === "eis" || prev === "financial")
+      ) {
+        return prev;
+      }
+      return "dive";
+    });
     onFocusTickerConsumed?.();
   }, [
     mode,
@@ -4821,7 +4832,11 @@ export function PortfolioLossAnalysisView({
 
     /** Top KPI table removed — catalyst deep-links always open the company dive. */
     const landOnCompanyDive = (key: string) => {
-      scrollToItem(key, undefined, { eis: openEis });
+      scrollToItem(key, undefined, {
+        eis: openEis,
+        // Re-runs (held ticker / catalog refresh) keep R&D or Financial open.
+        preservePane: !openEis,
+      });
     };
 
     if (!hit) {
@@ -4967,11 +4982,16 @@ export function PortfolioLossAnalysisView({
           <div className="min-w-0 flex-1" />
         )}
         {mode !== "hub" && deepDiveKey ? (
-          <div className="flex gap-0.5 p-0.5 rounded-md seg-toggle-track shrink-0">
+          <div
+            className="relative z-20 flex gap-0.5 p-0.5 rounded-md seg-toggle-track shrink-0"
+            role="tablist"
+            aria-label={lang === "it" ? "Sezioni Deep Dive" : "Deep Dive sections"}
+          >
               <span
                 className={`inline-flex items-center gap-0.5 ${
-                  evalPane === "dive" ? "seg-btn-active" : "seg-btn"
+                  evalPane === "dive" ? "seg-btn-active" : "seg-btn-outline"
                 } !pr-0.5`}
+                role="presentation"
               >
                 <AttentionStarToggle
                   ticker={
@@ -4982,6 +5002,8 @@ export function PortfolioLossAnalysisView({
                 />
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={evalPane === "dive"}
                   className="inline-flex items-center gap-1 bg-transparent px-1.5 py-0 font-bold tabular-nums"
                   title={
                     deepDiveItem
@@ -5004,7 +5026,11 @@ export function PortfolioLossAnalysisView({
               </span>
               <button
                   type="button"
-                  className={evalPane === "eis" ? "seg-btn-active" : "seg-btn"}
+                  role="tab"
+                  aria-selected={evalPane === "eis"}
+                  className={
+                    evalPane === "eis" ? "seg-btn-active" : "seg-btn-outline"
+                  }
                   title={t("sim.lossAnalysis.pane.eisTip")}
                   onClick={() => {
                     const tk = (
@@ -5028,15 +5054,32 @@ export function PortfolioLossAnalysisView({
                       }
                     }
                     setEvalPane("eis");
+                    // Bring R&D into view — page scroll can leave the viewport mid-card.
+                    window.requestAnimationFrame(() => {
+                      document
+                        .querySelector<HTMLElement>("[data-page='deep-dive']")
+                        ?.scrollTo({ top: 0, behavior: "smooth" });
+                    });
                   }}
                 >
                   {t("sim.lossAnalysis.pane.eis")}
                 </button>
               <button
                   type="button"
-                  className={evalPane === "financial" ? "seg-btn-active" : "seg-btn"}
+                  role="tab"
+                  aria-selected={evalPane === "financial"}
+                  className={
+                    evalPane === "financial" ? "seg-btn-active" : "seg-btn-outline"
+                  }
                   title={t("sim.lossAnalysis.pane.financialTip")}
-                  onClick={() => setEvalPane("financial")}
+                  onClick={() => {
+                    setEvalPane("financial");
+                    window.requestAnimationFrame(() => {
+                      document
+                        .querySelector<HTMLElement>("[data-page='deep-dive']")
+                        ?.scrollTo({ top: 0, behavior: "smooth" });
+                    });
+                  }}
                 >
                   {t("sim.lossAnalysis.pane.financial")}
                 </button>

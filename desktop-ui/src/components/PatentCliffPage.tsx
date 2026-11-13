@@ -84,17 +84,63 @@ type CliffIndicationDetail = {
   efficacy: string;
   sideEffects: string;
 };
+type CliffCompetitor = {
+  name: string;
+  co: string;
+  modality?: string;
+  moa?: string;
+  phase?: string;
+  note?: string;
+};
 type CliffProductDetail = {
   id: string;
   brand: string;
   inn: string;
   summary?: string;
   indications: CliffIndicationDetail[];
+  competitorsPh3?: CliffCompetitor[];
+  competitorsPh2?: CliffCompetitor[];
+  competitorsPh1?: CliffCompetitor[];
+  competitorsPreclinical?: CliffCompetitor[];
 };
 const DETAILS = detailsRaw as {
   byId: Record<string, CliffProductDetail>;
   nameToId: Record<string, string>;
 };
+
+function threatFromPhase(phase: string | undefined): string {
+  const p = String(phase || "").toLowerCase();
+  if (/ph\s*3|phase\s*iii|approved/.test(p)) return "High";
+  if (/ph\s*2|phase\s*ii/.test(p)) return "Medium";
+  return "Watch";
+}
+
+/** Competitors for an incumbent brand — dossier Ph3→preclinical as challenger cards. */
+function competitorsForIncumbent(productName: string): Array<{
+  name: string;
+  co: string;
+  mech: string;
+  threat: string;
+  note: string;
+  phase: string;
+}> {
+  const det = lookupCliffDetail(productName);
+  if (!det) return [];
+  const rows: CliffCompetitor[] = [
+    ...(det.competitorsPh3 || []),
+    ...(det.competitorsPh2 || []),
+    ...(det.competitorsPh1 || []),
+    ...(det.competitorsPreclinical || []),
+  ];
+  return rows.map((r) => ({
+    name: r.name,
+    co: r.co,
+    mech: [r.modality, r.moa].filter(Boolean).join(" · "),
+    threat: threatFromPhase(r.phase),
+    note: r.note || "",
+    phase: r.phase || "",
+  }));
+}
 
 function normCliffName(s: string): string {
   return s
@@ -533,6 +579,8 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     return { ...EMPTY_FILTERS };
   });
   const [exposureAreaKey, setExposureAreaKey] = useState(TOP5.areas[0]?.k ?? "");
+  /** Incumbent product selected → drives Challengers panel. */
+  const [selectedIncumbent, setSelectedIncumbent] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -681,29 +729,18 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
     () => TOP5.areas.find((a) => a.k === exposureAreaKey) ?? TOP5.areas[0],
     [exposureAreaKey],
   );
-  const areaExposure = useMemo(() => {
-    if (!exposureArea) return [] as { co: string; bn: number; pct: string; note: string }[];
-    const areaTotal = Number(String(exposureArea.bnLabel).replace(/[^0-9.]/g, "")) || 0;
-    const byCo = new Map<string, { bn: number; parts: string[] }>();
-    for (const inc of exposureArea.incumbents) {
-      const bn = Number(String(inc.bn).split("·")[0]?.trim()) || 0;
-      const cur = byCo.get(inc.co) ?? { bn: 0, parts: [] };
-      cur.bn += bn;
-      cur.parts.push(`${inc.p} ($${bn.toFixed(1)}bn · ${inc.expiry})`);
-      byCo.set(inc.co, cur);
-    }
-    return [...byCo.entries()]
-      .map(([co, v]) => {
-        const share = areaTotal > 0 ? Math.round((100 * v.bn) / areaTotal) : 0;
-        return {
-          co,
-          bn: v.bn,
-          pct: `${share}%`,
-          note: v.parts.join("; "),
-        };
-      })
-      .sort((a, b) => b.bn - a.bn);
-  }, [exposureArea]);
+
+  // When switching vertical, clear product selection (or keep if still in list).
+  useEffect(() => {
+    if (!exposureArea || !selectedIncumbent) return;
+    const stillThere = exposureArea.incumbents.some((r) => r.p === selectedIncumbent);
+    if (!stillThere) setSelectedIncumbent(null);
+  }, [exposureArea, selectedIncumbent]);
+
+  const selectedChallengers = useMemo(() => {
+    if (!selectedIncumbent) return [];
+    return competitorsForIncumbent(selectedIncumbent);
+  }, [selectedIncumbent]);
 
   return (
     <DeskPageScroll data-page="patentCliff" className="bg-[rgb(var(--bg-deep))]">
@@ -1225,12 +1262,14 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
 
         <section className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--panel-lab-card-bg))] p-4">
           <h3 className="text-[15px] font-semibold m-0 text-ink">
-            {it ? "Esposizione relativa al cliff" : "Relative cliff exposure"}
+            {it
+              ? "Prodotti in scadenza · challengers"
+              : "Expiring products · challengers"}
           </h3>
           <p className="text-[12px] text-ink-muted mt-0.5 mb-3">
             {it
-              ? "Quota del fatturato a rischio per verticale Top interests (Competition)."
-              : "Share of revenue at risk by Top-interest vertical (Competition)."}
+              ? "Scegli un verticale, poi clicca un prodotto a sinistra per vedere chi lo attacca."
+              : "Pick a vertical, then click a product on the left to see who is attacking it."}
           </p>
           <div className="mb-3 flex flex-wrap gap-1.5" role="tablist">
             {TOP5.areas.map((a) => {
@@ -1248,7 +1287,10 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                       : "border-[rgb(var(--border))] text-ink bg-[rgb(var(--bg-deep))]/40 hover:bg-[rgb(var(--accent))]/10"
                   }`}
                   style={on ? { background: color } : undefined}
-                  onClick={() => setExposureAreaKey(a.k)}
+                  onClick={() => {
+                    setExposureAreaKey(a.k);
+                    setSelectedIncumbent(null);
+                  }}
                 >
                   <span className="font-medium">{a.k}</span>
                   <span className={`ml-1.5 tabular-nums ${on ? "opacity-90" : "text-ink-muted"}`}>
@@ -1258,127 +1300,139 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
               );
             })}
           </div>
+
           {exposureArea ? (
-            <p className="text-[12px] text-ink-muted mt-0 mb-2.5">
-              {it
-                ? `Verticale: ${exposureArea.k} · ${exposureArea.bnLabel}`
-                : `Vertical: ${exposureArea.k} · ${exposureArea.bnLabel}`}
-            </p>
-          ) : null}
-          {areaExposure.length ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
-              {areaExposure.map((e) => (
-                <div
-                  key={e.co}
-                  className="rounded-lg border border-[rgb(var(--border))]/70 px-3 py-2.5 bg-[rgb(var(--bg-deep))]/40"
-                >
-                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[13px] font-medium text-ink">{e.co}</span>
-                    <span className="font-mono text-[14px] text-[#c2410c] tabular-nums shrink-0">
-                      ${e.bn.toFixed(1)}bn · {e.pct}
-                    </span>
-                  </div>
-                  <p className="text-[11.5px] text-ink-muted mt-1 mb-0 leading-snug whitespace-pre-wrap break-words">
-                    {e.note}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
+                <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
+                  <h4 className="text-[14px] font-semibold m-0 text-ink">
+                    {it
+                      ? "Incumbent — chi perde esclusività"
+                      : "Incumbents — who loses exclusivity"}
+                  </h4>
+                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
+                    {exposureArea.k} · {exposureArea.bnLabel}
                   </p>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-[12px] text-ink-muted m-0">
-              {it
-                ? "Nessun incumbent LOE mappato per questo verticale."
-                : "No LOE incumbent mapped for this vertical."}
-            </p>
-          )}
-
-          {exposureArea ? (
-            <>
-              <p className="text-[12px] text-ink-muted mt-4 mb-2">
-                {it
-                  ? "Clicca un prodotto per indicazioni / efficacia dal dossier Competition."
-                  : "Click a product for indications / efficacy from the Competition dossier."}
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
-                  <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
-                    <h4 className="text-[14px] font-semibold m-0 text-ink">
-                      {it
-                        ? "Incumbent — chi perde esclusività"
-                        : "Incumbents — who loses exclusivity"}
-                    </h4>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-[12.5px] border-collapse">
-                      <thead>
-                        <tr className="text-[11px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50">
-                          <th className="px-3 py-2 font-medium">
-                            {it ? "Azienda" : "Company"}
-                          </th>
-                          <th className="px-3 py-2 font-medium">
-                            {it ? "Prodotto" : "Product"}
-                          </th>
-                          <th className="px-3 py-2 font-medium text-right">$bn</th>
-                          <th className="px-3 py-2 font-medium">
-                            {it ? "Scadenza" : "Expiry"}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {exposureArea.incumbents.map((row) => {
-                          const det = lookupCliffDetail(row.p);
-                          return (
-                            <tr
-                              key={`${row.co}-${row.p}`}
-                              className="border-b border-[rgb(var(--border))]/30 last:border-0 align-top"
-                              title={
-                                det?.summary ||
-                                (it
-                                  ? "Dossier prodotto (Competition)"
-                                  : "Product dossier (Competition)")
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-[12.5px] border-collapse">
+                    <thead>
+                      <tr className="text-[11px] uppercase tracking-wide text-ink-muted border-b border-[rgb(var(--border))]/50">
+                        <th className="px-3 py-2 font-medium">
+                          {it ? "Azienda" : "Company"}
+                        </th>
+                        <th className="px-3 py-2 font-medium">
+                          {it ? "Prodotto" : "Product"}
+                        </th>
+                        <th className="px-3 py-2 font-medium text-right">$bn</th>
+                        <th className="px-3 py-2 font-medium">
+                          {it ? "Scadenza" : "Expiry"}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {exposureArea.incumbents.map((row) => {
+                        const on = selectedIncumbent === row.p;
+                        const nComp = competitorsForIncumbent(row.p).length;
+                        return (
+                          <tr
+                            key={`${row.co}-${row.p}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-pressed={on}
+                            className={`border-b border-[rgb(var(--border))]/30 last:border-0 align-top cursor-pointer transition-colors ${
+                              on
+                                ? "bg-[rgb(var(--accent))]/12"
+                                : "hover:bg-[rgb(var(--accent))]/8"
+                            }`}
+                            onClick={() =>
+                              setSelectedIncumbent((prev) =>
+                                prev === row.p ? null : row.p,
+                              )
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                e.preventDefault();
+                                setSelectedIncumbent((prev) =>
+                                  prev === row.p ? null : row.p,
+                                );
                               }
-                            >
-                              <td className="px-3 py-2.5 text-ink font-medium whitespace-nowrap">
-                                {row.co}
-                              </td>
-                              <td className="px-3 py-2.5">
-                                <div className="text-ink font-medium">{row.p}</div>
-                                {row.mech ? (
-                                  <div className="text-[11px] text-ink-muted mt-0.5">
-                                    {row.mech}
-                                  </div>
-                                ) : null}
-                                {row.ind ? (
-                                  <div className="text-[11px] text-ink-muted/80 mt-0.5">
-                                    {row.ind}
-                                  </div>
-                                ) : null}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink whitespace-nowrap">
-                                {row.bn}
-                              </td>
-                              <td className="px-3 py-2.5 text-ink-muted whitespace-nowrap text-[12px]">
-                                {row.expiry}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                            }}
+                          >
+                            <td className="px-3 py-2.5 text-ink font-medium whitespace-nowrap">
+                              {row.co}
+                            </td>
+                            <td className="px-3 py-2.5">
+                              <div className="text-ink font-medium text-[rgb(var(--accent))] underline-offset-2">
+                                {row.p}
+                              </div>
+                              {row.mech ? (
+                                <div className="text-[11px] text-ink-muted mt-0.5">
+                                  {row.mech}
+                                </div>
+                              ) : null}
+                              {row.ind ? (
+                                <div className="text-[11px] text-ink-muted/80 mt-0.5">
+                                  {row.ind}
+                                </div>
+                              ) : null}
+                              <div className="text-[10.5px] text-ink-muted mt-1">
+                                {nComp
+                                  ? it
+                                    ? `${nComp} challenger`
+                                    : `${nComp} challenger${nComp === 1 ? "" : "s"}`
+                                  : it
+                                    ? "Nessun challenger mappato"
+                                    : "No challengers mapped"}
+                              </div>
+                            </td>
+                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-ink whitespace-nowrap">
+                              {row.bn}
+                            </td>
+                            <td className="px-3 py-2.5 text-ink-muted whitespace-nowrap text-[12px]">
+                              {row.expiry}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
+              </div>
 
-                <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
-                  <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
-                    <h4 className="text-[14px] font-semibold m-0 text-ink">
-                      {it
-                        ? "Challenger — chi attacca più forte"
-                        : "Challengers — who is attacking hardest"}
-                    </h4>
-                  </div>
-                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30">
-                    {(exposureArea.challengers || []).map((c) => (
-                      <li key={`${c.name}-${c.co}`} className="px-4 py-3">
+              <div className="rounded-[10px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))]/30 overflow-hidden min-w-0">
+                <div className="px-4 py-3 border-b border-[rgb(var(--border))]/60">
+                  <h4 className="text-[14px] font-semibold m-0 text-ink">
+                    {it
+                      ? "Challenger — chi attacca più forte"
+                      : "Challengers — who is attacking hardest"}
+                  </h4>
+                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
+                    {selectedIncumbent
+                      ? it
+                        ? `Vs ${selectedIncumbent}`
+                        : `Vs ${selectedIncumbent}`
+                      : it
+                        ? "Seleziona un prodotto a sinistra"
+                        : "Select a product on the left"}
+                  </p>
+                </div>
+                {!selectedIncumbent ? (
+                  <p className="m-0 px-4 py-6 text-[12.5px] text-ink-muted">
+                    {it
+                      ? "Clicca un prodotto in scadenza per aprire la lista dei competitor (Ph3 → preclinical) dal dossier Competition."
+                      : "Click an expiring product to open its competitor list (Ph3 → preclinical) from the Competition dossier."}
+                  </p>
+                ) : selectedChallengers.length === 0 ? (
+                  <p className="m-0 px-4 py-6 text-[12.5px] text-ink-muted">
+                    {it
+                      ? `Nessun competitor mappato per ${selectedIncumbent}.`
+                      : `No competitors mapped for ${selectedIncumbent}.`}
+                  </p>
+                ) : (
+                  <ul className="m-0 p-0 list-none divide-y divide-[rgb(var(--border))]/30 max-h-[min(60vh,520px)] overflow-y-auto">
+                    {selectedChallengers.map((c) => (
+                      <li key={`${c.name}-${c.co}-${c.phase}`} className="px-4 py-3">
                         <div className="flex items-start justify-between gap-2 flex-wrap">
                           <div className="min-w-0">
                             <div className="text-[13px] font-semibold text-ink">
@@ -1389,9 +1443,12 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                               {c.mech ? (
                                 <span className="text-ink-muted/80"> · {c.mech}</span>
                               ) : null}
+                              {c.phase ? (
+                                <span className="text-ink-muted/70"> · {c.phase}</span>
+                              ) : null}
                             </div>
                           </div>
-                          {c.threat ? <ThreatPill t={c.threat} /> : null}
+                          <ThreatPill t={c.threat} />
                         </div>
                         {c.note ? (
                           <p className="text-[12px] text-ink-muted mt-1.5 mb-0 leading-relaxed">
@@ -1401,9 +1458,9 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
                       </li>
                     ))}
                   </ul>
-                </div>
+                )}
               </div>
-            </>
+            </div>
           ) : null}
         </section>
 

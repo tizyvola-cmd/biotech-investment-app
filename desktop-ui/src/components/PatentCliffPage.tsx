@@ -1,9 +1,9 @@
 /**
  * Big Pharma Patent Cliff desk — Vi26 strategic-plan modality:
  * sticky filters, KPI strip, thesis (% FY revenue at risk) →
- * LOE-year cliff + license counts, TA bars, every indication (not only
- * the top 5), company drill-down (LOE products with indication / share /
- * efficacy / safety; click → Challengers).
+ * LOE-year cliff + TA bars, every indication (not only the top 5),
+ * company drill-down (LOE products with indication / share / efficacy /
+ * safety; click → Challengers).
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import rawDataset from "../sheet/patentCliffDataset.json";
@@ -250,14 +250,6 @@ function productKey(co: string, p: string): string {
   return `${co}||${p}`;
 }
 
-function licenseKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
-
 /**
  * Rebuild indication bubbles from the filtered products so the map and the
  * ranking follow Segment / Company / TA / LOE / search. Every indication
@@ -324,101 +316,6 @@ function filterVcAreas(
     });
   }
   return out;
-}
-
-/** Unique product licenses losing exclusivity, one bar per year. */
-function LicenseYearChart({ rows, it }: { rows: PatentCliffProduct[]; it: boolean }) {
-  const years: number[] = [];
-  for (let y = 2026; y <= 2040; y++) years.push(y);
-  const counts = years.map((y) => {
-    const seen = new Set<string>();
-    for (const p of rows) {
-      if (p.ly !== y) continue;
-      const key = licenseKey(p.p);
-      if (key) seen.add(key);
-    }
-    return { y, n: seen.size };
-  });
-  const total = sum(counts.map((c) => c.n));
-  const W = 720;
-  const H = 220;
-  const L = 36;
-  const R = 10;
-  const T = 18;
-  const B = 34;
-  const max = Math.max(1, ...counts.map((c) => c.n));
-  const step = max > 16 ? 4 : max > 8 ? 2 : 1;
-  const top = Math.ceil(max / step) * step;
-  const bw = (W - L - R) / years.length;
-  const yScale = (v: number) => T + (H - T - B) * (1 - v / top);
-  const grid: number[] = [];
-  for (let g = 0; g <= top + 1e-9; g += step) grid.push(g);
-
-  return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="w-full h-auto max-w-full"
-      role="img"
-      aria-label={
-        it
-          ? `Licenze in scadenza anno per anno, ${total} in totale`
-          : `Licenses expiring year by year, ${total} in total`
-      }
-    >
-      {grid.map((g) => (
-        <g key={g}>
-          <line x1={L} x2={W - R} y1={yScale(g)} y2={yScale(g)} stroke="rgb(var(--border))" />
-          <text
-            x={L - 6}
-            y={yScale(g) + 3.5}
-            textAnchor="end"
-            className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
-          >
-            {g}
-          </text>
-        </g>
-      ))}
-      {counts.map((c, i) => {
-        const x = L + i * bw + bw * 0.18;
-        const w = bw * 0.64;
-        const h = yScale(0) - yScale(c.n);
-        return (
-          <g key={c.y}>
-            {c.n > 0 ? (
-              <rect x={x} y={yScale(c.n)} width={w} height={Math.max(h, 1)} fill="#c2410c">
-                <title>
-                  {it
-                    ? `${c.y}: ${c.n} licenze`
-                    : `${c.y}: ${c.n} licenses`}
-                </title>
-              </rect>
-            ) : null}
-            {c.n > 0 ? (
-              <text
-                x={x + w / 2}
-                y={yScale(c.n) - 4}
-                textAnchor="middle"
-                className="fill-ink text-[11px] font-mono"
-              >
-                {c.n}
-              </text>
-            ) : null}
-            <text
-              x={x + w / 2}
-              y={H - B + 14}
-              textAnchor="middle"
-              className="fill-[rgb(var(--ink-muted))] text-[10.5px] font-mono"
-            >
-              {String(c.y).slice(2)}
-            </text>
-          </g>
-        );
-      })}
-      <text x={L} y={H - 4} className="fill-[rgb(var(--ink-muted))] text-[11px]">
-        {it ? `Anno LOE · ${total} licenze in totale` : `LOE year · ${total} licenses in total`}
-      </text>
-    </svg>
-  );
 }
 
 type BubblePt = {
@@ -1214,16 +1111,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
   );
   const vcRanked = useMemo(() => [...vcAreas].sort((a, b) => b.risk - a.risk), [vcAreas]);
   const vcMax = vcRanked[0]?.risk || 1;
-  const licenseYearTotal = useMemo(() => {
-    const seen = new Set<string>();
-    for (const p of filtered) {
-      if (p.ly == null || p.ly < 2026) continue;
-      const key = licenseKey(p.p);
-      if (!key) continue;
-      seen.add(`${p.ly}|${key}`);
-    }
-    return seen.size;
-  }, [filtered]);
 
   useEffect(() => {
     if (vcSel && !vcAreas.some((a) => a.k === vcSel)) setVcSel(null);
@@ -1512,22 +1399,6 @@ export function PatentCliffPage({ it = false }: { it?: boolean }) {
             <div className="overflow-x-auto">
               <TaChart rows={filtered} it={it} />
             </div>
-          </div>
-        </div>
-
-        <div className="mt-5 pt-4 border-t border-[rgb(var(--border))]/70 min-w-0">
-          <h2 className="text-[18px] font-semibold m-0 text-ink">
-            {it
-              ? "Licenze in scadenza, anno per anno"
-              : "Licenses expiring, year by year"}
-          </h2>
-          <p className="text-[12.5px] text-ink-muted mt-0.5 mb-3 max-w-[78ch]">
-            {it
-              ? `${licenseYearTotal} licenze complessive dal 2026 al 2040 (un farmaco co-commercializzato conta una volta). Il numero sopra ogni barra è quante perdono l'esclusività in quell'anno.`
-              : `${licenseYearTotal} licenses in total from 2026 to 2040 (a co-marketed drug counts once). The number above each bar is how many lose exclusivity that year.`}
-          </p>
-          <div className="overflow-x-auto">
-            <LicenseYearChart rows={filtered} it={it} />
           </div>
         </div>
         </section>

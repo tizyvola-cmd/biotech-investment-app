@@ -944,24 +944,6 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(_gc.load_snapshot())
 
-    # ── Black Friday (IT deal search, no paid API) ──────────────────────────
-
-    @application.get("/api/black-friday/search")
-    def black_friday_search(
-        q: str = Query("", description="Product or category search query"),
-        mode: str = Query("auto", description="auto | product | category"),
-        max_products: int = Query(6, ge=2, le=8, description="Max products when mode=category/auto"),
-    ) -> dict[str, Any]:
-        """
-        Italian Black Friday / deal opportunities.
-        mode=auto: Gemini decides product vs category; category expands to a
-        product list then runs price/discount/review search per item.
-        Display only.
-        """
-        from black_friday_search import search_black_friday
-
-        return _json_safe(search_black_friday(q, mode=mode, max_products=max_products))
-
     # ── VC Traction (M&A / partnerships + patent-cliff overlap) ─────────────
 
     @application.get("/api/vc/traction")

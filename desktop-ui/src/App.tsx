@@ -23,7 +23,6 @@ import { ViewErrorBoundary } from "./components/ViewErrorBoundary";
 import { CatalystDaysPage } from "./components/CatalystDaysPage";
 import { GuidanceCalendarPanel } from "./components/GuidanceCalendarPanel";
 import { UniverseDiscoveryFeedPanel } from "./components/UniverseDiscoveryFeedPanel";
-import { BlackFridayPage } from "./components/BlackFridayPage";
 import { PatentCliffPage } from "./components/PatentCliffPage";
 import { Vi26Top5Page } from "./components/Vi26Top5Page";
 import { Vi26UkItalyPage } from "./components/Vi26UkItalyPage";
@@ -1840,7 +1839,6 @@ export default function App() {
             screen === "catalystDesk" ||
             screen === "simulation" ||
             screen === "discovery" ||
-            screen === "blackFriday" ||
             screen === "calendar" ||
             screen === "patentCliff" ||
             screen === "vi26Top5" ||
@@ -1929,14 +1927,6 @@ export default function App() {
                   <UniverseDiscoveryFeedPanel it={lang === "it"} />
                 </PremiumLockedPreview>
               )}
-            </ViewErrorBoundary>
-          </div>
-        )}
-
-        {renderedScreen === "blackFriday" && (
-          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
-            <ViewErrorBoundary label="BlackFriday" showTechnicalDetail={showAccessAdmin}>
-              <BlackFridayPage it={lang === "it"} />
             </ViewErrorBoundary>
           </div>
         )}

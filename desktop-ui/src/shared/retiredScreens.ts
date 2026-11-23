@@ -20,6 +20,8 @@ export const RETIRED_SCREENS: Readonly<Partial<Record<AppScreen, AppScreen>>> = 
   catalystFeed: "catalystDesk",
   /** Founders tab folded into UK & Italy (under the map). */
   vi26Founders: "vi26UkItaly",
+  /** BlackFriday spun out to C:\\coding\\BlackFriday — independent app. */
+  blackFriday: "discovery",
 };
 
 export function resolveLiveScreen(screen: AppScreen): AppScreen {

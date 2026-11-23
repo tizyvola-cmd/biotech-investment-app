@@ -41,7 +41,6 @@ const WORKSPACES: {
       { id: "catalystDesk", labelKey: "sidebar.item.catalystDesk" },
       { id: "calendar", labelKey: "sidebar.item.calendar" },
       { id: "discovery", labelKey: "sidebar.item.discovery" },
-      { id: "blackFriday", labelKey: "sidebar.item.blackFriday" },
     ],
   },
   {
@@ -49,8 +48,8 @@ const WORKSPACES: {
     titleKey: "sidebar.section.vc",
     items: [
       { id: "vcNews", labelKey: "sidebar.item.vcNews" },
-      { id: "vcTraction", labelKey: "sidebar.item.vcTraction" },
       { id: "patentCliff", labelKey: "sidebar.item.patentCliff" },
+      { id: "vcTraction", labelKey: "sidebar.item.vcTraction" },
       { id: "vi26Top5", labelKey: "sidebar.item.vi26Top5" },
       { id: "vi26UkItaly", labelKey: "sidebar.item.vi26UkItaly" },
       { id: "modalityPlatforms", labelKey: "sidebar.item.modalityPlatforms" },

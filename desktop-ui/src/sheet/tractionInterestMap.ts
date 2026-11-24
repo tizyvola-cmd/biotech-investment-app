@@ -1130,6 +1130,29 @@ export type DeskPatentLite = {
   filingYear?: number | null;
 };
 
+/** Infer UK/IT from assignee / owner text when the desk row has no country. */
+export function inferUkItCountryFromOwners(
+  owners: string[] | null | undefined,
+): "uk" | "it" | null {
+  const blob = (owners || []).map(String).join(" ").toLowerCase();
+  if (!blob.trim()) return null;
+  if (
+    /\b(universit[aà]|politecnico|istituto|consiglio nazionale|san raffaele|humanitas|telethon|magna graecia|sapienza|bocconi|fondazione)\b/i.test(
+      blob,
+    )
+  ) {
+    return "it";
+  }
+  if (
+    /\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|nottingham|southampton|queen mary|innovation limited|college london)\b/i.test(
+      blob,
+    )
+  ) {
+    return "uk";
+  }
+  return null;
+}
+
 export type DeskPaperLite = {
   id?: string;
   title?: string;
@@ -1348,6 +1371,11 @@ export function matchPatentsToInterest(
     ].join(" ");
     const scored = scoreTextAgainstInterest(text, interest, index, { families });
     if (!scored.matched.length || scored.score <= 0) continue;
+    const rawCountry = row.country ? String(row.country).toLowerCase() : null;
+    const country =
+      rawCountry === "uk" || rawCountry === "it"
+        ? rawCountry
+        : inferUkItCountryFromOwners(row.owners);
     out.push({
       kind: "patent",
       id: String(row.number || row.id || title),
@@ -1359,7 +1387,7 @@ export function matchPatentsToInterest(
         ? scored.modalities
         : (row.modalities || []).map(String),
       area: scored.area,
-      country: row.country ? String(row.country).toLowerCase() : null,
+      country,
       detail: (row.owners || []).slice(0, 2).join(" · ") || row.number || null,
       href: row.href || null,
       relatedPatentNumbers: row.number ? [String(row.number)] : undefined,

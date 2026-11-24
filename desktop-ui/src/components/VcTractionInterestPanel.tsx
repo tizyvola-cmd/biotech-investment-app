@@ -41,6 +41,7 @@ import {
   themeIdentity,
   umbrellaAreaIdForTheme,
   uniqueInterestBands,
+  inferUkItCountryFromOwners,
   type DeskPaperLite,
   type DeskPatentLite,
   type InterestTag,
@@ -397,20 +398,10 @@ function resolveDeskPatentCountries(
       }
     }
     if (out.has(key)) continue;
-    // Lightweight fallback when university cache is thin.
-    if (
-      /\b(universit[aà]|politecnico|istituto|consiglio nazionale|san raffaele|humanitas|telethon)\b/i.test(
-        owners,
-      )
-    ) {
-      out.set(key, "it");
-    } else if (
-      /\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|nottingham|southampton|queen mary|innovation limited)\b/i.test(
-        owners,
-      )
-    ) {
-      out.set(key, "uk");
-    }
+    const inferred = inferUkItCountryFromOwners(
+      Array.isArray(patent.owners) ? patent.owners.map(String) : [],
+    );
+    if (inferred) out.set(key, inferred);
   }
   return out;
 }

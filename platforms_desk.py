@@ -1909,8 +1909,59 @@ def _inventors_from_google_html(page: str) -> list[str]:
     return names[:8]
 
 
+def _clean_inventor_names(raw_names: list[Any]) -> list[str]:
+    names: list[str] = []
+    for raw in raw_names:
+        name = str(raw or "").strip()
+        name = re.sub(r"\[[A-Z]{2}\]\s*$", "", name).strip()
+        name = re.sub(r",\s*", " ", name)
+        if name.isupper() and len(name) > 3:
+            name = name.title()
+        if not name or re.match(r"^screened\s+inventor$", name, re.I):
+            continue
+        if name not in names:
+            names.append(name)
+    return names[:8]
+
+
+def _inventors_from_ops(number: str) -> list[str]:
+    """EPO OPS biblio inventors when Google Patents is unreachable from the VPS."""
+    scripts = str(ROOT / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    try:
+        import enrich_patents_ops as ops  # type: ignore
+    except Exception:
+        return []
+    try:
+        ops._bootstrap_env()
+        key, secret = ops.ops_credentials()
+        if len(key) < 8 or len(secret) < 8:
+            return []
+        client = ops.OpsClient(key, secret)
+        client.min_interval = 1.2
+        want = normalize_patent_number(number)
+        queries = [f'pn="{want}"', f"pn={want}"]
+        # US applications often need country+doc form.
+        m = re.match(r"^([A-Z]{2})(\d+)([A-Z]\d?)?$", want)
+        if m:
+            queries.append(f'pn="{m.group(1)}{m.group(2)}"')
+        for cql in queries:
+            rows = client.search_biblio(cql, range_end=8)
+            for row in rows or []:
+                names = _clean_inventor_names(list(row.get("inventors") or []))
+                if names:
+                    return names
+        biblio = client.biblio({"number": want, "epodoc": want})
+        if biblio:
+            return _clean_inventor_names(list(biblio.get("inventors") or []))
+    except Exception:
+        return []
+    return []
+
+
 def enrich_patent_by_number(number: str, *, persist: bool = True) -> dict[str, Any]:
-    """Fetch inventor names from Google Patents for one desk filing (on-demand)."""
+    """Fetch inventor names (Google Patents, then EPO OPS) for one desk filing."""
     import urllib.error
     import urllib.request
 
@@ -1936,6 +1987,8 @@ def enrich_patent_by_number(number: str, *, persist: bool = True) -> dict[str, A
         return {"ok": True, "number": want, "inventors": existing, "cached": True, "patent": patent}
 
     url = f"https://patents.google.com/patent/{want}/en"
+    names: list[str] = []
+    google_err = ""
     try:
         req = urllib.request.Request(
             url,
@@ -1949,12 +2002,18 @@ def enrich_patent_by_number(number: str, *, persist: bool = True) -> dict[str, A
         )
         with urllib.request.urlopen(req, timeout=40) as resp:
             page = resp.read().decode("utf-8", "replace")
+        names = _inventors_from_google_html(page)
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
-        return {"ok": False, "error": str(exc), "number": want}
+        google_err = str(exc)
 
-    names = _inventors_from_google_html(page)
     if not names:
-        return {"ok": False, "error": "no_inventors", "number": want}
+        names = _inventors_from_ops(want)
+    if not names:
+        return {
+            "ok": False,
+            "error": google_err or "no_inventors",
+            "number": want,
+        }
 
     if patent is None:
         patent = {

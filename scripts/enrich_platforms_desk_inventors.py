@@ -49,16 +49,26 @@ def inventors_from_html(page: str) -> list[str]:
 
 def fetch_inventors(number: str, *, timeout: int = 40) -> list[str]:
     url = f"https://patents.google.com/patent/{number}/en"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (compatible; SuperNova/1.0)",
-            "Accept-Language": "en-US,en;q=0.9",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read().decode("utf-8", "replace")
-    return inventors_from_html(raw)
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (compatible; SuperNova/1.0)",
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+        names = inventors_from_html(raw)
+        if names:
+            return names
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError):
+        pass
+    # VPS often gets Google 503 — fall back to EPO OPS biblio.
+    try:
+        return pd._inventors_from_ops(number)
+    except Exception:
+        return []
 
 
 def load_cache() -> dict[str, list[str]]:

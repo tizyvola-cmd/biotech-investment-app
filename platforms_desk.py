@@ -434,7 +434,7 @@ def indication_from_text(*, title: str, abstract: str) -> dict[str, str]:
 
 
 def finish_prose(text: str) -> str:
-    """Drop trailing ellipsis / obvious stubs; keep the last complete sentence when possible."""
+    """Drop trailing ellipsis / stubs; end on a complete sentence (no mid-word cuts)."""
     s = re.sub(r"\s+", " ", str(text or "").strip())
     if not s:
         return ""
@@ -444,18 +444,46 @@ def finish_prose(text: str) -> str:
         return ""
     if re.search(r'[.!?]$', s):
         return s
-    # Drop truncated stubs only (single letter, "wher", "antib", hanging verbs after …).
+    # Drop truncated stubs (single letter, "wher", hanging claim verbs).
     s = re.sub(
-        r"\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|[a-z])$",
+        r"\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|"
+        r"comprising|including|starting|generated|using|and|or|to|from|"
+        r"[a-z]{1,3})$",
         "",
         s,
         flags=re.I,
     ).rstrip(" ,;:-")
+    # Cut unfinished trailing clause after last comma (claim / abstract dumps).
+    if "," in s and not re.search(r'[.!?]$', s):
+        head, tail = s.rsplit(",", 1)
+        tail = tail.strip()
+        if tail and (
+            len(tail) < 48
+            or re.match(
+                r"^(?:wherein|having|directed|starting|generated|using|said|and|or)\b",
+                tail,
+                re.I,
+            )
+            or not re.search(r"[.!?]$", tail)
+            and len(tail.split()) <= 8
+            and had_ellipsis
+        ):
+            # Prefer dropping a clearly truncated last clause.
+            if len(tail) < 90 or had_ellipsis or re.match(
+                r"^(?:wherein|having|directed|starting|generated|using|said)\b",
+                tail,
+                re.I,
+            ):
+                s = head.rstrip(" ,;:-")
     last = max(s.rfind("."), s.rfind("!"), s.rfind("?"))
     if last >= 24:
         tail = s[last + 1 :].strip()
         if had_ellipsis or (tail and len(tail) < 80 and not re.search(r"[.!?]$", tail)):
             return s[: last + 1].strip()
+    s = s.rstrip(" ,;:-")
+    if s and not re.search(r'[.!?]$', s):
+        # Close a finished-looking phrase so cards never trail mid-sentence.
+        s = f"{s}."
     return s
 
 

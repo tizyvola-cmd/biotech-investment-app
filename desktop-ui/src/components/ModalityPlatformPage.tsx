@@ -88,7 +88,7 @@ function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"
   return (value?.[lang] || value?.en || "").trim();
 }
 
-/** Drop trailing ``...`` / ``…`` and obvious truncated stubs on patent card prose. */
+/** Drop trailing ``...`` / ``…`` and stubs; close patent-card prose as a finished sentence. */
 function finishProseDisplay(raw: string): string {
   let s = String(raw || "").replace(/\s+/g, " ").trim();
   if (!s) return "";
@@ -97,9 +97,26 @@ function finishProseDisplay(raw: string): string {
   if (!s) return "";
   if (/[.!?]$/u.test(s)) return s;
   s = s
-    .replace(/\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|[a-z])$/iu, "")
+    .replace(
+      /\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|comprising|including|starting|generated|using|and|or|to|from|[a-z]{1,3})$/iu,
+      "",
+    )
     .replace(/[ ,;:-]+$/u, "")
     .trim();
+  if (s.includes(",") && !/[.!?]$/u.test(s)) {
+    const idx = s.lastIndexOf(",");
+    const head = s.slice(0, idx).replace(/[ ,;:-]+$/u, "").trim();
+    const tail = s.slice(idx + 1).trim();
+    if (
+      head &&
+      tail &&
+      (tail.length < 90 ||
+        hadEllipsis ||
+        /^(?:wherein|having|directed|starting|generated|using|said)\b/iu.test(tail))
+    ) {
+      s = head;
+    }
+  }
   const last = Math.max(s.lastIndexOf("."), s.lastIndexOf("!"), s.lastIndexOf("?"));
   if (last >= 24) {
     const tail = s.slice(last + 1).trim();
@@ -107,6 +124,8 @@ function finishProseDisplay(raw: string): string {
       return s.slice(0, last + 1).trim();
     }
   }
+  s = s.replace(/[ ,;:-]+$/u, "").trim();
+  if (s && !/[.!?]$/u.test(s)) s = `${s}.`;
   return s;
 }
 

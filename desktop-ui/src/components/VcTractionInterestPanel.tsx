@@ -754,7 +754,11 @@ function SpaceMatchList({
       ) : (
         <ul className="mb-0 mt-2 flex max-h-[min(52vh,520px)] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-1">
           {rows.map((r) => {
-            const cc = countryBadge(r.country);
+            const cc =
+              countryBadge(r.country) ||
+              (kind === "patent"
+                ? countryBadge(inferUkItCountryFromOwners(r.detail ? [r.detail] : []))
+                : null);
             const dateLine = eventDateCaption(kind, r.eventDate, it);
             const clinical = kind === "startup" && Boolean(r.clinical);
             return (
@@ -1455,11 +1459,16 @@ export function VcTractionInterestPanel({
     [themeStartupsAll],
   );
 
-  const themePatents = useMemo(
-    // Same gate as papers / start-ups: only rows with a known UK/IT country.
-    () => themePatentsAll.filter((r) => isPathListCountry(r.country)),
-    [themePatentsAll],
-  );
+  const themePatents = useMemo(() => {
+    // Re-attach UK/IT from owner detail when the desk row omitted country.
+    return themePatentsAll
+      .map((r) => {
+        if (normalizeSpaceCountry(r.country)) return r;
+        const inferred = inferUkItCountryFromOwners(r.detail ? [r.detail] : []);
+        return inferred ? { ...r, country: inferred } : r;
+      })
+      .filter((r) => isPathListCountry(r.country));
+  }, [themePatentsAll]);
 
   const themePapers = useMemo(
     () => themePapersAll.filter((r) => isPathListCountry(r.country)),
@@ -1776,9 +1785,9 @@ export function VcTractionInterestPanel({
               it={it}
               spaceLabel={selectedTheme.label}
               countryFilter={listCountryFilter}
-              countryCounts={listCountries.map((c) => ({
+              countryCounts={(["uk", "it"] as SpaceCountry[]).map((c) => ({
                 country: c,
-                n: countRowsForCountry(themePatents, c),
+                n: countRowsForCountry(themePatentsAll, c),
               }))}
               onPickCountry={pickCountry}
               onClearCountry={() => setCountryFilter(null)}

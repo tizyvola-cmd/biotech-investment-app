@@ -1060,8 +1060,121 @@ def _trunc_lang(value: Any, limit: int = 320) -> dict[str, str]:
     }
 
 
-def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
+def infer_uk_it_country_from_owners(owners: list[Any] | None) -> str | None:
+    """Infer UK/IT from assignee text when the desk row has no country."""
+    blob = " ".join(str(x) for x in (owners or []) if x).lower()
+    if not blob.strip():
+        return None
+    if re.search(
+        r"\b(universit[aà]|universita'|univ\.?\s+degli|politecnico|istituto|"
+        r"consiglio nazionale|san raffaele|humanitas|telethon|magna graecia|"
+        r"sapienza|bocconi|fondazione|catanzaro)\b",
+        blob,
+        re.I,
+    ):
+        return "it"
+    if re.search(
+        r"\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|"
+        r"edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|"
+        r"nottingham|southampton|queen mary|innovation limited|college london|"
+        r"francis crick|wellcome|babraham)\b",
+        blob,
+        re.I,
+    ):
+        return "uk"
+    return None
+
+
+def _patent_country_lookup(desk: dict[str, Any]) -> dict[str, str]:
+    """Map normalized patent number → uk|it from uni inventors, roster needles, owners."""
+    out: dict[str, str] = {}
+
+    def key_of(raw: Any) -> str:
+        return re.sub(r"[^A-Z0-9]", "", str(raw or "").upper())
+
+    for uni in desk.get("universities") or []:
+        if not isinstance(uni, dict):
+            continue
+        country = str(uni.get("country") or "").strip().lower()
+        if country not in ("uk", "it"):
+            continue
+        for inv in uni.get("inventors") or []:
+            if not isinstance(inv, dict):
+                continue
+            for number in inv.get("patentNumbers") or []:
+                key = key_of(number)
+                if key and key not in out:
+                    out[key] = country
+
+    owner_needles: list[tuple[str, str]] = []
+    try:
+        scripts = str(ROOT / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        from platform_universities import load_institute_rows  # type: ignore
+
+        for inst in load_institute_rows():
+            country = str(inst.get("country") or "").strip().lower()
+            if country not in ("uk", "it"):
+                continue
+            for needle in inst.get("needles") or []:
+                n = str(needle or "").strip().lower()
+                if len(n) >= 6:
+                    owner_needles.append((n, country))
+            name = str(inst.get("name") or "").strip().lower()
+            if len(name) >= 6:
+                owner_needles.append((name, country))
+    except Exception:
+        pass
+
+    for patent in desk.get("patents") or []:
+        if not isinstance(patent, dict):
+            continue
+        key = key_of(patent.get("number") or patent.get("id"))
+        if not key or key in out:
+            continue
+        existing = str(patent.get("country") or "").strip().lower()
+        if existing in ("uk", "it"):
+            out[key] = existing
+            continue
+        owners = [str(x) for x in (patent.get("owners") or []) if x]
+        owners_blob = " ".join(owners).lower()
+        if owners_blob and owner_needles:
+            for needle, country in owner_needles:
+                if needle in owners_blob:
+                    out[key] = country
+                    break
+        if key in out:
+            continue
+        inferred = infer_uk_it_country_from_owners(owners)
+        if inferred:
+            out[key] = inferred
+        elif key.startswith("IT"):
+            out[key] = "it"
+        elif key.startswith("GB"):
+            out[key] = "uk"
+    return out
+
+
+def _slim_patent_for_desk(
+    patent: dict[str, Any],
+    *,
+    country_by_number: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Desk card payload: full prose fields, ellipsis / mid-word tails stripped."""
+    key = re.sub(r"[^A-Z0-9]", "", str(patent.get("number") or patent.get("id") or "").upper())
+    country = str(patent.get("country") or "").strip().lower()
+    if country not in ("uk", "it"):
+        country = (country_by_number or {}).get(key) or ""
+    if country not in ("uk", "it"):
+        country = infer_uk_it_country_from_owners(patent.get("owners") or []) or ""
+    if country not in ("uk", "it"):
+        if key.startswith("IT"):
+            country = "it"
+        elif key.startswith("GB"):
+            country = "uk"
+        else:
+            country = ""
     return {
         "number": patent.get("number"),
         "title": patent.get("title"),
@@ -1079,6 +1192,7 @@ def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
         "claims": _lang_pair(patent.get("claims")),
         "note": _lang_pair(patent.get("note")),
         "owners": patent.get("owners") or [],
+        "country": country or None,
         "inventors": [
             str(x).strip()
             for x in (patent.get("inventors") or [])
@@ -1394,6 +1508,8 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
     patents_raw = (desk.get("patents") or []) if _want("patents") else []
     unis_raw = (desk.get("universities") or []) if _want("universities") else []
     papers_raw = (desk.get("papers") or []) if _want("papers") else []
+    # Attribute UK/IT onto every patent card (owners / uni inventors / roster).
+    patent_countries = _patent_country_lookup(desk) if patents_raw else {}
     space_year = (
         load_space_year_paper_census()
         if _want("spaceyearpapercensus")
@@ -1423,7 +1539,14 @@ def desk_payload_for_api(*, include: str | None = None) -> dict[str, Any]:
         "version": desk.get("version", 1),
         "lastScreenAt": desk.get("lastScreenAt"),
         "lastBatchId": desk.get("lastBatchId"),
-        "patents": [_slim_patent_for_desk(p) for p in patents_raw] if slim else patents_raw,
+        "patents": (
+            [
+                _slim_patent_for_desk(p, country_by_number=patent_countries)
+                for p in patents_raw
+            ]
+            if slim
+            else patents_raw
+        ),
         "papers": papers_raw,
         "universities": [_slim_university_for_desk(u) for u in unis_raw] if slim else unis_raw,
         "profiles": (desk.get("profiles") or {}) if _want("profiles") else {},

@@ -1137,14 +1137,14 @@ export function inferUkItCountryFromOwners(
   const blob = (owners || []).map(String).join(" ").toLowerCase();
   if (!blob.trim()) return null;
   if (
-    /\b(universit[aà]|politecnico|istituto|consiglio nazionale|san raffaele|humanitas|telethon|magna graecia|sapienza|bocconi|fondazione)\b/i.test(
+    /\b(universit[aà]|universita'|univ\.?\s+degli|politecnico|istituto|consiglio nazionale|san raffaele|humanitas|telethon|magna graecia|sapienza|bocconi|fondazione|catanzaro)\b/i.test(
       blob,
     )
   ) {
     return "it";
   }
   if (
-    /\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|nottingham|southampton|queen mary|innovation limited|college london)\b/i.test(
+    /\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|nottingham|southampton|queen mary|innovation limited|college london|francis crick|wellcome|babraham)\b/i.test(
       blob,
     )
   ) {

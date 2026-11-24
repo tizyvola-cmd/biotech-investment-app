@@ -7,7 +7,7 @@ Run 2 (university deep search) queries each row's OPS applicant CQL.
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +20,13 @@ PATENT_HISTORY_FLOOR_YEAR = 2019
 PAPER_HISTORY_FLOOR_YEAR = 2019
 
 
-def patent_min_ymd(*, years: int | None = None) -> str:
-    """YYYYMMDD lower bound for patent publication date (rolling window, floor 2019)."""
+def patent_min_ymd(*, years: int | None = None, days: int | None = None) -> str:
+    """YYYYMMDD lower bound for patent publication date.
+
+    Prefer ``days`` (biweekly lookback) when set; else rolling year window with floor 2019.
+    """
+    if days is not None and days > 0:
+        return (date.today() - timedelta(days=days)).strftime("%Y%m%d")
     y = patent_min_year(years=years)
     return f"{y}0101"
 
@@ -33,11 +38,18 @@ def patent_min_year(*, years: int | None = None) -> int:
     return max(PATENT_HISTORY_FLOOR_YEAR, date.today().year - years)
 
 
-def paper_year_from(*, years: int | None = None) -> int:
+def paper_year_from(*, years: int | None = None, days: int | None = None) -> int:
     """Earliest paper year. Default reaches ``PAPER_HISTORY_FLOOR_YEAR`` (OpenAlex census / screens)."""
+    if days is not None and days > 0:
+        return (date.today() - timedelta(days=days)).year
     if years is None:
         years = max(2, date.today().year - PAPER_HISTORY_FLOOR_YEAR)
     return max(PAPER_HISTORY_FLOOR_YEAR, date.today().year - years)
+
+
+def paper_from_ymd(*, days: int = 14) -> str:
+    """YYYY-MM-DD lower bound for OpenAlex ``from_publication_date`` (biweekly)."""
+    return (date.today() - timedelta(days=max(1, days))).isoformat()
 
 
 def _load_institutes() -> list[dict[str, Any]]:

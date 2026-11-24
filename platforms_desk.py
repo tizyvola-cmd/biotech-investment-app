@@ -119,18 +119,63 @@ def unread_new_hits(desk: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     return [h for h in (desk.get("newHits") or []) if isinstance(h, dict) and not h.get("seen")]
 
 
+def _parse_day_iso(raw: str | None) -> date | None:
+    """Parse YYYY-MM-DD (or YYYYMMDD). Year-only / padded dates are not day-precise → None."""
+    s = str(raw or "").strip()
+    if not s:
+        return None
+    digits = re.sub(r"\D", "", s)
+    if len(digits) >= 8:
+        try:
+            return date(int(digits[:4]), int(digits[4:6]), int(digits[6:8]))
+        except ValueError:
+            return None
+    return None
+
+
+def _iso_within_days(iso: str | None, *, days: int = 14) -> bool:
+    d = _parse_day_iso(iso)
+    if d is None:
+        return False
+    return d >= date.today() - timedelta(days=days)
+
+
+def hit_publication_iso(hit: dict[str, Any]) -> str | None:
+    """Best day-precise publication / filing / incorporation date on a newHit."""
+    kind = str(hit.get("kind") or "").lower()
+    if kind == "company":
+        for key in ("incorporatedOn", "incorporated_on", "detectedAt"):
+            d = _parse_day_iso(str(hit.get(key) or ""))
+            if d is not None:
+                return d.isoformat()
+        return None
+    for key in (
+        "publishedDate",
+        "publication_date",
+        "filingDate",
+        "filing_date",
+    ):
+        d = _parse_day_iso(str(hit.get(key) or ""))
+        if d is not None:
+            return d.isoformat()
+    return None
+
+
 def _hit_in_fortnight(hit: dict[str, Any], *, days: int = 14) -> bool:
-    """True when detectedAt falls inside the biweekly window (not a historical backfill dump)."""
+    """True when the opportunity was *published* (or incorporated) inside the biweekly window.
+
+    Patents/papers: publishedDate / filingDate (day-precise). Companies: incorporatedOn.
+    Historical backfill dumps are excluded. Year-only dates never qualify.
+    """
     if hit.get("backfill"):
         return False
-    raw = str(hit.get("detectedAt") or "").strip()
-    if len(raw) < 10:
-        return False
-    try:
-        detected = date.fromisoformat(raw[:10])
-    except ValueError:
-        return False
-    return detected >= date.today() - timedelta(days=days)
+    pub = hit_publication_iso(hit)
+    if pub:
+        return _iso_within_days(pub, days=days)
+    # Legacy company rows without incorporatedOn — fall back to detectedAt.
+    if str(hit.get("kind") or "").lower() == "company":
+        return _iso_within_days(str(hit.get("detectedAt") or ""), days=days)
+    return False
 
 
 def biweekly_notice(desk: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -387,10 +432,44 @@ def indication_from_text(*, title: str, abstract: str) -> dict[str, str]:
     }
 
 
+def prose_clip(
+    text: str,
+    *,
+    max_chars: int = 1200,
+    max_sentences: int | None = None,
+) -> str:
+    """Keep whole sentences (or whole words). Never mid-word ellipsis."""
+    body = re.sub(r"\s+", " ", str(text or "").strip())
+    if not body:
+        return ""
+    if len(body) <= max_chars and not max_sentences:
+        return body
+    parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", body) if p.strip()]
+    if not parts:
+        parts = [body]
+    out: list[str] = []
+    for part in parts:
+        candidate = f"{' '.join(out)} {part}".strip() if out else part
+        if out and len(candidate) > max_chars:
+            break
+        out.append(part)
+        if max_sentences and len(out) >= max_sentences:
+            break
+        if len(" ".join(out)) >= max_chars:
+            break
+    result = " ".join(out).strip()
+    if result:
+        return result
+    # Fallback: last word boundary inside the budget (no ellipsis).
+    cut = body[:max_chars]
+    sp = cut.rfind(" ")
+    return cut[:sp].rstrip(" ,;:") if sp > max_chars // 2 else cut.rstrip(" ,;:")
+
+
 def claims_from_abstract(*, title: str, abstract: str) -> dict[str, str]:
     body = (abstract or title or "").strip()
-    first = re.split(r"(?<=[.!?])\s+", body, maxsplit=1)[0].strip() if body else title
-    first = first[:500] if first else title
+    first = prose_clip(body, max_chars=800, max_sentences=1) if body else title
+    first = first or title
     return {
         "en": f"Subject matter (from abstract — claim text pending OPS): {first}",
         "it": f"Oggetto (da abstract — testo claim in attesa OPS): {first}",
@@ -441,7 +520,12 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
     abstract = str(hit.get("abstract") or "").strip()
     family = str(hit.get("family") or "").strip()
     year = int(hit.get("year") or hit.get("priority_year") or date.today().year)
-    tech = abstract[:280] if abstract else title
+    published = _parse_day_iso(
+        str(hit.get("publishedDate") or hit.get("publication_date") or "")
+    )
+    if published:
+        year = published.year
+    tech = prose_clip(abstract, max_chars=600, max_sentences=2) if abstract else title
     card = patent_card_fields_from_hit(hit)
     spinoff_ids: list[str] = []
     for raw in list(hit.get("spinoffIds") or []) + ([hit.get("spinoffId")] if hit.get("spinoffId") else []):
@@ -475,8 +559,16 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
         "technology": {"en": tech, "it": tech},
         "indication": card["indication"],
         "valueProposition": {
-            "en": abstract[:500] if abstract else title,
-            "it": abstract[:500] if abstract else title,
+            "en": (
+                prose_clip(abstract, max_chars=1600, max_sentences=4)
+                if abstract
+                else title
+            ),
+            "it": (
+                prose_clip(abstract, max_chars=1600, max_sentences=4)
+                if abstract
+                else title
+            ),
         },
         "claims": card["claims"],
         "owners": card.get("owners") or [],
@@ -485,6 +577,7 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
         **({"filingYear": card["filingYear"]} if card.get("filingYear") else {}),
         **({"ipLifeTo": card["ipLifeTo"]} if card.get("ipLifeTo") else {}),
         **({"filingDate": card["filingDate"]} if card.get("filingDate") else {}),
+        **({"publishedDate": published.isoformat()} if published else {}),
         "note": {
             "en": note_en,
             "it": note_it,
@@ -743,9 +836,19 @@ def ingest_patent_hits(
         family = str(fams[0]) if fams else ""
         primary = person_ids[0] if person_ids else f"{uni_id}-screened"
         year = patent.get("year")
-        pub = ""
-        if year:
-            pub = f"{int(year)}-01-01"
+        pub = str(
+            hit.get("publishedDate")
+            or hit.get("publication_date")
+            or patent.get("filingDate")
+            or ""
+        ).strip()
+        pub_day = _parse_day_iso(pub)
+        pub_iso = pub_day.isoformat() if pub_day else ""
+        # Biweekly inbox: only day-precise pubs inside the last 14 days (backfill skips gate).
+        if not backfill and not _iso_within_days(pub_iso, days=14):
+            # Still keep the patent on the desk catalog; omit from newHits popup.
+            added += 1
+            continue
         row = {
             "id": f"{batch}:{number}",
             "batchId": batch,
@@ -761,10 +864,12 @@ def ingest_patent_hits(
             "axis": "family",
             "sliceId": family,
             "year": year,
-            "publishedDate": pub,
+            "publishedDate": pub_iso,
             "seen": bool(backfill),
             "backfill": bool(backfill),
         }
+        if patent.get("filingDate"):
+            row["filingDate"] = str(patent.get("filingDate"))[:10]
         new_hits.append(row)
         added += 1
 
@@ -873,6 +978,9 @@ def ingest_paper_hits(
                 "impactFactor": paper.get("impactFactor"),
             }
         )
+        # Biweekly inbox: day-precise publication inside last 14 days (backfill skips gate).
+        if not backfill and not _iso_within_days(str(paper.get("publishedDate") or ""), days=14):
+            new_hits.pop()
         added += 1
 
     desk["newHits"] = new_hits
@@ -883,31 +991,42 @@ def ingest_paper_hits(
 
 
 def _trunc_lang(value: Any, limit: int = 320) -> dict[str, str]:
+    """Clip bilingual text at sentence/word boundary — never mid-word ``…``."""
     if not isinstance(value, dict):
-        text = str(value or "").strip()
-        return {"en": text[:limit], "it": text[:limit]}
+        text = prose_clip(str(value or "").strip(), max_chars=limit)
+        return {"en": text, "it": text}
     out: dict[str, str] = {}
     for key in ("en", "it"):
-        text = str(value.get(key) or "").strip()
-        out[key] = text if len(text) <= limit else (text[: limit - 1] + "…")
+        out[key] = prose_clip(str(value.get(key) or "").strip(), max_chars=limit)
     return out
 
 
 def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
-    """Drop bulky claim/VP text from the list payload — keep enough for filters/cards."""
+    """List payload: keep full value proposition; trim only bulky claim bodies."""
+    vp = patent.get("valueProposition")
+    if isinstance(vp, dict):
+        vp_out = {
+            "en": str(vp.get("en") or "").strip(),
+            "it": str(vp.get("it") or "").strip(),
+        }
+    else:
+        text = str(vp or "").strip()
+        vp_out = {"en": text, "it": text}
     return {
         "number": patent.get("number"),
         "title": patent.get("title"),
         "year": patent.get("year"),
         "filingYear": patent.get("filingYear"),
         "filingDate": patent.get("filingDate"),
+        "publishedDate": patent.get("publishedDate"),
         "families": patent.get("families") or [],
         "href": patent.get("href") or "",
         "short": _trunc_lang(patent.get("short"), 160),
-        "technology": _trunc_lang(patent.get("technology"), 400),
+        "technology": _trunc_lang(patent.get("technology"), 800),
         "indication": _trunc_lang(patent.get("indication"), 240),
-        "valueProposition": _trunc_lang(patent.get("valueProposition"), 280),
-        "claims": {"en": "", "it": ""},
+        # Full statement on the deep-dive card (no mid-word ellipsis).
+        "valueProposition": vp_out,
+        "claims": _trunc_lang(patent.get("claims"), 900) if patent.get("claims") else {"en": "", "it": ""},
         "note": _trunc_lang(patent.get("note"), 180),
         "owners": patent.get("owners") or [],
         "inventors": [
@@ -1483,6 +1602,7 @@ def ingest_company_hits(hits: list[dict[str, Any]], *, batch_id: str | None = No
                 "country": country,
                 "axis": "family",
                 "sliceId": (row.get("families") or [""])[0] if row.get("families") else "",
+                "incorporatedOn": row.get("incorporatedOn") or "",
                 "seen": False,
             }
         )

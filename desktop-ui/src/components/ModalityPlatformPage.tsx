@@ -1056,10 +1056,12 @@ function rowsFromRecentFilings(lang: "en" | "it"): SessionOpeningRow[] {
   for (const person of deskPeopleForFamily("all")) {
     for (const patent of person.patents) {
       if (seen.has(patent.number)) continue;
+      // Day-precise only — never invent YYYY-01-01 from a year.
       const when =
-        String(patent.filingDate || "").slice(0, 10) ||
-        (patent.year ? `${patent.year}-01-01` : "");
-      if (!incorporatedWithinDays(when || patent.filingDate, STARTUP_FORTNIGHT_DAYS)) continue;
+        String(patent.publishedDate || "").slice(0, 10) ||
+        String(patent.filingDate || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(when)) continue;
+      if (!incorporatedWithinDays(when, STARTUP_FORTNIGHT_DAYS)) continue;
       seen.add(patent.number);
       const fields = cliffFields(
         [patent.title, patent.technology?.en || "", patent.indication?.en || ""].join("\n"),
@@ -1643,8 +1645,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           }
           blurb={
             it
-              ? "Entrati nello screening degli ultimi 14 giorni, o depositati in quella finestra. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Clicca una riga per aprire la scheda deep dive."
-              : "Entered the screen in the last 14 days, or filed in that window. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. Click a row to open the deep-dive sheet."
+              ? "Solo opportunità pubblicate (o depositate) nelle ultime 2 settimane. Area o indicazione, se l'area è sul patent cliff, revenue LOE a rischio di quell'area, modality, paese, città o istituto. Il dollaro è il LOE dell'area. Clicca una riga per aprire la scheda deep dive."
+              : "Only opportunities published (or filed) in the last 2 weeks. Area or indication, whether that area sits on the patent cliff, that area's LOE revenue at risk, modality, country, city or institute. The dollar figure is the area LOE. Click a row to open the deep-dive sheet."
           }
           rows={visibleOpeningRows}
           empty={

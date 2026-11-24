@@ -213,21 +213,33 @@ def search_biblio(client: ops.OpsClient, cql: str, start: int, end: int) -> tupl
         kind = el.attrib.get("kind") or ""
         number = f"{country}{doc}{kind}".strip()
         pub_year = 0
+        pub_date = ""
         for node in el.iter():
             if ops._local(node.tag) != "publication-reference":
                 continue
             for child in node.iter():
                 if ops._local(child.tag) == "date" and child.text and len(child.text) >= 4:
-                    try:
-                        pub_year = int(child.text[:4])
-                    except ValueError:
-                        pub_year = 0
+                    raw = re.sub(r"\D", "", child.text.strip())
+                    if len(raw) >= 8:
+                        pub_date = f"{raw[:4]}-{raw[4:6]}-{raw[6:8]}"
+                        try:
+                            pub_year = int(raw[:4])
+                        except ValueError:
+                            pub_year = 0
+                    else:
+                        try:
+                            pub_year = int(raw[:4])
+                        except ValueError:
+                            pub_year = 0
                     break
             break
         biblio = ops.parse_biblio(ET.tostring(el, encoding="utf-8"), number)
         biblio["number"] = number
         biblio["abstract"] = english_abstract(el)
         biblio["year"] = pub_year or biblio.get("year") or 0
+        if pub_date:
+            biblio["publishedDate"] = pub_date
+            biblio["publication_date"] = pub_date
         biblio["priority_year"] = priority_year(el)
         biblio["family_id"] = el.attrib.get("family-id") or ""
         rows.append(biblio)
@@ -254,16 +266,37 @@ def assignees_for_run() -> list[tuple[str, str, str, str, list[str]]]:
     return rows
 
 
+def _cli_days() -> int | None:
+    """Optional ``--days N`` lookback (biweekly = 14)."""
+    argv = sys.argv[1:]
+    for i, arg in enumerate(argv):
+        if arg == "--days" and i + 1 < len(argv):
+            try:
+                return max(1, int(argv[i + 1]))
+            except ValueError:
+                return None
+        if arg.startswith("--days="):
+            try:
+                return max(1, int(arg.split("=", 1)[1]))
+            except ValueError:
+                return None
+    return None
+
+
 def main() -> None:
     fresh = "--fresh" in sys.argv
     therapeutics_only = "--therapeutics-only" in sys.argv or "--all-unis" in sys.argv
+    days = _cli_days()
     only = {
         arg
         for arg in sys.argv[1:]
-        if not arg.startswith("--")
+        if not arg.startswith("--") and not (arg.isdigit() and "--days" in sys.argv)
     }
-    pd_min = patent_min_ymd()
-    year_min = patent_min_year()
+    # Drop the N after --days from positional-only set.
+    if days is not None and str(days) in only and "--days" in sys.argv:
+        only.discard(str(days))
+    pd_min = patent_min_ymd(days=days)
+    year_min = int(pd_min[:4]) if days else patent_min_year()
     ops._bootstrap_env()
     key, secret = ops.ops_credentials()
     if len(key) < 8 or len(secret) < 8:
@@ -273,13 +306,15 @@ def main() -> None:
     client.min_interval = 3.0
     kept: list[dict] = []
     seen: set[str] = set()
-    if OUT.exists() and not only and not fresh:
+    # Biweekly narrow window always starts fresh — do not merge a 5y cache.
+    if OUT.exists() and not only and not fresh and days is None:
         prior = json.loads(OUT.read_text(encoding="utf-8"))
         kept = prior.get("hits") or []
         seen = {stem(row.get("number") or "") for row in kept}
     queries = 0
     skipped_non_tx = 0
     asof = date.today().isoformat()
+    print(f"run2 ops | pd>={pd_min} days={days} year_min={year_min}", flush=True)
     for country, city, desk, applicant, needles in assignees_for_run():
         if only and desk not in only and city not in only:
             continue
@@ -330,12 +365,13 @@ def main() -> None:
                     priority = row.get("priority_year") or 0
                     if year and year < year_min:
                         continue
-                    if priority and priority < year_min:
+                    if priority and priority < year_min and days is None:
                         continue
                     if therapeutics_only and not is_therapeutics(blob):
                         skipped_non_tx += 1
                         continue
                     seen.add(key_num)
+                    pub = str(row.get("publishedDate") or row.get("publication_date") or "").strip()
                     hit = {
                         "number": number,
                         "year": year,
@@ -354,6 +390,8 @@ def main() -> None:
                         "city": city,
                         "university": desk,
                     }
+                    if pub:
+                        hit["publishedDate"] = pub[:10]
                     if therapeutics_only:
                         hit["activityKind"] = "therapeutics"
                     kept.append(hit)
@@ -364,6 +402,7 @@ def main() -> None:
                         {
                             "asof": asof,
                             "pdMin": pd_min,
+                            "days": days,
                             "queries": queries,
                             "therapeuticsOnly": therapeutics_only,
                             "skippedNonTherapeutics": skipped_non_tx,

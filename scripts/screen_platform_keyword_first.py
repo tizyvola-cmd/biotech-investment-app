@@ -120,7 +120,8 @@ def main() -> None:
             if not matched:
                 continue
             country, city, desk = matched
-            year = year_of(str(row.get("publication_date") or ""))
+            pub_raw = str(row.get("publication_date") or "").strip()
+            year = year_of(pub_raw)
             if year and year < 2021:
                 continue
             blob = f"{title}\n{snippet}\n{assignee}"
@@ -137,26 +138,30 @@ def main() -> None:
                 continue
             seen.add(key)
             modalities = match_modalities(blob)
-            kept.append(
-                {
-                    "number": number,
-                    "year": year,
-                    "title": title[:240],
-                    "snippet": snippet[:500],
-                    "assignee": assignee[:180],
-                    "inventor": inventor[:180],
-                    "family": chosen,
-                    "query_family": family,
-                    "seed": seed,
-                    "terms": found.get(chosen) or [seed],
-                    "modalities": modalities,
-                    "composition_of_matter": has_composition_of_matter(blob),
-                    "country": country,
-                    "city": city,
-                    "university": desk,
-                    "href": f"https://patents.google.com/patent/{number}",
-                    "run": 1,
-                }
+            hit = {
+                "number": number,
+                "year": year,
+                "title": title[:240],
+                "snippet": snippet[:500],
+                "assignee": assignee[:180],
+                "inventor": inventor[:180],
+                "family": chosen,
+                "query_family": family,
+                "seed": seed,
+                "terms": found.get(chosen) or [seed],
+                "modalities": modalities,
+                "composition_of_matter": has_composition_of_matter(blob),
+                "country": country,
+                "city": city,
+                "university": desk,
+                "href": f"https://patents.google.com/patent/{number}",
+                "run": 1,
+            }
+            # Prefer day-precise Google publication_date when present.
+            digits = re.sub(r"\D", "", pub_raw)
+            if len(digits) >= 8:
+                hit["publishedDate"] = f"{digits[:4]}-{digits[4:6]}-{digits[6:8]}"
+            kept.append(hit)
             )
             discovered[desk] = {"country": country, "city": city, "university": desk}
             added += 1

@@ -346,6 +346,75 @@ function isPathListCountry(country: string | null | undefined): boolean {
   return c != null && PATH_LIST_COUNTRIES.has(c);
 }
 
+/** Normalize patent numbers for desk ↔ inventor joins. */
+function patentKey(raw: string | null | undefined): string {
+  return String(raw || "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * Attribute UK/IT country onto desk patents from university inventor links
+ * and owner text (patents themselves rarely carry ``country``).
+ */
+function resolveDeskPatentCountries(
+  patents: Array<Record<string, unknown>>,
+  universities: Array<Record<string, unknown>>,
+): Map<string, "uk" | "it"> {
+  const out = new Map<string, "uk" | "it">();
+  const uniHints: Array<{ needle: string; country: "uk" | "it" }> = [];
+
+  for (const uni of universities) {
+    const countryRaw = String(uni.country || "")
+      .trim()
+      .toLowerCase();
+    const country = countryRaw === "it" || countryRaw === "uk" ? countryRaw : null;
+    if (!country) continue;
+    const name = String(uni.name || "").trim().toLowerCase();
+    if (name.length >= 6) uniHints.push({ needle: name, country });
+    for (const inv of (uni.inventors as Array<Record<string, unknown>> | undefined) || []) {
+      if (!inv || typeof inv !== "object") continue;
+      for (const num of (inv.patentNumbers as unknown[]) || []) {
+        const key = patentKey(String(num || ""));
+        if (key && !out.has(key)) out.set(key, country);
+      }
+    }
+  }
+
+  for (const patent of patents) {
+    const key = patentKey(String(patent.number || patent.id || ""));
+    if (!key || out.has(key)) continue;
+    const owners = (
+      Array.isArray(patent.owners) ? patent.owners.map(String) : []
+    )
+      .join(" ")
+      .toLowerCase();
+    if (!owners) continue;
+    for (const hint of uniHints) {
+      if (owners.includes(hint.needle)) {
+        out.set(key, hint.country);
+        break;
+      }
+    }
+    if (out.has(key)) continue;
+    // Lightweight fallback when university cache is thin.
+    if (
+      /\b(universit[aà]|politecnico|istituto|consiglio nazionale|san raffaele|humanitas|telethon)\b/i.test(
+        owners,
+      )
+    ) {
+      out.set(key, "it");
+    } else if (
+      /\b(university of|oxford|cambridge|exeter|imperial|ucl\b|king'?s college|edinburgh|manchester|birmingham|bristol|glasgow|leeds|sheffield|nottingham|southampton|queen mary|innovation limited)\b/i.test(
+        owners,
+      )
+    ) {
+      out.set(key, "uk");
+    }
+  }
+  return out;
+}
+
 function rowMatchesSpaceCountry(
   row: { country?: string | null; kind?: string },
   country: SpaceCountry | null,
@@ -744,6 +813,21 @@ function SpaceMatchList({
                 </div>
                 {dateLine ? (
                   <p className="mb-0 mt-0.5 text-[11px] tabular-nums text-ink-muted">{dateLine}</p>
+                ) : null}
+                {kind === "startup" ? (
+                  <p className="mb-0 mt-0.5 text-[11px] leading-snug text-ink-muted">
+                    <span className="font-medium text-ink/70">
+                      {it ? "Ultimo round" : "Last round"}
+                    </span>
+                    {": "}
+                    {r.lastFundingRound?.trim() || "na"}
+                    <span className="mx-1.5 text-ink/30">·</span>
+                    <span className="font-medium text-ink/70">
+                      {it ? "Market cap / raccolto" : "Market cap / raised"}
+                    </span>
+                    {": "}
+                    {r.totalRaised?.trim() || "na"}
+                  </p>
                 ) : null}
                 <div className="mt-1 flex flex-wrap items-center gap-1">
                   <span className="rounded border border-teal-300/80 bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-950">
@@ -1384,12 +1468,8 @@ export function VcTractionInterestPanel({
   );
 
   const themePatents = useMemo(
-    () =>
-      themePatentsAll.filter((r) => {
-        const c = normalizeSpaceCountry(r.country);
-        // Keep untagged desk patents; drop non-UK/IT when country is known.
-        return !c || PATH_LIST_COUNTRIES.has(c);
-      }),
+    // Same gate as papers / start-ups: only rows with a known UK/IT country.
+    () => themePatentsAll.filter((r) => isPathListCountry(r.country)),
     [themePatentsAll],
   );
 
@@ -1436,13 +1516,9 @@ export function VcTractionInterestPanel({
       return b.score - a.score || a.name.localeCompare(b.name);
     });
   }, [themeStartups, listCountryFilter]);
-  // Patents often lack assignee country (worldwide census) — keep them visible
-  // under a country filter, but badge counts above stay geo-true only.
+  // Strict country match — never keep untagged patents when IT/UK is selected.
   const spacePatents = useMemo(
-    () =>
-      themePatents.filter((r) =>
-        rowMatchesSpaceCountry(r, listCountryFilter, { keepUnknown: true }),
-      ),
+    () => themePatents.filter((r) => rowMatchesSpaceCountry(r, listCountryFilter)),
     [themePatents, listCountryFilter],
   );
   const spacePapers = useMemo(
@@ -1463,7 +1539,7 @@ export function VcTractionInterestPanel({
         const [desk, paperDirect, patentDirect, clinDirect] = await Promise.all([
           fetchPlatformsDesk({
             include:
-              "companies,patents,papers,spaceYearPaperCensus,spaceYearPatentCensus,spaceYearClinicalCensus",
+              "companies,patents,papers,universities,spaceYearPaperCensus,spaceYearPatentCensus,spaceYearClinicalCensus",
             timeoutMs: 90_000,
           }),
           fetchSpaceYearPaperCensus().catch(() => null),
@@ -1490,31 +1566,40 @@ export function VcTractionInterestPanel({
             ? clinDirect
             : clinDesk;
         setClinicalCensus(clin);
+        const deskPatents = (desk?.patents || []) as Array<Record<string, unknown>>;
+        const deskUnis = (desk?.universities || []) as Array<Record<string, unknown>>;
+        const patentCountries = resolveDeskPatentCountries(deskPatents, deskUnis);
         setPatents(
-          ((desk?.patents || []) as Array<Record<string, unknown>>).map((p, i) => ({
-            id: String(p.number || p.id || `patent-${i}`),
-            number: p.number != null ? String(p.number) : undefined,
-            title: p.title != null ? String(p.title) : undefined,
-            short: (p.short as { en?: string; it?: string } | null) || null,
-            href: p.href != null ? String(p.href) : null,
-            families: Array.isArray(p.families) ? p.families.map(String) : [],
-            modalities: Array.isArray(p.modalities) ? p.modalities.map(String) : [],
-            indication: (p.indication as { en?: string; it?: string } | string | null) || null,
-            technology: (p.technology as { en?: string; it?: string } | string | null) || null,
-            valueProposition:
-              (p.valueProposition as { en?: string; it?: string } | string | null) || null,
-            note: (p.note as { en?: string; it?: string } | string | null) || null,
-            claims: p.claims != null ? String(p.claims) : null,
-            owners: Array.isArray(p.owners) ? p.owners.map(String) : [],
-            country: p.country != null ? String(p.country) : null,
-            year: typeof p.year === "number" ? p.year : p.year != null ? Number(p.year) : null,
-            filingYear:
-              typeof p.filingYear === "number"
-                ? p.filingYear
-                : p.filingYear != null
-                  ? Number(p.filingYear)
-                  : null,
-          })),
+          deskPatents.map((p, i) => {
+            const number = p.number != null ? String(p.number) : undefined;
+            const key = patentKey(number || String(p.id || ""));
+            const fromDesk = p.country != null ? String(p.country) : null;
+            const resolved = fromDesk || (key ? patentCountries.get(key) || null : null);
+            return {
+              id: String(p.number || p.id || `patent-${i}`),
+              number,
+              title: p.title != null ? String(p.title) : undefined,
+              short: (p.short as { en?: string; it?: string } | null) || null,
+              href: p.href != null ? String(p.href) : null,
+              families: Array.isArray(p.families) ? p.families.map(String) : [],
+              modalities: Array.isArray(p.modalities) ? p.modalities.map(String) : [],
+              indication: (p.indication as { en?: string; it?: string } | string | null) || null,
+              technology: (p.technology as { en?: string; it?: string } | string | null) || null,
+              valueProposition:
+                (p.valueProposition as { en?: string; it?: string } | string | null) || null,
+              note: (p.note as { en?: string; it?: string } | string | null) || null,
+              claims: p.claims != null ? String(p.claims) : null,
+              owners: Array.isArray(p.owners) ? p.owners.map(String) : [],
+              country: resolved,
+              year: typeof p.year === "number" ? p.year : p.year != null ? Number(p.year) : null,
+              filingYear:
+                typeof p.filingYear === "number"
+                  ? p.filingYear
+                  : p.filingYear != null
+                    ? Number(p.filingYear)
+                    : null,
+            };
+          }),
         );
         setPapers(
           ((desk?.papers || []) as Array<Record<string, unknown>>).map((p, i) => ({
@@ -1681,9 +1766,7 @@ export function VcTractionInterestPanel({
           <SpaceInterestYearChart
             theme={selectedTheme}
             deals={deals}
-            patents={patents.filter((p) =>
-              rowMatchesSpaceCountry(p, countryFilter, { keepUnknown: true }),
-            )}
+            patents={patents.filter((p) => rowMatchesSpaceCountry(p, countryFilter))}
             papers={papers.filter((p) => rowMatchesSpaceCountry(p, countryFilter))}
             startups={chartStartups}
             paperCensus={paperCensus}

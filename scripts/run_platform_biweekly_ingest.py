@@ -1,7 +1,10 @@
-"""Biweekly Platforms screen → insert new patents/papers into runtime desk.
+"""Biweekly Platforms screen → insert newly *published* patents/papers into desk.
 
-1) Optionally run ``run_platform_screen_pipeline.py`` (+ OpenAlex papers).
-2) Diff hits against baseline + runtime desk.
+Looks only at opportunities published (or companies incorporated) in the last
+14 days — not merely “new to the desk” from a multi-year crawl.
+
+1) Run ``run_platform_screen_pipeline.py --days 14`` (+ OpenAlex ``--days 14``).
+2) Diff hits against baseline + runtime desk; keep day-precise pubs ≤14d.
 3) Append new rows and push unread ``newHits`` for the desktop popup.
 
 Usage:
@@ -55,15 +58,17 @@ def main() -> int:
     batch_id = date.today().isoformat()
 
     if not args.skip_pipeline:
-        pipe_extra = ["--fresh"] if args.fresh else []
-        # run_platform_screen_pipeline has its own argparse; pass via env-less argv
+        # Patents/papers: only publications in the last 14 days (not "new to desk").
+        pipe_extra = ["--days", "14"]
+        if args.fresh:
+            pipe_extra.append("--fresh")
         cmd = [sys.executable, "-u", str(SCRIPTS / "run_platform_screen_pipeline.py"), *pipe_extra]
         print(">", " ".join(cmd), flush=True)
         code = subprocess.call(cmd, cwd=str(ROOT))
         if code != 0:
             print(f"WARN pipeline exit {code} — continuing with whatever hit JSON exists", flush=True)
         if do_papers and (SCRIPTS / "screen_platform_openalex_papers.py").is_file():
-            _run("screen_platform_openalex_papers.py")
+            _run("screen_platform_openalex_papers.py", ["--days", "14"])
         # Newcos only: last 14 days (UK/IT + FR/DK/NL/DE/US screens).
         # Full 5-year backfill is a one-shot: --years 5 / --days 1825 on each screen.
         if (SCRIPTS / "screen_platform_companies_house.py").is_file():
@@ -100,7 +105,20 @@ def main() -> int:
 
     known_p = pd.known_patent_numbers()
     known_h = pd.known_paper_hrefs()
-    new_p = [h for h in unique_patents if pd.normalize_patent_number(str(h.get("number") or "")) not in known_p]
+
+    def _pub_in_fortnight(hit: dict) -> bool:
+        """Biweekly: require day-precise publication/filing in the last 14 days."""
+        for key in ("publishedDate", "publication_date", "filingDate", "filing_date"):
+            if pd._iso_within_days(str(hit.get(key) or ""), days=14):
+                return True
+        return False
+
+    new_p = [
+        h
+        for h in unique_patents
+        if pd.normalize_patent_number(str(h.get("number") or "")) not in known_p
+        and _pub_in_fortnight(h)
+    ]
 
     def _paper_on_desk(hit: dict) -> bool:
         uni = str(hit.get("university") or "").strip()
@@ -121,6 +139,7 @@ def main() -> int:
         if str(h.get("href") or "").rstrip("/").lower() not in known_h
         and _paper_on_desk(h)
         and pd.paper_is_platform_tech(h)
+        and _pub_in_fortnight(h)
     ]
     new_papers.sort(key=lambda h: int(h.get("year") or 0), reverse=True)
 

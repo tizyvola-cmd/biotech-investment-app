@@ -50,10 +50,20 @@ def main() -> None:
         action="store_true",
         help="Keep only therapeutics-classified patent hits in run 2",
     )
+    parser.add_argument(
+        "--days",
+        type=int,
+        default=None,
+        help="Biweekly lookback in days (e.g. 14). Narrows OPS pd>= and skips Run 1 multi-year crawl.",
+    )
     args = parser.parse_args()
 
     do1 = not args.run2_only
     do2 = not args.run1_only
+    # Biweekly: skip keyword-first multi-year crawl — OPS run 2/3 with pd last N days only.
+    if args.days:
+        do1 = False
+        do2 = True
 
     if do1:
         # Prefer Google keyword-first; if rate-limited, fall back to OPS keyword-first.
@@ -77,10 +87,12 @@ def main() -> None:
             extra = ["--all-unis"]
         else:
             extra = ["--platform-unis"]
-        if args.fresh:
+        if args.fresh or args.days:
             extra.append("--fresh")
         if args.therapeutics_only:
             extra.append("--therapeutics-only")
+        if args.days:
+            extra.extend(["--days", str(args.days)])
         code = run("screen_platform_ops_patents.py", extra)
         if code != 0:
             raise SystemExit(code)
@@ -94,8 +106,10 @@ def main() -> None:
 
     # Run 3 — curated university spin-off / venture assignees (pa= company).
     spin_extra: list[str] = []
-    if args.fresh:
+    if args.fresh or args.days:
         spin_extra.append("--fresh")
+    if args.days:
+        spin_extra.extend(["--days", str(args.days)])
     if (SCRIPTS / "screen_platform_ops_spinoffs.py").is_file():
         code = run("screen_platform_ops_spinoffs.py", spin_extra or None)
         if code != 0:

@@ -12,14 +12,18 @@ import sys
 import time
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from platform_activity import is_therapeutics  # noqa: E402
 from platform_family_keywords import API_SEED_QUERIES, FAMILIES  # noqa: E402
-from platform_universities import OPENALEX_NEEDLES, paper_year_from  # noqa: E402
+from platform_universities import (  # noqa: E402
+    OPENALEX_NEEDLES,
+    paper_from_ymd,
+    paper_year_from,
+)
 
 OUT = ROOT / "scripts" / "_platform_paper_hits.json"
 
@@ -87,11 +91,21 @@ def family_of(blob: str, fallback: str) -> tuple[str, list[str]]:
     return best, found[best][:4]
 
 
-def get_works(query: str, year_from: int, year_to: int) -> list[dict]:
+def get_works(
+    query: str,
+    *,
+    year_from: int,
+    year_to: int,
+    from_date: str | None = None,
+) -> list[dict]:
+    if from_date:
+        date_filter = f"from_publication_date:{from_date}"
+    else:
+        date_filter = f"publication_year:{year_from}-{year_to}"
     url = (
         "https://api.openalex.org/works?search="
         + urllib.parse.quote(query)
-        + f"&filter=publication_year:{year_from}-{year_to},"
+        + f"&filter={date_filter},"
         + "authorships.institutions.country_code:it|gb,type:article"
         + "&per-page=25&mailto=tizyvola@gmail.com"
     )
@@ -101,20 +115,40 @@ def get_works(query: str, year_from: int, year_to: int) -> list[dict]:
     return data.get("results") or []
 
 
+def _cli_days() -> int | None:
+    argv = sys.argv[1:]
+    for i, arg in enumerate(argv):
+        if arg == "--days" and i + 1 < len(argv):
+            try:
+                return max(1, int(argv[i + 1]))
+            except ValueError:
+                return None
+        if arg.startswith("--days="):
+            try:
+                return max(1, int(arg.split("=", 1)[1]))
+            except ValueError:
+                return None
+    return None
+
+
 def main() -> None:
     therapeutics_only = "--keep-all-activities" not in sys.argv
-    year_from = paper_year_from()
+    days = _cli_days()
+    from_date = paper_from_ymd(days=days) if days else None
+    year_from = paper_year_from(days=days)
     year_to = date.today().year
     papers: dict = {}
     skipped_non_tx = 0
     print(
         f"openalex papers | needles={len(NEEDLES)} years={year_from}-{year_to} "
-        f"therapeutics_only={therapeutics_only}",
+        f"from_date={from_date or '-'} days={days} therapeutics_only={therapeutics_only}",
         flush=True,
     )
     for family, query in QUERIES:
         try:
-            works = get_works(query, year_from, year_to)
+            works = get_works(
+                query, year_from=year_from, year_to=year_to, from_date=from_date
+            )
         except Exception as exc:  # noqa: BLE001
             print("ERR", query, type(exc).__name__)
             time.sleep(0.3)
@@ -133,6 +167,19 @@ def main() -> None:
             year = int(work.get("publication_year") or 0)
             if year and year < year_from:
                 continue
+            pub_raw = str(work.get("publication_date") or "").strip()
+            if days and pub_raw:
+                digits = re.sub(r"\D", "", pub_raw)
+                if len(digits) >= 8:
+                    try:
+                        pub_d = date(int(digits[:4]), int(digits[4:6]), int(digits[6:8]))
+                        if pub_d < date.today() - timedelta(days=days):
+                            continue
+                    except ValueError:
+                        pass
+                elif days:
+                    # Year-only / month-only is not day-precise — skip for biweekly.
+                    continue
             if therapeutics_only and not is_therapeutics(blob):
                 skipped_non_tx += 1
                 continue
@@ -178,6 +225,8 @@ def main() -> None:
                 "asof": date.today().isoformat(),
                 "yearFrom": year_from,
                 "yearTo": year_to,
+                "fromDate": from_date,
+                "days": days,
                 "therapeuticsOnly": therapeutics_only,
                 "skippedNonTherapeutics": skipped_non_tx,
                 "papers": list(papers.values()),

@@ -208,13 +208,26 @@ def enrich_patent(patent: dict[str, Any], hit: dict[str, Any] | None, *, fetch_c
     abstract = str(merged_hit.get("abstract") or "").strip()
     title = str(merged_hit.get("title") or patent.get("title") or "").strip()
     if abstract:
+        from platforms_desk import prose_clip  # local import
+
         tech = patent.get("technology") if isinstance(patent.get("technology"), dict) else {}
         if not tech.get("en") or tech.get("en") == patent.get("title"):
-            patent["technology"] = {"en": abstract[:280], "it": abstract[:280]}
+            clipped = prose_clip(abstract, max_chars=600, max_sentences=2)
+            patent["technology"] = {"en": clipped, "it": clipped}
             changed = True
         vp = patent.get("valueProposition") if isinstance(patent.get("valueProposition"), dict) else {}
-        if not vp.get("en") or vp.get("en") == patent.get("title"):
-            patent["valueProposition"] = {"en": abstract[:500], "it": abstract[:500]}
+        vp_en = str(vp.get("en") or "").strip()
+        # Refresh stubs and mid-word / ellipsis-truncated value props.
+        needs_vp = (
+            not vp_en
+            or vp_en == patent.get("title")
+            or vp_en.endswith("…")
+            or vp_en.endswith("...")
+            or (len(vp_en) >= 200 and not re.search(r"[.!?]$", vp_en))
+        )
+        if needs_vp:
+            clipped = prose_clip(abstract, max_chars=1600, max_sentences=4)
+            patent["valueProposition"] = {"en": clipped, "it": clipped}
             changed = True
     if title and title != patent.get("title"):
         # Keep desk title unless empty.

@@ -15,10 +15,49 @@ export type BiweeklyNotice = {
   startupCount: number;
 };
 
-/** Keep only true fortnight new entries (drop historical backfill dumps). */
+/** Day-precise ISO date from a hit (rejects year-only / empty). */
+function dayIso(raw: string | undefined | null): string | null {
+  const s = String(raw || "").trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  const digits = s.replace(/\D/g, "");
+  if (digits.length >= 8) {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+  }
+  return null;
+}
+
+/**
+ * Publication / filing / incorporation date used for the biweekly window.
+ * Patents & papers require a day-precise publishedDate (or filingDate).
+ * Companies use incorporatedOn, then detectedAt.
+ */
+export function hitPublicationIso(hit: PlatformsNewHit): string | null {
+  if (hit.kind === "company") {
+    return (
+      dayIso((hit as { incorporatedOn?: string }).incorporatedOn) ||
+      dayIso(hit.detectedAt)
+    );
+  }
+  return (
+    dayIso(hit.publishedDate) ||
+    dayIso((hit as { filingDate?: string }).filingDate)
+  );
+}
+
+/**
+ * Keep only opportunities *published* (or incorporated) in the last fortnight.
+ * Year-only dates and historical backfill dumps never qualify.
+ */
 export function isFortnightNewHit(hit: PlatformsNewHit): boolean {
   if ((hit as { backfill?: boolean }).backfill) return false;
-  return incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS);
+  const pub = hitPublicationIso(hit);
+  if (pub) return incorporatedWithinDays(pub, STARTUP_FORTNIGHT_DAYS);
+  // Legacy company rows without incorporatedOn.
+  if (hit.kind === "company") {
+    return incorporatedWithinDays(hit.detectedAt, STARTUP_FORTNIGHT_DAYS);
+  }
+  return false;
 }
 
 function hitId(hit: PlatformsNewHit): string {

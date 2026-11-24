@@ -4901,6 +4901,9 @@ export type PlatformsNewHit = {
   venue?: string;
   year?: number;
   publishedDate?: string;
+  filingDate?: string;
+  /** Company incorporation (ISO) — biweekly window uses this, not detectedAt. */
+  incorporatedOn?: string;
   citations?: number | null;
   impactFactor?: number | null;
 };

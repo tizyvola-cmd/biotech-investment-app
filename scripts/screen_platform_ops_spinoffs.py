@@ -58,6 +58,12 @@ def main() -> int:
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="Only first N seed companies")
     ap.add_argument("--id", action="append", default=[], help="Only these spinoff ids")
+    ap.add_argument(
+        "--days",
+        type=int,
+        default=None,
+        help="Biweekly lookback in days (e.g. 14). Narrows OPS pd>= window.",
+    )
     args = ap.parse_args()
 
     ops._bootstrap_env()
@@ -77,7 +83,8 @@ def main() -> int:
 
     kept: list[dict] = []
     seen: set[str] = set()
-    if OUT.exists() and not args.fresh and not args.id:
+    # Narrow biweekly window always starts fresh — do not merge a multi-year cache.
+    if OUT.exists() and not args.fresh and not args.id and args.days is None:
         prior = json.loads(OUT.read_text(encoding="utf-8"))
         kept = list(prior.get("hits") or [])
         seen = {stem(row.get("number") or "") for row in kept if isinstance(row, dict)}
@@ -89,6 +96,12 @@ def main() -> int:
     if args.limit > 0:
         rows = rows[: args.limit]
 
+    from platform_universities import patent_min_ymd
+
+    pd_min = patent_min_ymd(days=args.days)
+    year_min = int(pd_min[:4])
+    print(f"spinoff ops | pd>={pd_min} days={args.days}", flush=True)
+
     queries = 0
     for company in rows:
         sid = str(company.get("id") or "")
@@ -97,9 +110,8 @@ def main() -> int:
         needles = [str(a).lower() for a in (company.get("aliases") or []) if a]
         needles.append(ops_pa.lower())
         needles.append(name.lower())
-        from platform_universities import patent_min_ymd
 
-        cql = f'pa all "{ops_pa}" and pd>={patent_min_ymd()} and {PLATFORM_CQL}'
+        cql = f'pa all "{ops_pa}" and pd>={pd_min} and {PLATFORM_CQL}'
         queries += 1
         total, page = search_biblio(client, cql, 1, 25)
         if total > 25:
@@ -133,34 +145,36 @@ def main() -> int:
             chosen = choose_family(found) or "conjugate"
             year = int(row.get("year") or 0)
             priority = int(row.get("priority_year") or 0)
-            if year and year < 2021:
+            if year and year < year_min:
                 continue
-            if priority and priority < 2021:
+            if priority and priority < year_min and args.days is None:
                 continue
             seen.add(key_num)
-            kept.append(
-                {
-                    "number": number,
-                    "year": year,
-                    "priority_year": priority,
-                    "family_id": family_id,
-                    "title": title[:240],
-                    "abstract": abstract[:700],
-                    "applicants": applicants[:8],
-                    "inventors": (row.get("inventors") or [])[:8],
-                    "family": chosen,
-                    "also": sorted(set(found) - {chosen}),
-                    "terms": found.get(chosen) or [],
-                    "modalities": match_modalities(blob),
-                    "composition_of_matter": has_composition_of_matter(blob),
-                    "country": company.get("country") or "",
-                    "city": "",
-                    "university": company.get("universityName") or "",
-                    "spinoffId": sid,
-                    "spinoffName": name,
-                    "source": "spinoff_ops",
-                }
-            )
+            pub = str(row.get("publishedDate") or row.get("publication_date") or "").strip()
+            hit = {
+                "number": number,
+                "year": year,
+                "priority_year": priority,
+                "family_id": family_id,
+                "title": title[:240],
+                "abstract": abstract[:700],
+                "applicants": applicants[:8],
+                "inventors": (row.get("inventors") or [])[:8],
+                "family": chosen,
+                "also": sorted(set(found) - {chosen}),
+                "terms": found.get(chosen) or [],
+                "modalities": match_modalities(blob),
+                "composition_of_matter": has_composition_of_matter(blob),
+                "country": company.get("country") or "",
+                "city": "",
+                "university": company.get("universityName") or "",
+                "spinoffId": sid,
+                "spinoffName": name,
+                "source": "spinoff_ops",
+            }
+            if pub:
+                hit["publishedDate"] = pub[:10]
+            kept.append(hit)
             added += 1
         print(f"{name} | ops {total} | new {added} | kept {len(kept)}", flush=True)
         OUT.write_text(

@@ -9,6 +9,8 @@
  */
 import type { VcTractionDeal } from "../api/supernova";
 import {
+  companyLastFundingLabel,
+  companyTotalRaisedLabel,
   isClinicalStageCompany,
   type PlatformCompany,
 } from "./modalityPlatformPatentScreen";
@@ -161,6 +163,10 @@ export type MatchedOpportunity = {
   eventDate?: string | null;
   /** Clinical-stage start-up — Traction cards use rose chrome instead of country green. */
   clinical?: boolean;
+  /** Last disclosed funding round (series · amount · date), start-ups only. */
+  lastFundingRound?: string | null;
+  /** Total capital raised (private) — closest desk proxy for “market cap”. */
+  totalRaised?: string | null;
 };
 
 const MODALITY_LABEL: Record<string, string> = {
@@ -1075,6 +1081,8 @@ export function matchStartupsToInterest(
       .slice(0, 8);
 
     const incorp = String(row.incorporatedOn || "").trim() || null;
+    const lastRound = companyLastFundingLabel(row);
+    const raised = companyTotalRaisedLabel(row);
     out.push({
       kind: "startup",
       id: String(row.id || row.companyNumber || name),
@@ -1092,6 +1100,8 @@ export function matchStartupsToInterest(
       relatedPatentNumbers: patentNums.length ? patentNums : undefined,
       eventDate: incorp,
       clinical: isClinicalStageCompany(row),
+      lastFundingRound: lastRound !== "na" ? lastRound : null,
+      totalRaised: raised !== "na" ? raised : null,
     });
   }
 

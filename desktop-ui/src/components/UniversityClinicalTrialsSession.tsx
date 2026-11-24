@@ -135,6 +135,12 @@ function StudyCard({ study, it }: { study: PlatformsUniversityClinicalStudy; it:
       </p>
       <div className="mt-1.5 grid gap-1 text-[11.5px] leading-snug text-slate-800 sm:grid-cols-2">
         <p className="mb-0 mt-0">
+          <span className="font-semibold text-black/55">
+            {it ? "Intervention / treatment: " : "Intervention / treatment: "}
+          </span>
+          {(study.interventions || []).filter(Boolean).slice(0, 4).join(" · ") || "—"}
+        </p>
+        <p className="mb-0 mt-0">
           <span className="font-semibold text-black/55">{it ? "Indicazione: " : "Indication: "}</span>
           {study.indication || (study.conditions || []).slice(0, 3).join(" · ") || "—"}
         </p>
@@ -328,11 +334,12 @@ export function UniversityClinicalTrialsSession({ it = false }: { it?: boolean }
         <div className="max-h-[min(60vh,560px)] overflow-auto rounded-md border border-black/10 bg-white">
           <table className="w-full table-fixed border-collapse text-left">
             <colgroup>
-              <col className="w-[7%]" />
-              <col className="w-[14%]" />
-              <col className="w-[38%]" />
+              <col className="w-[6%]" />
+              <col className="w-[12%]" />
+              <col className="w-[28%]" />
               <col className="w-[18%]" />
-              <col className="w-[13%]" />
+              <col className="w-[14%]" />
+              <col className="w-[12%]" />
               <col className="w-[10%]" />
             </colgroup>
             <thead className="sticky top-0 z-[1] bg-white">
@@ -340,6 +347,9 @@ export function UniversityClinicalTrialsSession({ it = false }: { it?: boolean }
                 <th className="px-3 py-2">Country</th>
                 <th className="px-3 py-2">{it ? "Università" : "University"}</th>
                 <th className="px-3 py-2">{it ? "Studio" : "Study"}</th>
+                <th className="px-3 py-2">
+                  {it ? "Intervention / treatment" : "Intervention / treatment"}
+                </th>
                 <th className="px-3 py-2">{it ? "Indicazione" : "Indication"}</th>
                 <th className="px-3 py-2">Phase</th>
                 <th className="px-3 py-2">Completion</th>
@@ -350,6 +360,8 @@ export function UniversityClinicalTrialsSession({ it = false }: { it?: boolean }
                 const open = openId === study.nctId;
                 const country = String(study.universityCountry || "uk").toLowerCase() === "it" ? "it" : "uk";
                 const chrome = ukItCountryChrome(country);
+                const interventionLabel =
+                  (study.interventions || []).filter(Boolean).slice(0, 3).join(" · ") || "—";
                 return (
                   <Fragment key={study.nctId}>
                     <tr
@@ -372,6 +384,9 @@ export function UniversityClinicalTrialsSession({ it = false }: { it?: boolean }
                         {study.briefTitle || study.nctId}
                       </td>
                       <td className="px-3 py-2 text-[12px] leading-snug text-slate-800">
+                        {interventionLabel}
+                      </td>
+                      <td className="px-3 py-2 text-[12px] leading-snug text-slate-800">
                         {study.indication || "—"}
                       </td>
                       <td className="px-3 py-2 text-[12px] text-slate-800">{study.phase || "—"}</td>
@@ -381,7 +396,7 @@ export function UniversityClinicalTrialsSession({ it = false }: { it?: boolean }
                     </tr>
                     {open ? (
                       <tr className={chrome.card}>
-                        <td colSpan={6} className="px-3 py-3">
+                        <td colSpan={7} className="px-3 py-3">
                           <StudyCard study={study} it={it} />
                         </td>
                       </tr>

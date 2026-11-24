@@ -643,6 +643,8 @@ export type PlatformPatent = {
   filingYear?: number;
   /** ISO date (YYYY-MM-DD) when OPS/biblio exposes a full filing date. */
   filingDate?: string;
+  /** ISO publication date (YYYY-MM-DD) when OPS/biblio exposes a full pub date. */
+  publishedDate?: string;
   /** Estimated last year of standard 20y patent term from filing/priority. */
   ipLifeTo?: number;
   /** Applicants / assignees (universities and companies), de-duplicated. */
@@ -2701,6 +2703,22 @@ export function companyLastFundingSeries(row: PlatformCompany): string {
   list.sort((a, b) => investmentSortKey(a) - investmentSortKey(b));
   const last = list[list.length - 1]!;
   return normalizeFundingSeries(last.round) || "na";
+}
+
+/**
+ * Last round for cards: series · amount · date when disclosed, else ``na``.
+ * Example: ``Seed · €1.2M · 2024-06-01``.
+ */
+export function companyLastFundingLabel(row: PlatformCompany): string {
+  const list = [...(row.investments || [])].filter((inv) => inv && (inv.round || inv.amount || inv.date));
+  if (!list.length) return "na";
+  list.sort((a, b) => investmentSortKey(a) - investmentSortKey(b));
+  const last = list[list.length - 1]!;
+  const series = normalizeFundingSeries(last.round) || String(last.round || "").trim();
+  const amount = String(last.amount || "").trim();
+  const date = String(last.date || "").trim().slice(0, 10);
+  const parts = [series, amount, date].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "na";
 }
 
 /** Total capital raised when known, else ``na``. */

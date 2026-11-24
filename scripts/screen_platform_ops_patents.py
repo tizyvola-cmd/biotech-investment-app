@@ -378,7 +378,7 @@ def main() -> None:
                         "priority_year": priority,
                         "family_id": family_id,
                         "title": title[:240],
-                        "abstract": abstract[:700],
+                        "abstract": abstract[:4000],
                         "applicants": applicants[:6],
                         "inventors": (row.get("inventors") or [])[:8],
                         "family": chosen,

@@ -806,18 +806,15 @@ function SpaceMatchList({
                   <p className="mb-0 mt-0.5 text-[11px] tabular-nums text-ink-muted">{dateLine}</p>
                 ) : null}
                 {kind === "startup" ? (
-                  <p className="mb-0 mt-0.5 text-[11px] leading-snug text-ink-muted">
-                    <span className="font-medium text-ink/70">
-                      {it ? "Ultimo round" : "Last round"}
+                  <p className="mb-0 mt-1 flex flex-wrap items-center gap-1.5 text-[11px] leading-snug">
+                    <span className="rounded border border-amber-400 bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-950">
+                      {it ? "Ultimo round" : "Last round"}:{" "}
+                      {r.lastFundingRound?.trim() || "na"}
                     </span>
-                    {": "}
-                    {r.lastFundingRound?.trim() || "na"}
-                    <span className="mx-1.5 text-ink/30">·</span>
-                    <span className="font-medium text-ink/70">
-                      {it ? "Market cap / raccolto" : "Market cap / raised"}
+                    <span className="rounded border border-violet-400 bg-violet-100 px-1.5 py-0.5 font-semibold text-violet-950">
+                      {it ? "Market cap / raccolto" : "Market cap / raised"}:{" "}
+                      {r.totalRaised?.trim() || "na"}
                     </span>
-                    {": "}
-                    {r.totalRaised?.trim() || "na"}
                   </p>
                 ) : null}
                 <div className="mt-1 flex flex-wrap items-center gap-1">

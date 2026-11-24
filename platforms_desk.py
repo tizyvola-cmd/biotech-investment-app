@@ -412,9 +412,10 @@ def indication_from_text(*, title: str, abstract: str) -> dict[str, str]:
     blob = f"{title}\n{abstract}".strip()
     m = _USE_PHRASE_RE.search(blob)
     if m:
-        phrase = re.sub(r"\s+", " ", m.group(1)).strip(" ,;:")
+        phrase = finish_prose(re.sub(r"\s+", " ", m.group(1)).strip(" ,;:"))
         if len(phrase) >= 6:
-            return {"en": phrase[:220], "it": phrase[:220]}
+            phrase = prose_clip(phrase, max_chars=320, max_sentences=2)
+            return {"en": phrase, "it": phrase}
     for pat, en, it in _INDICATION_HINTS:
         if pat.search(blob):
             return {
@@ -432,21 +433,48 @@ def indication_from_text(*, title: str, abstract: str) -> dict[str, str]:
     }
 
 
+def finish_prose(text: str) -> str:
+    """Drop trailing ellipsis / obvious stubs; keep the last complete sentence when possible."""
+    s = re.sub(r"\s+", " ", str(text or "").strip())
+    if not s:
+        return ""
+    had_ellipsis = bool(re.search(r"(?:\.{3,}|…+)\s*$", s))
+    s = re.sub(r"(?:\s*\.{3,}|…+)\s*$", "", s).rstrip(" ,;:-")
+    if not s:
+        return ""
+    if re.search(r'[.!?]$', s):
+        return s
+    # Drop truncated stubs only (single letter, "wher", "antib", hanging verbs after …).
+    s = re.sub(
+        r"\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|[a-z])$",
+        "",
+        s,
+        flags=re.I,
+    ).rstrip(" ,;:-")
+    last = max(s.rfind("."), s.rfind("!"), s.rfind("?"))
+    if last >= 24:
+        tail = s[last + 1 :].strip()
+        if had_ellipsis or (tail and len(tail) < 80 and not re.search(r"[.!?]$", tail)):
+            return s[: last + 1].strip()
+    return s
+
+
 def prose_clip(
     text: str,
     *,
     max_chars: int = 1200,
     max_sentences: int | None = None,
 ) -> str:
-    """Keep whole sentences (or whole words). Never mid-word ellipsis."""
-    body = re.sub(r"\s+", " ", str(text or "").strip())
+    """Keep whole sentences. Never mid-word cuts and never ``…`` / ``...``."""
+    body = finish_prose(re.sub(r"\s+", " ", str(text or "").strip()))
     if not body:
         return ""
-    if len(body) <= max_chars and not max_sentences:
-        return body
     parts = [p.strip() for p in re.split(r"(?<=[.!?])\s+", body) if p.strip()]
     if not parts:
         parts = [body]
+    # One oversize sentence: keep it whole (no char slice, no ellipsis).
+    if len(parts) == 1:
+        return finish_prose(parts[0])
     out: list[str] = []
     for part in parts:
         candidate = f"{' '.join(out)} {part}".strip() if out else part
@@ -457,19 +485,13 @@ def prose_clip(
             break
         if len(" ".join(out)) >= max_chars:
             break
-    result = " ".join(out).strip()
-    if result:
-        return result
-    # Fallback: last word boundary inside the budget (no ellipsis).
-    cut = body[:max_chars]
-    sp = cut.rfind(" ")
-    return cut[:sp].rstrip(" ,;:") if sp > max_chars // 2 else cut.rstrip(" ,;:")
+    return finish_prose(" ".join(out))
 
 
 def claims_from_abstract(*, title: str, abstract: str) -> dict[str, str]:
     body = (abstract or title or "").strip()
-    first = prose_clip(body, max_chars=800, max_sentences=1) if body else title
-    first = first or title
+    first = prose_clip(body, max_chars=2000, max_sentences=2) if body else title
+    first = finish_prose(first or title)
     return {
         "en": f"Subject matter (from abstract — claim text pending OPS): {first}",
         "it": f"Oggetto (da abstract — testo claim in attesa OPS): {first}",
@@ -497,7 +519,7 @@ def patent_card_fields_from_hit(hit: dict[str, Any]) -> dict[str, Any]:
             "it": str(claims_raw.get("it") or claims_raw.get("en") or "").strip(),
         }
     elif isinstance(claims_raw, str) and claims_raw.strip():
-        txt = claims_raw.strip()[:1200]
+        txt = prose_clip(claims_raw.strip(), max_chars=2500, max_sentences=6)
         claims = {"en": txt, "it": txt}
     else:
         claims = claims_from_abstract(title=title, abstract=abstract)
@@ -525,7 +547,7 @@ def patent_from_ops_hit(hit: dict[str, Any], *, batch_id: str) -> dict[str, Any]
     )
     if published:
         year = published.year
-    tech = prose_clip(abstract, max_chars=600, max_sentences=2) if abstract else title
+    tech = prose_clip(abstract, max_chars=1800, max_sentences=3) if abstract else title
     card = patent_card_fields_from_hit(hit)
     spinoff_ids: list[str] = []
     for raw in list(hit.get("spinoffIds") or []) + ([hit.get("spinoffId")] if hit.get("spinoffId") else []):
@@ -990,28 +1012,28 @@ def ingest_paper_hits(
     return {"ok": True, "addedPapers": added, "batchId": batch, "unread": len(unread_new_hits(desk))}
 
 
+def _lang_pair(value: Any) -> dict[str, str]:
+    """Bilingual text cleaned of truncation ellipsis / mid-word tails."""
+    if isinstance(value, dict):
+        return {
+            "en": finish_prose(str(value.get("en") or "")),
+            "it": finish_prose(str(value.get("it") or "")),
+        }
+    text = finish_prose(str(value or ""))
+    return {"en": text, "it": text}
+
+
 def _trunc_lang(value: Any, limit: int = 320) -> dict[str, str]:
-    """Clip bilingual text at sentence/word boundary — never mid-word ``…``."""
-    if not isinstance(value, dict):
-        text = prose_clip(str(value or "").strip(), max_chars=limit)
-        return {"en": text, "it": text}
-    out: dict[str, str] = {}
-    for key in ("en", "it"):
-        out[key] = prose_clip(str(value.get(key) or "").strip(), max_chars=limit)
-    return out
+    """Clip bilingual text at sentence boundary — never mid-word ``…``."""
+    pair = _lang_pair(value)
+    return {
+        "en": prose_clip(pair["en"], max_chars=limit) if pair["en"] else "",
+        "it": prose_clip(pair["it"], max_chars=limit) if pair["it"] else "",
+    }
 
 
 def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
-    """List payload: keep full value proposition; trim only bulky claim bodies."""
-    vp = patent.get("valueProposition")
-    if isinstance(vp, dict):
-        vp_out = {
-            "en": str(vp.get("en") or "").strip(),
-            "it": str(vp.get("it") or "").strip(),
-        }
-    else:
-        text = str(vp or "").strip()
-        vp_out = {"en": text, "it": text}
+    """Desk card payload: full prose fields, ellipsis / mid-word tails stripped."""
     return {
         "number": patent.get("number"),
         "title": patent.get("title"),
@@ -1021,13 +1043,13 @@ def _slim_patent_for_desk(patent: dict[str, Any]) -> dict[str, Any]:
         "publishedDate": patent.get("publishedDate"),
         "families": patent.get("families") or [],
         "href": patent.get("href") or "",
-        "short": _trunc_lang(patent.get("short"), 160),
-        "technology": _trunc_lang(patent.get("technology"), 800),
-        "indication": _trunc_lang(patent.get("indication"), 240),
-        # Full statement on the deep-dive card (no mid-word ellipsis).
-        "valueProposition": vp_out,
-        "claims": _trunc_lang(patent.get("claims"), 900) if patent.get("claims") else {"en": "", "it": ""},
-        "note": _trunc_lang(patent.get("note"), 180),
+        "short": _lang_pair(patent.get("short")),
+        # Full statements on the deep-dive card — never ellipsis-truncated.
+        "technology": _lang_pair(patent.get("technology")),
+        "indication": _lang_pair(patent.get("indication")),
+        "valueProposition": _lang_pair(patent.get("valueProposition")),
+        "claims": _lang_pair(patent.get("claims")),
+        "note": _lang_pair(patent.get("note")),
         "owners": patent.get("owners") or [],
         "inventors": [
             str(x).strip()

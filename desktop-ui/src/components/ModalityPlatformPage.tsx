@@ -88,6 +88,28 @@ function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"
   return (value?.[lang] || value?.en || "").trim();
 }
 
+/** Drop trailing ``...`` / ``…`` and obvious truncated stubs on patent card prose. */
+function finishProseDisplay(raw: string): string {
+  let s = String(raw || "").replace(/\s+/g, " ").trim();
+  if (!s) return "";
+  const hadEllipsis = /(?:\.{3,}|…+)\s*$/u.test(s);
+  s = s.replace(/(?:\s*\.{3,}|…+)\s*$/u, "").replace(/[ ,;:-]+$/u, "").trim();
+  if (!s) return "";
+  if (/[.!?]$/u.test(s)) return s;
+  s = s
+    .replace(/\s+(?:wher(?:e(?:in)?)?|antib(?:ody)?|directed|having|wherein|said|[a-z])$/iu, "")
+    .replace(/[ ,;:-]+$/u, "")
+    .trim();
+  const last = Math.max(s.lastIndexOf("."), s.lastIndexOf("!"), s.lastIndexOf("?"));
+  if (last >= 24) {
+    const tail = s.slice(last + 1).trim();
+    if (hadEllipsis || (tail && tail.length < 80 && !/[.!?]$/u.test(tail))) {
+      return s.slice(0, last + 1).trim();
+    }
+  }
+  return s;
+}
+
 function normalizeSearch(s: string): string {
   return s
     .normalize("NFD")
@@ -213,11 +235,11 @@ function PatentCard({
   lang: "en" | "it";
   portfolio?: boolean;
 }) {
-  const technology = textOf(patent.technology, lang);
-  const indication = textOf(patent.indication, lang);
-  const valueProposition = textOf(patent.valueProposition, lang);
-  const claims = textOf(patent.claims, lang);
-  const note = textOf(patent.note, lang);
+  const technology = finishProseDisplay(textOf(patent.technology, lang));
+  const indication = finishProseDisplay(textOf(patent.indication, lang));
+  const valueProposition = finishProseDisplay(textOf(patent.valueProposition, lang));
+  const claims = finishProseDisplay(textOf(patent.claims, lang));
+  const note = finishProseDisplay(textOf(patent.note, lang));
   const filingYear = patent.filingYear || undefined;
   const ipLifeTo = patent.ipLifeTo || (filingYear ? filingYear + 20 : undefined);
   const owners = (patent.owners || []).map((row) => row.trim()).filter(Boolean);

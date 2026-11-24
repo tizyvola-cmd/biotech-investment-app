@@ -204,31 +204,54 @@ def enrich_patent(patent: dict[str, Any], hit: dict[str, Any] | None, *, fetch_c
             patent[key] = new_val
             changed = True
 
-    # Prefer hit abstract on empty technology / valueProposition stubs.
+    # Prefer hit abstract on empty / truncated technology / valueProposition / claims.
     abstract = str(merged_hit.get("abstract") or "").strip()
     title = str(merged_hit.get("title") or patent.get("title") or "").strip()
     if abstract:
-        from platforms_desk import prose_clip  # local import
+        from platforms_desk import finish_prose, prose_clip  # local import
+
+        def _needs_refresh(raw: str) -> bool:
+            text = str(raw or "").strip()
+            if not text or text == title:
+                return True
+            if text.endswith("…") or text.endswith("..."):
+                return True
+            if "..." in text[-8:] or "…" in text[-4:]:
+                return True
+            # Mid-word / unfinished clause (no sentence stop).
+            if len(text) >= 80 and not re.search(r"[.!?]" + r'["\')\]]*$', text):
+                return True
+            return False
 
         tech = patent.get("technology") if isinstance(patent.get("technology"), dict) else {}
-        if not tech.get("en") or tech.get("en") == patent.get("title"):
-            clipped = prose_clip(abstract, max_chars=600, max_sentences=2)
+        if _needs_refresh(str(tech.get("en") or "")):
+            clipped = prose_clip(abstract, max_chars=1800, max_sentences=3)
             patent["technology"] = {"en": clipped, "it": clipped}
             changed = True
         vp = patent.get("valueProposition") if isinstance(patent.get("valueProposition"), dict) else {}
-        vp_en = str(vp.get("en") or "").strip()
-        # Refresh stubs and mid-word / ellipsis-truncated value props.
-        needs_vp = (
-            not vp_en
-            or vp_en == patent.get("title")
-            or vp_en.endswith("…")
-            or vp_en.endswith("...")
-            or (len(vp_en) >= 200 and not re.search(r"[.!?]$", vp_en))
-        )
-        if needs_vp:
-            clipped = prose_clip(abstract, max_chars=1600, max_sentences=4)
+        if _needs_refresh(str(vp.get("en") or "")):
+            clipped = prose_clip(abstract, max_chars=2500, max_sentences=5)
             patent["valueProposition"] = {"en": clipped, "it": clipped}
             changed = True
+        claims = patent.get("claims") if isinstance(patent.get("claims"), dict) else {}
+        claims_en = str(claims.get("en") or "")
+        if _needs_refresh(claims_en) or claims_en.startswith("Subject matter (from abstract"):
+            from platforms_desk import claims_from_abstract  # local import
+
+            patent["claims"] = claims_from_abstract(title=title, abstract=abstract)
+            changed = True
+        # Always strip leftover ellipsis tails even when we keep existing text.
+        for key in ("technology", "valueProposition", "indication", "claims", "note"):
+            block = patent.get(key)
+            if not isinstance(block, dict):
+                continue
+            cleaned = {
+                "en": finish_prose(str(block.get("en") or "")),
+                "it": finish_prose(str(block.get("it") or "")),
+            }
+            if cleaned != {"en": str(block.get("en") or ""), "it": str(block.get("it") or "")}:
+                patent[key] = cleaned
+                changed = True
     if title and title != patent.get("title"):
         # Keep desk title unless empty.
         pass

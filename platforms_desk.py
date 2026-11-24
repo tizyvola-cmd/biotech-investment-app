@@ -1910,18 +1910,27 @@ def _inventors_from_google_html(page: str) -> list[str]:
 
 
 def _clean_inventor_names(raw_names: list[Any]) -> list[str]:
-    names: list[str] = []
+    def key_of(name: str) -> str:
+        toks = re.findall(r"[a-z0-9]+", name.lower())
+        return " ".join(sorted(toks))
+
+    best: dict[str, str] = {}
     for raw in raw_names:
         name = str(raw or "").strip()
         name = re.sub(r"\[[A-Z]{2}\]\s*$", "", name).strip()
         name = re.sub(r",\s*", " ", name)
-        if name.isupper() and len(name) > 3:
-            name = name.title()
+        name = re.sub(r"\s+", " ", name).strip()
         if not name or re.match(r"^screened\s+inventor$", name, re.I):
             continue
-        if name not in names:
-            names.append(name)
-    return names[:8]
+        display = name.title() if name.isupper() and len(name) > 3 else name
+        key = key_of(display)
+        if not key:
+            continue
+        prev = best.get(key)
+        # Prefer mixed-case / Given Family over ALL CAPS / Family Given dumps.
+        if prev is None or (prev.isupper() and not display.isupper()):
+            best[key] = display
+    return list(best.values())[:8]
 
 
 def _inventors_from_ops(number: str) -> list[str]:

@@ -1256,6 +1256,19 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         except Exception as exc:  # noqa: BLE001
             return _json_safe({"ok": False, "error": str(exc), "href": target})
 
+    @application.get("/api/platforms/patent-meta")
+    def platforms_patent_meta_get(number: str = "") -> dict[str, Any]:
+        """On-demand Google Patents inventors for a Platforms patent deep-dive card."""
+        import platforms_desk as _pd
+
+        target = (number or "").strip()
+        if not target:
+            return _json_safe({"ok": False, "error": "missing_number"})
+        try:
+            return _json_safe(_pd.enrich_patent_by_number(target, persist=True))
+        except Exception as exc:  # noqa: BLE001
+            return _json_safe({"ok": False, "error": str(exc), "number": target})
+
     @application.get("/api/platforms/company-clinical")
     def platforms_company_clinical_get(
         name: str = "",

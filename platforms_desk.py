@@ -841,7 +841,8 @@ def _pick_university_inventors(hit: dict[str, Any]) -> list[str]:
                 names.append(cleaned.title() if cleaned.isupper() else cleaned)
         elif isinstance(raw, dict) and raw.get("name"):
             names.append(str(raw["name"]))
-    return names[:4] or ["Screened inventor"]
+    # Never invent a stub "Screened inventor" — leave empty so UI/enrich can fill.
+    return names[:8]
 
 
 def ingest_patent_hits(
@@ -1890,3 +1891,130 @@ def enrich_paper_by_href(href: str, *, persist: bool = True) -> dict[str, Any]:
         "abstractChars": len(abs_text),
         "stubAbstract": _is_stub_abstract(abs_text),
     }
+
+
+def _inventors_from_google_html(page: str) -> list[str]:
+    import html as _html
+
+    names: list[str] = []
+    for chunk in re.findall(r'<dd itemprop="inventor"[^>]*>(.*?)</dd>', page, re.S):
+        name = _html.unescape(re.sub(r"<[^>]+>", " ", chunk or ""))
+        name = re.sub(r"\s+", " ", name).strip()
+        if not name:
+            continue
+        if name.isupper():
+            name = name.title()
+        if name not in names:
+            names.append(name)
+    return names[:8]
+
+
+def enrich_patent_by_number(number: str, *, persist: bool = True) -> dict[str, Any]:
+    """Fetch inventor names from Google Patents for one desk filing (on-demand)."""
+    import urllib.error
+    import urllib.request
+
+    want = normalize_patent_number(str(number or ""))
+    if not want:
+        return {"ok": False, "error": "missing_number"}
+
+    desk = load_desk()
+    patent: dict[str, Any] | None = None
+    for row in desk.get("patents") or []:
+        if not isinstance(row, dict):
+            continue
+        if normalize_patent_number(str(row.get("number") or "")) == want:
+            patent = row
+            break
+
+    existing = [
+        str(x).strip()
+        for x in ((patent or {}).get("inventors") or [])
+        if str(x).strip() and not re.match(r"^screened\s+inventor$", str(x), re.I)
+    ]
+    if existing:
+        return {"ok": True, "number": want, "inventors": existing, "cached": True, "patent": patent}
+
+    url = f"https://patents.google.com/patent/{want}/en"
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": (
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                    "(compatible; SuperNova/1.0)"
+                ),
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=40) as resp:
+            page = resp.read().decode("utf-8", "replace")
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as exc:
+        return {"ok": False, "error": str(exc), "number": want}
+
+    names = _inventors_from_google_html(page)
+    if not names:
+        return {"ok": False, "error": "no_inventors", "number": want}
+
+    if patent is None:
+        patent = {
+            "number": want,
+            "title": want,
+            "year": date.today().year,
+            "href": url,
+            "owners": [],
+            "inventors": names,
+            "short": {"en": want, "it": want},
+            "technology": {"en": "", "it": ""},
+            "indication": {"en": "", "it": ""},
+            "valueProposition": {"en": "", "it": ""},
+            "claims": {"en": "", "it": ""},
+            "note": {"en": "", "it": ""},
+            "families": [],
+        }
+        desk.setdefault("patents", []).append(patent)
+    else:
+        patent["inventors"] = names
+
+    # Attach real inventors on the linked university; drop stub links.
+    for uni in desk.get("universities") or []:
+        if not isinstance(uni, dict):
+            continue
+        linked = False
+        for inv in list(uni.get("inventors") or []):
+            if not isinstance(inv, dict):
+                continue
+            nums = [normalize_patent_number(str(x)) for x in (inv.get("patentNumbers") or [])]
+            if want in nums:
+                linked = True
+                break
+        if not linked:
+            owners_blob = " ".join(str(x) for x in (patent.get("owners") or [])).lower()
+            uni_name = str(uni.get("name") or "").lower()
+            if uni_name and len(uni_name) >= 6 and uni_name in owners_blob:
+                linked = True
+        if not linked:
+            continue
+        for name in names:
+            _attach_inventor(uni, name=name, patent_number=want)
+        kept = []
+        for inv in uni.get("inventors") or []:
+            if not isinstance(inv, dict):
+                continue
+            if re.match(r"^screened\s+inventor$", str(inv.get("name") or ""), re.I):
+                nums = [
+                    normalize_patent_number(str(x))
+                    for x in (inv.get("patentNumbers") or [])
+                    if normalize_patent_number(str(x)) != want
+                ]
+                inv["patentNumbers"] = [n for n in nums if n]
+                if inv["patentNumbers"] or inv.get("papers"):
+                    kept.append(inv)
+                continue
+            kept.append(inv)
+        uni["inventors"] = kept
+
+    if persist:
+        save_desk(desk)
+
+    return {"ok": True, "number": want, "inventors": names, "cached": False, "patent": patent}

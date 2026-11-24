@@ -26,7 +26,9 @@ CACHE_PATH = ROOT / "data" / "platforms_desk_inventor_cache.json"
 
 
 def clean(value: str, limit: int = 120) -> str:
-    text = re.sub(r"<[^>]+>", " ", value or "")
+    import html as _html
+
+    text = _html.unescape(re.sub(r"<[^>]+>", " ", value or ""))
     text = re.sub(r"\s+", " ", text).strip()
     return text[:limit]
 

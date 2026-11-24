@@ -5072,6 +5072,19 @@ export function fetchPlatformsPaperMeta(href: string): Promise<{
   return api(`/api/platforms/paper-meta?href=${q}`, undefined, { timeoutMs: 45_000 });
 }
 
+/** On-demand Google Patents inventors for a patent deep-dive card. */
+export function fetchPlatformsPatentMeta(number: string): Promise<{
+  ok?: boolean;
+  error?: string;
+  number?: string;
+  inventors?: string[];
+  cached?: boolean;
+  patent?: { inventors?: string[]; number?: string; title?: string };
+}> {
+  const q = encodeURIComponent(number);
+  return api(`/api/platforms/patent-meta?number=${q}`, undefined, { timeoutMs: 45_000 });
+}
+
 /** CT.gov clinical pack for a Platforms Start-ups company card / table. */
 export type PlatformsCompanyClinicalStudy = {
   nctId: string;

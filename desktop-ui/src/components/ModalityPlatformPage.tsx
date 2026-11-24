@@ -13,6 +13,7 @@ import {
   ackPlatformsNewHits,
   fetchPlatformsDesk,
   fetchPlatformsPaperMeta,
+  fetchPlatformsPatentMeta,
   type PlatformsNewHit,
 } from "../api/supernova";
 import {
@@ -66,6 +67,7 @@ import {
   modalitiesOfText,
   molecularTargetFromText,
   technologiesOfActivity,
+  authorsListText,
   paperByHref,
   paperAuthorChips,
   paperFromHitLike,
@@ -243,17 +245,31 @@ function openingMatchesQuery(row: SessionOpeningRow, qNorm: string): boolean {
   return qNorm.split(/\s+/).every((tok) => hay.includes(tok));
 }
 
+function realInventorNames(patent: PlatformPatent): string[] {
+  const fromPatent = (patent.inventors || [])
+    .map((row) => String(row || "").trim())
+    .filter((name) => name && !/^screened\s+inventor$/i.test(name));
+  if (fromPatent.length) return [...new Set(fromPatent)];
+  return patentAuthorChips(patent.number)
+    .map((row) => row.name)
+    .filter((name) => name && !/^screened\s+inventor$/i.test(name));
+}
+
 function PatentCard({
   patent,
   it,
   lang,
   portfolio,
+  onInventorOpen,
 }: {
   patent: PlatformPatent;
   it: boolean;
   lang: "en" | "it";
   portfolio?: boolean;
+  onInventorOpen?: (authorId: string, authorName: string) => void;
 }) {
+  const [liveInventors, setLiveInventors] = useState<string[] | null>(null);
+  const [loadingInventors, setLoadingInventors] = useState(false);
   const technology = finishProseDisplay(textOf(patent.technology, lang));
   const indication = finishProseDisplay(textOf(patent.indication, lang));
   const valueProposition = finishProseDisplay(textOf(patent.valueProposition, lang));
@@ -268,6 +284,38 @@ function PatentCard({
     : filingYear
       ? String(filingYear)
       : "";
+  const inventors = liveInventors || realInventorNames(patent);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (realInventorNames(patent).length > 0) {
+      setLiveInventors(null);
+      setLoadingInventors(false);
+      return;
+    }
+    const number = String(patent.number || "").trim();
+    if (!number) return;
+    setLoadingInventors(true);
+    void (async () => {
+      try {
+        const res = await fetchPlatformsPatentMeta(number);
+        if (cancelled) return;
+        const names = (res?.inventors || [])
+          .map((row) => String(row || "").trim())
+          .filter((name) => name && !/^screened\s+inventor$/i.test(name));
+        if (names.length) setLiveInventors(names);
+      } catch {
+        /* keep empty — Filing link still works */
+      } finally {
+        if (!cancelled) setLoadingInventors(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [patent.number, patent.inventors]);
+
+  const inventorChips = patentAuthorChips(patent.number);
   return (
     <article className="rounded-[8px] border border-[rgb(var(--border))] bg-[rgb(var(--bg-deep))] px-3.5 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -294,6 +342,36 @@ function PatentCard({
           {owners.join(" · ")}
         </p>
       ) : null}
+      <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+        <span className="font-semibold">{it ? "Inventori. " : "Inventors. "}</span>
+        {inventors.length > 0 ? (
+          inventorChips.length > 0 && onInventorOpen ? (
+            <span className="inline-flex flex-wrap gap-1 align-middle">
+              {inventorChips.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  className="rounded-full border border-black/10 bg-white px-2 py-0.5 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
+                  onClick={() => onInventorOpen(chip.id, chip.name)}
+                >
+                  {chip.name}
+                  <span className="ml-1 font-mono text-[10px] text-ink-muted">
+                    H {chip.hIndex == null ? "–" : chip.hIndex}
+                  </span>
+                </button>
+              ))}
+            </span>
+          ) : (
+            inventors.join(" · ")
+          )
+        ) : loadingInventors ? (
+          <span className="text-ink-muted">
+            {it ? "Lettura inventori da Google Patents…" : "Reading inventors from Google Patents…"}
+          </span>
+        ) : (
+          "—"
+        )}
+      </p>
       {spinoffs.length > 0 ? (
         <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
           <span className="font-semibold">{it ? "Spin-off. " : "Spin-off. "}</span>
@@ -400,6 +478,9 @@ function PatentCard({
 
 function PaperRow({ paper, lang }: { paper: PlatformPaper; lang: "en" | "it" }) {
   const note = textOf(paper.note, lang);
+  const authors =
+    authorsListText(paper.authors) ||
+    [paper.firstAuthor, paper.correspondingAuthor].filter(Boolean).join(" · ");
   return (
     <li className="rounded-[8px] border border-[rgb(var(--border))] px-3 py-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -414,6 +495,12 @@ function PaperRow({ paper, lang }: { paper: PlatformPaper; lang: "en" | "it" }) 
         <span className="font-mono text-[11px] text-ink-muted">{paper.year}</span>
       </div>
       <div className="mt-0.5 text-[11.5px] text-ink-muted">{paper.venue}</div>
+      {authors ? (
+        <p className="mb-0 mt-1 text-[12px] leading-snug text-ink">
+          <span className="font-semibold">{lang === "it" ? "Autori. " : "Authors. "}</span>
+          {authors}
+        </p>
+      ) : null}
       {note ? <p className="mb-0 mt-1 text-[12px] leading-relaxed text-ink-muted">{note}</p> : null}
     </li>
   );
@@ -617,6 +704,20 @@ function PaperCard({
       {fetchError ? (
         <p className="mb-0 mt-1 text-[11px] text-rose-700">{fetchError}</p>
       ) : null}
+      {(() => {
+        const authors =
+          authorsListText(view.authors) ||
+          [firstAuthor !== "—" && firstAuthor !== "…" ? firstAuthor : "", corresponding !== "—" && corresponding !== "…" ? corresponding : ""]
+            .filter(Boolean)
+            .join(" · ");
+        if (!authors) return null;
+        return (
+          <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
+            <span className="font-semibold">{it ? "Autori. " : "Authors. "}</span>
+            {authors}
+          </p>
+        );
+      })()}
       <p className="mb-0 mt-2 text-[12px] leading-snug text-ink">
         <span className="font-semibold">{it ? "Primo autore. " : "First author. "}</span>
         <AuthorNameLink
@@ -1879,47 +1980,18 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
                 );
               }
             }
-            // Papers: first/corresponding authors already live on PaperCard (clickable).
-            // Patents: inventori chips here — PatentCard has no people row.
-            const inventorsBlock =
-              item.source !== "paper" && (item.authors || []).length > 0 ? (
-                <div className="rounded-md border border-[rgb(var(--border))]/70 bg-white px-3 py-2">
-                  <p className="m-0 text-[10.5px] font-semibold uppercase tracking-wide text-ink-muted">
-                    {it ? "Inventori · H-index" : "Inventors · H-index"}
-                  </p>
-                  <p className="mb-0 mt-0.5 text-[11px] text-ink-muted">
-                    {it
-                      ? "Clicca un nome per bio, H-index e schede collegate."
-                      : "Click a name for bio, H-index and linked cards."}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {(item.authors || []).map((author) => (
-                      <button
-                        key={author.id}
-                        type="button"
-                        className="rounded-full border border-black/10 bg-[rgb(var(--bg-deep))] px-2.5 py-1 text-[11.5px] font-medium text-[rgb(var(--accent))] hover:border-[rgb(var(--accent))]/40"
-                        onClick={() => openAuthorDive(author.id, author.name)}
-                      >
-                        {author.name}
-                        <span className="ml-1 font-mono text-[10px] text-ink-muted">
-                          H {author.hIndex == null ? "–" : author.hIndex}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : null;
-
             if (item.id.startsWith("paper:")) {
               return paperDiveFromItem(item, it, lang, openAuthorDive);
             }
             const patent = patentByNumber(item.id);
             if (!patent) return null;
             return (
-              <div className="flex flex-col gap-2">
-                <PatentCard patent={patent} it={it} lang={lang} />
-                {inventorsBlock}
-              </div>
+              <PatentCard
+                patent={patent}
+                it={it}
+                lang={lang}
+                onInventorOpen={openAuthorDive}
+              />
             );
           }}
         />

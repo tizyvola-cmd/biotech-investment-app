@@ -230,9 +230,15 @@ export async function api<T>(
         "close the app and relaunch Avvia_Biotech_Desktop.bat or " +
         "Avvia_SuperNova_Electron.bat.";
     } else if (res.status === 0 || res.status === 502 || res.status === 503) {
-      msg =
-        `${res.status}: API server not reachable on ${apiUrl("/api/health")} — ` +
-        "open System → API status to verify the connection.";
+      // Keep JSON `detail` when the backend explains the 503 (e.g. JobSearch root missing).
+      // Only use the generic "API offline" hint for empty / HTML gateway errors.
+      const gatewayOnly =
+        !text.trim() || /<!doctype|<html[\s>]/i.test(text) || msg === `${res.status}: `;
+      if (gatewayOnly) {
+        msg =
+          `${res.status}: API server not reachable on ${apiUrl("/api/health")} — ` +
+          "open System → API status to verify the connection.";
+      }
     } else if (res.status === 524 || /<!doctype|<html[\s>]/i.test(text)) {
       msg =
         "The server took too long to answer. The section is still being prepared — reopen it in a minute.";

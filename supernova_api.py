@@ -104,6 +104,11 @@ _TOKEN_EXEMPT_PATHS = frozenset({
     "/api/market/daily-news/top",
     "/api/market/daily-news/dismiss",
     "/api/market/catalyst-outcomes/resolved",
+    # JobSearch VC desk — CV upload / run / generate (personal tool; no admin token).
+    "/api/jobsearch/cv",
+    "/api/jobsearch/profile/build",
+    "/api/jobsearch/run",
+    "/api/jobsearch/generate",
 })
 
 
@@ -112,6 +117,9 @@ def _token_exempt_path(path: str) -> bool:
         return True
     # Per-tester portfolio (mobile) — GET/PUT without admin token.
     if path.startswith("/api/tester-feedback/testers/") and path.endswith("/sim-inputs"):
+        return True
+    # JobSearch match status/notes updates.
+    if path.startswith("/api/jobsearch/matches/") and not path.endswith("/matches"):
         return True
     return False
 _startup_logged = False

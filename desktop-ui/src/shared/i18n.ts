@@ -664,6 +664,10 @@ const DICT = {
     en: "Traction",
     it: "Traction",
   },
+  "sidebar.item.jobSearch": {
+    en: "JobSearch",
+    it: "JobSearch",
+  },
   "sidebar.item.vi26Founders": {
     en: "Founders",
     it: "Founders",

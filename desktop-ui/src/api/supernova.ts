@@ -5568,3 +5568,128 @@ export function fetchSearchInterestLeaders(
       error: "unavailable",
     }));
 }
+
+/* ── JobSearch (VC desk) ─────────────────────────────────────────────────── */
+
+export type JobSearchStatus = {
+  ok: boolean;
+  error?: string;
+  root?: string | null;
+  cv?: {
+    present: boolean;
+    name?: string | null;
+    path?: string | null;
+    mtime?: string | null;
+  };
+  profile?: {
+    built_at?: string | null;
+    facts_count?: number;
+    error?: string;
+  } | null;
+  matches_count?: number;
+  tracker_xlsx?: boolean;
+  report_html?: boolean;
+  linkedin_default_off?: boolean;
+};
+
+export type JobSearchMatch = {
+  id: number;
+  score: number;
+  title: string;
+  company: string;
+  location: string;
+  posted_at?: string | null;
+  workplace?: string | null;
+  milan_compat: string;
+  salary?: string;
+  source?: string;
+  url: string;
+  why_strong: string;
+  main_gap: string;
+  missing_must_haves?: string;
+  status: string;
+  notes?: string;
+  role_family?: string | null;
+};
+
+export function fetchJobSearchStatus(): Promise<JobSearchStatus> {
+  return api<JobSearchStatus>("/api/jobsearch/status", undefined, { timeoutMs: 15_000 });
+}
+
+export function fetchJobSearchMatches(opts?: {
+  limit?: number;
+  min_score?: number;
+}): Promise<{ ok: boolean; matches: JobSearchMatch[]; count?: number; error?: string }> {
+  const q = new URLSearchParams();
+  if (opts?.limit != null) q.set("limit", String(opts.limit));
+  if (opts?.min_score != null) q.set("min_score", String(opts.min_score));
+  const qs = q.toString();
+  return api(
+    "/api/jobsearch/matches" + (qs ? `?${qs}` : ""),
+    undefined,
+    { timeoutMs: 30_000 },
+  );
+}
+
+export async function jobSearchUploadCv(input: {
+  filename: string;
+  file_base64: string;
+}): Promise<{ ok: boolean; saved_as?: string; bytes?: number }> {
+  return api(
+    "/api/jobsearch/cv",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+    { timeoutMs: 60_000 },
+  );
+}
+
+export function jobSearchBuildProfile(noCache = false): Promise<{
+  ok: boolean;
+  facts_count?: number;
+  facts_preview?: Record<string, unknown>[];
+  path?: string;
+}> {
+  return api(
+    "/api/jobsearch/profile/build" + (noCache ? "?no_cache=1" : ""),
+    { method: "POST" },
+    { timeoutMs: 180_000 },
+  );
+}
+
+export function jobSearchRun(body: {
+  days?: number;
+  indeed?: boolean;
+  linkedin?: boolean;
+  linkedin_posts?: boolean;
+}): Promise<{ ok: boolean; jobs_scored?: number; top?: unknown[] }> {
+  return api(
+    "/api/jobsearch/run",
+    { method: "POST", body: JSON.stringify(body) },
+    { timeoutMs: 900_000 },
+  );
+}
+
+export function jobSearchGenerate(body: {
+  top?: number;
+  job_id?: number;
+  skip_pagecheck?: boolean;
+}): Promise<{ ok: boolean; count?: number; error?: string }> {
+  return api(
+    "/api/jobsearch/generate",
+    { method: "POST", body: JSON.stringify(body) },
+    { timeoutMs: 900_000 },
+  );
+}
+
+export function jobSearchPatchMatch(
+  jobId: number,
+  body: { status?: string; notes?: string },
+): Promise<{ ok: boolean; id?: number; status?: string }> {
+  return api(
+    `/api/jobsearch/matches/${jobId}`,
+    { method: "PATCH", body: JSON.stringify(body) },
+    { timeoutMs: 15_000 },
+  );
+}

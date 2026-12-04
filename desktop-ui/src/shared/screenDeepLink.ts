@@ -30,6 +30,7 @@ const VALID_SCREENS = new Set<string>([
   "platformStartups",
   "vcNews",
   "vcTraction",
+  "jobSearch",
   "vi26Founders",
   "testerMonitor",
   "system",

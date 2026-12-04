@@ -966,6 +966,128 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(get_vc_traction(force_refresh=True))
 
+    # ── JobSearch (VC desk: CV upload → ATS match → ranked list) ────────────
+
+    @application.get("/api/jobsearch/status")
+    def jobsearch_status() -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        return _json_safe(_js.status())
+
+    @application.post("/api/jobsearch/cv")
+    async def jobsearch_cv_upload(request: Request) -> dict[str, Any]:
+        """Upload CV (PDF/DOCX) as JSON base64 ``{filename, file_base64}``."""
+        import jobsearch_bridge as _js
+
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid JSON: {exc}") from exc
+        name = str(body.get("filename") or body.get("name") or "cv.pdf")
+        b64 = body.get("file_base64") or body.get("pdf_base64") or body.get("data_base64")
+        if not b64:
+            raise HTTPException(status_code=400, detail="file_base64 required")
+        try:
+            return _json_safe(_js.save_cv_base64(filename=name, b64=str(b64)))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/jobsearch/profile/build")
+    def jobsearch_profile_build(
+        no_cache: int = Query(0, ge=0, le=1),
+    ) -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        try:
+            return _json_safe(_js.build_profile(use_cache=not bool(no_cache)))
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/jobsearch/run")
+    async def jobsearch_run(request: Request) -> dict[str, Any]:
+        """Search ATS watchlist (+ optional Indeed). LinkedIn stays off unless opted in."""
+        import jobsearch_bridge as _js
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        days = int(body.get("days") or 21)
+        try:
+            return _json_safe(
+                _js.run_search(
+                    days=days,
+                    include_indeed=bool(body.get("indeed")),
+                    include_linkedin=bool(body.get("linkedin")),
+                    include_linkedin_posts=bool(body.get("linkedin_posts")),
+                )
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.get("/api/jobsearch/matches")
+    def jobsearch_matches(
+        limit: int = Query(200, ge=1, le=500),
+        min_score: float | None = Query(None),
+    ) -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        return _json_safe(_js.list_matches(limit=limit, min_score=min_score))
+
+    @application.patch("/api/jobsearch/matches/{job_id}")
+    async def jobsearch_patch_match(job_id: int, request: Request) -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid JSON: {exc}") from exc
+        try:
+            return _json_safe(
+                _js.patch_match(
+                    job_id,
+                    status=body.get("status"),
+                    notes=body.get("notes"),
+                )
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @application.post("/api/jobsearch/generate")
+    async def jobsearch_generate(request: Request) -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        top = body.get("top")
+        job_id = body.get("job_id") or body.get("job")
+        try:
+            return _json_safe(
+                _js.generate(
+                    top=int(top) if top is not None else None,
+                    job_id=int(job_id) if job_id is not None else None,
+                    skip_pagecheck=bool(body.get("skip_pagecheck", True)),
+                )
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
     # ── Catalyst desk column cache (morning + hourly packs) ─────────────────
 
     @application.get("/api/market/catalyst-desk-cache")

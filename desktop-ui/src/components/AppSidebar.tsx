@@ -55,6 +55,7 @@ const WORKSPACES: {
       { id: "modalityPlatforms", labelKey: "sidebar.item.modalityPlatforms" },
       { id: "vcTrials", labelKey: "sidebar.item.vcTrials" },
       { id: "platformStartups", labelKey: "sidebar.item.platformStartups" },
+      { id: "jobSearch", labelKey: "sidebar.item.jobSearch" },
     ],
   },
 ];
@@ -143,6 +144,7 @@ const SCREEN_LABEL_KEYS: Record<AppScreen, TranslationKey> = {
   platformStartups: "sidebar.item.platformStartups",
   vcNews: "sidebar.item.vcNews",
   vcTraction: "sidebar.item.vcTraction",
+  jobSearch: "sidebar.item.jobSearch",
   vi26Founders: "sidebar.item.vi26Founders",
   testerMonitor: "sidebar.item.testerMonitor",
   system: "sidebar.item.system",

@@ -31,6 +31,7 @@ import { ModalityPlatformPage } from "./components/ModalityPlatformPage";
 import { VcTrialsPage } from "./components/VcTrialsPage";
 import { PlatformStartupsPage } from "./components/PlatformStartupsPage";
 import { VcTractionPage } from "./components/VcTractionPage";
+import { JobSearchPage } from "./components/JobSearchPage";
 import { PremiumLockedPreview } from "./components/PremiumUnlockMessage";
 import type { CatalystChartsSubPanel } from "./components/CatalystHubView";
 import { RefreshDataModal } from "./components/RefreshDataModal";
@@ -1848,7 +1849,8 @@ export default function App() {
             screen === "vcTrials" ||
             screen === "platformStartups" ||
             screen === "vcNews" ||
-            screen === "vcTraction"
+            screen === "vcTraction" ||
+            screen === "jobSearch"
               ? "relative flex flex-col overflow-hidden p-0"
               : "relative flex flex-col overflow-y-auto overscroll-contain p-4"
           }`}
@@ -2008,6 +2010,14 @@ export default function App() {
           <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
             <ViewErrorBoundary label="Traction" showTechnicalDetail={showAccessAdmin}>
               <VcTractionPage it={lang === "it"} mode="desk" />
+            </ViewErrorBoundary>
+          </div>
+        )}
+
+        {renderedScreen === "jobSearch" && (
+          <div className="flex flex-1 min-h-0 flex-col w-full min-w-0 overflow-hidden">
+            <ViewErrorBoundary label="JobSearch" showTechnicalDetail={showAccessAdmin}>
+              <JobSearchPage it={lang === "it"} />
             </ViewErrorBoundary>
           </div>
         )}

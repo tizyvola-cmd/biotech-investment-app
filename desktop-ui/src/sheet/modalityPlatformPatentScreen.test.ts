@@ -13,10 +13,12 @@ import {
   inventorsForFamily,
   inventorsForPatent,
   modalitiesOfPatent,
+  modalitiesOfText,
   clinicalStudyInPlay,
   developmentStageForCompany,
   patentInWindow,
   paperIsHighlyCited,
+  paperIsReview,
   patentWorkKey,
   readableIndication,
   companyIndicationForTable,
@@ -241,6 +243,7 @@ describe("modality platform patent screen", () => {
       "https://doi.org/10.1038/s41467-024-53569-8",
       "https://doi.org/10.1021/acsptsci.4c00419",
       "https://doi.org/10.1007/s13346-024-01556-3",
+      "https://doi.org/10.1016/j.esmorc.2026.100149",
     ]);
     for (const paper of PLATFORM_SCREEN_PAPERS) {
       expect(paper.year).toBeGreaterThanOrEqual(2024);
@@ -293,6 +296,17 @@ describe("modality platform patent screen", () => {
     ).toEqual(["WO2026104860"]);
   });
 
+  it("tags PubMed Review metadata on papers", () => {
+    expect(paperIsReview({ isReview: true })).toBe(true);
+    expect(paperIsReview({ publicationTypes: ["Journal Article", "Review"] })).toBe(true);
+    expect(paperIsReview({ publicationTypes: ["Journal Article"] })).toBe(false);
+    expect(
+      modalitiesOfText(
+        "The clinical landscape of antibody-drug conjugates in endometrial cancer\nAntibody linked to a cytotoxic payload",
+      ),
+    ).toEqual(["protein"]);
+  });
+
   it("tags patents by composition-of-matter modality and slices the desk that way", () => {
     expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2021245547")!)).toEqual([
       "protein",
@@ -300,9 +314,9 @@ describe("modality platform patent screen", () => {
     expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2026052942")!)).toEqual([
       "oligo",
     ]);
+    // ADC filings stay on the protein CoM slice (payload keywords are not a second modality).
     expect(modalitiesOfPatent(PLATFORM_PATENTS.find((patent) => patent.number === "WO2024052684")!)).toEqual([
       "protein",
-      "small_mol",
     ]);
     for (const patent of PLATFORM_PATENTS) {
       expect(modalitiesOfPatent(patent).length).toBeGreaterThan(0);

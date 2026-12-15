@@ -4,6 +4,8 @@ import {
   classifyStartupActivityKind,
   classifyStartupArea,
   classifyStartupVerticalDecision,
+  deskTreatmentModalitiesFromActivity,
+  modalitiesFromTextHeuristic,
   modalitiesWithPlatformFallback,
   normalizeStartupDeskCountry,
   normalizeStartupModalityId,
@@ -16,7 +18,10 @@ import {
 import {
   companyIndicationForTable,
   isClinicalStageCompany,
+  modalitiesOfPatent,
+  modalitiesOfText,
   type PlatformCompany,
+  type PlatformPatent,
 } from "./modalityPlatformPatentScreen";
 
 function company(partial: Partial<PlatformCompany> & { name: string }): PlatformCompany {
@@ -350,5 +355,55 @@ describe("Rubedo lead product area + clinical chrome", () => {
     expect(isClinicalStageCompany(row)).toBe(true);
     expect(startupVisibleOnTab(row)).toBe(true);
     expect(startupDisplayCountry(row)).toBe("us");
+  });
+});
+
+describe("ADC vs antibody / small-molecule payload noise", () => {
+  const endometrialTitle =
+    "The clinical landscape of antibody-drug conjugates in endometrial cancer";
+  const endometrialAbs =
+    "Antibody-drug conjugates consist of a high-affinity antibody linked to a cytotoxic payload through a stable linker. We also briefly comment on resistance mechanisms and different payloads in antibody-drug conjugate therapy for endometrial cancer.";
+
+  it("classifies endometrial ADC clinical landscape as ADC only", () => {
+    const blob = `${endometrialTitle}\n${endometrialAbs}`;
+    expect(modalitiesFromTextHeuristic(blob)).toEqual(["adc"]);
+    expect(deskTreatmentModalitiesFromActivity(blob, ["protein", "small_mol"], null)).toEqual([
+      "adc",
+    ]);
+    expect(normalizeStartupModalityId("antibody-drug conjugate")).toBe("adc");
+  });
+
+  it("does not dual-tag CoM protein+small_mol for ADC conjugate prose", () => {
+    const blob = `${endometrialTitle}\n${endometrialAbs}`;
+    expect(modalitiesOfText(blob)).toEqual(["protein"]);
+  });
+});
+
+describe("NK / cell-product vs incidental antibody-in-claim", () => {
+  const claimDump =
+    "5) The method according to claim 3 or 4 wherein the pharmacological inhibitor is at least one molecule and/or compound and/or active ingredient capable of inactivating the transcriptional factor C/EBP and a mixture thereof and/or at least one antibody that inactivates the transcriptional factor C/EBP.";
+
+  it("prefers cell_therapy over antibody when title is Enhanced NK cells", () => {
+    const blob = `Enhanced nk cells for cancer immunotherapy\n${claimDump}`;
+    expect(modalitiesFromTextHeuristic(blob)).toEqual(["cell_therapy"]);
+    expect(normalizeStartupModalityId("protein")).toBe("antibody");
+    expect(
+      deskTreatmentModalitiesFromActivity(blob, ["protein"], null),
+    ).toEqual(["cell_therapy"]);
+  });
+
+  it("does not tag CoM protein from antibody claim noise on an NK title", () => {
+    const patent = {
+      number: "WO2026104968",
+      year: 2026,
+      title: "Enhanced nk cells for cancer immunotherapy",
+      short: { en: "Enhanced NK cells", it: "NK potenziate" },
+      href: "#",
+      families: [],
+      technology: { en: claimDump, it: claimDump },
+      indication: { en: claimDump.slice(0, 120), it: "" },
+      valueProposition: { en: claimDump, it: claimDump },
+    } as PlatformPatent;
+    expect(modalitiesOfPatent(patent)).not.toContain("protein");
   });
 });

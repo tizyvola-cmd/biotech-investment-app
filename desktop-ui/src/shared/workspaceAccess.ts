@@ -73,6 +73,7 @@ const VC_SCREENS: ReadonlySet<AppScreen> = new Set([
   "platformStartups",
   "vcNews",
   "vcTraction",
+  "vcDealflow",
   "jobSearch",
   "vi26Founders",
 ]);

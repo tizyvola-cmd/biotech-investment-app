@@ -423,6 +423,10 @@ export function companyIndicationForTable(opts: {
   return { label: "", full: "" };
 }
 
+/** ADC / conjugate product language — CoM dual protein+payload is noise for these. */
+const ADC_COM_PHRASE_RE =
+  /\b(?:adc\b|antibody[\s\-–—‐−]?drug\s+conjugat|immunoconjugat|drug\s+conjugat)/i;
+
 export function modalitiesOfText(blob: string): PlatformModalityId[] {
   const text = normalizeBlob(blob || "");
   if (!text.trim()) return [];
@@ -432,14 +436,27 @@ export function modalitiesOfText(blob: string): PlatformModalityId[] {
       hits.push(id);
     }
   }
+  // Antibody–drug conjugates are protein biologics on the CoM axis; payload /
+  // warhead keywords must not also pull the small-molecule slice.
+  if (ADC_COM_PHRASE_RE.test(blob || "") && hits.includes("protein")) {
+    return hits.filter((id) => id !== "small_mol");
+  }
   return hits;
 }
+
+/**
+ * Cellular product titles (NK / CAR-T / TIL). CoM axis has no cell-therapy bucket —
+ * do not tag these as protein just because a claim lists an antibody option.
+ */
+const CELL_PRODUCT_TITLE_RE =
+  /\b(?:nk\s*cells?|car[\s-]?t\b|tils?\b|cell\s*therap|engineered\s+(?:t|nk)\s*cells?|enhanced\s+nk)\b/i;
 
 export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[] {
   const stored = (patent.modalities || []).filter((id): id is PlatformModalityId =>
     (PLATFORM_MODALITY_ORDER as readonly string[]).includes(id),
   );
   if (stored.length) return stored;
+  const titleHead = [patent.title, patent.short?.en || ""].join("\n");
   const fromText = modalitiesOfText(
     [
       patent.title,
@@ -450,6 +467,10 @@ export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[]
       patent.note?.en || "",
     ].join("\n"),
   );
+  // Title is the product; claim dumps often enumerate antibody/inhibitor options.
+  if (CELL_PRODUCT_TITLE_RE.test(titleHead)) {
+    return fromText.filter((id) => id !== "protein");
+  }
   if (fromText.length) return fromText;
   const defaults = new Set<PlatformModalityId>();
   for (const family of patent.families || []) {
@@ -694,7 +715,24 @@ export type PlatformPaper = {
   citations?: number | null;
   /** Journal impact factor when known. */
   impactFactor?: number | null;
+  /** PubMed PublicationType list (e.g. Journal Article, Review). */
+  publicationTypes?: string[];
+  /** True when PubMed (or OpenAlex) marks the work as a Review. */
+  isReview?: boolean;
 };
+
+/** True when ingest / PubMed meta tagged the work as a Review article. */
+export function paperIsReview(
+  paper: {
+    isReview?: boolean;
+    publicationTypes?: string[] | null;
+  } | null | undefined,
+): boolean {
+  if (!paper) return false;
+  if (paper.isReview === true) return true;
+  const types = paper.publicationTypes || [];
+  return types.some((t) => /\breview\b/i.test(String(t || "")));
+}
 
 /**
  * Papers on this desk are mostly from the last two years (median about 2 citations).
@@ -1203,6 +1241,8 @@ export type PlatformsDeskOverlay = {
       publishedDate?: string;
       citations?: number | null;
       impactFactor?: number | null;
+      publicationTypes?: string[];
+      isReview?: boolean;
     }
   >;
 };
@@ -1249,6 +1289,8 @@ function mapOverlayPapers(
       publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
       citations: paper.citations ?? null,
       impactFactor: paper.impactFactor ?? null,
+      publicationTypes: paper.publicationTypes,
+      isReview: paper.isReview === true || paperIsReview(paper),
     };
   });
 }
@@ -1556,6 +1598,8 @@ export type PlatformScreenPaper = {
   publishedDate?: string;
   citations?: number | null;
   impactFactor?: number | null;
+  publicationTypes?: string[];
+  isReview?: boolean;
 };
 
 /** Normalise paper.authors whether the API sent a string or [{name}] rows. */
@@ -3116,6 +3160,8 @@ function screenPaperAsPlatformPaper(paper: PlatformScreenPaper): PlatformPaper {
     publishedDate: paper.publishedDate || (paper.year ? `${paper.year}-01-01` : undefined),
     citations: paper.citations ?? null,
     impactFactor: paper.impactFactor ?? null,
+    publicationTypes: paper.publicationTypes,
+    isReview: paper.isReview === true || paperIsReview(paper),
   };
 }
 
@@ -3183,6 +3229,8 @@ export function paperFromHitLike(hit: {
   citations?: number | null;
   impactFactor?: number | null;
   universityName?: string;
+  publicationTypes?: string[];
+  isReview?: boolean;
 }): PlatformPaper {
   const href = String(hit.paperHref || hit.href || "").trim();
   const fromDesk = href ? paperByHref(href) : undefined;
@@ -3196,6 +3244,8 @@ export function paperFromHitLike(hit: {
       citations: fromDesk.citations ?? hit.citations ?? null,
       impactFactor: fromDesk.impactFactor ?? hit.impactFactor ?? null,
       publishedDate: fromDesk.publishedDate || hit.publishedDate || fromDesk.publishedDate,
+      publicationTypes: fromDesk.publicationTypes || hit.publicationTypes,
+      isReview: fromDesk.isReview === true || hit.isReview === true || paperIsReview(fromDesk) || paperIsReview(hit),
     };
   }
   const authorNames = Array.isArray(hit.authors)
@@ -3222,6 +3272,8 @@ export function paperFromHitLike(hit: {
     publishedDate: hit.publishedDate || (year ? `${year}-01-01` : undefined),
     citations: hit.citations ?? null,
     impactFactor: hit.impactFactor ?? null,
+    publicationTypes: hit.publicationTypes,
+    isReview: hit.isReview === true || paperIsReview(hit),
   };
 }
 

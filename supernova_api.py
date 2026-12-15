@@ -977,6 +977,54 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
         return _json_safe(get_vc_traction(force_refresh=True))
 
+    # ── VC Dealflow (manual + Deepdive migrate tracker) ─────────────────────
+
+    @application.get("/api/vc/dealflow")
+    def vc_dealflow_list() -> dict[str, Any]:
+        """List persisted dealflow rows (SQLite under data/vc_dealflow.sqlite)."""
+        import vc_dealflow as _df
+
+        return _json_safe(_df.list_rows())
+
+    @application.post("/api/vc/dealflow")
+    async def vc_dealflow_create(request: Request) -> dict[str, Any]:
+        """Create a dealflow row (migrate from Deepdive or manual / PI search)."""
+        import vc_dealflow as _df
+
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid JSON: {exc}") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="JSON object required")
+        return _json_safe(_df.create_row(body))
+
+    @application.patch("/api/vc/dealflow/{row_id}")
+    async def vc_dealflow_patch(row_id: str, request: Request) -> dict[str, Any]:
+        """Patch contacted?, status, or other dealflow fields."""
+        import vc_dealflow as _df
+
+        try:
+            body = await request.json()
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"invalid JSON: {exc}") from exc
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="JSON object required")
+        try:
+            return _json_safe(_df.patch_row(row_id, body))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @application.delete("/api/vc/dealflow/{row_id}")
+    def vc_dealflow_delete(row_id: str) -> dict[str, Any]:
+        """Delete a dealflow row."""
+        import vc_dealflow as _df
+
+        try:
+            return _json_safe(_df.delete_row(row_id))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     # ── JobSearch (VC desk: CV upload → ATS match → ranked list) ────────────
 
     @application.get("/api/jobsearch/status")

@@ -40,7 +40,7 @@ import {
   classifyAreaFromText,
   emptyActivityCounts,
   indicationAreaBucket,
-  modalitiesWithPlatformFallback,
+  deskTreatmentModalitiesFromActivity,
   withDigitalHealthModality,
   isPlatformTechnologyText,
   incorporatedWithinDays,
@@ -71,6 +71,7 @@ import {
   paperByHref,
   paperAuthorChips,
   paperFromHitLike,
+  paperIsReview,
   patentAuthorChips,
   findDeskPatent,
   patentByNumber,
@@ -85,6 +86,8 @@ import {
   type PlatformPatent,
   type PlatformUniversity,
 } from "../sheet/modalityPlatformPatentScreen";
+import { DealflowMigrateButton } from "./DealflowMigrateButton";
+import { draftFromPaper, draftFromPatent, draftFromPerson } from "../sheet/vcDealflow";
 
 function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
   return (value?.[lang] || value?.en || "").trim();
@@ -187,13 +190,15 @@ function mergePatentReport(into: IndicationDeskItem, extra: IndicationDeskItem) 
 function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolean {
   if (!qNorm) return true;
   const sourceBits =
-    item.source === "paper"
-      ? ["paper", "articolo"]
-      : item.source === "patent"
-        ? ["patent", "brevetto"]
-        : item.source === "company"
-          ? ["company", "societa", "società", "startup"]
-          : [];
+    item.source === "review"
+      ? ["review", "rassegna", "paper", "articolo"]
+      : item.source === "paper"
+        ? ["paper", "articolo"]
+        : item.source === "patent"
+          ? ["patent", "brevetto"]
+          : item.source === "company"
+            ? ["company", "societa", "società", "startup"]
+            : [];
   const modalityBits = item.modalities.flatMap((id) => {
     if (!(STARTUP_MODALITY_ORDER as readonly string[]).includes(id)) return [id];
     const mid = id as StartupModalityId;
@@ -472,6 +477,17 @@ function PatentCard({
             ? "Scheda sul filing"
             : "Filing"}
       </a>
+      <DealflowMigrateButton
+        it={it}
+        draft={draftFromPatent(patent, {
+          lang,
+          universityName:
+            patentAuthorChips(patent.number)[0]?.person.university.name ||
+            (patent.owners || []).find((o) => /univ|college|politecn|istitut/i.test(o)) ||
+            "",
+          founder: inventors[0] || "",
+        })}
+      />
     </article>
   );
 }
@@ -521,6 +537,10 @@ function paperNeedsLiveEnrich(paper: PlatformPaper): boolean {
   if (paper.citations == null) return true;
   if (!paper.venue || String(paper.venue).startsWith("10.")) return true;
   if (!paper.publishedDate) return true;
+  // Pull PubMed PublicationType once so SOURCE can show Review.
+  if (paper.isReview == null && !(paper.publicationTypes && paper.publicationTypes.length)) {
+    return true;
+  }
   return false;
 }
 
@@ -634,6 +654,12 @@ function PaperCard({
           publishedDate: res.paper.publishedDate || paper.publishedDate,
           citations: res.paper.citations ?? paper.citations ?? null,
           impactFactor: res.paper.impactFactor ?? paper.impactFactor ?? null,
+          publicationTypes: res.paper.publicationTypes || paper.publicationTypes,
+          isReview:
+            res.paper.isReview === true ||
+            paper.isReview === true ||
+            paperIsReview(res.paper) ||
+            paperIsReview(paper),
           note: {
             en: res.paper.note?.en || paper.note?.en || "",
             it: res.paper.note?.it || paper.note?.it || "",
@@ -768,6 +794,13 @@ function PaperCard({
           </a>
         </p>
       ) : null}
+      <DealflowMigrateButton
+        it={it}
+        draft={draftFromPaper(view, {
+          lang,
+          universityName,
+        })}
+      />
     </article>
   );
 }
@@ -904,6 +937,7 @@ function ResearcherProfile({
             : "No named start-up: no founder role and no appointment with a company name."}
         </p>
       )}
+      <DealflowMigrateButton it={it} draft={draftFromPerson(person, lang)} />
     </section>
   );
 }
@@ -1465,7 +1499,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: withDigitalHealthModality(
-            modalitiesWithPlatformFallback(
+            deskTreatmentModalitiesFromActivity(
+              patentText,
               modalitiesOfPatent(patent),
               patentAreaBucket,
             ),
@@ -1516,14 +1551,15 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: withDigitalHealthModality(
-            modalitiesWithPlatformFallback(
+            deskTreatmentModalitiesFromActivity(
+              paperText,
               modalitiesOfPaper(paper),
               paperAreaBucket,
             ),
             paperText,
           ),
           technologies: technologiesOfActivity(undefined, paperText),
-          source: "paper",
+          source: paperIsReview(paper) ? "review" : "paper",
           year: pubYear,
           citations: paper.citations ?? null,
           indication: indicationLabelForTable(

@@ -136,6 +136,7 @@ export type AppScreen =
   | "platformStartups"
   | "vcNews"
   | "vcTraction"
+  | "vcDealflow"
   | "jobSearch"
   | "vi26Founders"
   | "testerMonitor"

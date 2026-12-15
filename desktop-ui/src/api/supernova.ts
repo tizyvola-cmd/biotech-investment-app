@@ -833,6 +833,67 @@ export function refreshVcTraction() {
   });
 }
 
+/* ── VC Dealflow tracker ─────────────────────────────────────────────────── */
+
+export type VcDealflowStatus = "portfolio" | "closed" | "open" | "in dd";
+
+export type VcDealflowRow = {
+  id: string;
+  df_name: string;
+  founder: string;
+  technology: string;
+  modality: string;
+  stage_of_dev: string;
+  area: string;
+  indication: string;
+  email: string;
+  contacted: boolean;
+  status: VcDealflowStatus;
+  university: string;
+  source_kind?: string;
+  source_id?: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export function fetchVcDealflow(): Promise<{
+  ok: boolean;
+  rows: VcDealflowRow[];
+  count?: number;
+  error?: string;
+}> {
+  return api("/api/vc/dealflow", undefined, { timeoutMs: 20_000 });
+}
+
+export function createVcDealflowRow(
+  body: Partial<VcDealflowRow> & Record<string, unknown>,
+): Promise<{ ok: boolean; row?: VcDealflowRow; error?: string }> {
+  return api(
+    "/api/vc/dealflow",
+    { method: "POST", body: JSON.stringify(body) },
+    { timeoutMs: 20_000 },
+  );
+}
+
+export function patchVcDealflowRow(
+  rowId: string,
+  body: Partial<VcDealflowRow> & Record<string, unknown>,
+): Promise<{ ok: boolean; row?: VcDealflowRow; error?: string }> {
+  return api(
+    `/api/vc/dealflow/${encodeURIComponent(rowId)}`,
+    { method: "PATCH", body: JSON.stringify(body) },
+    { timeoutMs: 15_000 },
+  );
+}
+
+export function deleteVcDealflowRow(
+  rowId: string,
+): Promise<{ ok: boolean; id?: string; error?: string }> {
+  return api(`/api/vc/dealflow/${encodeURIComponent(rowId)}`, { method: "DELETE" }, {
+    timeoutMs: 15_000,
+  });
+}
+
 export function reviewUniverseDiscoveryCandidate(
   cik: string,
   status: "new" | "reviewed_added" | "reviewed_rejected",

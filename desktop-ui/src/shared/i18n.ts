@@ -664,6 +664,10 @@ const DICT = {
     en: "Traction",
     it: "Traction",
   },
+  "sidebar.item.vcDealflow": {
+    en: "Dealflow",
+    it: "Dealflow",
+  },
   "sidebar.item.jobSearch": {
     en: "JobSearch",
     it: "JobSearch",

@@ -33,6 +33,7 @@ describe("parseScreenDeepLink", () => {
     expect(isAppScreen("discovery")).toBe(true);
     expect(isAppScreen("vcNews")).toBe(true);
     expect(isAppScreen("vcTraction")).toBe(true);
+    expect(isAppScreen("vcDealflow")).toBe(true);
     expect(isAppScreen("jobSearch")).toBe(true);
     expect(isAppScreen("catalystDesk")).toBe(true);
     expect(isAppScreen("eisDeepDive")).toBe(true);

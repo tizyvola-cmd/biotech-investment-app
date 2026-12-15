@@ -34,6 +34,8 @@ import {
   type StartupAreaId,
   type StartupModalityId,
 } from "../sheet/platformStartupVerticals";
+import { DealflowMigrateButton } from "./DealflowMigrateButton";
+import { draftFromCompany } from "../sheet/vcDealflow";
 
 function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
   if (!value) return "";
@@ -1107,6 +1109,22 @@ export function StartupCompanyCardBody({
           </p>
         ) : null}
       </Section>
+
+      <DealflowMigrateButton
+        it={it}
+        draft={draftFromCompany(
+          {
+            ...row,
+            technology: tech
+              ? { en: tech, it: tech }
+              : row.technology,
+            modalities: modalityIds.length ? modalityIds : row.modalities,
+            developmentStage: shownStage || row.developmentStage,
+            valueProposition: vp ? { en: vp, it: vp } : row.valueProposition,
+          },
+          lang,
+        )}
+      />
     </div>
   );
 }

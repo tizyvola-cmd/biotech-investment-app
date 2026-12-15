@@ -85,6 +85,8 @@ import {
   type PlatformPatent,
   type PlatformUniversity,
 } from "../sheet/modalityPlatformPatentScreen";
+import { DealflowMigrateButton } from "./DealflowMigrateButton";
+import { draftFromPaper, draftFromPatent, draftFromPerson } from "../sheet/vcDealflow";
 
 function textOf(value: { en: string; it: string } | undefined, lang: "en" | "it"): string {
   return (value?.[lang] || value?.en || "").trim();
@@ -472,6 +474,17 @@ function PatentCard({
             ? "Scheda sul filing"
             : "Filing"}
       </a>
+      <DealflowMigrateButton
+        it={it}
+        draft={draftFromPatent(patent, {
+          lang,
+          universityName:
+            patentAuthorChips(patent.number)[0]?.person.university.name ||
+            (patent.owners || []).find((o) => /univ|college|politecn|istitut/i.test(o)) ||
+            "",
+          founder: inventors[0] || "",
+        })}
+      />
     </article>
   );
 }
@@ -768,6 +781,13 @@ function PaperCard({
           </a>
         </p>
       ) : null}
+      <DealflowMigrateButton
+        it={it}
+        draft={draftFromPaper(view, {
+          lang,
+          universityName,
+        })}
+      />
     </article>
   );
 }
@@ -904,6 +924,7 @@ function ResearcherProfile({
             : "No named start-up: no founder role and no appointment with a company name."}
         </p>
       )}
+      <DealflowMigrateButton it={it} draft={draftFromPerson(person, lang)} />
     </section>
   );
 }

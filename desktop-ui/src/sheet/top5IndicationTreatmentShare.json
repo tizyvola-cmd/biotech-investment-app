@@ -1,0 +1,1562 @@
+{
+  "disclaimer": {
+    "en": "Treatment shares and 5-year relapse/event rates are desk estimates from labelled use and pivotal programmes — not audited epidemiology. Relapse = disease progression, recurrence, or major clinical event at ~5 years as noted.",
+    "it": "Quote di trattamento e tassi di relapse/evento a 5 anni sono stime desk da uso labelled e programmi pivotal — non epidemiologia auditata. Relapse = progressione, recidiva o evento clinico maggiore a ~5 anni come indicato."
+  },
+  "byIndication": {
+    "EGFR-mutant NSCLC": {
+      "scope": "1L metastatic EGFR-sensitising NSCLC (US/EU-weighted mix)",
+      "relapseMetric": "Approx. 5y progression / disease relapse",
+      "treatments": [
+        {
+          "name": "Tagrisso (osimertinib)",
+          "sharePct": 72,
+          "relapse5yPct": 82,
+          "focal": true,
+          "modality": "Small-molecule TKI (oral)",
+          "moa": "Irreversible EGFR TKI; CNS-penetrant; covers sensitising + T790M",
+          "target": "EGFR (incl. T790M)",
+          "indications": [
+            "EGFR-mutant NSCLC (1L)",
+            "EGFR-mutant NSCLC (adjuvant)",
+            "EGFR T790M+"
+          ],
+          "sideEffects": "Diarrhoea, rash, ILD/pneumonitis (rare but serious), QT prolongation, cytopenias",
+          "patentExpiry": "US ~2031 · EU ~2032"
+        },
+        {
+          "name": "Other 3rd-gen EGFR TKI",
+          "sharePct": 10,
+          "relapse5yPct": 85,
+          "modality": "Small-molecule TKI (oral)",
+          "moa": "Irreversible 3rd-gen EGFR inhibition (class)",
+          "target": "EGFR",
+          "indications": [
+            "EGFR-mutant NSCLC"
+          ],
+          "sideEffects": "Rash, diarrhoea, ILD/pneumonitis risk, QT / cytopenias (class 3rd-gen EGFR)",
+          "patentExpiry": "Class mix · mid-2030s"
+        },
+        {
+          "name": "1st/2nd-gen EGFR TKI",
+          "sharePct": 8,
+          "relapse5yPct": 92,
+          "modality": "Small-molecule TKI (oral)",
+          "moa": "Reversible EGFR TKIs (erlotinib/gefitinib/afatinib class)",
+          "target": "EGFR",
+          "indications": [
+            "EGFR-mutant NSCLC"
+          ],
+          "sideEffects": "Rash, diarrhoea, hepatotoxicity; less CNS penetration than osimertinib class",
+          "patentExpiry": "largely generic / eroded"
+        },
+        {
+          "name": "Chemo ± IO / other",
+          "sharePct": 10,
+          "relapse5yPct": 95,
+          "modality": "Cytotoxic ± monoclonal Ab",
+          "moa": "DNA damage / antimetabolite ± PD-(L)1 checkpoint blockade",
+          "target": "Non-selective / PD-1·PD-L1",
+          "indications": [
+            "EGFR-mutant NSCLC (non-TKI paths)"
+          ],
+          "sideEffects": "Cytotoxic myelosuppression / mucositis ± PD-(L)1 immune-related AEs",
+          "patentExpiry": "n/a / chemo generic"
+        }
+      ]
+    },
+    "Immuno-oncology (PD-1/PD-L1)": {
+      "scope": "PD-1/PD-L1 labelled solid-tumour share (Keytruda-led mix)",
+      "relapseMetric": "Approx. 5y progression / relapse (advanced disease blend)",
+      "treatments": [
+        {
+          "name": "Keytruda (± combo)",
+          "sharePct": 48,
+          "relapse5yPct": 70,
+          "focal": true,
+          "modality": "Monoclonal antibody (IgG4)",
+          "moa": "PD-1 checkpoint blockade — restores anti-tumour T-cell activity",
+          "target": "PD-1 (PDCD1)",
+          "indications": [
+            "NSCLC 1L",
+            "Melanoma",
+            "MSI-H/dMMR solid tumours",
+            "HNSCC",
+            "RCC",
+            "Other labelled solid tumours"
+          ],
+          "sideEffects": "Immune-related AEs: pneumonitis, colitis, hepatitis, endocrinopathies; infusion reactions",
+          "patentExpiry": "US 2028 · EU 2031"
+        },
+        {
+          "name": "Opdivo (± combo)",
+          "sharePct": 18,
+          "relapse5yPct": 72,
+          "focal": true,
+          "modality": "Monoclonal antibody (IgG4)",
+          "moa": "PD-1 blockade — cytotoxic T-cell reactivation",
+          "target": "PD-1",
+          "indications": [
+            "Melanoma",
+            "NSCLC",
+            "RCC",
+            "HCC",
+            "UC",
+            "Other labelled tumours"
+          ],
+          "sideEffects": "irAEs similar to pembrolizumab; higher with nivo+ipi",
+          "patentExpiry": "US 2028 · EU ~2030"
+        },
+        {
+          "name": "Imfinzi (± combo)",
+          "sharePct": 8,
+          "relapse5yPct": 68,
+          "focal": true,
+          "modality": "Monoclonal antibody (IgG1)",
+          "moa": "PD-L1 blockade — prevents PD-1/PD-L1 inhibitory signalling",
+          "target": "PD-L1 (CD274)",
+          "indications": [
+            "Unresectable stage III NSCLC (PACIFIC)",
+            "Biliary tract",
+            "Bladder / other"
+          ],
+          "sideEffects": "Pneumonitis, irAEs class effect",
+          "patentExpiry": "~2032"
+        },
+        {
+          "name": "Other PD-(L)1 / chemo alone",
+          "sharePct": 26,
+          "relapse5yPct": 85,
+          "modality": "mAb ± cytotoxic chemo",
+          "moa": "Other PD-(L)1 agents or platinum/pemetrexed-style chemo alone",
+          "target": "PD-1·PD-L1 / non-selective",
+          "indications": [
+            "Solid tumours (PD-L1 unselected / chemo)"
+          ],
+          "sideEffects": "Chemo cytopenias / mucositis ± PD-(L)1 irAEs (pneumonitis, colitis, endocrinopathy)",
+          "patentExpiry": "Mixed PD-(L)1 LOE · late 2020s–32"
+        }
+      ]
+    },
+    "Multiple myeloma": {
+      "scope": "Newly diagnosed + early relapse MM (anti-CD38 era)",
+      "relapseMetric": "Approx. 5y relapse / progression",
+      "treatments": [
+        {
+          "name": "Darzalex-based regimens",
+          "sharePct": 55,
+          "relapse5yPct": 55,
+          "focal": true,
+          "modality": "Monoclonal antibody (anti-CD38); IV or SC Faspro",
+          "moa": "CD38 binding → CDC, ADCC, ADCP and immune modulation",
+          "target": "CD38",
+          "indications": [
+            "NDMM",
+            "RRMM"
+          ],
+          "sideEffects": "Infusion/SC reactions, neutropenia, infections, interference with blood typing",
+          "patentExpiry": "US 2029 · EU 2031"
+        },
+        {
+          "name": "Other anti-CD38 / PI-IMiD backbones",
+          "sharePct": 25,
+          "relapse5yPct": 65,
+          "modality": "mAb / proteasome inhibitor / IMiD",
+          "moa": "CD38 depletion or PI/IMiD myeloma cell kill + immunomodulation",
+          "target": "CD38 · proteasome · cereblon",
+          "indications": [
+            "NDMM",
+            "RRMM"
+          ],
+          "sideEffects": "Infusion reactions, neutropenia, neuropathy (PI), VTE (IMiD), infection",
+          "patentExpiry": "Mixed · late 2020s+"
+        },
+        {
+          "name": "BCMA CAR-T / bispecifics",
+          "sharePct": 8,
+          "relapse5yPct": 40,
+          "modality": "Autologous CAR-T · BCMA×CD3 bispecific",
+          "moa": "Redirected T-cell killing of BCMA+ myeloma cells",
+          "target": "BCMA (TNFRSF17)",
+          "indications": [
+            "RRMM",
+            "Earlier-line MM (expanding)"
+          ],
+          "sideEffects": "CRS, ICANS, cytopenias, infections; REMS for cellular / bispecific class",
+          "patentExpiry": "2030s+ (cellular / bispecific)"
+        },
+        {
+          "name": "Other / transplant-only paths",
+          "sharePct": 12,
+          "relapse5yPct": 70,
+          "modality": "ASCT ± conventional regimens",
+          "moa": "High-dose melphalan conditioning / multi-agent chemo",
+          "target": "Non-selective",
+          "indications": [
+            "Transplant-eligible MM"
+          ],
+          "sideEffects": "Conditioning toxicity, GVHD, infection, organ toxicity (transplant path)",
+          "patentExpiry": "n/a"
+        }
+      ]
+    },
+    "HR+ breast cancer": {
+      "scope": "HR+/HER2− early + advanced (CDK4/6 era)",
+      "relapseMetric": "Approx. 5y invasive disease / progression",
+      "treatments": [
+        {
+          "name": "Verzenio / Kisqali + ET",
+          "sharePct": 42,
+          "relapse5yPct": 28,
+          "focal": true,
+          "modality": "Small-molecule oral CDK4/6 inhibitor + endocrine therapy",
+          "moa": "CDK4/6 inhibition → G1 arrest in HR+ cells; ET blocks ER signalling",
+          "target": "CDK4/6 · ER",
+          "indications": [
+            "HR+/HER2− early breast",
+            "HR+/HER2− advanced breast"
+          ],
+          "sideEffects": "Neutropenia, diarrhoea (abema); QTc (ribo); ET: hot flushes, bone loss; ILD rare",
+          "patentExpiry": "2031-32"
+        },
+        {
+          "name": "ET alone / older endocrine",
+          "sharePct": 35,
+          "relapse5yPct": 40,
+          "modality": "Endocrine therapy (AI / SERM / SERD)",
+          "moa": "Estrogen deprivation or ER antagonism/degradation",
+          "target": "ER / aromatase",
+          "indications": [
+            "HR+/HER2− breast cancer"
+          ],
+          "sideEffects": "Hot flushes, arthralgia, bone loss, VTE risk (SERMs/AI class-dependent)",
+          "patentExpiry": "largely generic"
+        },
+        {
+          "name": "Ibrance + ET / other CDK",
+          "sharePct": 15,
+          "relapse5yPct": 32,
+          "modality": "Small-molecule oral CDK4/6 inhibitor + ET",
+          "moa": "CDK4/6 inhibition with endocrine backbone",
+          "target": "CDK4/6 · ER",
+          "indications": [
+            "HR+/HER2− advanced breast"
+          ],
+          "sideEffects": "Neutropenia, fatigue; ET hormonal AEs; ILD rare (CDK class)",
+          "patentExpiry": "US ~2027–28 (Ibrance) · class mix"
+        },
+        {
+          "name": "Chemo / other",
+          "sharePct": 8,
+          "relapse5yPct": 50,
+          "modality": "Cytotoxic chemotherapy",
+          "moa": "Antimicrotubule / anthracycline / antimetabolite kill",
+          "target": "Non-selective",
+          "indications": [
+            "HR+ breast (chemo paths)"
+          ],
+          "sideEffects": "Myelosuppression, alopecia, neuropathy, mucositis (regimen-dependent)",
+          "patentExpiry": "n/a / chemo generic"
+        }
+      ]
+    },
+    "Atrial fibrillation and VTE": {
+      "scope": "NVAF + VTE anticoagulation (oral)",
+      "relapseMetric": "Approx. 5y major thrombotic / stroke-VTE event rate on Rx",
+      "treatments": [
+        {
+          "name": "Eliquis (apixaban)",
+          "sharePct": 45,
+          "relapse5yPct": 8,
+          "focal": true,
+          "modality": "Small-molecule oral anticoagulant",
+          "moa": "Direct factor Xa inhibition — reduces thrombin generation",
+          "target": "Factor Xa",
+          "indications": [
+            "NVAF",
+            "VTE treatment / secondary prevention"
+          ],
+          "sideEffects": "Bleeding (GI, intracranial rare), anaemia; twice-daily; no routine INR",
+          "patentExpiry": "US 2028 · EU ~2026"
+        },
+        {
+          "name": "Xarelto (rivaroxaban)",
+          "sharePct": 28,
+          "relapse5yPct": 10,
+          "focal": true,
+          "modality": "Small-molecule oral anticoagulant",
+          "moa": "Direct factor Xa inhibition",
+          "target": "Factor Xa",
+          "indications": [
+            "NVAF",
+            "VTE",
+            "CAD/PAD (select)"
+          ],
+          "sideEffects": "Bleeding (GI, intracranial rare); anaemia; take with food (15/20 mg); no routine INR",
+          "patentExpiry": "US 2028 · EU ~2027-28"
+        },
+        {
+          "name": "Warfarin / other DOAC",
+          "sharePct": 20,
+          "relapse5yPct": 12,
+          "modality": "VKORC1 antagonist or other DOAC",
+          "moa": "Vitamin-K antagonism or direct Xa/IIa inhibition",
+          "target": "VKORC1 · Factor Xa · thrombin",
+          "indications": [
+            "NVAF",
+            "VTE"
+          ],
+          "sideEffects": "Bleeding; warfarin INR variability / food–drug interactions; other DOACs: class bleed risk",
+          "patentExpiry": "warfarin generic · DOAC class mix"
+        },
+        {
+          "name": "No OAC / LMWH only",
+          "sharePct": 7,
+          "relapse5yPct": 25,
+          "modality": "Parenteral LMWH or no anticoagulation",
+          "moa": "Antithrombin-mediated Xa/IIa inhibition or none",
+          "target": "Factor Xa / IIa (AT-dependent)",
+          "indications": [
+            "VTE acute / bridging"
+          ],
+          "sideEffects": "No OAC: thrombotic risk untreated; LMWH: injection-site, bleeding, HIT rare",
+          "patentExpiry": "n/a"
+        }
+      ]
+    },
+    "Diabetes, heart failure, kidney (SGLT2)": {
+      "scope": "T2D / HF / CKD with SGLT2 labelled use",
+      "relapseMetric": "Approx. 5y HF hospitalisation / CV-kidney event",
+      "treatments": [
+        {
+          "name": "Farxiga / Forxiga",
+          "sharePct": 32,
+          "relapse5yPct": 18,
+          "focal": true,
+          "modality": "Small-molecule oral SGLT2 inhibitor",
+          "moa": "SGLT2 inhibition → glucosuria, haemodynamic and cardiorenal benefit",
+          "target": "SGLT2",
+          "indications": [
+            "T2D",
+            "HFrEF / HFpEF",
+            "CKD"
+          ],
+          "sideEffects": "Genital mycotic infections, volume depletion, euglycaemic DKA (rare), UTI",
+          "patentExpiry": "US ~2028 · EU ~2026"
+        },
+        {
+          "name": "Jardiance",
+          "sharePct": 38,
+          "relapse5yPct": 17,
+          "focal": true,
+          "modality": "Small-molecule oral SGLT2 inhibitor",
+          "moa": "SGLT2 inhibition with proven CV death benefit",
+          "target": "SGLT2",
+          "indications": [
+            "T2D",
+            "HF",
+            "CKD"
+          ],
+          "sideEffects": "Genital mycotic infections, volume depletion, euglycaemic DKA (rare), UTI",
+          "patentExpiry": "US 2028-29 · EU 2029"
+        },
+        {
+          "name": "Other SGLT2",
+          "sharePct": 15,
+          "relapse5yPct": 20,
+          "modality": "Small-molecule oral SGLT2 inhibitor",
+          "moa": "Class SGLT2 inhibition",
+          "target": "SGLT2",
+          "indications": [
+            "T2D",
+            "HF / CKD (class)"
+          ],
+          "sideEffects": "Genital mycotic infections, volume depletion, euglycaemic DKA (rare), UTI",
+          "patentExpiry": "Class LOE ~2028–29"
+        },
+        {
+          "name": "No SGLT2 (other SoC)",
+          "sharePct": 15,
+          "relapse5yPct": 28,
+          "modality": "Other cardiometabolic SoC",
+          "moa": "ACE/ARB, beta-blocker, diuretic, metformin paths without SGLT2",
+          "target": "Various (RAAS · β-AR · …)",
+          "indications": [
+            "T2D / HF / CKD without SGLT2"
+          ],
+          "sideEffects": "SoC without SGLT2 — RAAS/diuretic/metabolic AEs as applicable",
+          "patentExpiry": "n/a"
+        }
+      ]
+    },
+    "ATTR amyloidosis": {
+      "scope": "ATTR-CM / ATTRv polyneuropathy treated population",
+      "relapseMetric": "Approx. 5y clinical worsening / CV event",
+      "treatments": [
+        {
+          "name": "Vyndaqel family (tafamidis)",
+          "sharePct": 55,
+          "relapse5yPct": 35,
+          "focal": true,
+          "modality": "Small-molecule TTR stabiliser (oral)",
+          "moa": "Stabilises transthyretin tetramer → slows amyloidogenesis",
+          "target": "TTR",
+          "indications": [
+            "ATTR-CM",
+            "ATTRv polyneuropathy (select)"
+          ],
+          "sideEffects": "Generally well tolerated; UTI, diarrhoea, abdominal pain reported",
+          "patentExpiry": "~2029-30"
+        },
+        {
+          "name": "Amvuttra / Wainua (silencers)",
+          "sharePct": 22,
+          "relapse5yPct": 28,
+          "modality": "siRNA / ASO (TTR silencer)",
+          "moa": "Hepatic TTR mRNA knockdown → lowers circulating TTR",
+          "target": "TTR mRNA",
+          "indications": [
+            "ATTRv polyneuropathy",
+            "ATTR-CM (expanding)"
+          ],
+          "sideEffects": "Injection-site reactions; vitamin A reduction — supplementation advised",
+          "patentExpiry": "US ~2037+ / ~2030s"
+        },
+        {
+          "name": "Attruby (acoramidis)",
+          "sharePct": 8,
+          "relapse5yPct": 32,
+          "modality": "Small-molecule TTR stabiliser (oral)",
+          "moa": "Near-complete TTR kinetic stabilisation",
+          "target": "TTR",
+          "indications": [
+            "ATTR-CM"
+          ],
+          "sideEffects": "Diarrhoea, upper abdominal pain; generally manageable oral AEs",
+          "patentExpiry": "US ~2030s+"
+        },
+        {
+          "name": "Supportive / untreated",
+          "sharePct": 15,
+          "relapse5yPct": 55,
+          "modality": "Supportive care",
+          "moa": "Symptom management without disease-modifying TTR therapy",
+          "target": "—",
+          "indications": [
+            "ATTR (supportive)"
+          ],
+          "sideEffects": "No disease-modifying drug AEs; supportive care risks only",
+          "patentExpiry": "n/a"
+        }
+      ]
+    },
+    "Hypercholesterolaemia": {
+      "scope": "High-risk ASCVD / FH on lipid Rx (PCSK9-eligible mix)",
+      "relapseMetric": "Approx. 5y MACE on regimen",
+      "treatments": [
+        {
+          "name": "Repatha (evolocumab)",
+          "sharePct": 28,
+          "relapse5yPct": 9,
+          "focal": true,
+          "modality": "Monoclonal antibody (SC)",
+          "moa": "PCSK9 blockade → more LDL-R recycling → lower LDL-C",
+          "target": "PCSK9",
+          "indications": [
+            "ASCVD",
+            "HeFH / HoFH"
+          ],
+          "sideEffects": "Injection-site reactions, nasopharyngitis; low muscle AE vs high-intensity statin",
+          "patentExpiry": "US 2029 · EU 2030"
+        },
+        {
+          "name": "Other PCSK9 / inclisiran",
+          "sharePct": 22,
+          "relapse5yPct": 10,
+          "modality": "mAb or siRNA",
+          "moa": "PCSK9 protein blockade or hepatic PCSK9 mRNA silencing",
+          "target": "PCSK9",
+          "indications": [
+            "ASCVD",
+            "FH"
+          ],
+          "sideEffects": "Injection-site reactions; inclisiran: infrequent dosing, mild ISR / flu-like",
+          "patentExpiry": "~2029–32 (class)"
+        },
+        {
+          "name": "High-intensity statin ± ezetimibe",
+          "sharePct": 40,
+          "relapse5yPct": 14,
+          "modality": "Small-molecule oral",
+          "moa": "HMG-CoA reductase ± NPC1L1 inhibition",
+          "target": "HMGCR · NPC1L1",
+          "indications": [
+            "Hypercholesterolaemia / ASCVD"
+          ],
+          "sideEffects": "Myalgia, rare myopathy/rhabdomyolysis; LFT elevations uncommon",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Suboptimal / none",
+          "sharePct": 10,
+          "relapse5yPct": 22,
+          "modality": "None / low-intensity lipid Rx",
+          "moa": "Insufficient LDL lowering",
+          "target": "—",
+          "indications": [
+            "Hypercholesterolaemia untreated"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        }
+      ]
+    },
+    "Pulmonary hypertension": {
+      "scope": "PAH treated population (ERA / prostacyclin / PDE5 era)",
+      "relapseMetric": "Approx. 5y clinical worsening / death-transplant",
+      "treatments": [
+        {
+          "name": "Opsumit (macitentan) regimens",
+          "sharePct": 35,
+          "relapse5yPct": 40,
+          "focal": true,
+          "modality": "Small-molecule oral ERA",
+          "moa": "Dual ETA/ETB endothelin receptor antagonism",
+          "target": "ETA / ETB",
+          "indications": [
+            "PAH"
+          ],
+          "sideEffects": "Headache, flushing, hypotension; ERA liver/teratogenicity; prostanoid jaw pain / diarrhoea",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Other ERA / PDE5 / selexipag",
+          "sharePct": 40,
+          "relapse5yPct": 45,
+          "modality": "Oral ERA / PDE5i / IP agonist",
+          "moa": "Endothelin, NO-cGMP or prostacyclin pathway modulation",
+          "target": "ETA/ETB · PDE5 · IP receptor",
+          "indications": [
+            "PAH"
+          ],
+          "sideEffects": "Headache, flushing, hypotension; ERA liver/teratogenicity; prostanoid jaw pain / diarrhoea",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Prostacyclin pathway IV/SC",
+          "sharePct": 15,
+          "relapse5yPct": 35,
+          "modality": "Prostacyclin analogue (IV/SC/inhaled)",
+          "moa": "IP receptor agonism → vasodilation and antiproliferation",
+          "target": "IP (prostacyclin) receptor",
+          "indications": [
+            "PAH (advanced)"
+          ],
+          "sideEffects": "Headache, flushing, hypotension; ERA liver/teratogenicity; prostanoid jaw pain / diarrhoea",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Supportive only",
+          "sharePct": 10,
+          "relapse5yPct": 65,
+          "modality": "Supportive care",
+          "moa": "Oxygen, diuretics, anticoagulation without PAH-targeted Rx",
+          "target": "—",
+          "indications": [
+            "PAH supportive"
+          ],
+          "sideEffects": "Bleeding; agent-specific GI bleed / monitoring burden",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Atopic dermatitis, asthma, COPD": {
+      "scope": "Moderate–severe AD / type-2 asthma / COPD biologic-eligible",
+      "relapseMetric": "Approx. 5y flare / exacerbation needing systemic Rx",
+      "treatments": [
+        {
+          "name": "Dupixent (dupilumab)",
+          "sharePct": 45,
+          "relapse5yPct": 35,
+          "focal": true,
+          "modality": "Monoclonal antibody (SC)",
+          "moa": "Blocks IL-4Rα → dual IL-4/IL-13 pathway inhibition",
+          "target": "IL-4Rα (IL-4 / IL-13)",
+          "indications": [
+            "Atopic dermatitis",
+            "Asthma",
+            "CRSwNP",
+            "COPD (select)",
+            "EoE"
+          ],
+          "sideEffects": "Conjunctivitis, injection-site, eosinophilia, oral herpes",
+          "patentExpiry": "US 2031 · EU ~2031-33"
+        },
+        {
+          "name": "Other biologics (IL-13/IL-5/TSLP…)",
+          "sharePct": 25,
+          "relapse5yPct": 40,
+          "modality": "Monoclonal antibody",
+          "moa": "Type-2 cytokine / alarmin blockade (IL-13, IL-5, TSLP…)",
+          "target": "IL-13 · IL-5 · TSLP · …",
+          "indications": [
+            "AD",
+            "Asthma",
+            "COPD"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Systemic / topical SoC only",
+          "sharePct": 30,
+          "relapse5yPct": 60,
+          "modality": "Corticosteroid / immunosuppressant / inhaled SoC",
+          "moa": "Broad anti-inflammatory without targeted biologic",
+          "target": "Non-selective",
+          "indications": [
+            "AD / asthma / COPD SoC"
+          ],
+          "sideEffects": "Weight gain, infection, osteoporosis, hyperglycaemia, adrenal suppression",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Psoriasis and psoriatic arthritis": {
+      "scope": "Moderate–severe PsO / PsA on advanced therapy",
+      "relapseMetric": "Approx. 5y loss of response / flare off sustained control",
+      "treatments": [
+        {
+          "name": "Cosentyx (secukinumab)",
+          "sharePct": 22,
+          "relapse5yPct": 40,
+          "focal": true,
+          "modality": "Monoclonal antibody (SC)",
+          "moa": "IL-17A neutralisation",
+          "target": "IL-17A",
+          "indications": [
+            "Psoriasis",
+            "PsA",
+            "AS / nr-axSpA"
+          ],
+          "sideEffects": "Candida infections, neutropenia, IBD caution, injection-site",
+          "patentExpiry": "US 2029 · EU 2030"
+        },
+        {
+          "name": "Tremfya (guselkumab)",
+          "sharePct": 18,
+          "relapse5yPct": 35,
+          "focal": true,
+          "modality": "Monoclonal antibody (SC)",
+          "moa": "IL-23 p19 blockade → reduces Th17 drive",
+          "target": "IL-23 (p19)",
+          "indications": [
+            "Psoriasis",
+            "PsA"
+          ],
+          "sideEffects": "Infections, injection-site, headache",
+          "patentExpiry": "US ~2031 · EU ~2032"
+        },
+        {
+          "name": "Taltz (ixekizumab)",
+          "sharePct": 12,
+          "relapse5yPct": 38,
+          "focal": true,
+          "modality": "Monoclonal antibody (SC)",
+          "moa": "IL-17A neutralisation",
+          "target": "IL-17A",
+          "indications": [
+            "Psoriasis",
+            "PsA",
+            "axSpA"
+          ],
+          "sideEffects": "Candida, injection-site, IBD caution",
+          "patentExpiry": "US 2030 · EU 2031"
+        },
+        {
+          "name": "Other IL-17/23 / TNF / TYK2",
+          "sharePct": 38,
+          "relapse5yPct": 42,
+          "modality": "mAb or oral TYK2 / TNF inhibitor",
+          "moa": "IL-17/23, TNF or TYK2 pathway blockade",
+          "target": "IL-17 · IL-23 · TNF · TYK2",
+          "indications": [
+            "PsO",
+            "PsA"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Conventional DMARD / topical",
+          "sharePct": 10,
+          "relapse5yPct": 65,
+          "modality": "csDMARD / topical",
+          "moa": "Methotrexate, ciclosporin or topical anti-inflammatory",
+          "target": "Non-selective",
+          "indications": [
+            "PsO / PsA mild–mod"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        }
+      ]
+    },
+    "Lupus": {
+      "scope": "SLE / lupus nephritis on advanced therapy",
+      "relapseMetric": "Approx. 5y flare / renal relapse",
+      "treatments": [
+        {
+          "name": "Benlysta (belimumab)",
+          "sharePct": 35,
+          "relapse5yPct": 45,
+          "focal": true,
+          "modality": "Monoclonal antibody (IV/SC)",
+          "moa": "BAFF/BLyS blockade → reduces autoreactive B-cell survival",
+          "target": "BAFF (TNFSF13B)",
+          "indications": [
+            "SLE",
+            "Lupus nephritis"
+          ],
+          "sideEffects": "Infections, infusion reactions, psychiatric warnings (monitor)",
+          "patentExpiry": "~2027-28"
+        },
+        {
+          "name": "Voclosporin / other targeted",
+          "sharePct": 15,
+          "relapse5yPct": 40,
+          "modality": "Calcineurin inhibitor / other targeted",
+          "moa": "T-cell calcineurin blockade or other pathway-targeted SLE Rx",
+          "target": "Calcineurin · various",
+          "indications": [
+            "Lupus nephritis",
+            "SLE"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Standard immunosuppressants",
+          "sharePct": 40,
+          "relapse5yPct": 55,
+          "modality": "csDMARD / steroid",
+          "moa": "MMF, AZA, cyclophosphamide, glucocorticoids",
+          "target": "Non-selective",
+          "indications": [
+            "SLE / LN"
+          ],
+          "sideEffects": "Weight gain, infection, osteoporosis, hyperglycaemia, adrenal suppression",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Limited / supportive",
+          "sharePct": 10,
+          "relapse5yPct": 70,
+          "modality": "Supportive / hydroxychloroquine-only paths",
+          "moa": "Antimalarial / symptom control without advanced Rx",
+          "target": "—",
+          "indications": [
+            "SLE mild"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Rheumatoid arthritis": {
+      "scope": "Moderate–severe RA on DMARD / biologic",
+      "relapseMetric": "Approx. 5y flare / loss of LDA",
+      "treatments": [
+        {
+          "name": "Enbrel / Otezla paths",
+          "sharePct": 25,
+          "relapse5yPct": 45,
+          "focal": true,
+          "modality": "TNF-receptor fusion / oral PDE4 inhibitor",
+          "moa": "TNF neutralisation (Enbrel) or PDE4→cAMP immunomodulation (Otezla)",
+          "target": "TNF · PDE4",
+          "indications": [
+            "RA",
+            "PsA",
+            "Psoriasis (Otezla)"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "2028-29"
+        },
+        {
+          "name": "Other TNF / IL-6 / JAKi",
+          "sharePct": 45,
+          "relapse5yPct": 40,
+          "modality": "mAb / oral JAK inhibitor",
+          "moa": "TNF, IL-6R or JAK-STAT pathway blockade",
+          "target": "TNF · IL-6R · JAKs",
+          "indications": [
+            "RA"
+          ],
+          "sideEffects": "Infection (incl. HZ), lab abnormalities; class VTE/MACE warnings",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "csDMARD only (MTX±)",
+          "sharePct": 25,
+          "relapse5yPct": 55,
+          "modality": "Conventional synthetic DMARD",
+          "moa": "Methotrexate ± other csDMARDs",
+          "target": "Non-selective",
+          "indications": [
+            "RA"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Untreated / intermittent",
+          "sharePct": 5,
+          "relapse5yPct": 75,
+          "modality": "None / intermittent",
+          "moa": "No continuous disease-modifying therapy",
+          "target": "—",
+          "indications": [
+            "RA"
+          ],
+          "sideEffects": "No continuous drug AEs; untreated / non-pharmacologic risks dominate",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Type 2 diabetes": {
+      "scope": "T2D on glucose-lowering Rx (incretin era)",
+      "relapseMetric": "Approx. 5y loss of glycaemic control / MACE proxy",
+      "treatments": [
+        {
+          "name": "Ozempic / Rybelsus (sema)",
+          "sharePct": 28,
+          "relapse5yPct": 30,
+          "focal": true,
+          "modality": "GLP-1 receptor agonist (SC / oral)",
+          "moa": "GLP-1R agonism → insulinotropic, satiety, CV benefit",
+          "target": "GLP-1R",
+          "indications": [
+            "T2D",
+            "CV risk reduction (label)"
+          ],
+          "sideEffects": "Nausea, vomiting, diarrhoea, gallbladder, rare pancreatitis; boxed thyroid C-cell (rodent)",
+          "patentExpiry": "US 2031-32 · EU 2031"
+        },
+        {
+          "name": "Trulicity (dulaglutide)",
+          "sharePct": 12,
+          "relapse5yPct": 32,
+          "focal": true,
+          "modality": "GLP-1 receptor agonist (SC weekly)",
+          "moa": "GLP-1R agonism",
+          "target": "GLP-1R",
+          "indications": [
+            "T2D",
+            "CV risk reduction"
+          ],
+          "sideEffects": "GI AEs class effect",
+          "patentExpiry": "US 2027 · EU 2029"
+        },
+        {
+          "name": "Januvia / DPP-4 / Toujeo paths",
+          "sharePct": 20,
+          "relapse5yPct": 40,
+          "focal": true,
+          "modality": "DPP-4 inhibitor / basal insulin",
+          "moa": "DPP-4 inhibition (↑ incretin) or basal insulin replacement",
+          "target": "DPP-4 · insulin receptor",
+          "indications": [
+            "T2D"
+          ],
+          "sideEffects": "Generally well tolerated; rare joint pain / pancreatitis signals",
+          "patentExpiry": "~2027-28"
+        },
+        {
+          "name": "Other GLP-1 / dual agonist",
+          "sharePct": 18,
+          "relapse5yPct": 28,
+          "modality": "GLP-1 / GIP·GLP-1 dual agonist",
+          "moa": "Incretin receptor agonism (mono or dual)",
+          "target": "GLP-1R · GIPR",
+          "indications": [
+            "T2D",
+            "Obesity (overlap)"
+          ],
+          "sideEffects": "Nausea, vomiting, diarrhoea; gallbladder events; rare pancreatitis",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Metformin / SU / other oral",
+          "sharePct": 22,
+          "relapse5yPct": 45,
+          "modality": "Oral antidiabetic",
+          "moa": "Hepatic glucose output ↓ (metformin) / SU insulin secretagogue",
+          "target": "AMPK pathway · SUR1",
+          "indications": [
+            "T2D"
+          ],
+          "sideEffects": "Hypoglycaemia, weight gain, injection-site reactions",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Obesity": {
+      "scope": "Obesity pharmacotherapy-eligible (BMI-labelled)",
+      "relapseMetric": "Approx. 5y weight regain / stop-benefit",
+      "treatments": [
+        {
+          "name": "Wegovy (semaglutide)",
+          "sharePct": 40,
+          "relapse5yPct": 55,
+          "focal": true,
+          "modality": "GLP-1 receptor agonist (SC)",
+          "moa": "GLP-1R agonism → reduced appetite and energy intake",
+          "target": "GLP-1R",
+          "indications": [
+            "Obesity / overweight + comorbidity"
+          ],
+          "sideEffects": "GI AEs leading cause of discontinuation; gallbladder",
+          "patentExpiry": "US 2031-32 · EU 2031"
+        },
+        {
+          "name": "Mounjaro / Zepbound (tirzepatide)",
+          "sharePct": 30,
+          "relapse5yPct": 45,
+          "modality": "GIP/GLP-1 dual agonist (SC)",
+          "moa": "Dual incretin agonism — greater weight loss vs GLP-1 alone",
+          "target": "GIPR · GLP-1R",
+          "indications": [
+            "T2D",
+            "Obesity"
+          ],
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Other AOMs / lifestyle only",
+          "sharePct": 30,
+          "relapse5yPct": 75,
+          "modality": "Other anti-obesity meds / lifestyle",
+          "moa": "Orlistat, phentermine paths or diet/exercise alone",
+          "target": "Various / —",
+          "indications": [
+            "Obesity"
+          ],
+          "sideEffects": "No continuous drug AEs; untreated / non-pharmacologic risks dominate",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Multiple sclerosis": {
+      "scope": "RMS / PPMS on DMT",
+      "relapseMetric": "Approx. 5y clinical relapse / confirmed progression",
+      "treatments": [
+        {
+          "name": "Ocrevus (± Zunovo)",
+          "sharePct": 28,
+          "relapse5yPct": 30,
+          "focal": true,
+          "modality": "Anti-CD20 monoclonal antibody (IV / SC)",
+          "moa": "CD20+ B-cell depletion",
+          "target": "CD20",
+          "indications": [
+            "RMS",
+            "PPMS"
+          ],
+          "sideEffects": "Infusion reactions, infections (incl. UTI), rare malignancies signal monitor",
+          "patentExpiry": "~2029"
+        },
+        {
+          "name": "Kesimpta",
+          "sharePct": 12,
+          "relapse5yPct": 32,
+          "focal": true,
+          "modality": "Anti-CD20 monoclonal antibody (SC)",
+          "moa": "CD20+ B-cell depletion (ofatumumab)",
+          "target": "CD20",
+          "indications": [
+            "RMS"
+          ],
+          "sideEffects": "Injection reactions, infections",
+          "patentExpiry": "US ~2030 · EU ~2031"
+        },
+        {
+          "name": "Mavenclad",
+          "sharePct": 6,
+          "relapse5yPct": 35,
+          "focal": true,
+          "modality": "Oral purine analogue (immune reconstitution)",
+          "moa": "Selective lymphocyte depletion → immune reconstitution",
+          "target": "Lymphocytes (DNA synthesis)",
+          "indications": [
+            "RMS (highly active)"
+          ],
+          "sideEffects": "Lymphopenia, infections, malignancy warning, teratogenicity",
+          "patentExpiry": "US 2026"
+        },
+        {
+          "name": "Other high-/moderate-efficacy DMT",
+          "sharePct": 40,
+          "relapse5yPct": 38,
+          "modality": "mAb / S1P / fumarate / other DMT",
+          "moa": "Trafficking, depletion or immunomodulation of CNS-directed immunity",
+          "target": "CD20 · S1P · VLA-4 · …",
+          "indications": [
+            "RMS / SPMS"
+          ],
+          "sideEffects": "Infection risk (incl. PML for some), infusion/injection reactions, lymphopenia / LFTs",
+          "patentExpiry": "Mixed · 2026–31+"
+        },
+        {
+          "name": "Platform / untreated",
+          "sharePct": 14,
+          "relapse5yPct": 55,
+          "modality": "Platform injectables / no DMT",
+          "moa": "IFN-β / glatiramer or untreated",
+          "target": "Non-selective / —",
+          "indications": [
+            "Neuro"
+          ],
+          "sideEffects": "Infection risk (incl. PML for some), infusion/injection reactions, lymphopenia / LFTs",
+          "patentExpiry": "n/a (platform / untreated)"
+        }
+      ]
+    },
+    "Schizophrenia and bipolar": {
+      "scope": "Schizophrenia / bipolar I on antipsychotic",
+      "relapseMetric": "Approx. 5y psychiatric relapse / rehospitalisation",
+      "treatments": [
+        {
+          "name": "Invega LAI family",
+          "sharePct": 18,
+          "relapse5yPct": 40,
+          "focal": true,
+          "modality": "Long-acting injectable atypical antipsychotic",
+          "moa": "D2 / 5-HT2A antagonism (paliperidone)",
+          "target": "D2 · 5-HT2A",
+          "indications": [
+            "Schizophrenia",
+            "Schizoaffective"
+          ],
+          "sideEffects": "EPS, hyperprolactinaemia, metabolic, QT",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Vraylar",
+          "sharePct": 15,
+          "relapse5yPct": 45,
+          "focal": true,
+          "modality": "Oral atypical antipsychotic",
+          "moa": "D3-preferring D2/D3 partial agonism + 5-HT modulation (cariprazine)",
+          "target": "D2 · D3 · 5-HT receptors",
+          "indications": [
+            "Schizophrenia",
+            "Bipolar I",
+            "MDD adjunct"
+          ],
+          "sideEffects": "Akathisia, EPS, metabolic lesser than some atypicals",
+          "patentExpiry": "US 2029"
+        },
+        {
+          "name": "Other atypical / LAI",
+          "sharePct": 52,
+          "relapse5yPct": 50,
+          "modality": "Oral / LAI atypical antipsychotic",
+          "moa": "D2 ± 5-HT2A antagonism or partial agonism",
+          "target": "D2 · 5-HT2A",
+          "indications": [
+            "Schizophrenia",
+            "Bipolar"
+          ],
+          "sideEffects": "Metabolic effects, sedation, EPS/akathisia, QT (class-dependent)",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "No continuous Rx",
+          "sharePct": 15,
+          "relapse5yPct": 80,
+          "modality": "None / intermittent",
+          "moa": "No continuous antipsychotic coverage",
+          "target": "—",
+          "indications": [
+            "Schizophrenia / bipolar untreated"
+          ],
+          "sideEffects": "No continuous drug AEs; untreated / non-pharmacologic risks dominate",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Major depression": {
+      "scope": "MDD on antidepressant (branded mix)",
+      "relapseMetric": "Approx. 5y depressive relapse",
+      "treatments": [
+        {
+          "name": "Trintellix (vortioxetine)",
+          "sharePct": 8,
+          "relapse5yPct": 45,
+          "focal": true,
+          "modality": "Oral multimodal antidepressant",
+          "moa": "SERT inhibition + 5-HT receptor modulation (vortioxetine)",
+          "target": "SERT · 5-HT receptors",
+          "indications": [
+            "MDD"
+          ],
+          "sideEffects": "Nausea, sexual dysfunction, constipation; lower sexual AE vs many SSRIs; rare hyponatraemia / serotonin syndrome",
+          "patentExpiry": "~2026-27"
+        },
+        {
+          "name": "Other branded / atypical AD",
+          "sharePct": 32,
+          "relapse5yPct": 48,
+          "modality": "Oral antidepressant",
+          "moa": "Atypical / multimodal monoamine modulation",
+          "target": "SERT · NET · receptors",
+          "indications": [
+            "MDD"
+          ],
+          "sideEffects": "Sexual dysfunction, weight gain, sedation or activation; class monoamine AE profile (drug-dependent)",
+          "patentExpiry": "Mixed branded LOE"
+        },
+        {
+          "name": "Generic SSRI/SNRI",
+          "sharePct": 45,
+          "relapse5yPct": 50,
+          "modality": "Oral SSRI / SNRI",
+          "moa": "Serotonin ± norepinephrine reuptake inhibition",
+          "target": "SERT · NET",
+          "indications": [
+            "MDD"
+          ],
+          "sideEffects": "Sexual dysfunction, GI upset, sleep disturbance, hyponatraemia, discontinuation syndrome; SNRI: BP rise",
+          "patentExpiry": "already generic"
+        },
+        {
+          "name": "No AD / intermittent",
+          "sharePct": 15,
+          "relapse5yPct": 70,
+          "modality": "None / intermittent",
+          "moa": "No continuous antidepressant",
+          "target": "—",
+          "indications": [
+            "MDD"
+          ],
+          "sideEffects": "No continuous drug AEs; untreated MDD risks and intermittent exposure variability",
+          "patentExpiry": "n/a"
+        }
+      ]
+    },
+    "Other oncology indications": {
+      "scope": "Residual oncology LOE mix (non–PD-1 / MM / HR+ / EGFR slices)",
+      "relapseMetric": "Approx. 5y progression / relapse (blend)",
+      "treatments": [
+        {
+          "name": "Other targeted TKIs / ADCs",
+          "sharePct": 35,
+          "relapse5yPct": 80,
+          "focal": true,
+          "modality": "Small-molecule TKI / ADC",
+          "moa": "Oncogene-directed kinase inhibition or antibody–drug conjugate kill",
+          "target": "Various oncogenic drivers / tumour Ags",
+          "indications": [
+            "Solid tumours (residual oncology)"
+          ],
+          "sideEffects": "Payload-related cytopenias, mucositis, diarrhoea; ILD risk (ADC class)",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Other IO / combo regimens",
+          "sharePct": 25,
+          "relapse5yPct": 75,
+          "modality": "Checkpoint mAb ± chemo/targeted",
+          "moa": "PD-(L)1 / CTLA-4 blockade in residual tumour settings",
+          "target": "PD-1 · PD-L1 · CTLA-4",
+          "indications": [
+            "Solid tumours"
+          ],
+          "sideEffects": "Immune-related AEs: pneumonitis, colitis, hepatitis, endocrinopathies; infusion reactions",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Chemo / hormonal / supportive",
+          "sharePct": 30,
+          "relapse5yPct": 88,
+          "modality": "Cytotoxic / endocrine / supportive",
+          "moa": "Non-targeted anti-tumour or hormone deprivation",
+          "target": "Non-selective / HR",
+          "indications": [
+            "Solid tumours"
+          ],
+          "sideEffects": "Myelosuppression, mucositis, alopecia, neuropathy (regimen-dependent)",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Trial / best supportive care",
+          "sharePct": 10,
+          "relapse5yPct": 92,
+          "modality": "Investigational / BSC",
+          "moa": "Protocol-defined or palliative only",
+          "target": "Various / —",
+          "indications": [
+            "Advanced cancer"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Other cardio-renal": {
+      "scope": "Residual cardio-renal LOE (non–AF/VTE / SGLT2 / ATTR / lipids / PAH)",
+      "relapseMetric": "Approx. 5y major CV / renal event",
+      "treatments": [
+        {
+          "name": "Branded residual CV agents",
+          "sharePct": 40,
+          "relapse5yPct": 22,
+          "focal": true,
+          "modality": "Branded CV specialty",
+          "moa": "Residual labelled cardio-renal mechanisms",
+          "target": "Various CV targets",
+          "indications": [
+            "Cardio-renal residual"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Generic SoC (ACE/ARB/BB/diuretic…)",
+          "sharePct": 45,
+          "relapse5yPct": 28,
+          "modality": "Generic oral CV SoC",
+          "moa": "RAAS, β-blockade, diuresis",
+          "target": "ACE · AT1 · β-AR · …",
+          "indications": [
+            "HF / HTN / CKD SoC"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "No disease-modifying Rx",
+          "sharePct": 15,
+          "relapse5yPct": 40,
+          "modality": "None / supportive",
+          "moa": "No disease-modifying cardio-renal agent",
+          "target": "—",
+          "indications": [
+            "Cardio-renal"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Other immunology": {
+      "scope": "Residual immunology / rare autoimmunity LOE",
+      "relapseMetric": "Approx. 5y flare / loss of control",
+      "treatments": [
+        {
+          "name": "Specialty biologics / JAKi",
+          "sharePct": 40,
+          "relapse5yPct": 42,
+          "focal": true,
+          "modality": "mAb / oral JAK inhibitor",
+          "moa": "Cytokine or JAK-STAT pathway blockade in residual autoimmunity",
+          "target": "Cytokines · JAKs",
+          "indications": [
+            "Autoimmunity residual"
+          ],
+          "sideEffects": "Infection (incl. HZ), lab abnormalities; class VTE/MACE warnings",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "csDMARD / steroids",
+          "sharePct": 45,
+          "relapse5yPct": 55,
+          "modality": "csDMARD / glucocorticoid",
+          "moa": "Broad immunosuppression",
+          "target": "Non-selective",
+          "indications": [
+            "Autoimmunity"
+          ],
+          "sideEffects": "Weight gain, infection, osteoporosis, hyperglycaemia, adrenal suppression",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Supportive / intermittent",
+          "sharePct": 15,
+          "relapse5yPct": 70,
+          "modality": "Supportive / intermittent",
+          "moa": "Symptom control without continuous advanced Rx",
+          "target": "—",
+          "indications": [
+            "Autoimmunity"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Other metabolic": {
+      "scope": "Residual metabolic LOE outside T2D / obesity core",
+      "relapseMetric": "Approx. 5y loss of metabolic control / event",
+      "treatments": [
+        {
+          "name": "Branded niche metabolic agents",
+          "sharePct": 35,
+          "relapse5yPct": 40,
+          "focal": true,
+          "modality": "Branded metabolic specialty",
+          "moa": "Niche labelled metabolic mechanisms",
+          "target": "Various metabolic targets",
+          "indications": [
+            "Metabolic niche"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Generic oral / insulin paths",
+          "sharePct": 45,
+          "relapse5yPct": 48,
+          "modality": "Oral antidiabetic / insulin",
+          "moa": "Glucose-lowering SoC outside core T2D/obesity brands",
+          "target": "Various / insulin receptor",
+          "indications": [
+            "Metabolic SoC"
+          ],
+          "sideEffects": "Hypoglycaemia, weight gain, injection-site reactions",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Lifestyle only",
+          "sharePct": 20,
+          "relapse5yPct": 65,
+          "modality": "Lifestyle",
+          "moa": "Diet and exercise without pharmacotherapy",
+          "target": "—",
+          "indications": [
+            "Metabolic"
+          ],
+          "sideEffects": "No continuous drug AEs; untreated / non-pharmacologic risks dominate",
+          "patentExpiry": "—"
+        }
+      ]
+    },
+    "Other neuro": {
+      "scope": "Residual neuroscience LOE (non–MS / schizophrenia / MDD core)",
+      "relapseMetric": "Approx. 5y clinical relapse / progression",
+      "treatments": [
+        {
+          "name": "Specialty neuro branded (incl. cladribine paths)",
+          "sharePct": 30,
+          "relapse5yPct": 45,
+          "focal": true,
+          "modality": "Oral / injectable neuro specialty",
+          "moa": "Immune reconstitution or other labelled neuro mechanisms",
+          "target": "Lymphocytes / various",
+          "indications": [
+            "MS / neuro residual"
+          ],
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Other DMT / neuro SoC",
+          "sharePct": 45,
+          "relapse5yPct": 50,
+          "modality": "DMT / neuro SoC",
+          "moa": "Disease-modifying or symptomatic neuro therapy",
+          "target": "Various CNS immune / synaptic targets",
+          "indications": [
+            "Neuro SoC"
+          ],
+          "sideEffects": "Infection risk (incl. PML for some), infusion/injection reactions, lymphopenia / LFTs",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Platform / untreated",
+          "sharePct": 25,
+          "relapse5yPct": 65,
+          "modality": "Platform injectables / no DMT",
+          "moa": "IFN-β / glatiramer or untreated",
+          "target": "Non-selective / —",
+          "indications": [
+            "Neuro"
+          ],
+          "sideEffects": "Infection risk (incl. PML for some), infusion/injection reactions, lymphopenia / LFTs",
+          "patentExpiry": "n/a (platform / untreated)"
+        }
+      ]
+    },
+    "Alzheimer's disease": {
+      "scope": "Early AD treated pool (amyloid+ DMT era) + symptomatic background",
+      "relapseMetric": "Approx. 5y clinical worsening / loss of independence (desk blend)",
+      "treatments": [
+        {
+          "name": "Leqembi (lecanemab)",
+          "sharePct": 22,
+          "relapse5yPct": 70,
+          "focal": true,
+          "modality": "Monoclonal antibody (IV)",
+          "moa": "Anti-Aβ protofibril → plaque reduction",
+          "target": "Aβ protofibrils",
+          "indications": [
+            "Early AD (amyloid+)",
+            "MCI due to AD"
+          ],
+          "sideEffects": "ARIA-E/H, infusion reactions; MRI monitoring required",
+          "patentExpiry": "US ~2037+"
+        },
+        {
+          "name": "Kisunla (donanemab)",
+          "sharePct": 14,
+          "relapse5yPct": 68,
+          "focal": true,
+          "modality": "Monoclonal antibody (IV)",
+          "moa": "Anti-pyroglutamate Aβ plaque clearance",
+          "target": "Pyroglutamate Aβ",
+          "indications": [
+            "Early AD (amyloid+)"
+          ],
+          "sideEffects": "ARIA-E/H, infusion reactions; MRI monitoring",
+          "patentExpiry": "US ~2038+"
+        },
+        {
+          "name": "AChEI / memantine symptomatic",
+          "sharePct": 48,
+          "relapse5yPct": 85,
+          "focal": true,
+          "modality": "Small-molecule oral",
+          "moa": "Cholinesterase inhibition ± NMDA antagonism",
+          "target": "AChE · NMDA",
+          "indications": [
+            "Mild–severe AD symptomatic"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "No DMT / supportive only",
+          "sharePct": 16,
+          "relapse5yPct": 90,
+          "modality": "Supportive care",
+          "moa": "No disease-modifying or limited symptomatic Rx",
+          "target": "—",
+          "indications": [
+            "AD untreated / palliative"
+          ],
+          "sideEffects": "Infection risk (incl. PML for some), infusion/injection reactions, lymphopenia / LFTs",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    },
+    "Parkinson's / synucleinopathies": {
+      "scope": "Parkinson's / synucleinopathy treated population (symptomatic era)",
+      "relapseMetric": "Approx. 5y motor progression / complication",
+      "treatments": [
+        {
+          "name": "Levodopa ± DDCI / COMT",
+          "sharePct": 55,
+          "relapse5yPct": 75,
+          "focal": true,
+          "modality": "Small-molecule oral / intestinal gel",
+          "moa": "Dopamine replacement",
+          "target": "Dopaminergic pathway",
+          "indications": [
+            "Parkinson's disease"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Dopamine agonists / MAO-B",
+          "sharePct": 25,
+          "relapse5yPct": 70,
+          "modality": "Small-molecule oral",
+          "moa": "Dopamine agonism / MAO-B inhibition",
+          "target": "D2/D3 · MAO-B",
+          "indications": [
+            "Early / adjunct PD"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Device / advanced therapies",
+          "sharePct": 10,
+          "relapse5yPct": 55,
+          "modality": "DBS / infusion",
+          "moa": "Circuit modulation or continuous dopaminergic delivery",
+          "target": "STN/GPi · dopamine",
+          "indications": [
+            "Advanced PD"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Disease-modifying investigational",
+          "sharePct": 10,
+          "relapse5yPct": 65,
+          "modality": "mAb / ASO / small molecule (dev.)",
+          "moa": "α-synuclein / LRRK2 / GBA pathways",
+          "target": "α-synuclein · LRRK2 · GBA",
+          "indications": [
+            "PD disease-modifying trials"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        }
+      ]
+    },
+    "Other neurodegeneration": {
+      "scope": "ALS / HD / other neurodegeneration (desk blend)",
+      "relapseMetric": "Approx. 5y progression / death-disability",
+      "treatments": [
+        {
+          "name": "Approved disease-specific agents",
+          "sharePct": 35,
+          "relapse5yPct": 80,
+          "focal": true,
+          "modality": "ASO / small molecule / mAb",
+          "moa": "Indication-specific (SOD1, SMN-adjacent, huntingtin…)",
+          "target": "Gene-specific / pathway",
+          "indications": [
+            "ALS",
+            "HD",
+            "other ND"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "—"
+        },
+        {
+          "name": "Supportive / riluzole-class SoC",
+          "sharePct": 45,
+          "relapse5yPct": 88,
+          "modality": "Small molecule / supportive",
+          "moa": "Modest survival / symptom control",
+          "target": "Various",
+          "indications": [
+            "ALS SoC"
+          ],
+          "sideEffects": "Procedure/device complications and indication-dependent supportive-drug AEs",
+          "patentExpiry": "n/a / mixed"
+        },
+        {
+          "name": "Clinical-trial / untreated",
+          "sharePct": 20,
+          "relapse5yPct": 92,
+          "modality": "Investigational / BSC",
+          "moa": "Protocol or palliative",
+          "target": "—",
+          "indications": [
+            "Rare ND"
+          ],
+          "sideEffects": "Class-typical AEs for this modality — see labelled PI / SmPC for agent-specific risks",
+          "patentExpiry": "n/a / mixed"
+        }
+      ]
+    }
+  }
+}

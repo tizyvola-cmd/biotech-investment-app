@@ -1,0 +1,3738 @@
+{
+  "asof": "2026-10-28",
+  "incorporatedFrom": "2026-08-29",
+  "queries": 2,
+  "hits": [
+    {
+      "id": "uk-17547556",
+      "companyNumber": "17547556",
+      "name": "HOLY JESUS BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-28",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17547556",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HOLY JESUS BIO LTD"
+    },
+    {
+      "id": "uk-17544632",
+      "companyNumber": "17544632",
+      "name": "HERSCHEL LABORATORIES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-27",
+      "sicCodes": [
+        "71200",
+        "72110",
+        "74909",
+        "85590"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17544632",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HERSCHEL LABORATORIES LTD"
+    },
+    {
+      "id": "uk-17546070",
+      "companyNumber": "17546070",
+      "name": "CIRCULAS BIOTECH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-27",
+      "sicCodes": [
+        "20590",
+        "38210",
+        "46750",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17546070",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CIRCULAS BIOTECH LTD"
+    },
+    {
+      "id": "uk-17546359",
+      "companyNumber": "17546359",
+      "name": "AFTERWORLD LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-27",
+      "sicCodes": [
+        "01160",
+        "01290",
+        "28302",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17546359",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AFTERWORLD LTD"
+    },
+    {
+      "id": "uk-17544332",
+      "companyNumber": "17544332",
+      "name": "NEO-BIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-27",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17544332",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEO-BIO LIMITED"
+    },
+    {
+      "id": "uk-17546170",
+      "companyNumber": "17546170",
+      "name": "ELUTEBIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-27",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17546170",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ELUTEBIO LIMITED"
+    },
+    {
+      "id": "uk-17542089",
+      "companyNumber": "17542089",
+      "name": "CNS ANALYTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "71122",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17542089",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CNS ANALYTICS LTD"
+    },
+    {
+      "id": "uk-17542400",
+      "companyNumber": "17542400",
+      "name": "NEMPRIEL LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "46450",
+        "47750",
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17542400",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEMPRIEL LTD"
+    },
+    {
+      "id": "uk-17542913",
+      "companyNumber": "17542913",
+      "name": "CANOPIC LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17542913",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CANOPIC LIMITED"
+    },
+    {
+      "id": "uk-SC907049",
+      "companyNumber": "SC907049",
+      "name": "ELEMECHS&M LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "33140",
+        "43210",
+        "71122",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/SC907049",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ELEMECHS&M LTD"
+    },
+    {
+      "id": "uk-17542684",
+      "companyNumber": "17542684",
+      "name": "SYNTELIS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "70229",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17542684",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SYNTELIS LIMITED"
+    },
+    {
+      "id": "uk-17543953",
+      "companyNumber": "17543953",
+      "name": "LOCOBIO THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-26",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17543953",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LOCOBIO THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17539492",
+      "companyNumber": "17539492",
+      "name": "AMADIX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-24",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17539492",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AMADIX LTD"
+    },
+    {
+      "id": "uk-17540556",
+      "companyNumber": "17540556",
+      "name": "UTOPIA GLOBAL BIOSOLUTIONS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-24",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17540556",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "UTOPIA GLOBAL BIOSOLUTIONS LIMITED"
+    },
+    {
+      "id": "uk-17539965",
+      "companyNumber": "17539965",
+      "name": "BIOMED INNOVATE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-24",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17539965",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BIOMED INNOVATE LTD"
+    },
+    {
+      "id": "uk-17540778",
+      "companyNumber": "17540778",
+      "name": "THE RESEARCH PEPTIDE COMPANY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-24",
+      "sicCodes": [
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17540778",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "THE RESEARCH PEPTIDE COMPANY LTD"
+    },
+    {
+      "id": "uk-17539296",
+      "companyNumber": "17539296",
+      "name": "SEREN BIO LABS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-24",
+      "sicCodes": [
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17539296",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SEREN BIO LABS LTD"
+    },
+    {
+      "id": "uk-17537120",
+      "companyNumber": "17537120",
+      "name": "ELICITON LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-23",
+      "sicCodes": [
+        "21200",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17537120",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ELICITON LIMITED"
+    },
+    {
+      "id": "uk-17538864",
+      "companyNumber": "17538864",
+      "name": "VALITOX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-23",
+      "sicCodes": [
+        "72110",
+        "74909",
+        "85590"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17538864",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VALITOX LTD"
+    },
+    {
+      "id": "uk-17535036",
+      "companyNumber": "17535036",
+      "name": "ILAUNCHING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "63110",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17535036",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ILAUNCHING LTD"
+    },
+    {
+      "id": "uk-17535392",
+      "companyNumber": "17535392",
+      "name": "360 COOLING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17535392",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "360 COOLING LTD"
+    },
+    {
+      "id": "uk-17536455",
+      "companyNumber": "17536455",
+      "name": "ESTEL BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17536455",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ESTEL BIO LTD"
+    },
+    {
+      "id": "uk-17535916",
+      "companyNumber": "17535916",
+      "name": "REPARIO LIFE SCIENCES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17535916",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "REPARIO LIFE SCIENCES LTD"
+    },
+    {
+      "id": "uk-17536259",
+      "companyNumber": "17536259",
+      "name": "ALDARIST LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17536259",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ALDARIST LTD"
+    },
+    {
+      "id": "uk-17534734",
+      "companyNumber": "17534734",
+      "name": "PURE LAND PHARMA LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "10890",
+        "46460",
+        "47910",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17534734",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PURE LAND PHARMA LTD"
+    },
+    {
+      "id": "uk-17534984",
+      "companyNumber": "17534984",
+      "name": "KARMION THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-22",
+      "sicCodes": [
+        "21200",
+        "46460",
+        "74909",
+        "82990"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17534984",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "KARMION THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17532530",
+      "companyNumber": "17532530",
+      "name": "LPL RESEARCH LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-21",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17532530",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LPL RESEARCH LIMITED"
+    },
+    {
+      "id": "uk-17529938",
+      "companyNumber": "17529938",
+      "name": "ALBION PEPTIDES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-20",
+      "sicCodes": [
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17529938",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ALBION PEPTIDES LTD"
+    },
+    {
+      "id": "uk-17531848",
+      "companyNumber": "17531848",
+      "name": "ARITEX BIOTECH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-20",
+      "sicCodes": [
+        "17220",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17531848",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ARITEX BIOTECH LTD"
+    },
+    {
+      "id": "uk-17527373",
+      "companyNumber": "17527373",
+      "name": "QUESTA HEALTHCARE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-19",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17527373",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "QUESTA HEALTHCARE LTD"
+    },
+    {
+      "id": "uk-17528058",
+      "companyNumber": "17528058",
+      "name": "NUMAB THERAPEUTICS UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-19",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17528058",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NUMAB THERAPEUTICS UK LIMITED"
+    },
+    {
+      "id": "uk-17528142",
+      "companyNumber": "17528142",
+      "name": "EFFERENT THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-19",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17528142",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EFFERENT THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17527189",
+      "companyNumber": "17527189",
+      "name": "ZYNTRA LABS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-18",
+      "sicCodes": [
+        "47910",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17527189",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ZYNTRA LABS LTD"
+    },
+    {
+      "id": "uk-17524933",
+      "companyNumber": "17524933",
+      "name": "ABYA GENOMICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-16",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17524933",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ABYA GENOMICS LTD"
+    },
+    {
+      "id": "uk-17524990",
+      "companyNumber": "17524990",
+      "name": "YTTO LTD.",
+      "country": "uk",
+      "incorporatedOn": "2026-10-16",
+      "sicCodes": [
+        "62012",
+        "72110",
+        "72190",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17524990",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "YTTO LTD."
+    },
+    {
+      "id": "uk-17525069",
+      "companyNumber": "17525069",
+      "name": "SARBORG LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-16",
+      "sicCodes": [
+        "62012",
+        "62090",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17525069",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SARBORG LIMITED"
+    },
+    {
+      "id": "uk-17523374",
+      "companyNumber": "17523374",
+      "name": "INSIDA HEALTH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-15",
+      "sicCodes": [
+        "62012",
+        "71200",
+        "72110",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17523374",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "INSIDA HEALTH LTD"
+    },
+    {
+      "id": "uk-17519992",
+      "companyNumber": "17519992",
+      "name": "REGENERMT UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-14",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17519992",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "REGENERMT UK LIMITED"
+    },
+    {
+      "id": "uk-17521499",
+      "companyNumber": "17521499",
+      "name": "ARAIMATE BIOSCIENCE LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-14",
+      "sicCodes": [
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17521499",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ARAIMATE BIOSCIENCE LIMITED"
+    },
+    {
+      "id": "uk-17521051",
+      "companyNumber": "17521051",
+      "name": "VANTAGE CLINICAL RESEARCH SERVICES LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-14",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17521051",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VANTAGE CLINICAL RESEARCH SERVICES LIMITED"
+    },
+    {
+      "id": "uk-17517277",
+      "companyNumber": "17517277",
+      "name": "GENOMRX GROUP LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-13",
+      "sicCodes": [
+        "62012",
+        "63110",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17517277",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "GENOMRX GROUP LTD"
+    },
+    {
+      "id": "uk-17518079",
+      "companyNumber": "17518079",
+      "name": "NOVA ANIMAL NUTRITION LABORATORIES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-13",
+      "sicCodes": [
+        "72110",
+        "72190",
+        "74909",
+        "75000"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17518079",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NOVA ANIMAL NUTRITION LABORATORIES LTD"
+    },
+    {
+      "id": "uk-17516099",
+      "companyNumber": "17516099",
+      "name": "COEVANT LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-13",
+      "sicCodes": [
+        "62012",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17516099",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "COEVANT LTD"
+    },
+    {
+      "id": "uk-17515728",
+      "companyNumber": "17515728",
+      "name": "VILOREM LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "21100",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17515728",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VILOREM LIMITED"
+    },
+    {
+      "id": "uk-17514896",
+      "companyNumber": "17514896",
+      "name": "LFO-3A LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17514896",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LFO-3A LIMITED"
+    },
+    {
+      "id": "uk-17513959",
+      "companyNumber": "17513959",
+      "name": "CARDIFF GLYCOSCIENCE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17513959",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CARDIFF GLYCOSCIENCE LTD"
+    },
+    {
+      "id": "uk-17514885",
+      "companyNumber": "17514885",
+      "name": "LFO-5A LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17514885",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LFO-5A LIMITED"
+    },
+    {
+      "id": "uk-17514503",
+      "companyNumber": "17514503",
+      "name": "FERMENTRONIX LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17514503",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "FERMENTRONIX LIMITED"
+    },
+    {
+      "id": "uk-17514926",
+      "companyNumber": "17514926",
+      "name": "LFO-4A LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-12",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17514926",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LFO-4A LIMITED"
+    },
+    {
+      "id": "uk-17512496",
+      "companyNumber": "17512496",
+      "name": "BAILEY-BUCKTROUT CONSULTING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-11",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17512496",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BAILEY-BUCKTROUT CONSULTING LTD"
+    },
+    {
+      "id": "uk-17511424",
+      "companyNumber": "17511424",
+      "name": "NEOVENOMICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-09",
+      "sicCodes": [
+        "72110",
+        "72190",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17511424",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEOVENOMICS LTD"
+    },
+    {
+      "id": "uk-17510196",
+      "companyNumber": "17510196",
+      "name": "HEALTH CARE RESEARCH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-09",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17510196",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HEALTH CARE RESEARCH LTD"
+    },
+    {
+      "id": "uk-17509795",
+      "companyNumber": "17509795",
+      "name": "MYCOAGRI LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-09",
+      "sicCodes": [
+        "01610",
+        "20150",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17509795",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "MYCOAGRI LIMITED"
+    },
+    {
+      "id": "uk-SC905493",
+      "companyNumber": "SC905493",
+      "name": "CAUSEWAY THERAPEUTICS HOLDINGS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-09",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/SC905493",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CAUSEWAY THERAPEUTICS HOLDINGS LTD"
+    },
+    {
+      "id": "uk-17510473",
+      "companyNumber": "17510473",
+      "name": "GEOPOLYMER INNOVATION CONSULTANCY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-09",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17510473",
+      "techHints": [
+        "carrier"
+      ],
+      "families": [
+        "carrier"
+      ],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "GEOPOLYMER INNOVATION CONSULTANCY LTD"
+    },
+    {
+      "id": "uk-17507722",
+      "companyNumber": "17507722",
+      "name": "PROBIOSOOTH LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-08",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17507722",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PROBIOSOOTH LIMITED"
+    },
+    {
+      "id": "uk-NI744369",
+      "companyNumber": "NI744369",
+      "name": "TBT INNOVATION FOR HEALTH & PREVENTION LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-08",
+      "sicCodes": [
+        "71200",
+        "72110",
+        "72190",
+        "72200"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/NI744369",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "TBT INNOVATION FOR HEALTH & PREVENTION LIMITED"
+    },
+    {
+      "id": "uk-17509576",
+      "companyNumber": "17509576",
+      "name": "N.RIAZ THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-08",
+      "sicCodes": [
+        "21100",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17509576",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "N.RIAZ THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17505414",
+      "companyNumber": "17505414",
+      "name": "SAPLING DIAGNOSTICS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-07",
+      "sicCodes": [
+        "72110",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17505414",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SAPLING DIAGNOSTICS LIMITED"
+    },
+    {
+      "id": "uk-17502716",
+      "companyNumber": "17502716",
+      "name": "SOMATENE BIOSYSTEMS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-06",
+      "sicCodes": [
+        "28990",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17502716",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SOMATENE BIOSYSTEMS LIMITED"
+    },
+    {
+      "id": "uk-17504005",
+      "companyNumber": "17504005",
+      "name": "NOVISTAI LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-06",
+      "sicCodes": [
+        "71121",
+        "71129",
+        "72110",
+        "74100"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17504005",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NOVISTAI LIMITED"
+    },
+    {
+      "id": "uk-17503842",
+      "companyNumber": "17503842",
+      "name": "DD THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-06",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17503842",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DD THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17501643",
+      "companyNumber": "17501643",
+      "name": "LYNXUS PHARMA LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-06",
+      "sicCodes": [
+        "63990",
+        "70229",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17501643",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LYNXUS PHARMA LTD"
+    },
+    {
+      "id": "uk-17501848",
+      "companyNumber": "17501848",
+      "name": "APTARE BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-06",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17501848",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "APTARE BIO LTD"
+    },
+    {
+      "id": "uk-17498785",
+      "companyNumber": "17498785",
+      "name": "ASHAVAN LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "42990",
+        "47910",
+        "71122",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17498785",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ASHAVAN LTD"
+    },
+    {
+      "id": "uk-17501087",
+      "companyNumber": "17501087",
+      "name": "LOUDI LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "01300",
+        "47910",
+        "72110",
+        "96040"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17501087",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LOUDI LTD"
+    },
+    {
+      "id": "uk-17500251",
+      "companyNumber": "17500251",
+      "name": "NOVAROS CARE LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "72200",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17500251",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NOVAROS CARE LIMITED"
+    },
+    {
+      "id": "uk-17501011",
+      "companyNumber": "17501011",
+      "name": "JIRÈ LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "62020",
+        "70229",
+        "72110",
+        "82990"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17501011",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "JIRÈ LTD"
+    },
+    {
+      "id": "uk-17500140",
+      "companyNumber": "17500140",
+      "name": "EPIGENETIX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "47910",
+        "72110",
+        "79120",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17500140",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EPIGENETIX LTD"
+    },
+    {
+      "id": "uk-17498693",
+      "companyNumber": "17498693",
+      "name": "BLUE FERN BIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-10-05",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17498693",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BLUE FERN BIO LIMITED"
+    },
+    {
+      "id": "uk-17496049",
+      "companyNumber": "17496049",
+      "name": "RICHARD STACK BIO CONSULTING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-02",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17496049",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "RICHARD STACK BIO CONSULTING LTD"
+    },
+    {
+      "id": "uk-17496260",
+      "companyNumber": "17496260",
+      "name": "PEPTAIDES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-02",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17496260",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PEPTAIDES LTD"
+    },
+    {
+      "id": "uk-17494258",
+      "companyNumber": "17494258",
+      "name": "WHOLOMICS UK LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17494258",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "WHOLOMICS UK LTD"
+    },
+    {
+      "id": "uk-17495177",
+      "companyNumber": "17495177",
+      "name": "VERVE PEPS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17495177",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VERVE PEPS LTD"
+    },
+    {
+      "id": "uk-17493137",
+      "companyNumber": "17493137",
+      "name": "AONNE WAVE LTD.",
+      "country": "uk",
+      "incorporatedOn": "2026-10-01",
+      "sicCodes": [
+        "72110",
+        "72200",
+        "74901",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17493137",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AONNE WAVE LTD."
+    },
+    {
+      "id": "uk-17492813",
+      "companyNumber": "17492813",
+      "name": "LEAP EVOLUTION LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-10-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17492813",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LEAP EVOLUTION LTD"
+    },
+    {
+      "id": "uk-17490096",
+      "companyNumber": "17490096",
+      "name": "RYZA BIOTECHNOLOGIES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-30",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17490096",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "RYZA BIOTECHNOLOGIES LTD"
+    },
+    {
+      "id": "uk-17490135",
+      "companyNumber": "17490135",
+      "name": "COMMON THREAD STUDIOS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-30",
+      "sicCodes": [
+        "20120",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17490135",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "COMMON THREAD STUDIOS LTD"
+    },
+    {
+      "id": "uk-17489830",
+      "companyNumber": "17489830",
+      "name": "CEVANTA LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-30",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17489830",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CEVANTA LTD"
+    },
+    {
+      "id": "uk-17487667",
+      "companyNumber": "17487667",
+      "name": "DALES MEDICAL WRITING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17487667",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DALES MEDICAL WRITING LTD"
+    },
+    {
+      "id": "uk-17487237",
+      "companyNumber": "17487237",
+      "name": "CARIOSENSE LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17487237",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CARIOSENSE LIMITED"
+    },
+    {
+      "id": "uk-17489122",
+      "companyNumber": "17489122",
+      "name": "SFOTIKX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "72190",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17489122",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SFOTIKX LTD"
+    },
+    {
+      "id": "uk-17488610",
+      "companyNumber": "17488610",
+      "name": "SABLE PEPTIDES LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17488610",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SABLE PEPTIDES LIMITED"
+    },
+    {
+      "id": "uk-17487313",
+      "companyNumber": "17487313",
+      "name": "FAST-PIG PRESTON LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "72110",
+        "72190",
+        "72200"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17487313",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "FAST-PIG PRESTON LTD"
+    },
+    {
+      "id": "uk-17487028",
+      "companyNumber": "17487028",
+      "name": "VESINEX BIOSYSTEMS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-29",
+      "sicCodes": [
+        "46460",
+        "72110",
+        "74909",
+        "77400"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17487028",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VESINEX BIOSYSTEMS LTD"
+    },
+    {
+      "id": "uk-17486120",
+      "companyNumber": "17486120",
+      "name": "AGILE CLINICAL RESEARCH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-28",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17486120",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AGILE CLINICAL RESEARCH LTD"
+    },
+    {
+      "id": "uk-17486640",
+      "companyNumber": "17486640",
+      "name": "BD BIO PEP LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-28",
+      "sicCodes": [
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17486640",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BD BIO PEP LTD"
+    },
+    {
+      "id": "uk-17485460",
+      "companyNumber": "17485460",
+      "name": "AMINOGENIX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-28",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17485460",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AMINOGENIX LTD"
+    },
+    {
+      "id": "uk-17484694",
+      "companyNumber": "17484694",
+      "name": "PEPTIDES2U.COM LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-28",
+      "sicCodes": [
+        "72110",
+        "72190",
+        "72200"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17484694",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PEPTIDES2U.COM LTD"
+    },
+    {
+      "id": "uk-17484000",
+      "companyNumber": "17484000",
+      "name": "OXIN CULINARY SCIENCE & GASTRONOMY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-27",
+      "sicCodes": [
+        "62012",
+        "63110",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17484000",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "OXIN CULINARY SCIENCE & GASTRONOMY LTD"
+    },
+    {
+      "id": "uk-17482548",
+      "companyNumber": "17482548",
+      "name": "REBOOT GENOMICS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-26",
+      "sicCodes": [
+        "62020",
+        "63110",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17482548",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "REBOOT GENOMICS LIMITED"
+    },
+    {
+      "id": "uk-17483044",
+      "companyNumber": "17483044",
+      "name": "CERBERUS BIOTECHNOLOGY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-26",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17483044",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CERBERUS BIOTECHNOLOGY LTD"
+    },
+    {
+      "id": "uk-17481610",
+      "companyNumber": "17481610",
+      "name": "TROPHUS BIOSYSTEMS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-25",
+      "sicCodes": [
+        "72110",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17481610",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "TROPHUS BIOSYSTEMS LTD"
+    },
+    {
+      "id": "uk-17482118",
+      "companyNumber": "17482118",
+      "name": "HAIGNEY CLINICAL RESEARCH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-25",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17482118",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HAIGNEY CLINICAL RESEARCH LTD"
+    },
+    {
+      "id": "uk-17482131",
+      "companyNumber": "17482131",
+      "name": "AUREON PHARMACEUTICALS LTD.",
+      "country": "uk",
+      "incorporatedOn": "2026-09-25",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17482131",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AUREON PHARMACEUTICALS LTD."
+    },
+    {
+      "id": "uk-17480569",
+      "companyNumber": "17480569",
+      "name": "ALOSENTA LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-25",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17480569",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ALOSENTA LTD"
+    },
+    {
+      "id": "uk-17479839",
+      "companyNumber": "17479839",
+      "name": "HOTCHKISS CLINICAL SOLUTIONS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-24",
+      "sicCodes": [
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17479839",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HOTCHKISS CLINICAL SOLUTIONS LTD"
+    },
+    {
+      "id": "uk-17478839",
+      "companyNumber": "17478839",
+      "name": "SHROOM ME UP LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-24",
+      "sicCodes": [
+        "10840",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17478839",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SHROOM ME UP LTD"
+    },
+    {
+      "id": "uk-17478975",
+      "companyNumber": "17478975",
+      "name": "LRS BIO CONSULTING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-24",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17478975",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LRS BIO CONSULTING LTD"
+    },
+    {
+      "id": "uk-17478411",
+      "companyNumber": "17478411",
+      "name": "INFLECTION LIFE AND SCIENCE LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-24",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17478411",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "INFLECTION LIFE AND SCIENCE LIMITED"
+    },
+    {
+      "id": "uk-17478506",
+      "companyNumber": "17478506",
+      "name": "DOOSE DYNASTY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-24",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "86220"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17478506",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DOOSE DYNASTY LTD"
+    },
+    {
+      "id": "uk-17476923",
+      "companyNumber": "17476923",
+      "name": "ARTIOS PHARMA HOLDINGS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-23",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17476923",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ARTIOS PHARMA HOLDINGS LIMITED"
+    },
+    {
+      "id": "uk-17473764",
+      "companyNumber": "17473764",
+      "name": "RAPHELION BIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17473764",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "RAPHELION BIO LIMITED"
+    },
+    {
+      "id": "uk-17475056",
+      "companyNumber": "17475056",
+      "name": "NANOFORMIX LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "26511",
+        "32500",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17475056",
+      "techHints": [
+        "carrier"
+      ],
+      "families": [
+        "carrier"
+      ],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NANOFORMIX LTD"
+    },
+    {
+      "id": "uk-17473017",
+      "companyNumber": "17473017",
+      "name": "UK BAC WATER LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17473017",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "UK BAC WATER LTD"
+    },
+    {
+      "id": "uk-17473286",
+      "companyNumber": "17473286",
+      "name": "MASAR ALEBTIKAR FOR GENERAL SUPPLIES AND GENERAL TRADING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "46900",
+        "62012",
+        "63110",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17473286",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "MASAR ALEBTIKAR FOR GENERAL SUPPLIES AND GENERAL TRADING LTD"
+    },
+    {
+      "id": "uk-17473512",
+      "companyNumber": "17473512",
+      "name": "THE SATELLITE SHEEP COMPANY LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "61300",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17473512",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "THE SATELLITE SHEEP COMPANY LTD"
+    },
+    {
+      "id": "uk-17474634",
+      "companyNumber": "17474634",
+      "name": "PLASTIGEN LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-22",
+      "sicCodes": [
+        "01280",
+        "01500",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17474634",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PLASTIGEN LTD"
+    },
+    {
+      "id": "uk-17471905",
+      "companyNumber": "17471905",
+      "name": "NOVEX PEPTIDE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-21",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17471905",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NOVEX PEPTIDE LTD"
+    },
+    {
+      "id": "uk-17470791",
+      "companyNumber": "17470791",
+      "name": "BARUCH CONSULTING LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-21",
+      "sicCodes": [
+        "70229",
+        "71121",
+        "72110",
+        "74100"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17470791",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BARUCH CONSULTING LIMITED"
+    },
+    {
+      "id": "uk-17470654",
+      "companyNumber": "17470654",
+      "name": "CLIPIN BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-21",
+      "sicCodes": [
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17470654",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CLIPIN BIO LTD"
+    },
+    {
+      "id": "uk-17470882",
+      "companyNumber": "17470882",
+      "name": "CELLENTAIL LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-21",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17470882",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CELLENTAIL LTD"
+    },
+    {
+      "id": "uk-17469742",
+      "companyNumber": "17469742",
+      "name": "FEDELM LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-21",
+      "sicCodes": [
+        "71121",
+        "71122",
+        "71129",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17469742",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "FEDELM LTD"
+    },
+    {
+      "id": "uk-17469433",
+      "companyNumber": "17469433",
+      "name": "EUPHEMIA LTD.",
+      "country": "uk",
+      "incorporatedOn": "2026-09-20",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17469433",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EUPHEMIA LTD."
+    },
+    {
+      "id": "uk-17468001",
+      "companyNumber": "17468001",
+      "name": "EMBI HEALTH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-18",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17468001",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EMBI HEALTH LTD"
+    },
+    {
+      "id": "uk-17468443",
+      "companyNumber": "17468443",
+      "name": "HIGH LINE BIO UK, LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-18",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17468443",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HIGH LINE BIO UK, LTD"
+    },
+    {
+      "id": "uk-17465823",
+      "companyNumber": "17465823",
+      "name": "POINT ONE BIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-17",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17465823",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "POINT ONE BIO LIMITED"
+    },
+    {
+      "id": "uk-17466326",
+      "companyNumber": "17466326",
+      "name": "QOLIPHARM THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-17",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17466326",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "QOLIPHARM THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17466162",
+      "companyNumber": "17466162",
+      "name": "MEDTECH INNOVATION LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-17",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17466162",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "MEDTECH INNOVATION LTD"
+    },
+    {
+      "id": "uk-17462233",
+      "companyNumber": "17462233",
+      "name": "T-PACE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-16",
+      "sicCodes": [
+        "32500",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17462233",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "T-PACE LTD"
+    },
+    {
+      "id": "uk-17462515",
+      "companyNumber": "17462515",
+      "name": "OPENIMMUNE FOUNDATION",
+      "country": "uk",
+      "incorporatedOn": "2026-09-16",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17462515",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "OPENIMMUNE FOUNDATION"
+    },
+    {
+      "id": "uk-17463429",
+      "companyNumber": "17463429",
+      "name": "BETHANIA BIO LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-16",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "72190",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17463429",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BETHANIA BIO LIMITED"
+    },
+    {
+      "id": "uk-17462059",
+      "companyNumber": "17462059",
+      "name": "POLARISQB TECHNOLOGIES GROUP UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-16",
+      "sicCodes": [
+        "62012",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17462059",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "POLARISQB TECHNOLOGIES GROUP UK LIMITED"
+    },
+    {
+      "id": "uk-17462973",
+      "companyNumber": "17462973",
+      "name": "DYNE THERAPEUTICS UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-16",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17462973",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DYNE THERAPEUTICS UK LIMITED"
+    },
+    {
+      "id": "uk-17459072",
+      "companyNumber": "17459072",
+      "name": "EFFERENCE NEUROTECH LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-15",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17459072",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EFFERENCE NEUROTECH LIMITED"
+    },
+    {
+      "id": "uk-17459647",
+      "companyNumber": "17459647",
+      "name": "SISA VET CONSULTING LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-15",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "75000",
+        "85590"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17459647",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SISA VET CONSULTING LTD"
+    },
+    {
+      "id": "uk-17459485",
+      "companyNumber": "17459485",
+      "name": "CEVORAN RESEARCH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-15",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17459485",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CEVORAN RESEARCH LTD"
+    },
+    {
+      "id": "uk-17460290",
+      "companyNumber": "17460290",
+      "name": "PRAXISENCE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-15",
+      "sicCodes": [
+        "71122",
+        "71200",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17460290",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PRAXISENCE LTD"
+    },
+    {
+      "id": "uk-17461157",
+      "companyNumber": "17461157",
+      "name": "DMD SPINCO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-15",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17461157",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DMD SPINCO LTD"
+    },
+    {
+      "id": "uk-17457927",
+      "companyNumber": "17457927",
+      "name": "FORMATION BIO UK, LTD.",
+      "country": "uk",
+      "incorporatedOn": "2026-09-14",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17457927",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "FORMATION BIO UK, LTD."
+    },
+    {
+      "id": "uk-17452245",
+      "companyNumber": "17452245",
+      "name": "ZETARRAY LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-11",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17452245",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ZETARRAY LIMITED"
+    },
+    {
+      "id": "uk-17454025",
+      "companyNumber": "17454025",
+      "name": "EEPP LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-11",
+      "sicCodes": [
+        "72110",
+        "74990"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17454025",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "EEPP LIMITED"
+    },
+    {
+      "id": "uk-17454383",
+      "companyNumber": "17454383",
+      "name": "ASSAYVIAN ANALYTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-11",
+      "sicCodes": [
+        "71200",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17454383",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ASSAYVIAN ANALYTICS LTD"
+    },
+    {
+      "id": "uk-17452271",
+      "companyNumber": "17452271",
+      "name": "CELLANTRAQ PHARMA RESEARCH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-11",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17452271",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CELLANTRAQ PHARMA RESEARCH LTD"
+    },
+    {
+      "id": "uk-17451174",
+      "companyNumber": "17451174",
+      "name": "3.33AM LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-10",
+      "sicCodes": [
+        "47910",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17451174",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "3.33AM LIMITED"
+    },
+    {
+      "id": "uk-17451367",
+      "companyNumber": "17451367",
+      "name": "APHERIVA BIOSOURCE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-10",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17451367",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "APHERIVA BIOSOURCE LTD"
+    },
+    {
+      "id": "uk-17451745",
+      "companyNumber": "17451745",
+      "name": "ASSAYMERA BIOANALYTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-10",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17451745",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ASSAYMERA BIOANALYTICS LTD"
+    },
+    {
+      "id": "uk-17451104",
+      "companyNumber": "17451104",
+      "name": "NEXIA MANAGEMENT AND ACCOUNTS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-10",
+      "sicCodes": [
+        "69201",
+        "70229",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17451104",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEXIA MANAGEMENT AND ACCOUNTS LIMITED"
+    },
+    {
+      "id": "uk-17451392",
+      "companyNumber": "17451392",
+      "name": "SEQUENCE FORMULATIONS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-10",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17451392",
+      "techHints": [
+        "carrier"
+      ],
+      "families": [
+        "carrier"
+      ],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SEQUENCE FORMULATIONS LTD"
+    },
+    {
+      "id": "uk-17450871",
+      "companyNumber": "17450871",
+      "name": "KAVANDISH CLINICAL & SCIENTIFIC CONSULTANCY PARTNERS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-09",
+      "sicCodes": [
+        "70229",
+        "72110",
+        "72190",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17450871",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "KAVANDISH CLINICAL & SCIENTIFIC CONSULTANCY PARTNERS LTD"
+    },
+    {
+      "id": "uk-17450400",
+      "companyNumber": "17450400",
+      "name": "LUMIVANT LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-09",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17450400",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LUMIVANT LTD"
+    },
+    {
+      "id": "uk-17449736",
+      "companyNumber": "17449736",
+      "name": "PHARMALYTICAL LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-09",
+      "sicCodes": [
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17449736",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PHARMALYTICAL LTD"
+    },
+    {
+      "id": "uk-17446705",
+      "companyNumber": "17446705",
+      "name": "CHIMERA CAR-T LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-08",
+      "sicCodes": [
+        "64209",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17446705",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CHIMERA CAR-T LTD"
+    },
+    {
+      "id": "uk-17446436",
+      "companyNumber": "17446436",
+      "name": "AHMAD BIOTECH LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-08",
+      "sicCodes": [
+        "47910",
+        "62012",
+        "62090",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17446436",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AHMAD BIOTECH LIMITED"
+    },
+    {
+      "id": "uk-17447266",
+      "companyNumber": "17447266",
+      "name": "PEPTOVIA SCIENCE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-08",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17447266",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PEPTOVIA SCIENCE LTD"
+    },
+    {
+      "id": "uk-17448033",
+      "companyNumber": "17448033",
+      "name": "CRYPTON LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-08",
+      "sicCodes": [
+        "28210",
+        "38210",
+        "64205",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17448033",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "CRYPTON LIMITED"
+    },
+    {
+      "id": "uk-17447692",
+      "companyNumber": "17447692",
+      "name": "ACTPHARMA DMCC LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-08",
+      "sicCodes": [
+        "21200",
+        "32500",
+        "46460",
+        "82990"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17447692",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ACTPHARMA DMCC LTD"
+    },
+    {
+      "id": "uk-SC901854",
+      "companyNumber": "SC901854",
+      "name": "LANTERNFISH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-07",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/SC901854",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "LANTERNFISH LTD"
+    },
+    {
+      "id": "uk-17444407",
+      "companyNumber": "17444407",
+      "name": "ALPHASUITE BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-07",
+      "sicCodes": [
+        "58290",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17444407",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ALPHASUITE BIO LTD"
+    },
+    {
+      "id": "uk-17444390",
+      "companyNumber": "17444390",
+      "name": "NEONEXUS HEALTHCARE UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-07",
+      "sicCodes": [
+        "62012",
+        "72110",
+        "72190",
+        "86900"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17444390",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEONEXUS HEALTHCARE UK LIMITED"
+    },
+    {
+      "id": "uk-17443650",
+      "companyNumber": "17443650",
+      "name": "BACTOLINE GLOBAL LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-07",
+      "sicCodes": [
+        "20200",
+        "70229",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17443650",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BACTOLINE GLOBAL LTD"
+    },
+    {
+      "id": "uk-17444025",
+      "companyNumber": "17444025",
+      "name": "NYON BIOTECH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-07",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17444025",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NYON BIOTECH LTD"
+    },
+    {
+      "id": "uk-17441811",
+      "companyNumber": "17441811",
+      "name": "AICE GROUP LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-06",
+      "sicCodes": [
+        "46900",
+        "47910",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17441811",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "AICE GROUP LTD"
+    },
+    {
+      "id": "uk-SC901685",
+      "companyNumber": "SC901685",
+      "name": "BRIDGEWAY R&D LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-06",
+      "sicCodes": [
+        "72110",
+        "72190",
+        "72200",
+        "73200"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/SC901685",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BRIDGEWAY R&D LIMITED"
+    },
+    {
+      "id": "uk-17441587",
+      "companyNumber": "17441587",
+      "name": "BIOMETALLIX LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-05",
+      "sicCodes": [
+        "19201",
+        "36000",
+        "38320",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17441587",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "BIOMETALLIX LIMITED"
+    },
+    {
+      "id": "uk-17441018",
+      "companyNumber": "17441018",
+      "name": "VITEXEL THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-05",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17441018",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VITEXEL THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17441129",
+      "companyNumber": "17441129",
+      "name": "TRACKRAI LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-05",
+      "sicCodes": [
+        "62090",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17441129",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "TRACKRAI LIMITED"
+    },
+    {
+      "id": "uk-17440805",
+      "companyNumber": "17440805",
+      "name": "DIANTHUS THERAPEUTICS UK LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-05",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17440805",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "DIANTHUS THERAPEUTICS UK LIMITED"
+    },
+    {
+      "id": "uk-17440068",
+      "companyNumber": "17440068",
+      "name": "NEXVIA LABS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-04",
+      "sicCodes": [
+        "47910",
+        "72110",
+        "96040",
+        "96090"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17440068",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "NEXVIA LABS LTD"
+    },
+    {
+      "id": "uk-17439854",
+      "companyNumber": "17439854",
+      "name": "SENECABIOSYNTH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-04",
+      "sicCodes": [
+        "46750",
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17439854",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SENECABIOSYNTH LTD"
+    },
+    {
+      "id": "uk-17436913",
+      "companyNumber": "17436913",
+      "name": "INVESTECHKJ LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-03",
+      "sicCodes": [
+        "62090",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17436913",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "INVESTECHKJ LIMITED"
+    },
+    {
+      "id": "uk-17436021",
+      "companyNumber": "17436021",
+      "name": "SUPERBLOOM BIOSCIENCES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-03",
+      "sicCodes": [
+        "72110",
+        "86220"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17436021",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "SUPERBLOOM BIOSCIENCES LTD"
+    },
+    {
+      "id": "uk-17436249",
+      "companyNumber": "17436249",
+      "name": "HOWDY TTRS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-03",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17436249",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "HOWDY TTRS LTD"
+    },
+    {
+      "id": "uk-17433358",
+      "companyNumber": "17433358",
+      "name": "ADFER BIOTECH LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-02",
+      "sicCodes": [
+        "62012",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17433358",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ADFER BIOTECH LIMITED"
+    },
+    {
+      "id": "uk-17433978",
+      "companyNumber": "17433978",
+      "name": "ELAX THERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-02",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17433978",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "ELAX THERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17434693",
+      "companyNumber": "17434693",
+      "name": "KOZANI SCIENCES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-02",
+      "sicCodes": [
+        "71122",
+        "71200",
+        "72110",
+        "74909"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17434693",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "KOZANI SCIENCES LTD"
+    },
+    {
+      "id": "uk-17431239",
+      "companyNumber": "17431239",
+      "name": "VERAFAB LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17431239",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "VERAFAB LIMITED"
+    },
+    {
+      "id": "uk-17432218",
+      "companyNumber": "17432218",
+      "name": "PERAME PHARMA TECH LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17432218",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PERAME PHARMA TECH LTD"
+    },
+    {
+      "id": "uk-17430156",
+      "companyNumber": "17430156",
+      "name": "GALVATRACE LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17430156",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "GALVATRACE LTD"
+    },
+    {
+      "id": "uk-17431840",
+      "companyNumber": "17431840",
+      "name": "REGENERATIVE SOLUTIONS LIMITED",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "72110",
+        "74909",
+        "75000",
+        "85590"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17431840",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "REGENERATIVE SOLUTIONS LIMITED"
+    },
+    {
+      "id": "uk-17431214",
+      "companyNumber": "17431214",
+      "name": "POLYTHERAPEUTICS LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "72110",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17431214",
+      "techHints": [
+        "platform"
+      ],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "POLYTHERAPEUTICS LTD"
+    },
+    {
+      "id": "uk-17430558",
+      "companyNumber": "17430558",
+      "name": "MEDIQAI LIFE SCIENCES LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-09-01",
+      "sicCodes": [
+        "32500",
+        "62012",
+        "72190"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17430558",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "MEDIQAI LIFE SCIENCES LTD"
+    },
+    {
+      "id": "uk-17428551",
+      "companyNumber": "17428551",
+      "name": "PROVIUM BIO LTD",
+      "country": "uk",
+      "incorporatedOn": "2026-08-30",
+      "sicCodes": [
+        "62012",
+        "72110"
+      ],
+      "status": "active",
+      "href": "https://find-and-update.company-information.service.gov.uk/company/17428551",
+      "techHints": [],
+      "families": [],
+      "patentNumbers": [],
+      "universityId": null,
+      "universityName": null,
+      "source": "companies_house",
+      "batchId": "2026-10-28",
+      "rawName": "PROVIUM BIO LTD"
+    }
+  ]
+}

@@ -5,8 +5,8 @@ import type { PortfolioSellFailure, PortfolioSellResult } from "../sheet/portfol
 export type PortfolioSellHandler = (
   key: string,
   simRow?: Record<string, unknown> | null,
-  opts?: { confirm?: boolean },
-) => PortfolioSellResult | void;
+  opts?: { confirm?: boolean; journalReason?: string | null },
+) => PortfolioSellResult | void | Promise<PortfolioSellResult | void>;
 
 function failureMessage(
   reason: PortfolioSellFailure,
@@ -46,13 +46,33 @@ export function PortfolioSellButton({
   const [armed, setArmed] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const runSell = (confirm: boolean) => {
+  const runSell = async (confirm: boolean) => {
     setBusy(true);
     try {
-      const result = onSell(simKey, simRow ?? null, { confirm });
+      let journalReason: string | null = null;
+      if (
+        typeof window !== "undefined" &&
+        typeof window.prompt === "function"
+      ) {
+        const raw = window.prompt(
+          "Optional sell reason (journal — leave blank to skip):",
+          "",
+        );
+        if (raw === null) {
+          setBusy(false);
+          return;
+        }
+        journalReason = raw.trim() || null;
+      }
+      const result = await Promise.resolve(
+        onSell(simKey, simRow ?? null, { confirm, journalReason }),
+      );
       if (result && !result.ok && result.reason !== "cancelled") {
         const msg = failureMessage(result.reason, t);
         if (msg && typeof window !== "undefined") window.alert(msg);
+      }
+      if (result?.ok && !result.diskPersisted && typeof window !== "undefined") {
+        window.alert(t("sim.pnl.sellDiskPersistFailed"));
       }
       if (!result || result.ok) setArmed(false);
     } finally {

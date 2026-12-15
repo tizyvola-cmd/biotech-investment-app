@@ -1,0 +1,80 @@
+{
+  "Immuno-oncology (PD-1/PD-L1)": [
+    "io-pd1"
+  ],
+  "Multiple myeloma": [
+    "myeloma"
+  ],
+  "HR+ breast cancer": [
+    "breast-adc"
+  ],
+  "EGFR-mutant NSCLC": [
+    "precision-onc"
+  ],
+  "Diabetes, heart failure, kidney (SGLT2)": [
+    "cardio-renal"
+  ],
+  "Atopic dermatitis, asthma, COPD": [
+    "type2-inflam"
+  ],
+  "Psoriasis and psoriatic arthritis": [
+    "pso-ibd"
+  ],
+  "Type 2 diabetes": [
+    "obesity-glp1"
+  ],
+  "Obesity": [
+    "obesity-glp1"
+  ],
+  "Multiple sclerosis": [
+    "ms-neuro"
+  ],
+  "Schizophrenia and bipolar": [
+    "psychiatry"
+  ],
+  "Major depression": [
+    "psychiatry"
+  ],
+  "Atrial fibrillation and VTE": [
+    "af-vte"
+  ],
+  "ATTR amyloidosis": [
+    "attr"
+  ],
+  "Hypercholesterolaemia": [
+    "lipids"
+  ],
+  "Pulmonary hypertension": [
+    "pah"
+  ],
+  "Lupus": [
+    "lupus"
+  ],
+  "Rheumatoid arthritis": [
+    "ra"
+  ],
+  "Other oncology indications": [
+    "onc-other"
+  ],
+  "Other immunology": [
+    "immuno-other"
+  ],
+  "Other cardio-renal": [
+    "cardio-other"
+  ],
+  "Other neuro": [
+    "neuro-other"
+  ],
+  "Other metabolic": [
+    "metabolic-other"
+  ],
+  "Alzheimer's disease": [
+    "alz-neuro"
+  ],
+  "Parkinson's / synucleinopathies": [
+    "alz-neuro"
+  ],
+  "Other neurodegeneration": [
+    "alz-neuro"
+  ]
+}

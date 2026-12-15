@@ -1,0 +1,588 @@
+{
+  "asof": "2026-10-26",
+  "queries": 216,
+  "hits": [
+    {
+      "number": "WO2026162816A1",
+      "year": 2026,
+      "priority_year": 2025,
+      "family_id": "95559975",
+      "title": "TARGETED PHAGOCYTIC DEGRADATION",
+      "abstract": "This invention relates to a conjugate comprising a phagocytosis promoter, such as tuftsin or an analogue, derivative or mimetic of tuftsin, linked to an antigen binding moiety by a linker. The conjugate may promote or increase the degradation of a target antigen by a phagocyte. Compositions and methods of production and use of the conjugate are provided.",
+      "applicants": [
+        "CAMBRIDGE ENTPR LTD [GB]",
+        "CAMBRIDGE ENTERPRISE LIMITED"
+      ],
+      "inventors": [
+        "BERNARDES GONÇALO JOSE LOPES [GB]",
+        "SABATINO VALERIO [GB]",
+        "BERNARDES, Gonçalo Jose Lopes",
+        "SABATINO, Valerio"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "conjugate"
+      ],
+      "country": "uk",
+      "city": "Cambridge",
+      "university": "University of Cambridge"
+    },
+    {
+      "number": "WO2026104860A2",
+      "year": 2026,
+      "priority_year": 2024,
+      "family_id": "93930105",
+      "title": "ACTIVATABLE BINDING MOLECULE",
+      "abstract": "The invention relates to a system which can be used to inactivate an antibody, fragment thereof or an immunoconjugate, thereby preventing engagement with healthy cells that express the target antigen. Upon entry to the tumour microenvironment the antibody or immunoconjugate becomes activated allowing interaction with the target antigen. The invention which can be applied to any antibody or fragment to produce an activatable binding molecule which comprises: a masking moiety (MM), a cleavable moiety (CM), an extension moiety (EX) and a linking moiety.",
+      "applicants": [
+        "CAMBRIDGE ENTPR LTD [GB]",
+        "CAMBRIDGE ENTERPRISE LIMITED"
+      ],
+      "inventors": [
+        "DE LA ROCHE MARC ANDREW [GB]",
+        "DE LA ROCHE MAIKE [GB]",
+        "SPRING DAVID [GB]",
+        "SHEEKEY ELEANOR [GB]",
+        "MOSKO FRÉDÉRIC ALEXANDRE [GB]",
+        "DE LA ROCHE, Marc Andrew",
+        "DE LA ROCHE, Maike",
+        "SPRING, David"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "immunoconjugate"
+      ],
+      "country": "uk",
+      "city": "Cambridge",
+      "university": "University of Cambridge"
+    },
+    {
+      "number": "WO2023212632A2",
+      "year": 2023,
+      "priority_year": 2022,
+      "family_id": "88519854",
+      "title": "ANTI-NUCLEOPHOSMIN 1 ANTIBODY AND ANTIBODY CONJUGATE COMBINATION THERAPIES",
+      "abstract": "Provided herein are antibodies specific for nucleophosmin 1 (NPM1), which are capable of binding to nucleophosmin 1 located on the surface of cells, as well as antibody-drug conjugates (ADCs) comprising such antibodies. Also provided herein are methods of treating cancers in which NPM1 is expressed on the surface of cancer cells, by administering to a subject an NPM1-binding antibody or antibody conjugate described herein and a chemotherapeutic drug.",
+      "applicants": [
+        "CHILDRENS MEDICAL CT CORP [US]",
+        "CAMBRIDGE ENTPR LTD [GB]",
+        "THE CHILDREN'S MEDICAL CENTER CORPORATION",
+        "CAMBRIDGE ENTERPRISE LIMITED"
+      ],
+      "inventors": [
+        "TZELEPIS KONSTANTINOS [GB]",
+        "FLYNN RYAN [US]",
+        "GEORGE BENSON [US]",
+        "TZELEPIS, Konstantinos",
+        "FLYNN, Ryan",
+        "GEORGE, Benson"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "country": "uk",
+      "city": "Cambridge",
+      "university": "University of Cambridge"
+    },
+    {
+      "number": "CA3211038A1",
+      "year": 2022,
+      "priority_year": 2021,
+      "family_id": "74669201",
+      "title": "CELL-PENETRATING PEPTIDE CONJUGATES AND METHODS OF THEIR USE",
+      "abstract": "[0001] Disclosed are conjugates of an oligonucleotide and a peptide covalently bonded or linked via a linker to the oligonucleotide, the peptide including at least one cationic domain comprising at least 4 amino acid residues and at least one hydrophobic domain comprising at least 3 amino acid residues, provided that the peptide includes a total of 7 to 40 amino acid residues and does not include any artificial amino acid residues; and the oligonucleotide including a total of 12 to 40 contiguous nucleobases, where at least 12 contiguous nucleobases are complementary to a target sequence in a human dystrophin gene. [0002] La présente invention concerne des conjugués d'un oligonucléotide et d'",
+      "applicants": [
+        "UNIV OXFORD INNOVATION LTD [GB]",
+        "RES & INNOVATION UK [GB]",
+        "OXFORD UNIVERSITY INNOVATION LIMITED",
+        "UNITED KINGDOM RESEARCH AND INNOVATION"
+      ],
+      "inventors": [
+        "WOOD MATTHEW [GB]",
+        "MANZANO RAQUEL [ES]",
+        "GODFREY CAROLINE [GB]",
+        "MCCLOREY GRAHAM [GB]",
+        "RAZ RICHARD [GB]",
+        "GAIT MICHAEL [GB]",
+        "ARZUMANOV ANDREY [GB]",
+        "O'DONOVAN LIZ [IE]"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "conjugate"
+      ],
+      "country": "uk",
+      "city": "Oxford",
+      "university": "University of Oxford"
+    },
+    {
+      "number": "CA3261444A1",
+      "year": 2024,
+      "priority_year": 2022,
+      "family_id": "88092862",
+      "title": "ANTIBODY DRUG CONJUGATE COMPRISING NMT INHIBITOR AND ITS USE",
+      "abstract": "",
+      "applicants": [
+        "IMPERIAL COLLEGE INNOVATIONS LTD [GB]",
+        "MYRICX PHARMA LTD [GB]",
+        "IMPERIAL COLLEGE INNOVATIONS LIMITED",
+        "MYRICX PHARMA LIMITED"
+      ],
+      "inventors": [
+        "CARR ROBIN [GB]",
+        "SOLARI ROBERTO [GB]",
+        "TATE EDWARD WILLIAM [GB]",
+        "BELL ANDREW SIMON [GB]",
+        "BONNERT ROGER [CH]",
+        "CARR, Robin",
+        "SOLARI, Roberto",
+        "TATE, Edward William"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "Imperial College London"
+    },
+    {
+      "number": "WO2026052942A1",
+      "year": 2026,
+      "priority_year": 2024,
+      "family_id": "93014498",
+      "title": "THREE COMPONENT LIPID NANOPARTICLES",
+      "abstract": "The disclosure relates to a lipid nanoparticle (LNP) comprising a plurality of lipids. The plurality of lipids comprises (i) a helper lipid, (ii) a sterol and (iii) a cationic lipid and/or an ionisable lipid. The plurality of lipids does not comprise a PEGylated lipid. The disclosure also provides pharmaceutical compositions and vaccines comprising the LNP, and medical uses thereof. The disclosure also extends to a method of calculating a hydrogen bond potential for a lipid nanoparticle (LNP) formulation.",
+      "applicants": [
+        "IMPERIAL COLLEGE INNOVATIONS LTD [GB]",
+        "IMPERIAL COLLEGE INNOVATIONS LIMITED"
+      ],
+      "inventors": [
+        "SHMOOL TALIA [GB]",
+        "DANIEL SIMON [GB]",
+        "SHATTOCK ROBIN [GB]",
+        "MCKAY PAUL FRANCIS [GB]",
+        "SHMOOL, Talia",
+        "DANIEL, Simon",
+        "SHATTOCK, Robin",
+        "MCKAY, Paul Francis"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "lipid nanoparticle",
+        "cationic lipid",
+        "helper lipid",
+        "PEGylated lipid"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "Imperial College London"
+    },
+    {
+      "number": "WO2025088346A1",
+      "year": 2025,
+      "priority_year": 2023,
+      "family_id": "89073732",
+      "title": "LIPID NANOPARTICLES",
+      "abstract": "Provided is lipid nanoparticle functionalised with a glycopolymer. The glycopolymer comprises at least four carbohydrate units, wherein each carbohydrate unit is independently selected from a monosaccharide, a disaccharide and an oligosaccharide. The lipid nanoparticle can be used for inducing an immune response in a subject.",
+      "applicants": [
+        "UNIV WARWICK [GB]",
+        "IMPERIAL COLLEGE INNOVATIONS LTD [GB]",
+        "THE UNIVERSITY OF WARWICK",
+        "IMPERIAL COLLEGE INNOVATIONS LIMITED"
+      ],
+      "inventors": [
+        "BECER REMZI [GB]",
+        "SHATTOCK ROBIN [GB]",
+        "YILMAZ GOKHAN [GB]",
+        "TERRACCIANO ROBERTO [GB]",
+        "BARBIERI BEATRIZ DIAS [GB]",
+        "BECER, Remzi",
+        "SHATTOCK, Robin",
+        "YILMAZ, Gokhan"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "Imperial College London"
+    },
+    {
+      "number": "CA3238273A1",
+      "year": 2023,
+      "priority_year": 2021,
+      "family_id": "84370458",
+      "title": "POLYMERSOMES FOR CLEARANCE OF AMYLOID BETA AND/OR TAU PROTEINS",
+      "abstract": "The present invention is directed to a nanoparticle or microparticle for binding to the surface of an endothelial cell, e.g. a brain endothelial cell, for use in a method for reducing amyloid-? and/or tau levels in an organ (e.g. the brain) of a patient in need thereof, wherein the nanoparticle or microparticle comprises a ligand type on its external surface which is capable of binding to low density lipoprotein receptor-related protein 1 (LRP-1) on said endothelial cell surface, thereby promoting transport of LRP-1 across said endothelial cell. The present invention is further directed to such nanoparticles or microparticles per se which additionally comprise an encapsulated drug selected f",
+      "applicants": [
+        "UCL BUSINESS LTD [GB]",
+        "WEST CHINA HOSPITAL SICHUAN UNIV [CN]",
+        "UCL BUSINESS LTD",
+        "WEST CHINA HOSPITAL, SICHUAN UNIVERSITY"
+      ],
+      "inventors": [
+        "BATTAGLIA GIUSEPPE [GB]",
+        "LEITE DIANA [GB]",
+        "TIAN XIAOHE [CN]",
+        "BATTAGLIA, GIUSEPPE",
+        "LEITE, DIANA",
+        "TIAN, XIAOHE"
+      ],
+      "family": "barrier",
+      "also": [],
+      "terms": [
+        "low-density lipoprotein receptor-related protein 1"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "University College London"
+    },
+    {
+      "number": "WO2022238696A1",
+      "year": 2022,
+      "priority_year": 2021,
+      "family_id": "76523218",
+      "title": "RADIATION-ACTIVATABLE COMPOUNDS AND USES THEREOF",
+      "abstract": "The present disclosure describes a novel class of masking agents that can be activated under ionising radiation. The masking agents (which in some cases may be referred to as protecting groups) can be conjugated, linked or bonded to a parent compound to provide a masked compound and ionising radiation can be used to activate the masking agent to release the parent compound. These masking agents or protecting groups may find application in a wide variety of fields, and may be particularly useful in therapy, e.g. in the formation of prodrugs and as linkers in antibody drug conjugates.",
+      "applicants": [
+        "UNIV COURT UNIV OF EDINBURGH [GB]",
+        "THE UNIVERSITY COURT OF THE UNIVERSITY OF EDINBURGH"
+      ],
+      "inventors": [
+        "BRADLEY MARK [GB]",
+        "GENG JIN [CN]",
+        "NEUMANN KEVIN [NL]",
+        "ZHANG YICHUAN [CN]",
+        "BRADLEY, Mark",
+        "GENG, Jin",
+        "NEUMANN, Kevin",
+        "ZHANG, Yichuan"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "country": "uk",
+      "city": "Edinburgh",
+      "university": "University of Edinburgh"
+    },
+    {
+      "number": "WO2025176818A1",
+      "year": 2025,
+      "priority_year": 2024,
+      "family_id": "90572573",
+      "title": "DEFINED MOLECULAR WEIGHT PEGYLATION AGENTS",
+      "abstract": "The invention relates to a composition comprising compounds having the formula (I). In formula (I), n is an integer of 65 or more, X is a coupling group being reactive with a substrate to attach the poly(ethylene glycol) (PEG) group of the compound to the substrate, and R is selected from a protecting group, or a second coupling group being reactive with a second substrate to attach the poly(ethylene glycol) (PEG) group of the compound to the second substrate. At least 90% of the compounds of formula (I) have the same number of ethylene glycol units, n.",
+      "applicants": [
+        "UNIV LONDON QUEEN MARY [GB]",
+        "QUEEN MARY UNIVERSITY OF LONDON"
+      ],
+      "inventors": [
+        "BURGGRAEF MARIA JOHANNA [GB]",
+        "LIVINGSTON ANDREW GUY [GB]",
+        "BURGGRAEF, Maria Johanna",
+        "LIVINGSTON, Andrew Guy"
+      ],
+      "family": "half_life",
+      "also": [],
+      "terms": [
+        "PEGylation"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "Queen Mary University of London"
+    },
+    {
+      "number": "WO2023007182A1",
+      "year": 2023,
+      "priority_year": 2021,
+      "family_id": "82748705",
+      "title": "PROTEIN INTERACTION INHIBITORS",
+      "abstract": "The invention relates to agents for use in preventing or reducing the interaction between S100 A8/A9 and GPIbα. Such agents are particularly for use in treating or preventing one or more inflammatory and/or thrombotic disease, such as cardiovascular diseases, chronic inflammatory diseases, infectious diseases and autoimmune diseases. An agent of the invention may be an antibody, a small molecule inhibitor, a peptide, a polypeptide, a recombinant protein, a nucleic acid, a T-cell receptor (TCR), an affibody, an aptamer, or a glycosaminoglycan.",
+      "applicants": [
+        "UNIV BIRMINGHAM [GB]",
+        "THE UNIVERSITY OF BIRMINGHAM"
+      ],
+      "inventors": [
+        "RAYES JULIE [GB]",
+        "COLICCHIA MARTINA [GB]",
+        "RAYES, Julie",
+        "COLICCHIA, Martina"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "affibody"
+      ],
+      "country": "uk",
+      "city": "Birmingham",
+      "university": "University of Birmingham"
+    },
+    {
+      "number": "WO2024018062A1",
+      "year": 2024,
+      "priority_year": 2022,
+      "family_id": "87556258",
+      "title": "IMMUNOCONJUGATE",
+      "abstract": "The present invention provides immunoconjugates comprising an antigen and an F-actin-binding moiety. These immunoconjugates promote the presentation of antigens. The invention also provides vaccines that comprise or encode conjugates that allow antigens to be presented to the immune system. Related medical uses and methods of eliciting an immune response are also provided.",
+      "applicants": [
+        "THE FRANCIS CRICK INSTITUTE LTD [GB]",
+        "THE FRANCIS CRICK INSTITUTE LIMITED"
+      ],
+      "inventors": [
+        "REIS E SOUSA CAETANO [GB]",
+        "SCHULZ OLIVER [GB]",
+        "REIS E SOUSA, Caetano",
+        "SCHULZ, Oliver"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "immunoconjugate"
+      ],
+      "country": "uk",
+      "city": "London",
+      "university": "Francis Crick Institute"
+    },
+    {
+      "number": "WO2026003735A1",
+      "year": 2026,
+      "priority_year": 2024,
+      "family_id": "92708866",
+      "title": "ORAL PLATFORM FOR SITE-SPECIFIC RELEASE TO THE COLON",
+      "abstract": "The present invention relates to an oral drug delivery system capable of releasing the active ingredient it carries in a highly targeted, specific and complete mode to the colon.",
+      "applicants": [
+        "UNIV DEGLI STUDI MILANO [IT]",
+        "UNIVERSITÀ DEGLI STUDI DI MILANO"
+      ],
+      "inventors": [
+        "MOUTAHARRIK SALIHA [IT]",
+        "MARONI ALESSANDRA [IT]",
+        "CEREA MATTEO [IT]",
+        "FOPPOLI ANASTASIA A [IT]",
+        "PALUGAN LUCA [IT]",
+        "GAZZANIGA ANDREA [IT]",
+        "MOUTAHARRIK, Saliha",
+        "MARONI, Alessandra"
+      ],
+      "family": "linker",
+      "also": [],
+      "terms": [
+        "site-specific release"
+      ],
+      "country": "it",
+      "city": "Milano",
+      "university": "Università degli Studi di Milano"
+    },
+    {
+      "number": "CA3241721A1",
+      "year": 2023,
+      "priority_year": 2021,
+      "family_id": "80625222",
+      "title": "METHOD FOR THE PREPARATION OF HYBRID POLYMERIC NANOPARTICLES FOR THE RELEASE OF OLIGONUCLEOTIDE DRUGS IN PHARMACOLOGICAL THERAPIES FOR REGENERATIVE, CURATIVE, AND PREVENTIVE PURPOSE",
+      "abstract": "Hybrid nanoparticles consisting of a polymeric component encapsulating cationic liposomes and/or lipoplexes comprising a cationic lipid and a helper lipid are described, wherein the polymeric component constitutes at least the 80% by weight with respect to the total material constituting the nanoparticles.",
+      "applicants": [
+        "TORINO POLITECNICO [IT]",
+        "UNIV DEGLI STUDI DI TORINO [IT]",
+        "POLITECNICO DI TORINO",
+        "UNIVERSITA' DEGLI STUDI DI TORINO"
+      ],
+      "inventors": [
+        "CHIONO VALERIA [IT]",
+        "MATTU CLARA [IT]",
+        "NICOLETTI LETIZIA [IT]",
+        "PAOLETTI CAMILLA [IT]",
+        "ARPICCO SILVIA MARIA ANGELA [IT]",
+        "STELLA BARBARA [IT]",
+        "CHIONO, VALERIA",
+        "MATTU, CLARA"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "cationic lipid",
+        "helper lipid",
+        "polymeric nanoparticle",
+        "liposome"
+      ],
+      "country": "it",
+      "city": "Torino",
+      "university": "Università di Torino"
+    },
+    {
+      "number": "WO2024028785A1",
+      "year": 2024,
+      "priority_year": 2022,
+      "family_id": "83900210",
+      "title": "MULTICOMPONENT LIPID NANOPARTICLES WITH HIGH CELLULAR FUSOGENICITY FOR THE DELIVERY OF NUCLEIC ACIDS AND RELATED PREPARATION PROCESS",
+      "abstract": "The present invention relates to the process of preparing multicomponent lipidic nanoparticles (LNP) with high cellular fusogenicity for the delivery of nucleic acids and in particular for DNA vaccination. The invention also relates to the nanoparticles thus obtained. In particular, the lipidic nanoparticles of the invention are obtained by combining cationic lipids and ionizable lipids in a specific ratio to each other to be administered both subcutaneously (intradermally or intramuscularly) and systemically with fewer side effects than the lipidic nanoparticles known in the art.",
+      "applicants": [
+        "UNIV DEGLI STUDI ROMA LA SAPIENZA [IT]",
+        "UNICAM UNIV DEGLI STUDI DI CAMERINO [IT]",
+        "SCUOLA NORMALE SUPERIORE [IT]",
+        "UNIVERSITÀ DEGLI STUDI DI ROMA - LA SAPIENZA",
+        "UNICAM - UNIVERSITÀ DEGLI STUDI DI CAMERINO",
+        "SCUOLA NORMALE SUPERIORE"
+      ],
+      "inventors": [
+        "CARACCIOLO GIULIO [IT]",
+        "POZZI DANIELA [IT]",
+        "QUAGLIARINI ERICA [IT]",
+        "RENZI SERENA [IT]",
+        "DIGIACOMO LUCA [IT]",
+        "AMICI AUGUSTO [IT]",
+        "MARCHINI CRISTINA [IT]",
+        "CUI LISHAN [IT]"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "lipid nanoparticle",
+        "ionizable lipid",
+        "cationic lipid"
+      ],
+      "country": "it",
+      "city": "Roma",
+      "university": "Sapienza Università di Roma"
+    },
+    {
+      "number": "CN120390751A",
+      "year": 2025,
+      "priority_year": 2022,
+      "family_id": "85225303",
+      "title": "Ruthenium (II) polypyridyl complexes as photosensitizers in photodynamic therapy and processes for preparing ruthenium (II) polypyridyl complexes",
+      "abstract": "A ruthenium (II) coordination compound: (III) wherein n is 0 or 2 and R is selected from the group consisting of methyl; phenyl; -CH2NH2,-CH2NH2; -CH2OH,-CH2OH; -COOH,-COOH; the present invention relates to a coordination compound comprising an ester group-COOR1, an amide group-CONR2R3, which coordination compound is useful as a photosensitizer in photodynamic therapy for the treatment of tumors. In particular, the light-sensitive drug comprises a compound (III) incorporated into a liquid lipid nanoparticle-layered and/or non-layered crystal, in particular cubic liquid crystal nanoparticles. The process of obtaining the compound (III) involves three reaction steps (IV). # imgabs0 #",
+      "applicants": [
+        "UNIV DEGLI STUDI DI FIRENZE",
+        "UNIV DEGLI STUDI CAGLIARI",
+        "佛罗伦萨大学",
+        "卡利亚里大学"
+      ],
+      "inventors": [
+        "CASULA LUCA",
+        "CONTI LUCA",
+        "DIDI ASHISH",
+        "GIACOMAZZO GREGORY E",
+        "GIORGI CLAUDIO",
+        "MUGIA SUBHASH",
+        "SCHLEICH MAIK",
+        "CINNICK CHRISTOPHER"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "country": "it",
+      "city": "Firenze",
+      "university": "Università di Firenze"
+    },
+    {
+      "number": "WO2024176066A1",
+      "year": 2024,
+      "priority_year": 2023,
+      "family_id": "86100217",
+      "title": "OXIDIZED POLY(3-HEXYLTHIOPHENE) NANOPARTICLES FOR TREATING DEGENERATIVE RETINAL DISEASES",
+      "abstract": "The present invention relates to a polymeric nanoparticle having a core@shell structure comprising poly(3-hexylthiophene) in the core and poly(3-hexylthio-phene)-S,S-dioxide in the shell with critical oxidation fraction for use in ameliorating and/or treating degenerative retinal diseases.",
+      "applicants": [
+        "NOVAVIDO S R L [IT]",
+        "MILANO POLITECNICO [IT]",
+        "FONDAZIONE ST ITALIANO TECNOLOGIA [IT]",
+        "CONSIGLIO NAZIONALE RICERCHE [IT]",
+        "NOVAVIDO S.R.L.",
+        "POLITECNICO DI MILANO"
+      ],
+      "inventors": [
+        "LANZANI GUGLIELMO [IT]",
+        "DI MARIA FRANCESCA [IT]",
+        "BARSOTTI JONATHAN [IT]",
+        "PEROTTO SARA [IT]",
+        "ZANGOLI MATTIA [IT]",
+        "CANDINI ANDREA [IT]",
+        "BENFENATI FABIO [IT]",
+        "COLOMBO ELISABETTA [IT]"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "polymeric nanoparticle"
+      ],
+      "country": "it",
+      "city": "Genova",
+      "university": "Istituto Italiano di Tecnologia"
+    },
+    {
+      "number": "CA3239570A1",
+      "year": 2023,
+      "priority_year": 2021,
+      "family_id": "80225747",
+      "title": "NANOPARTICLES FOR RELEASE OF NUCLEIC ACIDS",
+      "abstract": "The invention relates to a nanoparticle comprising at least one cationic lipid, at least one neutral lipid, and at least one pH sensitive lipid which differs from said cationic lipid, which can be used as a vector for the transport and release of nucleic acids within cells.",
+      "applicants": [
+        "UNIV CLAUDE BERNARD LYON [FR]",
+        "CENTRE NAT RECH SCIENT [FR]",
+        "HOSPICES CIVILS LYON [FR]",
+        "INST NAT SANTE RECH MED [FR]",
+        "UNIV DEGLI STUDI DI VERONA [IT]",
+        "UNIVERSITE CLAUDE BERNARD LYON 1"
+      ],
+      "inventors": [
+        "LOLLO GIOVANNA [FR]",
+        "ANDRETTO VALENTINA [FR]",
+        "KRYZA DAVID [FR]",
+        "AL MOUAZEN EYAD [FR]",
+        "REPELLIN MATHIEU [FR]",
+        "BRIANCON STEPHANIE [FR]",
+        "SCHAEFFER LAURENT [FR]",
+        "JACQUIER ARNAUD [FR]"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "cationic lipid"
+      ],
+      "country": "it",
+      "city": "Verona",
+      "university": "Università di Verona"
+    },
+    {
+      "number": "WO2025109189A1",
+      "year": 2025,
+      "priority_year": 2023,
+      "family_id": "88969813",
+      "title": "ENGINEERED REGULATORY T CELLS AND USES THEREOF",
+      "abstract": "The invention provides a lentiviral vector comprising a construct comprising from 5' to 3': (a) a first nucleotide sequence encoding FoxP3; (b) a second nucleotide sequence encoding a cleavable linker; and (c) a third nucleotide sequence encoding a CD19 CAR.",
+      "applicants": [
+        "OSPEDALE SAN RAFFAELE SRL [IT]",
+        "OSPEDALE SAN RAFFAELE S.R.L."
+      ],
+      "inventors": [
+        "DOGLIO MATTEO [IT]",
+        "BONINI MARIA CHIARA [IT]",
+        "CASUCCI MONICA [IT]",
+        "DOGLIO, Matteo",
+        "BONINI, Maria Chiara",
+        "CASUCCI, Monica"
+      ],
+      "family": "linker",
+      "also": [],
+      "terms": [
+        "cleavable linker"
+      ],
+      "country": "it",
+      "city": "Milano",
+      "university": "Università Vita-Salute San Raffaele"
+    }
+  ]
+}

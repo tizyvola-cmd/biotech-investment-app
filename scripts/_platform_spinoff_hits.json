@@ -1,0 +1,411 @@
+{
+  "asof": "2026-10-28",
+  "queries": 24,
+  "hits": [
+    {
+      "number": "WO2025186448A1",
+      "year": 2025,
+      "priority_year": 2024,
+      "family_id": "90730963",
+      "title": "ANTIBODY DRUG CONJUGATE COMPRISING NMT INHIBITOR CONJUGATED TO AN ANTIBODY",
+      "abstract": "The present invention relates to ADCs comprising a NMT inhibitor conjugated to an antibody via a linker, or a salt thereof, for use in the treatment of cancer in a patient, wherein the cancer is a refractory cancer which shows resistance to treatment with a topoisomerase inhibitor and/or a tubulin inhibitor.",
+      "applicants": [
+        "MYRICX PHARMA LTD [GB]",
+        "MYRICX PHARMA LIMITED"
+      ],
+      "inventors": [
+        "ZAMMARCHI FRANCESCA [GB]",
+        "TOBIN JONATHAN [GB]",
+        "SOLARI ROBERTO [GB]",
+        "ZAMMARCHI, Francesca",
+        "TOBIN, Jonathan",
+        "SOLARI, Roberto"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "uk",
+      "city": "",
+      "university": "Imperial College London",
+      "spinoffId": "myricx",
+      "spinoffName": "Myricx Pharma",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "EP4583919A1",
+      "year": 2025,
+      "priority_year": 2022,
+      "family_id": "88092862",
+      "title": "ANTIBODY DRUG CONJUGATE COMPRISING NMT INHIBITOR AND ITS USE",
+      "abstract": "",
+      "applicants": [
+        "MYRICX PHARMA LTD [GB]",
+        "IMPERIAL COLLEGE INNOVATIONS LTD [GB]",
+        "MyricX Pharma Limited",
+        "Imperial College Innovations Limited"
+      ],
+      "inventors": [
+        "CARR ROBIN [GB]",
+        "SOLARI ROBERTO [GB]",
+        "TATE EDWARD WILLIAM [GB]",
+        "BELL ANDREW SIMON [GB]",
+        "BONNERT ROGER [CH]",
+        "CARR, Robin",
+        "SOLARI, Roberto",
+        "TATE, Edward William"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "uk",
+      "city": "",
+      "university": "Imperial College London",
+      "spinoffId": "myricx",
+      "spinoffName": "Myricx Pharma",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "GB2702728A",
+      "year": 2026,
+      "priority_year": 2024,
+      "family_id": "93743282",
+      "title": "Crispr rna molecules for improved ev-mediated delivery of cas12 rnp complexes",
+      "abstract": "A Cas12 RNP complex comprising: a first fusion protein comprising an extracellular vesicle (EV) polypeptide and a Cas12 protein; and a circular crRNA (CRISPR RNA) comprising: a spacer sequence, a direct repeat (DR) region to the 5’ end of the spacer, and a direct repeat to the 3’ of the spacer (3’ DR), wherein the Cas12 protein is bound to the DR region. The Cas12 protein may be Cas12a, which may be from Acidaminococcus BV3L6. The Cas12 protein may be fused to the microvesicle protein via an intein. Also claimed is a method of producing an EV or population of EVs comprising a polynucleotide encoding the crRNA and a polynucleotide encoding for the fusion protein, wherein the Cas12 protein bou",
+      "applicants": [
+        "EVOX THERAPEUTICS LTD [GB]",
+        "Evox Therapeutics Limited"
+      ],
+      "inventors": [
+        "XIUMING LIANG [SE]",
+        "WENQING HOU [SE]",
+        "SAMIR EL ANDALOUSSI [SE]",
+        "Xiuming Liang",
+        "Wenqing Hou",
+        "Samir El Andaloussi"
+      ],
+      "family": "barrier",
+      "also": [
+        "conjugate"
+      ],
+      "terms": [
+        "exosome"
+      ],
+      "modalities": {
+        "protein": [
+          "fusion protein"
+        ]
+      },
+      "composition_of_matter": true,
+      "country": "uk",
+      "city": "",
+      "university": "University of Oxford",
+      "spinoffId": "evox",
+      "spinoffName": "Evox Therapeutics",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2022243484A1",
+      "year": 2022,
+      "priority_year": 2021,
+      "family_id": "76550772",
+      "title": "NANOPARTICLE DELIVERY SYSTEM FOR PRODUCTION OF ENGINEERED EXTRACELLULAR VESICLES",
+      "abstract": "The present invention relates to engineered extracellular vesicles (EVs) as a therapeutic modality for the treatment of various severe diseases. More specifically, the invention relates to delivery of nucleic acid cargos by a peptide delivery vector which enables a novel approach to manufacturing engineered EVs which extends their half-life and alters their biodistribution, resulting in a novel therapeutic modality able to carry various types of drugs suitable for application in not only genetic diseases but more broadly across essentially all therapeutic areas.",
+      "applicants": [
+        "EVOX THERAPEUTICS LTD [GB]",
+        "EVOX THERAPEUTICS LIMITED"
+      ],
+      "inventors": [
+        "GUPTA DHANU [SE]",
+        "EL ANDALOUSSI SAMIR [SE]",
+        "GUPTA, Dhanu",
+        "EL ANDALOUSSI, Samir"
+      ],
+      "family": "barrier",
+      "also": [],
+      "terms": [
+        "engineered extracellular vesicles"
+      ],
+      "modalities": {
+        "protein": [
+          "peptide"
+        ]
+      },
+      "composition_of_matter": false,
+      "country": "uk",
+      "city": "",
+      "university": "University of Oxford",
+      "spinoffId": "evox",
+      "spinoffName": "Evox Therapeutics",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2022229220A1",
+      "year": 2022,
+      "priority_year": 2021,
+      "family_id": "76193411",
+      "title": "MODIFIED EXTRACELLULAR VESICLES (EVS) WITH IMPROVED HALF-LIFE",
+      "abstract": "A modified Extracellular Vesicle (EV), preferably an exosome, comprising an albumin protein or fragment (e.g., an albumin domain) present on the surface of the EV membrane, preferably as part of a fusion protein (e.g., a transmembrane protein). The EV exhibits an improved circulating half-life, stability and shelf-life (both formulation and storage). Methods of making said EVs, as well as pharmaceutical compositions and their use.",
+      "applicants": [
+        "EVOX THERAPEUTICS LTD [GB]",
+        "EVOX THERAPEUTICS LIMITED"
+      ],
+      "inventors": [
+        "DAVIES CHRISTOPHER [GB]",
+        "HEAN JUSTIN [GB]",
+        "LIANG XIUMING [SE]",
+        "DAVIES, Christopher",
+        "HEAN, Justin",
+        "LIANG, Xiuming"
+      ],
+      "family": "barrier",
+      "also": [
+        "conjugate"
+      ],
+      "terms": [
+        "exosome"
+      ],
+      "modalities": {
+        "protein": [
+          "fusion protein"
+        ]
+      },
+      "composition_of_matter": true,
+      "country": "uk",
+      "city": "",
+      "university": "University of Oxford",
+      "spinoffId": "evox",
+      "spinoffName": "Evox Therapeutics",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2024194605A1",
+      "year": 2024,
+      "priority_year": 2023,
+      "family_id": "90482198",
+      "title": "TREG THERAPY",
+      "abstract": "The present invention relates to a lipid nanoparticle comprising mRNA encoding FOXP3 and at least a second polypeptide, wherein said lipid nanoparticle comprises a moiety capable of specifically binding to a molecule expressed on a CD4+ T cell and wherein said mRNA is modified to have increased stability as compared to unmodified mRNA.",
+      "applicants": [
+        "QUELL THERAPEUTICS LTD [GB]",
+        "QUELL THERAPEUTICS LIMITED"
+      ],
+      "inventors": [
+        "HARTL DOMINIK [DE]",
+        "MARTINEZ-LLORDELLA MARC [GB]",
+        "HARTL, Dominik",
+        "MARTINEZ-LLORDELLA, Marc"
+      ],
+      "family": "carrier",
+      "also": [
+        "payload"
+      ],
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "modalities": {
+        "oligo": [
+          "mRNA"
+        ]
+      },
+      "composition_of_matter": false,
+      "country": "uk",
+      "city": "",
+      "university": "King's College London",
+      "spinoffId": "quell",
+      "spinoffName": "Quell Therapeutics",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2024176066A1",
+      "year": 2024,
+      "priority_year": 2023,
+      "family_id": "86100217",
+      "title": "OXIDIZED POLY(3-HEXYLTHIOPHENE) NANOPARTICLES FOR TREATING DEGENERATIVE RETINAL DISEASES",
+      "abstract": "The present invention relates to a polymeric nanoparticle having a core@shell structure comprising poly(3-hexylthiophene) in the core and poly(3-hexylthio-phene)-S,S-dioxide in the shell with critical oxidation fraction for use in ameliorating and/or treating degenerative retinal diseases.",
+      "applicants": [
+        "NOVAVIDO S R L [IT]",
+        "MILANO POLITECNICO [IT]",
+        "FONDAZIONE ST ITALIANO TECNOLOGIA [IT]",
+        "CONSIGLIO NAZIONALE RICERCHE [IT]",
+        "NOVAVIDO S.R.L.",
+        "POLITECNICO DI MILANO",
+        "FONDAZIONE ISTITUTO ITALIANO DI TECNOLOGIA",
+        "CONSIGLIO NAZIONALE DELLE RICERCHE"
+      ],
+      "inventors": [
+        "LANZANI GUGLIELMO [IT]",
+        "DI MARIA FRANCESCA [IT]",
+        "BARSOTTI JONATHAN [IT]",
+        "PEROTTO SARA [IT]",
+        "ZANGOLI MATTIA [IT]",
+        "CANDINI ANDREA [IT]",
+        "BENFENATI FABIO [IT]",
+        "COLOMBO ELISABETTA [IT]"
+      ],
+      "family": "carrier",
+      "also": [],
+      "terms": [
+        "polymeric nanoparticle"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "it",
+      "city": "",
+      "university": "Istituto Italiano di Tecnologia",
+      "spinoffId": "novavido",
+      "spinoffName": "Novavido",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2024047237A1",
+      "year": 2024,
+      "priority_year": 2022,
+      "family_id": "87933553",
+      "title": "TNF ALPHA AND INTERLEUKIN-2 COMBINATION THERAPY FOR NON-MELANOMA SKIN CANCER",
+      "abstract": "The application relates to the treatment of cancer, including non-melanoma skin cancer. The invention involves the use of a tumor necrosis factor alpha (TNFα) immunoconjugate and an interleukin 2 (IL2) immunoconjugate in a combination therapy for the treatment of non-melanoma skin cancer.",
+      "applicants": [
+        "PHILOGEN SPA [IT]",
+        "PHILOGEN S.P.A."
+      ],
+      "inventors": [
+        "NERI DARIO [IT]",
+        "PUCA EMANUELE [IT]",
+        "ELIA GIULIANO [IT]",
+        "NADAL LISA [IT]",
+        "NERI, Dario",
+        "PUCA, Emanuele",
+        "ELIA, Giuliano",
+        "NADAL, Lisa"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "immunoconjugate"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "it",
+      "city": "",
+      "university": "Università di Siena",
+      "spinoffId": "philogen",
+      "spinoffName": "Philogen",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "CA3246548A1",
+      "year": 2023,
+      "priority_year": 2022,
+      "family_id": "80930296",
+      "title": "IL2 IMMUNOCONJUQATE PREPARATION",
+      "abstract": "The application relates to a preparation, in particular a pharmaceutical preparation, comprising a non-glycosylated IL2 immunoconjugate and a glycosylated IL2 immunoconjugate, wherein the percentage of the glycosylated IL2 immunoconjugate of the total IL2 immunoconjugate in the preparation is low, preferably 25% or lower. The preparation finds application in the treatment of cancer in human patients.",
+      "applicants": [
+        "PHILOGEN SPA [IT]",
+        "PHILOGEN S.P.A"
+      ],
+      "inventors": [
+        "BATTESTIN PAOLA [IT]",
+        "BACCI CAMILLA [IT]",
+        "REDI ALESSANDRO [IT]",
+        "SANI EMILIANO [IT]",
+        "GILARDONI ETTORE [CH]",
+        "STUCCHI RICCARDO [CH]",
+        "DE LUCA ROBERTO [CH]",
+        "DI NITTO CESARE [CH]"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "immunoconjugate"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "it",
+      "city": "",
+      "university": "Università di Siena",
+      "spinoffId": "philogen",
+      "spinoffName": "Philogen",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "CA3246301A1",
+      "year": 2023,
+      "priority_year": 2022,
+      "family_id": "80928812",
+      "title": "TNF.ALPHA. IMMUNOCONJUGATE PREPARATION",
+      "abstract": "The application relates to a preparation, in particular a pharmaceutical preparation, comprising a non-glycosylated TNF immunoconjugate and a glycosylated TNF immunoconjugate, wherein the percentage of the glycosylated TNF immunoconjugate of the total TNF immunoconjugate in the preparation is low, preferably 10% or lower. The preparation finds application in the treatment of cancer, such as brain tumors, in human patients.",
+      "applicants": [
+        "PHILOGEN SPA [IT]",
+        "PHILOGEN S.P.A"
+      ],
+      "inventors": [
+        "BATTESTIN PAOLA [IT]",
+        "BACCI CAMILLA [IT]",
+        "REDI ALESSANDRO [IT]",
+        "SANI EMILIANO [IT]",
+        "GILARDONI ETTORE [CH]",
+        "STUCCHI RICCARDO [CH]",
+        "DE LUCA ROBERTO [CH]",
+        "DI NITTO CESARE [CH]"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "immunoconjugate"
+      ],
+      "modalities": {},
+      "composition_of_matter": false,
+      "country": "it",
+      "city": "",
+      "university": "Università di Siena",
+      "spinoffId": "philogen",
+      "spinoffName": "Philogen",
+      "source": "spinoff_ops"
+    },
+    {
+      "number": "WO2026088233A1",
+      "year": 2026,
+      "priority_year": 2024,
+      "family_id": "94475898",
+      "title": "HUMANISED SEQUENCE FOR THE GENERATION OF ANTI-ERBB3/HER3 ANTIBODIES",
+      "abstract": "The present invention relates to a humanised sequence binding the receptor tyrosine kinase ErbB3/HER3 for the generation of anti-ErbB3/HER3 antibodies in different formats, such as, for example, immunoglobulins, bispecific antibodies, in particular bispecific T-cell engagers, or antibody-drug conjugates (ADCs) or fusion immunoproteins, for the treatment of solid tumours depending on the expression of the ErbB3 receptor.",
+      "applicants": [
+        "TAKIS S R L [IT]",
+        "TAKIS S.R.L."
+      ],
+      "inventors": [
+        "ROSCILLI GIUSEPPE [IT]",
+        "MUZI ALESSIA [IT]",
+        "MARRA EMANUELE [IT]",
+        "AURISICCHIO LUIGI [IT]",
+        "ROSCILLI, Giuseppe",
+        "MUZI, Alessia",
+        "MARRA, Emanuele",
+        "AURISICCHIO, Luigi"
+      ],
+      "family": "conjugate",
+      "also": [],
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "modalities": {
+        "protein": [
+          "immunoglobulin"
+        ]
+      },
+      "composition_of_matter": false,
+      "country": "it",
+      "city": "",
+      "university": "Sapienza Università di Roma",
+      "spinoffId": "takis",
+      "spinoffName": "Takis Biotech",
+      "source": "spinoff_ops"
+    }
+  ]
+}

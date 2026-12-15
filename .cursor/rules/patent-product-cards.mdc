@@ -1,0 +1,39 @@
+---
+description: Deep-dive product cards come only from numbered public patents — never from desk estimates
+globs: desktop-ui/src/components/NextGenScoutPage.tsx,desktop-ui/src/sheet/nextGenAssetSignal.ts,desktop-ui/src/sheet/nextGenScoutDataset.json,desktop-ui/src/sheet/vi26FoundersDataset.json,scripts/enrich_patents_ops.py,scripts/rebuild_deepdive_from_patents.py,scripts/enrich_desk_patent_gaps.py,scripts/list_desk_patent_gaps.py
+alwaysApply: false
+---
+
+# Patent → product cards (Next Gen Scout)
+
+## Hard rule
+
+- **1 product card = 1 numbered public inventor filing** (title + publication/application number), built by `scripts/rebuild_deepdive_from_patents.py`.
+- A founders / desk estimate (`patents: 25`, Espacenet “~25 filings reported”, Google Patents portfolio stub) is **not** a filing and must **never** be shown as if N product cards already exist.
+- Search stubs (`Inventor portfolio — …`, `Espacenet search — …`, `filings reported`) are links only — exclude them from linked-patent counts and from product synthesis (`isPatentStub` / `is_public_patent`).
+- **Public patents for product cards**: only filings **≤5 years** old (year ≥ NOW−5; year-only dates). Older OPS hits stay in the portfolio data but do not drive product cards.
+- **No in-window public patent → unpublished mode**: at most a few **projects** from papers **≤2 years** old (year ≥ NOW−2) that are **high-IF** (Nature / Science / Cell groups / PNAS) **or** match disease+asset keywords.
+- **Institute researcher listing** (`personHasAssetSignal` / `personFitsLaneDesk`): keep only people with **patents** (desk or linked) **and/or** a **high-IF paper ≤2y**. Generic OpenAlex disease-target papers alone do **not** qualify for the Top 20 / institute desk.
+
+## UI
+
+- Metric **Linked patents** / portfolio list = real OPS (or other) filings only.
+- Desk estimate may appear as annotation (`~25 desk estimate`), never as the primary Patents = 25 when `inventorPatents` are stubs only.
+- Empty products with a desk estimate → explain that cards need public numbers (OPS enrichment), do not invent N empty cards.
+
+## Data pipeline when desk ≫ linked
+
+```powershell
+py -u scripts/list_desk_patent_gaps.py
+py -u scripts/enrich_desk_patent_gaps.py --limit 40
+# then continue with --offset 40, 80, …
+```
+
+- `enrich_patents_ops.py` inventor-matches OPS hits; if academic/institute filter keeps 0 but inventor hits exist (spinouts / pharma), **industry fallback** keeps those filings.
+- After OPS: sync founders `patentList`, run `rebuild_deepdive_from_patents.py`.
+
+## Do not
+
+- Fabricate product names from the desk count.
+- Treat Google/Espacenet inventor search URLs as product evidence.
+- Filter away all industry co-filings for a named inventor when that leaves the deep dive empty despite a large desk estimate.

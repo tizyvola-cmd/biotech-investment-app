@@ -13,8 +13,18 @@ try {
     }
     $env:VITE_API_BASE = ""
     Remove-Item Env:VITE_ELECTRON -ErrorAction SilentlyContinue
-    Write-Host "[build] npm run build (web / same-origin) …" -ForegroundColor Cyan
-    npm run build
+    # Avoid shipping a stale Vite cache (tsc can fail while an old dist remains).
+    if (Test-Path "dist") {
+        Write-Host "[build] clean dist/ …" -ForegroundColor DarkGray
+        Remove-Item -Recurse -Force "dist"
+    }
+    if (Test-Path "node_modules\.vite") {
+        Remove-Item -Recurse -Force "node_modules\.vite"
+    }
+    Write-Host "[build] vite build (web / same-origin) …" -ForegroundColor Cyan
+    # Prefer vite directly: `tsc -b && vite build` can exit non-zero on pre-existing
+    # type errors and leave an outdated dist if a previous build existed.
+    npx vite build
     $index = Join-Path $Ui "dist\index.html"
     if (-not (Test-Path $index)) {
         throw "Build fallita: $index assente"

@@ -1,0 +1,2782 @@
+{
+  "asof": "2026-10-26",
+  "papers": [
+    {
+      "year": 2024,
+      "title": "Unlocking the Potential: Biomarkers of Response to Antibody-Drug Conjugates",
+      "doi": "10.1200/edbk_431766",
+      "href": "https://doi.org/10.1200/edbk_431766",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Liliana Ascione",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Giuseppe Curigliano",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Biomarkers for Antibody–Drug Conjugates in Solid Tumors",
+      "doi": "10.1158/1535-7163.mct-23-0482",
+      "href": "https://doi.org/10.1158/1535-7163.mct-23-0482",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Jalissa Katrini",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Giuseppe Curigliano",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "The clinical landscape of antibody-drug conjugates in endometrial cancer",
+      "doi": "10.1136/ijgc-2024-005607",
+      "href": "https://doi.org/10.1136/ijgc-2024-005607",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Domenica Lorusso",
+          "position": "last",
+          "country": "it",
+          "institution": "Humanitas University"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Treatment-related adverse events of antibody drug-conjugates in clinical trials",
+      "doi": "10.1186/s13045-025-01720-3",
+      "href": "https://doi.org/10.1186/s13045-025-01720-3",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Harold Nathan Tan",
+          "position": "first",
+          "country": "uk",
+          "institution": "Institute of Cancer Research"
+        },
+        {
+          "name": "Udai Banerji",
+          "position": "last",
+          "country": "uk",
+          "institution": "Institute of Cancer Research"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Methods for the Generation of Single‐Payload Antibody‐Drug Conjugates",
+      "doi": "10.1002/cmdc.202500132",
+      "href": "https://doi.org/10.1002/cmdc.202500132",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Thomas Wharton",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Use of Antibody–Drug Conjugates in the Early Setting of Breast Cancer",
+      "doi": "10.1177/11795549241260418",
+      "href": "https://doi.org/10.1177/11795549241260418",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Giuseppe Curigliano",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Antibody–drug conjugates in breast cancer: mechanisms of resistance and future therapeutic perspectives",
+      "doi": "10.1038/s41523-025-00829-5",
+      "href": "https://doi.org/10.1038/s41523-025-00829-5",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Irene Valle",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Florence"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "8P Expression landscape of antibody-drug conjugates in gliomas",
+      "doi": "10.1016/j.esmorc.2026.100149",
+      "href": "https://doi.org/10.1016/j.esmorc.2026.100149",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "S.K. Alhushki",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Birmingham"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Cutaneous Collagenous Vasculopathy Associated With Antibody-Drug Conjugate Treatment",
+      "doi": "10.1001/jamadermatol.2024.2324",
+      "href": "https://doi.org/10.1001/jamadermatol.2024.2324",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Andrea Michelerio",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Pavia"
+        },
+        {
+          "name": "Carlo Francesco Tomasini",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Pavia"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Charting the Course in Sequencing Antibody-Drug Conjugates in Breast Cancer",
+      "doi": "10.3390/biomedicines12030500",
+      "href": "https://doi.org/10.3390/biomedicines12030500",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Giuseppe Saltalamacchia",
+          "position": "first",
+          "country": "it",
+          "institution": "IRCCS Humanitas Research Hospital"
+        },
+        {
+          "name": "Alberto Zambelli",
+          "position": "last",
+          "country": "it",
+          "institution": "Humanitas University"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Optimization of a pendant-shaped PEGylated linker for antibody-drug conjugates",
+      "doi": "10.1016/j.jconrel.2024.08.049",
+      "href": "https://doi.org/10.1016/j.jconrel.2024.08.049",
+      "family": "linker",
+      "terms": [
+        "val-cit",
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Tommaso Tedeschini",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Padua"
+        },
+        {
+          "name": "Gianfranco Pasut",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Padua"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Towards a glutathione-cleavable azobenzene linker for antibody–drug conjugates",
+      "doi": "10.1039/d5cc05824d",
+      "href": "https://doi.org/10.1039/d5cc05824d",
+      "family": "linker",
+      "terms": [
+        "cleavable linker"
+      ],
+      "authors": [
+        {
+          "name": "Mia Kapun",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Peptide‐Drug Conjugates: A New Hope for Cancer",
+      "doi": "10.1002/psc.70040",
+      "href": "https://doi.org/10.1002/psc.70040",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate",
+        "peptide-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Amy J. Armstrong",
+          "position": "first",
+          "country": "uk",
+          "institution": "Newcastle University"
+        },
+        {
+          "name": "Othman Al Musaimi",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "β-Lactamase cleavable antimicrobial peptide–drug conjugates",
+      "doi": "10.1039/d5sc06369h",
+      "href": "https://doi.org/10.1039/d5sc06369h",
+      "family": "conjugate",
+      "terms": [
+        "peptide-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Tomáš Deingruber",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Ideas Behind the Tryptophan‐Mediated Petasis Reaction (TMPR) Concept for Peptide Stapling",
+      "doi": "10.1002/cmdc.202400148",
+      "href": "https://doi.org/10.1002/cmdc.202400148",
+      "family": "conjugate",
+      "terms": [
+        "peptide-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Soňa Krajčovičová",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Integrin-αvβ6 targeted peptide-toxin therapy in a novel αvβ6-expressing immunocompetent model of pancreatic cancer",
+      "doi": "10.1016/j.pan.2024.02.013",
+      "href": "https://doi.org/10.1016/j.pan.2024.02.013",
+      "family": "conjugate",
+      "terms": [
+        "peptide-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Nicholas Fraser Brown",
+          "position": "first",
+          "country": "uk",
+          "institution": "Queen Mary University of London"
+        },
+        {
+          "name": "John F. Marshall",
+          "position": "last",
+          "country": "uk",
+          "institution": "Queen Mary University of London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Melflufen in Multiple Myeloma: Clinical Limitations, Biological Rationale, and Future Perspectives",
+      "doi": "10.3390/cancers18101551",
+      "href": "https://doi.org/10.3390/cancers18101551",
+      "family": "conjugate",
+      "terms": [
+        "peptide-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Michele Cea",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Genoa"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Characterising nanobody developability to improve therapeutic design using the Therapeutic Nanobody Profiler",
+      "doi": "10.1038/s42003-026-09594-y",
+      "href": "https://doi.org/10.1038/s42003-026-09594-y",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Gemma L. Gordon",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        },
+        {
+          "name": "Charlotte Mary Deane",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Assessing antibody and nanobody nativeness for hit selection and humanization with AbNatiV",
+      "doi": "10.1038/s42256-023-00778-3",
+      "href": "https://doi.org/10.1038/s42256-023-00778-3",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Aubin Ramon",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Pietro Sormanni",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Structural insights into Frizzled3 through nanobody modulators",
+      "doi": "10.1038/s41467-024-51451-1",
+      "href": "https://doi.org/10.1038/s41467-024-51451-1",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "James Hillier",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        },
+        {
+          "name": "E. Yvonne Jones",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Rational Design of Nanobodies Targeting LINGO‐1",
+      "doi": "10.1002/appl.70071",
+      "href": "https://doi.org/10.1002/appl.70071",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Alexander Röntgen",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Michele Vendruscolo",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Extracellular activation of HCN4 by a subtype-specific nanobody",
+      "doi": "10.1038/s41467-025-65852-3",
+      "href": "https://doi.org/10.1038/s41467-025-65852-3",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Atiyeh Sadat Sharifzadeh",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Anna Moroni",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "From Llama to Nanobody: A Streamlined Workflow for the Generation of Functionalised VHHs",
+      "doi": "10.21769/bioprotoc.4962",
+      "href": "https://doi.org/10.21769/bioprotoc.4962",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Raymond J. Owens",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Multivalent nanobody engineering for enhanced physisorption and functional display on gold nanoparticles",
+      "doi": "10.1039/d4nr02762k",
+      "href": "https://doi.org/10.1039/d4nr02762k",
+      "family": "conjugate",
+      "terms": [
+        "nanobody",
+        "bioconjugate"
+      ],
+      "authors": [
+        {
+          "name": "John-Paul Ayrton",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London"
+        },
+        {
+          "name": "Michael R. Thomas",
+          "position": "last",
+          "country": "uk",
+          "institution": "University College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Differential inhibition of bispecific GPVI and CLEC-2 nanobody ligands by a monovalent nanobody",
+      "doi": "10.1016/j.thromres.2026.109840",
+      "href": "https://doi.org/10.1016/j.thromres.2026.109840",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Vairavan N. Gopalan",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Birmingham"
+        },
+        {
+          "name": "Eleyna M. Martin",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Birmingham"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Nanobody-thioesterase chimeras to specifically target protein palmitoylation",
+      "doi": "10.1038/s41467-025-56716-x",
+      "href": "https://doi.org/10.1038/s41467-025-56716-x",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Chien-Wen S. Kuo",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Glasgow"
+        },
+        {
+          "name": "William Fuller",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Glasgow"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Single‐molecule validation and optimised protocols for the use of secondary nanobodies in multiplexed immunoassays",
+      "doi": "10.1111/jmi.70059",
+      "href": "https://doi.org/10.1111/jmi.70059",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Rebecca S. Saleeb",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Edinburgh"
+        },
+        {
+          "name": "Mathew H. Horrocks",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Edinburgh"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Generation of Site‐Specifically Labeled Affinity Reagents via Use of a Self‐Labeling Single Domain Antibody",
+      "doi": "10.1002/advs.202417160",
+      "href": "https://doi.org/10.1002/advs.202417160",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Stanley Fayn",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Nanobody-mediated targeting of Plasmodium falciparum PfPIMMS43 can block malaria transmission in mosquitoes",
+      "doi": "10.1038/s42003-025-08033-8",
+      "href": "https://doi.org/10.1038/s42003-025-08033-8",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Chiamaka Valerie Ukegbu",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Dina Vlachou",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "A High-Affinity Nanobody Selectively Recognizing KPC-2/KPC-3: Biochemical and Structural Insights",
+      "doi": "10.3390/biom16030369",
+      "href": "https://doi.org/10.3390/biom16030369",
+      "family": "conjugate",
+      "terms": [
+        "nanobody"
+      ],
+      "authors": [
+        {
+          "name": "Emna Hamdi",
+          "position": "first",
+          "country": "it",
+          "institution": "University of L'Aquila"
+        },
+        {
+          "name": "Mariagrazia Perilli",
+          "position": "last",
+          "country": "it",
+          "institution": "University of L'Aquila"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Precision Probing of O-GalNAc Glycosylation Using Bump-and-Hole Engineering",
+      "doi": "10.2533/chimia.2025.146",
+      "href": "https://doi.org/10.2533/chimia.2025.146",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Abdul Zafar",
+          "position": "first",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        },
+        {
+          "name": "Benjamin Schumann",
+          "position": "last",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Expanding the repertoire of GalNAc analogues for cell-specific bioorthogonal tagging of glycoproteins",
+      "doi": "10.1039/d4cb00093e",
+      "href": "https://doi.org/10.1039/d4cb00093e",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Abdul Zafar",
+          "position": "first",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        },
+        {
+          "name": "Benjamin Schumann",
+          "position": "last",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "A chemical biology approach to characterise the substrates of the glycosyltransferase GalNAc-T4 in breast cancer",
+      "doi": "10.25560/117272",
+      "href": "https://doi.org/10.25560/117272",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Beatriz de la Calle",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Chemoenzymatic Synthesis and Purification of Bioorthogonally Tagged UDP‐GlcNAc and UDP‐GalNAc Analogues",
+      "doi": "10.1002/cpz1.70277",
+      "href": "https://doi.org/10.1002/cpz1.70277",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Ganka Bineva‐Todd",
+          "position": "first",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        },
+        {
+          "name": "Benjamin Schumann",
+          "position": "last",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Structural basis for carbohydrate recognition by the Gal/GalNAc lectin of Entamoeba histolytica involved in host cell adhesion",
+      "doi": "10.1371/journal.ppat.1013948",
+      "href": "https://doi.org/10.1371/journal.ppat.1013948",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Samuel F. Gérard",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        },
+        {
+          "name": "Matthew K. Higgins",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "GalNAc-conjugated siRNA targeting C/EBPβ reverses metabolic dysfunction and restores liver homeostasis in a murine MASLD model",
+      "doi": "10.1016/j.omtn.2026.102865",
+      "href": "https://doi.org/10.1016/j.omtn.2026.102865",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Shirin Elizabeth Khorsandi",
+          "position": "first",
+          "country": "uk",
+          "institution": "King's College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "On the interaction of anticancer G-quadruplex ligands with GalNAc-functionalized G-quadruplex-forming carriers for selective recognition and treatment of hepatocellular carcinoma",
+      "doi": "10.1016/j.bioorg.2025.108299",
+      "href": "https://doi.org/10.1016/j.bioorg.2025.108299",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Daniela Montesarchio",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Durability and efficacy of solbinsiran, a GalNAc-conjugated siRNA targeting ANGPTL3, in adults with mixed dyslipidaemia (PROLONG-ANG3): a double-blind, randomised, placebo-controlled, phase 2 trial",
+      "doi": "10.1016/s0140-6736(25)00507-0",
+      "href": "https://doi.org/10.1016/s0140-6736(25)00507-0",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Kausik Kumar Ray",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Solbinsiran, a durable GalNAc-conjugated siRNA targeting ANGPTL3 in adults with mixed dyslipidaemia (PROLONG-ANG3): lessons from a randomized, placebo-controlled, phase 2 trial",
+      "doi": "10.1093/cvr/cvag045",
+      "href": "https://doi.org/10.1093/cvr/cvag045",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Dídac Llop",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Kausik Kumar Ray",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Evidence of glycan mosaicism in the equine oviduct",
+      "doi": "10.1016/j.jevs.2025.105574",
+      "href": "https://doi.org/10.1016/j.jevs.2025.105574",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Carolyn J.P. Jones",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Manchester"
+        },
+        {
+          "name": "John Aplin",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Manchester"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Unveiling the molecular basis of Pleurocybella porrigens lectin (PPL)–glycan recognition by NMR and X-ray crystallography",
+      "doi": "10.1016/j.ijbiomac.2026.153685",
+      "href": "https://doi.org/10.1016/j.ijbiomac.2026.153685",
+      "family": "conjugate",
+      "terms": [
+        "galnac"
+      ],
+      "authors": [
+        {
+          "name": "Angela Marseglia",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        },
+        {
+          "name": "Roberta Marchetti",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "MMP-cleavable linker platform for tumour-responsive homo- and heterobivalent antibody–drug conjugates",
+      "doi": "10.1039/d5sc06664f",
+      "href": "https://doi.org/10.1039/d5sc06664f",
+      "family": "linker",
+      "terms": [
+        "cleavable linker"
+      ],
+      "authors": [
+        {
+          "name": "Andrew J. Counsell",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Linker Strategies in Antibody-Drug Conjugates: Insights from HER2-Targeted ADCs",
+      "doi": "10.54097/9j82fa18",
+      "href": "https://doi.org/10.54097/9j82fa18",
+      "family": "linker",
+      "terms": [
+        "cleavable linker"
+      ],
+      "authors": [
+        {
+          "name": "Huirong Su",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Manchester"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Tunable Linkers for Dynamic Thiol-Based Bioconjugation Strategies",
+      "doi": "10.1021/acs.biomac.5c02149",
+      "href": "https://doi.org/10.1021/acs.biomac.5c02149",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Gabriele Cianfoni",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Deborah Quaglio",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Cathepsin B Processing Is Required for the In Vivo Efficacy of Albumin–Drug Conjugates",
+      "doi": "10.1021/acs.bioconjchem.3c00478",
+      "href": "https://doi.org/10.1021/acs.bioconjchem.3c00478",
+      "family": "payload",
+      "terms": [
+        "auristatin",
+        "mmae"
+      ],
+      "authors": [
+        {
+          "name": "Barbara Bernardim",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Gonçalo J. L. Bernardes",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "BioDRUMs: An Open-Source Python Pipeline for Automated Mean Drug-to-Antibody Ratio and Biologics Structural Integrity Analysis from High-Resolution Mass Spectrometry Data",
+      "doi": "10.1021/jasms.6c00289",
+      "href": "https://doi.org/10.1021/jasms.6c00289",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate",
+        "bioconjugate"
+      ],
+      "authors": [
+        {
+          "name": "Andrea Di Ianni",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Turin"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Fluorogenic Platform for Real-Time Imaging of Subcellular Payload Release in Antibody–Drug Conjugates",
+      "doi": "10.1021/jacs.4c16842",
+      "href": "https://doi.org/10.1021/jacs.4c16842",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Ferran Nadal‐Bufí",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Edinburgh"
+        },
+        {
+          "name": "Marc Vendrell",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Edinburgh"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Amine‐Carbamate Self‐Immolative Spacers Counterintuitively Release 3° Alcohol at Much Faster Rates than 1° Alcohol Payloads",
+      "doi": "10.1002/cbic.202400174",
+      "href": "https://doi.org/10.1002/cbic.202400174",
+      "family": "linker",
+      "terms": [
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Mattia Mason",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Alberto Dal Corso",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "A novel bioresponsive self-immolative spacer based on aza-quinone methide reactivity for the controlled release of thiols, phenols, amines, sulfonamides or amides",
+      "doi": "10.1039/d4sc01576b",
+      "href": "https://doi.org/10.1039/d4sc01576b",
+      "family": "linker",
+      "terms": [
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Elena Ermini",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Siena"
+        },
+        {
+          "name": "Maurizio Taddei",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Siena"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "A Computational Perspective on the Reactivity of π‐spacers in Self‐Immolative Elimination Reactions",
+      "doi": "10.1002/asia.202400010",
+      "href": "https://doi.org/10.1002/asia.202400010",
+      "family": "linker",
+      "terms": [
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Daniele Padula",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Siena"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Controlled Self-Immolative Release of β-Lapachone via an Optimized para -Hydroxybenzyl Linker for Targeted Pancreatic Cancer Therapy",
+      "doi": "10.1021/jacs.5c17598",
+      "href": "https://doi.org/10.1021/jacs.5c17598",
+      "family": "linker",
+      "terms": [
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Julie B. Becher",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Gonçalo J. L. Bernardes",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Tumour-specific STING agonist synthesis via a two-component prodrug system",
+      "doi": "10.1038/s41557-025-01930-9",
+      "href": "https://doi.org/10.1038/s41557-025-01930-9",
+      "family": "linker",
+      "terms": [
+        "self-immolative"
+      ],
+      "authors": [
+        {
+          "name": "Nai‐Shu Hsu",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Gonçalo J. L. Bernardes",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Click Chemistry: Reaction Rates and Their Suitability for Biomedical Applications",
+      "doi": "10.1021/acs.bioconjchem.4c00084",
+      "href": "https://doi.org/10.1021/acs.bioconjchem.4c00084",
+      "family": "linker",
+      "terms": [
+        "click chemistry"
+      ],
+      "authors": [
+        {
+          "name": "Manuela Jörg",
+          "position": "last",
+          "country": "uk",
+          "institution": "Newcastle University"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Sustainable Synthesis of 1,2,3‐Triazoles using Cyrene as a Biodegradable Solvent in Click Chemistry",
+      "doi": "10.1002/cssc.202402538",
+      "href": "https://doi.org/10.1002/cssc.202402538",
+      "family": "linker",
+      "terms": [
+        "click chemistry"
+      ],
+      "authors": [
+        {
+          "name": "Andrea Citarella",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Valerio Fasano",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Lanthanide–tetrazine probes for bio-imaging and click chemistry",
+      "doi": "10.1039/d4sc02335h",
+      "href": "https://doi.org/10.1039/d4sc02335h",
+      "family": "linker",
+      "terms": [
+        "click chemistry"
+      ],
+      "authors": [
+        {
+          "name": "Benjamin Woolley",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Nicholas J. Long",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Crosslinking by Click Chemistry of Hyaluronan Graft Copolymers Involving Resorcinol-Based Cinnamate Derivatives Leading to Gel-like Materials",
+      "doi": "10.3390/gels10110751",
+      "href": "https://doi.org/10.3390/gels10110751",
+      "family": "linker",
+      "terms": [
+        "click chemistry"
+      ],
+      "authors": [
+        {
+          "name": "M. Saletti",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Siena"
+        },
+        {
+          "name": "Andrea Cappelli",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Siena"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Monomethyl-auristatin E-based anti-CD137 (4-1BB) antibody drug conjugates are not suitable tools to deplete activated T lymphocytes",
+      "doi": "10.1016/j.imbio.2026.153205",
+      "href": "https://doi.org/10.1016/j.imbio.2026.153205",
+      "family": "payload",
+      "terms": [
+        "auristatin",
+        "drug-to-antibody ratio"
+      ],
+      "authors": [
+        {
+          "name": "Ignacio Melero",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Results from Arm A of Phase 1/2 DREAMM-6 trial: belantamab mafodotin with lenalidomide plus dexamethasone in patients with relapsed/refractory multiple myeloma",
+      "doi": "10.1038/s41408-024-01155-y",
+      "href": "https://doi.org/10.1038/s41408-024-01155-y",
+      "family": "payload",
+      "terms": [
+        "auristatin"
+      ],
+      "authors": [
+        {
+          "name": "Rakesh Popat",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London Hospitals NHS Foundation Trust"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Sequential Use of Trastuzumab Deruxtecan and Sacituzumab Govitecan in Patients with Breast Cancer: A Pharmacological Approach to Support the Clinical Rationale",
+      "doi": "10.1007/s40265-026-02289-y",
+      "href": "https://doi.org/10.1007/s40265-026-02289-y",
+      "family": "payload",
+      "terms": [
+        "exatecan",
+        "drug-to-antibody ratio"
+      ],
+      "authors": [
+        {
+          "name": "Romano Danesi",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "LGALS3BP antibody-drug conjugate enhances tumor-infiltrating lymphocytes and synergizes with immunotherapy to restrain neuroblastoma growth",
+      "doi": "10.1186/s12967-025-06434-1",
+      "href": "https://doi.org/10.1186/s12967-025-06434-1",
+      "family": "conjugate",
+      "terms": [
+        "antibody-drug conjugate"
+      ],
+      "authors": [
+        {
+          "name": "Ilaria Cela",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Chieti-Pescara"
+        },
+        {
+          "name": "Gianluca Sala",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Chieti-Pescara"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Design, synthesis and evaluation of pyrrolobenzodiazepine (PBD)-based PROTAC conjugates for the selective degradation of the NF-κB RelA/p65 subunit",
+      "doi": "10.1039/d5md00316d",
+      "href": "https://doi.org/10.1039/d5md00316d",
+      "family": "payload",
+      "terms": [
+        "protac",
+        "pyrrolobenzodiazepine"
+      ],
+      "authors": [
+        {
+          "name": "Peiqin Jin",
+          "position": "first",
+          "country": "uk",
+          "institution": "King's College London"
+        },
+        {
+          "name": "Chris J. Pepper",
+          "position": "last",
+          "country": "uk",
+          "institution": "King's College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "UbC4 from Leishmania is a Druggable E2 Ubiquitin Conjugating Enzyme: Structural Basis and Fragment Hits for Future E2-Recruiting PROTAC Development",
+      "doi": "10.1021/acsomega.6c05158",
+      "href": "https://doi.org/10.1021/acsomega.6c05158",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Cécile Exertier",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Andrea Ilari",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Development of a GC-376 Based Peptidomimetic PROTAC as a Degrader of 3-Chymotrypsin-like Protease of SARS-CoV-2",
+      "doi": "10.1021/acsmedchemlett.3c00498",
+      "href": "https://doi.org/10.1021/acsmedchemlett.3c00498",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Deborah Grifagni",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Florence"
+        },
+        {
+          "name": "Simone Ciofi‐Baffoni",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Florence"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Towards the targeted protein degradation of CK2: design and synthesis of CAM4066-based PROTACs",
+      "doi": "10.3762/bjoc.22.47",
+      "href": "https://doi.org/10.3762/bjoc.22.47",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Sophie Day-Riley",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "PROTACs as a New Tactic to Treat Cancer",
+      "doi": "10.54097/k731dn36",
+      "href": "https://doi.org/10.54097/k731dn36",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Siyi Zhang",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Targeting CDKs in cancer therapy: advances in PROTACs and molecular glues",
+      "doi": "10.1038/s41698-025-00931-8",
+      "href": "https://doi.org/10.1038/s41698-025-00931-8",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Antonio Giordano",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Siena"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "A RIPK1-specific PROTAC degrader achieves potent antitumor activity by enhancing immunogenic cell death",
+      "doi": "10.1016/j.immuni.2024.04.025",
+      "href": "https://doi.org/10.1016/j.immuni.2024.04.025",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Jonathan Mannion",
+          "position": "first",
+          "country": "uk",
+          "institution": "Institute of Cancer Research"
+        },
+        {
+          "name": "Pascal Meier",
+          "position": "last",
+          "country": "uk",
+          "institution": "Institute of Cancer Research"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Structure-Guided Design and Optimization of Covalent VHL-Targeted Sulfonyl Fluoride PROTACs",
+      "doi": "10.1021/acs.jmedchem.3c02123",
+      "href": "https://doi.org/10.1021/acs.jmedchem.3c02123",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Rishi R. Shah",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Edward W. Tate",
+          "position": "last",
+          "country": "uk",
+          "institution": "The Francis Crick Institute"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Macrocycle-based PROTACs selectively degrade cyclophilin A and inhibit HIV-1 and HCV",
+      "doi": "10.1038/s41467-025-56317-8",
+      "href": "https://doi.org/10.1038/s41467-025-56317-8",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Lydia S. Newton",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London"
+        },
+        {
+          "name": "David L. Selwood",
+          "position": "last",
+          "country": "uk",
+          "institution": "University College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Targeting BCL ‐ xL in Myeloid Malignancies: From Inhibitors to PROTAC",
+      "doi": "10.1111/jcmm.71036",
+      "href": "https://doi.org/10.1111/jcmm.71036",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Daniela Cilloni",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Turin"
+        },
+        {
+          "name": "Francesco Frassoni",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Turin"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Nucleic Acid Conjugates: Unlocking Therapeutic Potential",
+      "doi": "10.1021/acsbiomedchemau.4c00092",
+      "href": "https://doi.org/10.1021/acsbiomedchemau.4c00092",
+      "family": "payload",
+      "terms": [
+        "protac"
+      ],
+      "authors": [
+        {
+          "name": "Disha Kashyap",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        },
+        {
+          "name": "Michael J. Booth",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Liquid crystalline inverted lipid phases encapsulating siRNA enhance lipid nanoparticle mediated transfection",
+      "doi": "10.1038/s41467-024-45666-5",
+      "href": "https://doi.org/10.1038/s41467-024-45666-5",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Thomas Harry Sharp",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Bristol"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Effect of Lipid Nanoparticle Physico-Chemical Properties and Composition on Their Interaction with the Immune System",
+      "doi": "10.3390/pharmaceutics16121521",
+      "href": "https://doi.org/10.3390/pharmaceutics16121521",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Laura Catenacci",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Pavia"
+        },
+        {
+          "name": "Maria Cristina Bonferoni",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Pavia"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Small-angle X-ray scattering unveils the internal structure of lipid nanoparticles",
+      "doi": "10.1016/j.jcis.2024.02.076",
+      "href": "https://doi.org/10.1016/j.jcis.2024.02.076",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle",
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Paolo Blasi",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Bologna"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Structuring lipid nanoparticles, DNA, and protein corona into stealth bionanoarchitectures for in vivo gene delivery",
+      "doi": "10.1038/s41467-024-53569-8",
+      "href": "https://doi.org/10.1038/s41467-024-53569-8",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle",
+        "ionizable lipid"
+      ],
+      "authors": [
+        {
+          "name": "Serena Renzi",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Giulio Caracciolo",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "PEGylation-Dependent Cell Uptake of Lipid Nanoparticles Revealed by Spatiotemporal Correlation Spectroscopy",
+      "doi": "10.1021/acsptsci.4c00419",
+      "href": "https://doi.org/10.1021/acsptsci.4c00419",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Luca Digiacomo",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Giulio Caracciolo",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Lipoprotein Corona Reshapes the Internal Structure of Lipid Nanoparticles",
+      "doi": "10.1021/acsnano.6c09400",
+      "href": "https://doi.org/10.1021/acsnano.6c09400",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Lucrezia Caselli",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Florence"
+        },
+        {
+          "name": "Debora Berti",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Florence"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Lipid@polymer hybrid nanoparticles for efficient siRNA transport across the lung barriers: Mechanistic insights into the role of Ionizable lipids",
+      "doi": "10.1016/j.jcis.2026.140683",
+      "href": "https://doi.org/10.1016/j.jcis.2026.140683",
+      "family": "carrier",
+      "terms": [
+        "ionizable lipid",
+        "endosomal escape",
+        "polymeric nanoparticle",
+        "plga"
+      ],
+      "authors": [
+        {
+          "name": "Susy Brusco",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        },
+        {
+          "name": "Francesca Ungaro",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Formulation and Characterization of Novel Ionizable and Cationic Lipid Nanoparticles for the Delivery of Splice‐Switching Oligonucleotides",
+      "doi": "10.1002/adma.202419538",
+      "href": "https://doi.org/10.1002/adma.202419538",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Molly M. Stevens",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Multiphasic lipid nanoparticles: structural heterogeneity drives endosomal bypass for enhanced RNA delivery",
+      "doi": "10.1016/j.jcis.2026.139966",
+      "href": "https://doi.org/10.1016/j.jcis.2026.139966",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle",
+        "ionizable lipid",
+        "endosomal escape"
+      ],
+      "authors": [
+        {
+          "name": "Laura Conti",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Florence"
+        },
+        {
+          "name": "Costanza Montis",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Florence"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Mechanisms and determinants of mRNA Lipid Nanoparticle biodistribution: From pharmacokinetics to clinical translation",
+      "doi": "10.1002/btm2.70183",
+      "href": "https://doi.org/10.1002/btm2.70183",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle",
+        "ionizable lipid",
+        "endosomal escape"
+      ],
+      "authors": [
+        {
+          "name": "Zakia Al-Hareth",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Oxford"
+        },
+        {
+          "name": "César López‐Camacho",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Recent Advances in Stimuli-Responsive Membranes: From Supramolecular Design to Controlled Permeability",
+      "doi": "10.3390/membranes16030089",
+      "href": "https://doi.org/10.3390/membranes16030089",
+      "family": "carrier",
+      "terms": [
+        "ionizable lipid"
+      ],
+      "authors": [
+        {
+          "name": "Samanta Moffa",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Chieti-Pescara"
+        },
+        {
+          "name": "Gabriella Siani",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Chieti-Pescara"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Tackling Anticancer Drug Resistance and Endosomal Escape in Aggressive Brain Tumors Using Bioelectronics",
+      "doi": "10.1021/acsomega.4c05794",
+      "href": "https://doi.org/10.1021/acsomega.4c05794",
+      "family": "carrier",
+      "terms": [
+        "endosomal escape"
+      ],
+      "authors": [
+        {
+          "name": "Akhil Jain",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        },
+        {
+          "name": "Frankie James Rawson",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "The kinetics of endosomal disruption reveal differences in lipid nanoparticle induced cellular toxicity",
+      "doi": "10.1016/j.jconrel.2025.114047",
+      "href": "https://doi.org/10.1016/j.jconrel.2025.114047",
+      "family": "carrier",
+      "terms": [
+        "lipid nanoparticle"
+      ],
+      "authors": [
+        {
+          "name": "Stephanie M. Bates",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Nicholas J. Gay",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Precise intracellular uptake and endosomal release of diverse functional mRNA payloads via glutathione-responsive nanogels",
+      "doi": "10.1016/j.mtbio.2024.101425",
+      "href": "https://doi.org/10.1016/j.mtbio.2024.101425",
+      "family": "carrier",
+      "terms": [
+        "endosomal escape"
+      ],
+      "authors": [
+        {
+          "name": "Rupali Dabas",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Nazila Kamaly",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Rational design of microfluidic liposome formulations: Integrating flow control with multi-analytical characterization",
+      "doi": "10.1016/j.colsurfb.2026.116203",
+      "href": "https://doi.org/10.1016/j.colsurfb.2026.116203",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Eleonora D’Intino",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Carlotta Marianecci",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Liposome formulation of a myristoylated antimicrobial peptide derived from Chionodracine: preparation, physico-chemical characterization and biological activity",
+      "doi": "10.1016/j.colsurfb.2026.115892",
+      "href": "https://doi.org/10.1016/j.colsurfb.2026.115892",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Federica Toma",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Cecilia Bombelli",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Smart Microfluidics: a curated dataset of microfluidic liposome formulations with cross-laboratory validation for machine-learning applications",
+      "doi": "10.5281/zenodo.17867477",
+      "href": "https://doi.org/10.5281/zenodo.17867477",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Lavagna, Leonardo",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Buttitta, Giorgio",
+          "position": "last",
+          "country": "it",
+          "institution": "Unitelma Sapienza University"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Anti-Staphylococcal Biofilm Effects of a Liposome-Based Formulation Containing Citrus Polyphenols",
+      "doi": "10.3390/antibiotics13040318",
+      "href": "https://doi.org/10.3390/antibiotics13040318",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Diletta Mazzantini",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Pisa"
+        },
+        {
+          "name": "Emilia Ghelardi",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Pisa"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Production of melatonin-loaded liposomes optimized with hydrophilic excipients: Formulation strategy and thermodynamic insights",
+      "doi": "10.1016/j.supflu.2026.107039",
+      "href": "https://doi.org/10.1016/j.supflu.2026.107039",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Paolo Trucillo",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Triphenylphosphonium Bolaamphiphile-Liposomes Loaded with Resveratrol and Trolox: Mitochondriotropic Formulations with Therapeutic Potential in Neurodegeneration and Cancer",
+      "doi": "10.2147/ijn.s539303",
+      "href": "https://doi.org/10.2147/ijn.s539303",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Francesca Ceccacci",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Cecilia Bombelli",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Triphenylphosphonium Bolaamphiphile-Liposomes Loaded with Resveratrol and Trolox: Mitochondriotropic Formulations with Therapeutic Potential in Neurodegeneration and Cancer",
+      "doi": "",
+      "href": "https://openalex.org/W7146214200",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Cecilia Bombelli",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Liposomes and Magnetic Liposomes: A Dual Strategy for Eco-Friendly Wool Dyeing",
+      "doi": "10.1021/acssuschemeng.5c03225",
+      "href": "https://doi.org/10.1021/acssuschemeng.5c03225",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Elena Allegritti",
+          "position": "first",
+          "country": "it",
+          "institution": "University of L'Aquila"
+        },
+        {
+          "name": "Luisa Giansanti",
+          "position": "last",
+          "country": "it",
+          "institution": "University of L'Aquila"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Functional and therapeutic effects of Glabrescione B delivery by liposomes on Hedgehog-dependent tumors",
+      "doi": "10.1007/s13346-025-02026-0",
+      "href": "https://doi.org/10.1007/s13346-025-02026-0",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Paola Infante",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Lucia Di Marcotullio",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Liposome–Hydrogel Composites for Controlled Drug Delivery Applications",
+      "doi": "10.3390/gels10040284",
+      "href": "https://doi.org/10.3390/gels10040284",
+      "family": "carrier",
+      "terms": [
+        "liposome"
+      ],
+      "authors": [
+        {
+          "name": "Roya Binaymotlagh",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        },
+        {
+          "name": "Cleofe Palocci",
+          "position": "last",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Mechanobiology of the blood-brain barrier during development, disease and ageing",
+      "doi": "10.1038/s41467-025-61888-7",
+      "href": "https://doi.org/10.1038/s41467-025-61888-7",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier"
+      ],
+      "authors": [
+        {
+          "name": "Simon Konig",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London"
+        },
+        {
+          "name": "Emad Moeendarbary",
+          "position": "last",
+          "country": "uk",
+          "institution": "University College London"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Blood–Brain Barrier-Targeting Nanoparticles: Biomaterial Properties and Biomedical Applications in Translational Neuroscience",
+      "doi": "10.3390/ph17050612",
+      "href": "https://doi.org/10.3390/ph17050612",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier"
+      ],
+      "authors": [
+        {
+          "name": "Evridiki Asimakidou",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Receptor-mediated transcytosis of nanobodies targeting the heparin-binding EGF-like growth factor in human blood-brain barrier models",
+      "doi": "10.1016/j.jconrel.2025.113852",
+      "href": "https://doi.org/10.1016/j.jconrel.2025.113852",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier",
+        "transcytosis"
+      ],
+      "authors": [
+        {
+          "name": "Massimiliano Caiazzo",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Naples Federico II"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Rapid amyloid-β clearance and cognitive recovery through multivalent modulation of blood–brain barrier transport",
+      "doi": "10.1038/s41392-025-02426-1",
+      "href": "https://doi.org/10.1038/s41392-025-02426-1",
+      "family": "barrier",
+      "terms": [
+        "transcytosis",
+        "lrp1"
+      ],
+      "authors": [
+        {
+          "name": "Junyang Chen",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London"
+        },
+        {
+          "name": "Giuseppe Battaglia",
+          "position": "last",
+          "country": "uk",
+          "institution": "University College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Targeting Transferrin Receptor 1 for Enhancing Drug Delivery Through the Blood–Brain Barrier for Alzheimer’s Disease",
+      "doi": "10.3390/ijms26199793",
+      "href": "https://doi.org/10.3390/ijms26199793",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier",
+        "transferrin receptor"
+      ],
+      "authors": [
+        {
+          "name": "Xiaoxia Shen",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        },
+        {
+          "name": "Zheying Zhu",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Peptide Functionalization of Emulsion-Based Nanocarrier to Improve Uptake across Blood–Brain Barrier",
+      "doi": "10.3390/pharmaceutics16081010",
+      "href": "https://doi.org/10.3390/pharmaceutics16081010",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier"
+      ],
+      "authors": [
+        {
+          "name": "Alberta De Capua",
+          "position": "first",
+          "country": "it",
+          "institution": "Italian Institute of Technology"
+        },
+        {
+          "name": "Paolo Antonio Netti",
+          "position": "last",
+          "country": "it",
+          "institution": "Italian Institute of Technology"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Transcytosis of LDL Across Arterial Endothelium: Mechanisms and Therapeutic Targets",
+      "doi": "10.1161/atvbaha.124.321549",
+      "href": "https://doi.org/10.1161/atvbaha.124.321549",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier",
+        "transcytosis"
+      ],
+      "authors": [
+        {
+          "name": "Israel Olapeju Bolanle",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        },
+        {
+          "name": "Peter D. Weinberg",
+          "position": "last",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Navigating the transcytosis highway: engineering protein coronas for enhanced drug delivery across the blood–brain barrier",
+      "doi": "10.1016/j.scib.2026.05.040",
+      "href": "https://doi.org/10.1016/j.scib.2026.05.040",
+      "family": "barrier",
+      "terms": [
+        "transcytosis"
+      ],
+      "authors": [
+        {
+          "name": "Changjian Xie",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Birmingham"
+        },
+        {
+          "name": "Zhiling Guo",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Birmingham"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "The tyrosine phosphatases LAR and PTPRδ act as receptors of the nidogen-tetanus toxin complex",
+      "doi": "10.1038/s44318-024-00164-8",
+      "href": "https://doi.org/10.1038/s44318-024-00164-8",
+      "family": "barrier",
+      "terms": [
+        "transcytosis"
+      ],
+      "authors": [
+        {
+          "name": "Sunaina Surana",
+          "position": "first",
+          "country": "uk",
+          "institution": "University College London"
+        },
+        {
+          "name": "Giampietro Schiavo",
+          "position": "last",
+          "country": "uk",
+          "institution": "University College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "How Does HDL Participate in Atherogenesis? Antioxidant Activity Versus Role in Reverse Cholesterol Transport",
+      "doi": "10.3390/antiox14040430",
+      "href": "https://doi.org/10.3390/antiox14040430",
+      "family": "barrier",
+      "terms": [
+        "transcytosis"
+      ],
+      "authors": [
+        {
+          "name": "Paul N. Durrington",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Manchester"
+        },
+        {
+          "name": "Handrean Soran",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Manchester"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Nose-to-brain selective drug delivery to glioma via ferritin-based nanovectors reduces tumor growth and improves survival rate",
+      "doi": "10.1038/s41419-024-06653-2",
+      "href": "https://doi.org/10.1038/s41419-024-06653-2",
+      "family": "barrier",
+      "terms": [
+        "blood-brain barrier",
+        "transferrin receptor"
+      ],
+      "authors": [
+        {
+          "name": "Francesco Marrocco",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Transferrin Receptor‐1: Expression in Canine Mammary Tumours and In Vitro Therapeutic Applications",
+      "doi": "10.1111/vco.70000",
+      "href": "https://doi.org/10.1111/vco.70000",
+      "family": "barrier",
+      "terms": [
+        "transferrin receptor"
+      ],
+      "authors": [
+        {
+          "name": "Valentina Moccia",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Padua"
+        },
+        {
+          "name": "Laura Cavicchioli",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Padua"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "TPC1-dependent control of endosomal pH and transferrin uptake determines cellular iron status",
+      "doi": "10.1073/pnas.2602941123",
+      "href": "https://doi.org/10.1073/pnas.2602941123",
+      "family": "barrier",
+      "terms": [
+        "transferrin receptor"
+      ],
+      "authors": [
+        {
+          "name": "Christian M. Grimm",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Oxford"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Co-encapsulation of temozolomide and PbS quantum dots in apoferritin for transferrin receptor 1 targeting, imaging and treatment of glioblastoma",
+      "doi": "10.1039/d5na00557d",
+      "href": "https://doi.org/10.1039/d5na00557d",
+      "family": "barrier",
+      "terms": [
+        "transferrin receptor"
+      ],
+      "authors": [
+        {
+          "name": "Reyhan Dilsu Colpan",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        },
+        {
+          "name": "Tracey Dawn Bradshaw",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Nottingham"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Lymph Node Exosomes Delivery Attenuates Myocardial Ischemia-Reperfusion Injury via Regulating PTEN-PI3K/Akt Pathway Mediated Myocardiocyte Apoptosis",
+      "doi": "10.2147/ijn.s512135",
+      "href": "https://doi.org/10.2147/ijn.s512135",
+      "family": "barrier",
+      "terms": [
+        "exosome"
+      ],
+      "authors": [
+        {
+          "name": "Shuaihua Qiao",
+          "position": "first",
+          "country": "uk",
+          "institution": "King's College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "TCTAP A-101 Lymph Node Exosomes Delivery Attenuates Myocardial Ischemia-Reperfusion Injury via Regulating PTEN-PI3K/Akt Pathway Mediated Myocardiocyte Apoptosis",
+      "doi": "10.1016/j.jacc.2025.03.149",
+      "href": "https://doi.org/10.1016/j.jacc.2025.03.149",
+      "family": "barrier",
+      "terms": [
+        "exosome"
+      ],
+      "authors": [
+        {
+          "name": "Shuaihua Qiao",
+          "position": "first",
+          "country": "uk",
+          "institution": "King's College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Optimizing Exosome Lipid Hybrid Nanoparticles for Enhanced siRNA Delivery and Improved Therapeutic Anticancer Efficacy In Vivo",
+      "doi": "10.1021/acsnano.5c16991",
+      "href": "https://doi.org/10.1021/acsnano.5c16991",
+      "family": "barrier",
+      "terms": [
+        "exosome"
+      ],
+      "authors": [
+        {
+          "name": "Hend Mohamed Abdel‐Bar",
+          "position": "first",
+          "country": "uk",
+          "institution": "King's College London"
+        },
+        {
+          "name": "Khuloud T. Al‐Jamal",
+          "position": "last",
+          "country": "uk",
+          "institution": "King's College London"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Magnetic-field-driven targeting of exosomes modulates immune and metabolic changes in dystrophic muscle",
+      "doi": "10.1038/s41565-024-01725-y",
+      "href": "https://doi.org/10.1038/s41565-024-01725-y",
+      "family": "barrier",
+      "terms": [
+        "exosome"
+      ],
+      "authors": [
+        {
+          "name": "Chiara Villa",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Yvan Torrente",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Differential effects of FcRn antagonists on the subcellular trafficking of FcRn and albumin",
+      "doi": "10.1172/jci.insight.176166",
+      "href": "https://doi.org/10.1172/jci.insight.176166",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Guanglong Ma",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Southampton"
+        },
+        {
+          "name": "Elizabeth Sally Ward",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Southampton"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "FcRn inhibitors for myasthenia gravis",
+      "doi": "10.1002/14651858.cd016097",
+      "href": "https://doi.org/10.1002/14651858.cd016097",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Jon D. Sussman",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Manchester"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Unknown Immunoregulatory Effects of FcRn Inhibition by Efgartigimod in Myasthenia Gravis",
+      "doi": "10.1212/nxi.0000000000200455",
+      "href": "https://doi.org/10.1212/nxi.0000000000200455",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Maria Cristina Tarasco",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milano-Bicocca"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Targeting the neonatal Fc receptor (FcRn) in hematologic conditions with a focus on warm autoimmune hemolytic anemia",
+      "doi": "10.1016/j.blre.2025.101328",
+      "href": "https://doi.org/10.1016/j.blre.2025.101328",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Bruno Fattizzo",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "FcRn antagonist and C5 complement inhibitor as early rescue strategies in severe Myasthenia Gravis: a two-case report",
+      "doi": "10.3389/fimmu.2026.1818496",
+      "href": "https://doi.org/10.3389/fimmu.2026.1818496",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Mosè Parisi",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Stefania Paola Corti",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    },
+    {
+      "year": 2024,
+      "title": "Inhibition of FcRn with rozanolixizumab in adults with immune thrombocytopenia: Two randomised, double‐blind, placebo‐controlled phase 3 studies and their open‐label extension",
+      "doi": "10.1111/bjh.19858",
+      "href": "https://doi.org/10.1111/bjh.19858",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Nichola Cooper",
+          "position": "first",
+          "country": "uk",
+          "institution": "Imperial College London"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Response to comment on: “Emergent role of complement inhibitors in myasthenic crisis – Complement for crisis, FcRn for continuity (CNN-D-25–2177)”",
+      "doi": "10.1016/j.clineuro.2025.109068",
+      "href": "https://doi.org/10.1016/j.clineuro.2025.109068",
+      "family": "half_life",
+      "terms": [
+        "fcrn"
+      ],
+      "authors": [
+        {
+          "name": "Elena Rossini",
+          "position": "first",
+          "country": "it",
+          "institution": "Sapienza University of Rome"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "FVIII half-life products: A real-world experience",
+      "doi": "10.1016/j.thromres.2025.109306",
+      "href": "https://doi.org/10.1016/j.thromres.2025.109306",
+      "family": "half_life",
+      "terms": [
+        "half-life"
+      ],
+      "authors": [
+        {
+          "name": "Ezio Zanon",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Padua"
+        },
+        {
+          "name": "Paolo Simioni",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Padua"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Boosting peptide half-life: enabling efficient generation of Fc–peptide conjugates",
+      "doi": "10.1039/d6sc02646j",
+      "href": "https://doi.org/10.1039/d6sc02646j",
+      "family": "half_life",
+      "terms": [
+        "half-life"
+      ],
+      "authors": [
+        {
+          "name": "Mahri Park",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "David R. Spring",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2026,
+      "title": "Bifunctional Phagocytic Synapse Enhancers Remodel the Tumor Microenvironment to Overcome Immunosuppression",
+      "doi": "10.1158/0008-5472.can-25-5578",
+      "href": "https://doi.org/10.1158/0008-5472.can-25-5578",
+      "family": "half_life",
+      "terms": [
+        "half-life"
+      ],
+      "authors": [
+        {
+          "name": "Valerio Sabatino",
+          "position": "first",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        },
+        {
+          "name": "Gonçalo J. L. Bernardes",
+          "position": "last",
+          "country": "uk",
+          "institution": "University of Cambridge"
+        }
+      ]
+    },
+    {
+      "year": 2025,
+      "title": "Surface functionalization with short PAS-sequence affects H-ferritin nanocage stability",
+      "doi": "10.1016/j.ijbiomac.2025.147809",
+      "href": "https://doi.org/10.1016/j.ijbiomac.2025.147809",
+      "family": "half_life",
+      "terms": [
+        "half-life",
+        "pasylation"
+      ],
+      "authors": [
+        {
+          "name": "Ilaria Tagliolini",
+          "position": "first",
+          "country": "it",
+          "institution": "University of Milan"
+        },
+        {
+          "name": "Serena Mazzucchelli",
+          "position": "last",
+          "country": "it",
+          "institution": "University of Milan"
+        }
+      ]
+    }
+  ]
+}

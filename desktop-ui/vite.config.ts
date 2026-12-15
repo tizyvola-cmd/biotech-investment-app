@@ -33,6 +33,24 @@ function serveProjectData(): Plugin {
   };
 }
 
+/** Avoid ``crossorigin`` on CSS — some CF/browser paths drop the sheet if ACAO is missing. */
+function stripStylesheetCrossorigin(): Plugin {
+  return {
+    name: "strip-stylesheet-crossorigin",
+    transformIndexHtml(html) {
+      return html
+        .replace(
+          /<link rel="stylesheet" crossorigin href="/g,
+          '<link rel="stylesheet" href="',
+        )
+        .replace(
+          /<link rel="stylesheet" crossorigin="" href="/g,
+          '<link rel="stylesheet" href="',
+        );
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, __dirname, "");
   const forElectron = mode === "electron" || env.VITE_ELECTRON === "1";
@@ -40,7 +58,7 @@ export default defineConfig(({ mode }) => {
   return {
     root: __dirname,
     base: forElectron ? "./" : "/",
-    plugins: [react(), serveProjectData()],
+    plugins: [react(), serveProjectData(), stripStylesheetCrossorigin()],
     resolve: {
       alias: { "@": path.resolve(__dirname, "src") },
     },

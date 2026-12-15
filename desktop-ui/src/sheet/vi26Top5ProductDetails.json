@@ -1,0 +1,2648 @@
+{
+  "asof": "October 2026",
+  "disclaimer": {
+    "en": "Research-desk synthesis for investment analysis — not medical advice. Efficacy, eligibility and AE figures are indicative from public labels/trials and Vi26 notes.",
+    "it": "Sintesi da research desk per analisi di investimento — non è consiglio medico. Efficacia, eleggibilità e AE sono indicativi da label/trial pubblici e note Vi26."
+  },
+  "byId": {
+    "keytruda": {
+      "id": "keytruda",
+      "brand": "Keytruda (+Qlex)",
+      "inn": "pembrolizumab",
+      "co": "MSD",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Monoclonal antibody (IgG4); SC co-formulation with berahyaluronidase alfa (Qlex)",
+      "moa": "PD-1 checkpoint blockade — restores T-cell activity against tumour cells",
+      "target": "PD-1 (PDCD1)",
+      "summary": "Anchor PD-1 franchise across >40 oncology labels; LOE US 2028 / EU 2031. Defence via SC Qlex conversion.",
+      "indications": [
+        {
+          "name": "NSCLC (1L, PD-L1–selected and combo)",
+          "line": "1L",
+          "eligiblePct": "~25–35% of advanced NSCLC with PD-L1 TPS ≥50% monotherapy; broader with chemo combo",
+          "efficacy": "KEYNOTE-024/189: OS benefit vs chemo; median OS often >20–30 mo in high PD-L1",
+          "sideEffects": "Immune-related AEs: pneumonitis, colitis, hepatitis, endocrinopathies; infusion reactions"
+        },
+        {
+          "name": "Melanoma (adjuvant / metastatic)",
+          "line": "1L / adjuvant",
+          "eligiblePct": "Most unresectable/metastatic melanoma; adjuvant resected high-risk",
+          "efficacy": "KEYNOTE-006/054: durable OS / RFS gains vs ipilimumab or placebo",
+          "sideEffects": "Fatigue, rash, pruritus, diarrhoea; rare severe irAEs"
+        },
+        {
+          "name": "Multiple other solid tumours (MSI-H, HNSCC, RCC, etc.)",
+          "line": "mixed",
+          "eligiblePct": "Varies widely by biomarker (MSI-H ~2–4% of solid tumours; indication-specific)",
+          "efficacy": "Label-led ORR/OS by tumour type; tissue-agnostic MSI-H/dMMR approval",
+          "sideEffects": "Class PD-1 irAE profile"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ivonescimab",
+          "co": "Akeso · Summit",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph3",
+          "note": "HARMONi programme vs pembrolizumab"
+        },
+        {
+          "name": "Sac-TMT (sacituzumab tirumotecan)",
+          "co": "MSD · Kelun",
+          "modality": "ADC",
+          "moa": "TROP2-directed ADC",
+          "phase": "Ph3",
+          "note": "Internal hedge vs Keytruda franchise"
+        },
+        {
+          "name": "Pumitamig (BNT327)",
+          "co": "BioNTech · BMS",
+          "modality": "Bispecific antibody",
+          "moa": "PD-L1 × VEGF",
+          "phase": "Ph3",
+          "note": "Opdivo-franchise option"
+        },
+        {
+          "name": "Cemiplimab / other PD-1s",
+          "co": "Regeneron / various",
+          "modality": "mAb",
+          "moa": "PD-1",
+          "phase": "Approved/Ph3",
+          "note": "Same class competition"
+        },
+        {
+          "name": "PF-08634404 (SSGJ-707)",
+          "co": "Pfizer · 3SBio",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph3",
+          "note": "NSCLC, CRC, SCLC and endometrial Phase 3; ex-China licence July 2025"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Next-gen PD-1×VEGF / ADC combos",
+          "co": "Various",
+          "modality": "Bispecific / ADC",
+          "moa": "PD-1±VEGF or TROP2",
+          "phase": "Ph2",
+          "note": "Earlier-line displacement strategies"
+        }
+      ],
+      "competitorsPh1": [
+        {
+          "name": "CTX-8371",
+          "co": "Compass Therapeutics",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × PD-L1",
+          "phase": "Ph1",
+          "note": "NCT06150664; post-ICI dose expansion, ASCO 2026"
+        },
+        {
+          "name": "MK-2010 (LM-299)",
+          "co": "MSD · LaNova",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "NCT06650566; first-in-human data at AACR 2026"
+        },
+        {
+          "name": "CR-001",
+          "co": "Crescent Biopharma",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "NCT07335497 ASCEND; first patient February 2026"
+        },
+        {
+          "name": "CTX-10726",
+          "co": "Compass Therapeutics",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph1",
+          "note": "IND-enabling through 2025; company guided first Phase 1 data in H2 2026"
+        },
+        {
+          "name": "IMM2510",
+          "co": "ImmuneOnco · Instil",
+          "modality": "Bispecific antibody",
+          "moa": "PD-L1 × VEGF",
+          "phase": "Ph1/2",
+          "note": "China Phase 1/2; US Phase 1 opening, ASCO 2026"
+        },
+        {
+          "name": "MAX-10181",
+          "co": "Maxinovel",
+          "modality": "Small molecule",
+          "moa": "Oral PD-L1",
+          "phase": "Ph1",
+          "note": "NCT04122339; oral checkpoint, not an antibody"
+        }
+      ],
+      "competitorsPreclinical": [
+        {
+          "name": "IAR037",
+          "co": "Innovent",
+          "modality": "Bispecific antibody",
+          "moa": "CD40 × PD-L1",
+          "phase": "Preclinical",
+          "note": "IND-enabling as of AACR 2025; aimed at PD-1-resistant tumours. No registered trial on this desk"
+        },
+        {
+          "name": "HS1940",
+          "co": "Tharimmune",
+          "modality": "Bispecific antibody",
+          "moa": "PD-1 × VEGF",
+          "phase": "Preclinical",
+          "note": "Smaller-format bispecific; IND-enabling planned 2025. Not a registered trial on this desk"
+        }
+      ]
+    },
+    "darzalex": {
+      "id": "darzalex",
+      "brand": "Darzalex (+Faspro)",
+      "inn": "daratumumab",
+      "co": "Johnson & Johnson",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Monoclonal antibody (anti-CD38); Faspro = SC with recombinant hyaluronidase",
+      "moa": "CD38 binding → ADCML, CDC, ADCC and immunomodulation of immunosuppressive cells",
+      "target": "CD38",
+      "summary": "Myeloma backbone across lines; LOE US 2029 / EU 2031. Threatened by own BCMA CAR-T/bispecifics moved earlier.",
+      "indications": [
+        {
+          "name": "Multiple myeloma (NDMM and RRMM)",
+          "line": "1L–3L+",
+          "eligiblePct": "~All transplant-eligible/ineligible NDMM regimens increasingly include anti-CD38; RRMM broad",
+          "efficacy": "CASSIOPEIA, MAIA, ALCYONE, APOLLO: deep MRD− and PFS/OS gains in combo",
+          "sideEffects": "Infusion/SC reactions, neutropenia, infections, interference with blood typing"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Carvykti (ciltacabtagene autoleucel)",
+          "co": "J&J · Legend",
+          "modality": "Autologous CAR-T",
+          "moa": "BCMA-directed CAR-T",
+          "phase": "Approved/earlier-line Ph3",
+          "note": "J&J replacing Darzalex before LOE"
+        },
+        {
+          "name": "Tecvayli (teclistamab)",
+          "co": "J&J",
+          "modality": "Bispecific antibody",
+          "moa": "BCMA × CD3",
+          "phase": "Approved/earlier lines",
+          "note": "Off-the-shelf BCMA T-cell engager"
+        },
+        {
+          "name": "Elranatamab / linvoseltamab",
+          "co": "Pfizer / Regeneron",
+          "modality": "Bispecific",
+          "moa": "BCMA × CD3",
+          "phase": "Approved/Ph3",
+          "note": "Class BCMA engagers"
+        },
+        {
+          "name": "Isatuximab",
+          "co": "Sanofi",
+          "modality": "mAb",
+          "moa": "CD38",
+          "phase": "Approved",
+          "note": "Same-target CD38 competitor"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "GPRC5D / FcRH5 bispecifics",
+          "co": "Various",
+          "modality": "Bispecific",
+          "moa": "GPRC5D×CD3 / FcRH5×CD3",
+          "phase": "Ph2/Ph3",
+          "note": "Post-BCMA myeloma"
+        }
+      ]
+    },
+    "opdivo": {
+      "id": "opdivo",
+      "brand": "Opdivo (+Qvantig)",
+      "inn": "nivolumab",
+      "co": "Bristol Myers Squibb",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Monoclonal antibody (IgG4); Qvantig = SC formulation",
+      "moa": "PD-1 blockade — cytotoxic T-cell reactivation",
+      "target": "PD-1",
+      "summary": "Second PD-1 franchise; LOE US 2028 / EU ~2030. BMS optioning BNT327 as in-house successor path.",
+      "indications": [
+        {
+          "name": "Melanoma, NSCLC, RCC, UC, HNSCC, adjuvant settings",
+          "line": "1L / adjuvant / 2L",
+          "eligiblePct": "Broad solid-tumour share; often combo with ipilimumab or chemo",
+          "efficacy": "CheckMate programmes: OS benefit across multiple tumours",
+          "sideEffects": "irAEs similar to pembrolizumab; higher with nivo+ipi"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Pumitamig (BNT327)",
+          "co": "BioNTech · BMS",
+          "modality": "Bispecific",
+          "moa": "PD-L1 × VEGF",
+          "phase": "Ph3",
+          "note": "BMS successor option"
+        },
+        {
+          "name": "Ivonescimab",
+          "co": "Akeso · Summit",
+          "modality": "Bispecific",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph3",
+          "note": "Cross-franchise PD-(L)1 threat"
+        },
+        {
+          "name": "Pembrolizumab / other PD-1s",
+          "co": "MSD / various",
+          "modality": "mAb",
+          "moa": "PD-1",
+          "phase": "Approved",
+          "note": "Same-class share shift"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Novel PD-1×VEGF / IO combos",
+          "co": "Various",
+          "modality": "Bispecific / combo",
+          "moa": "PD-1±VEGF",
+          "phase": "Ph2",
+          "note": ""
+        }
+      ]
+    },
+    "tagrisso": {
+      "id": "tagrisso",
+      "brand": "Tagrisso",
+      "inn": "osimertinib",
+      "co": "AstraZeneca",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Small-molecule TKI (oral)",
+      "moa": "Irreversible EGFR TKI with activity on sensitising and T790M mutations; CNS penetration",
+      "target": "EGFR (incl. T790M)",
+      "summary": "Standard 1L EGFR-mutant NSCLC; LOE ~2032. Threatened by next-gen EGFR, bispecifics and ADCs in resistance.",
+      "indications": [
+        {
+          "name": "EGFR-mutant NSCLC (1L, adjuvant, T790M)",
+          "line": "1L / adjuvant",
+          "eligiblePct": "~10–15% of NSCLC in West (higher in Asia) harbour EGFR sensitising mutations",
+          "efficacy": "FLAURA/ADAURA: mPFS ~18.9 mo 1L; adjuvant DFS benefit",
+          "sideEffects": "Diarrhoea, rash, ILD/pneumonitis (rare but serious), QT prolongation, cytopenias"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Amivantamab + lazertinib",
+          "co": "J&J",
+          "modality": "Bispecific + TKI",
+          "moa": "EGFR×MET + EGFR TKI",
+          "phase": "Ph3/approved combo settings",
+          "note": "MARIPOSA programme"
+        },
+        {
+          "name": "Datopotamab deruxtecan / other ADCs",
+          "co": "AZ · Daiichi / others",
+          "modality": "ADC",
+          "moa": "TROP2 / HER3 ADCs",
+          "phase": "Ph3",
+          "note": "Post-EGFR resistance"
+        },
+        {
+          "name": "Furmonertinib / other 3rd-gen EGFR",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "EGFR",
+          "phase": "Ph3",
+          "note": "Same-class TKIs"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "4th-gen EGFR / C797S inhibitors",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "EGFR C797S",
+          "phase": "Ph1/2",
+          "note": "Osimertinib-resistance mutations"
+        }
+      ]
+    },
+    "imfinzi": {
+      "id": "imfinzi",
+      "brand": "Imfinzi",
+      "inn": "durvalumab",
+      "co": "AstraZeneca",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Monoclonal antibody (IgG1)",
+      "moa": "PD-L1 blockade — prevents PD-1/PD-L1 inhibitory signalling",
+      "target": "PD-L1 (CD274)",
+      "summary": "PACIFIC-defined unresectable stage III NSCLC franchise plus expanding tumour list; LOE ~2031–32.",
+      "indications": [
+        {
+          "name": "Unresectable stage III NSCLC (PACIFIC)",
+          "line": "consolidation / 1L setting",
+          "eligiblePct": "Stage III unresectable after chemoradiation — minority of lung cancer but high value",
+          "efficacy": "PACIFIC: durable OS benefit vs placebo after CRT",
+          "sideEffects": "Pneumonitis, irAEs class effect"
+        },
+        {
+          "name": "Biliary tract, bladder, other",
+          "line": "1L combo",
+          "eligiblePct": "Indication-specific biomarker/clinical eligibility",
+          "efficacy": "TOPAZ-1 and other programmes show OS gains in combo",
+          "sideEffects": "Class PD-L1 irAEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Other PD-(L)1 consolidations",
+          "co": "Various",
+          "modality": "mAb",
+          "moa": "PD-1/PD-L1",
+          "phase": "Ph3",
+          "note": "Share of stage III niche"
+        },
+        {
+          "name": "Ivonescimab / BNT327",
+          "co": "Summit / BioNTech·BMS",
+          "modality": "Bispecific",
+          "moa": "PD-1 or PD-L1 × VEGF",
+          "phase": "Ph3",
+          "note": "Upstream IO displacement"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Novel IO + ADC peri-CRT",
+          "co": "Various",
+          "modality": "Combo",
+          "moa": "PD-L1 + ADC",
+          "phase": "Ph2",
+          "note": ""
+        }
+      ]
+    },
+    "verzenio_kisqali": {
+      "id": "verzenio_kisqali",
+      "brand": "Verzenio · Kisqali",
+      "inn": "abemaciclib · ribociclib",
+      "co": "Eli Lilly · Novartis",
+      "role": "incumbent",
+      "area": "Oncology & haem-onc",
+      "modality": "Small-molecule oral CDK4/6 inhibitors",
+      "moa": "CDK4/6 inhibition → G1 arrest in HR+ breast cancer cells",
+      "target": "CDK4/6",
+      "summary": "HR+/HER2− breast cancer oral backbone ($5.7bn + $4.8bn); LOE 2031–32.",
+      "indications": [
+        {
+          "name": "HR+/HER2− advanced breast cancer",
+          "line": "1L / 2L",
+          "eligiblePct": "~70% of breast cancers are HR+; CDK4/6+ET is 1L SoC in advanced disease",
+          "efficacy": "MONALEESA / MONARCH: OS and PFS gains with AI or fulvestrant",
+          "sideEffects": "Neutropenia (esp. palbo/ribo), diarrhoea (abema), QTc (ribo), ILD rare"
+        },
+        {
+          "name": "Adjuvant high-risk early breast cancer (abema/ribo labels)",
+          "line": "adjuvant",
+          "eligiblePct": "Node-positive / high-risk early HR+ subset",
+          "efficacy": "monarchE / NATALEE: iDFS benefit",
+          "sideEffects": "As above; longer exposure tolerability matters"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Oral SERDs (camizestrant, giredestrant, etc.)",
+          "co": "AZ / Roche / others",
+          "modality": "Small molecule",
+          "moa": "ESR1 degrader",
+          "phase": "Ph3",
+          "note": "Endocrine backbone evolution"
+        },
+        {
+          "name": "PI3K / AKT / PARP combos",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "PIK3CA/AKT/PARP",
+          "phase": "Ph3",
+          "note": "Genomic-selected post-CDK"
+        },
+        {
+          "name": "Novel CDK2/4/6 next-gen",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "CDK2/4/6",
+          "phase": "Ph2/3",
+          "note": "Resistance after CDK4/6"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "PROTAC estrogen receptor degraders",
+          "co": "Various",
+          "modality": "Degrader",
+          "moa": "ER PROTAC",
+          "phase": "Ph1/2",
+          "note": ""
+        }
+      ]
+    },
+    "ivonescimab": {
+      "id": "ivonescimab",
+      "brand": "Ivonescimab",
+      "inn": "ivonescimab",
+      "co": "Akeso · Summit",
+      "role": "challenger",
+      "area": "Oncology & haem-onc",
+      "modality": "Bispecific antibody",
+      "moa": "Simultaneous PD-1 blockade and VEGF neutralisation",
+      "target": "PD-1 × VEGF",
+      "summary": "Leading PD-1×VEGF threat to Keytruda; China-approved; US/EU via HARMONi-7.",
+      "indications": [
+        {
+          "name": "NSCLC (vs pembrolizumab, HARMONi-2)",
+          "line": "1L (investigational US/EU)",
+          "eligiblePct": "PD-L1–selected / broad NSCLC populations in HARMONi programme",
+          "efficacy": "HARMONi-2: mOS 30.8 vs 22.6 mo pembrolizumab; HR death −27% (−42% PD-L1 high)",
+          "sideEffects": "Combined IO + anti-VEGF risks: hypertension, bleeding, proteinuria, irAEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Keytruda",
+          "co": "MSD",
+          "modality": "mAb",
+          "moa": "PD-1",
+          "phase": "Approved",
+          "note": "Incumbent benchmark"
+        },
+        {
+          "name": "Pumitamig (BNT327)",
+          "co": "BioNTech · BMS",
+          "modality": "Bispecific",
+          "moa": "PD-L1 × VEGF",
+          "phase": "Ph3",
+          "note": "Closest mechanistic peer"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Other PD-1×VEGF constructs",
+          "co": "Various",
+          "modality": "Bispecific",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph2",
+          "note": ""
+        }
+      ]
+    },
+    "sac_tmt": {
+      "id": "sac_tmt",
+      "brand": "Sac-TMT",
+      "inn": "sacituzumab tirumotecan",
+      "co": "MSD · Kelun",
+      "role": "challenger",
+      "area": "Oncology & haem-onc",
+      "modality": "Antibody–drug conjugate (ADC)",
+      "moa": "TROP2-targeted delivery of topoisomerase-I payload",
+      "target": "TROP2",
+      "summary": "MSD internal ADC hedge eroding Keytruda economics from inside.",
+      "indications": [
+        {
+          "name": "NSCLC / solid tumours (registrational paths)",
+          "line": "2L+ → earlier (programme-dependent)",
+          "eligiblePct": "TROP2-expressing tumours — large fraction of NSCLC and breast",
+          "efficacy": "Reported ~45% reduction in risk of death in highlighted dataset (Vi26)",
+          "sideEffects": "Payload cytopenias, mucositis, diarrhoea, ILD risk (ADC class)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Datopotamab deruxtecan",
+          "co": "AZ · Daiichi",
+          "modality": "ADC",
+          "moa": "TROP2-DXd",
+          "phase": "Ph3/approved settings",
+          "note": "Peer TROP2 ADC"
+        },
+        {
+          "name": "Trodelvy (sacituzumab govitecan)",
+          "co": "Gilead",
+          "modality": "ADC",
+          "moa": "TROP2-SN38",
+          "phase": "Approved",
+          "note": "First TROP2 ADC"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Next TROP2 / HER3 ADCs",
+          "co": "Various",
+          "modality": "ADC",
+          "moa": "TROP2/HER3",
+          "phase": "Ph2",
+          "note": ""
+        }
+      ]
+    },
+    "pumitamig": {
+      "id": "pumitamig",
+      "brand": "Pumitamig (BNT327)",
+      "inn": "pumitamig",
+      "co": "BioNTech · BMS",
+      "role": "challenger",
+      "area": "Oncology & haem-onc",
+      "modality": "Bispecific antibody",
+      "moa": "PD-L1 blockade combined with VEGF pathway inhibition",
+      "target": "PD-L1 × VEGF",
+      "summary": "BMS option on Opdivo successor; second PD-L1×VEGF after ivonescimab class.",
+      "indications": [
+        {
+          "name": "Solid tumours incl. NSCLC (dev.)",
+          "line": "1L investigational",
+          "eligiblePct": "PD-L1 / VEGF biology-selected populations",
+          "efficacy": "Early data support IO+anti-angiogenic dual blockade thesis",
+          "sideEffects": "irAEs + anti-VEGF AEs (HTN, bleeding, proteinuria)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ivonescimab",
+          "co": "Akeso · Summit",
+          "modality": "Bispecific",
+          "moa": "PD-1 × VEGF",
+          "phase": "Ph3",
+          "note": "Lead peer"
+        },
+        {
+          "name": "Opdivo / Keytruda",
+          "co": "BMS / MSD",
+          "modality": "mAb",
+          "moa": "PD-1",
+          "phase": "Approved",
+          "note": "Incumbents to displace"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "carvykti_tecvayli": {
+      "id": "carvykti_tecvayli",
+      "brand": "Carvykti · Tecvayli",
+      "inn": "ciltacabtagene autoleucel · teclistamab",
+      "co": "J&J · Legend",
+      "role": "challenger",
+      "area": "Oncology & haem-onc",
+      "modality": "Autologous BCMA CAR-T · BCMA×CD3 bispecific",
+      "moa": "Redirected T-cell killing of BCMA+ myeloma cells (cellular vs off-the-shelf engager)",
+      "target": "BCMA (TNFRSF17)",
+      "summary": "J&J moving BCMA modalities into earlier myeloma lines to replace Darzalex pre-LOE.",
+      "indications": [
+        {
+          "name": "RRMM → earlier lines (CARTITUDE / MajesTEC programmes)",
+          "line": "2L+ moving earlier",
+          "eligiblePct": "BCMA+ myeloma — nearly all myeloma patients",
+          "efficacy": "High ORR/MRD− rates; earlier-line Ph3 seeking SoC displacement",
+          "sideEffects": "CRS, ICANS, infections, cytopenias; REMS for both modalities"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Darzalex",
+          "co": "J&J",
+          "modality": "mAb",
+          "moa": "CD38",
+          "phase": "Approved",
+          "note": "Incumbent being replaced"
+        },
+        {
+          "name": "Abecma / elranatamab / linvoseltamab",
+          "co": "BMS / Pfizer / Regeneron",
+          "modality": "CAR-T / bispecific",
+          "moa": "BCMA",
+          "phase": "Approved/Ph3",
+          "note": "BCMA class peers"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "GPRC5D engagers (talquetamab etc.)",
+          "co": "J&J / others",
+          "modality": "Bispecific",
+          "moa": "GPRC5D×CD3",
+          "phase": "Approved/Ph2",
+          "note": "Post-BCMA"
+        }
+      ]
+    },
+    "keytruda_qlex": {
+      "id": "keytruda_qlex",
+      "brand": "Keytruda Qlex",
+      "inn": "pembrolizumab + berahyaluronidase alfa",
+      "co": "MSD",
+      "role": "challenger",
+      "area": "Oncology & haem-onc",
+      "modality": "Subcutaneous co-formulation (mAb + hyaluronidase)",
+      "moa": "Same PD-1 blockade as IV Keytruda; SC delivery for clinic conversion",
+      "target": "PD-1",
+      "summary": "Internal defence: convert patients to SC ahead of 2028 biosimilars.",
+      "indications": [
+        {
+          "name": "Labels mirroring IV pembrolizumab (conversion)",
+          "line": "same as IV Keytruda",
+          "eligiblePct": "Patients suitable for SC administration in oncology clinics",
+          "efficacy": "PK bridging / clinical parity programmes vs IV",
+          "sideEffects": "Injection-site reactions plus class PD-1 irAEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Pembrolizumab biosimilars",
+          "co": "Various",
+          "modality": "mAb biosimilar",
+          "moa": "PD-1",
+          "phase": "Ph3/filing wave post-2028",
+          "note": "Primary LOE threat"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "eliquis": {
+      "id": "eliquis",
+      "brand": "Eliquis (alliance)",
+      "inn": "apixaban",
+      "co": "BMS + Pfizer",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule oral anticoagulant",
+      "moa": "Direct factor Xa inhibition — reduces thrombin generation",
+      "target": "Factor Xa",
+      "summary": "Largest AF/VTE franchise ($22.4bn); LOE US 2028 / EU ~2026. FXI class largely failed → generics win.",
+      "indications": [
+        {
+          "name": "Non-valvular atrial fibrillation (stroke prevention)",
+          "line": "1L",
+          "eligiblePct": "~Most NVAF patients indicated for OAC; Eliquis leading share among DOACs",
+          "efficacy": "ARISTOTLE: superior stroke reduction and less major bleed vs warfarin",
+          "sideEffects": "Bleeding (GI, intracranial rare), anaemia; no routine INR but reversal limited"
+        },
+        {
+          "name": "VTE treatment / prophylaxis",
+          "line": "1L",
+          "eligiblePct": "Provoked/unprovoked VTE adult population",
+          "efficacy": "AMPLIFY: non-inferior efficacy, less bleeding vs conventional therapy",
+          "sideEffects": "Bleeding risk; dose adjust in renal impairment"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Asundexian",
+          "co": "Bayer",
+          "modality": "Small molecule",
+          "moa": "Factor XIa inhibitor",
+          "phase": "Ph3 (programme setbacks)",
+          "note": "FXI thesis largely failed"
+        },
+        {
+          "name": "Milvexian",
+          "co": "BMS · J&J",
+          "modality": "Small molecule",
+          "moa": "Factor XIa",
+          "phase": "Ph3",
+          "note": "Remaining FXI bet"
+        },
+        {
+          "name": "Abelacimab",
+          "co": "Anthos",
+          "modality": "mAb",
+          "moa": "Factor XI/XIa",
+          "phase": "Ph3",
+          "note": "Antibody FXI approach"
+        },
+        {
+          "name": "Apixaban generics",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "Factor Xa",
+          "phase": "Post-LOE",
+          "note": "Primary value shift"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Other FXI/FXIa assets",
+          "co": "Various",
+          "modality": "mAb / SM",
+          "moa": "FXI",
+          "phase": "Ph2",
+          "note": "High attrition"
+        }
+      ]
+    },
+    "farxiga": {
+      "id": "farxiga",
+      "brand": "Farxiga/Forxiga",
+      "inn": "dapagliflozin",
+      "co": "AstraZeneca",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule oral SGLT2 inhibitor",
+      "moa": "SGLT2 inhibition → glucosuria, haemodynamic and cardiorenal protection",
+      "target": "SGLT2",
+      "summary": "Cardiorenal SGLT2 leader; LOE US 2028.",
+      "indications": [
+        {
+          "name": "T2D, HFrEF/HFpEF, CKD",
+          "line": "1L add-on",
+          "eligiblePct": "Broad T2D + expanding HF/CKD labels",
+          "efficacy": "DAPA-HF, DELIVER, DAPA-CKD: OS/HHF and renal endpoints",
+          "sideEffects": "Genital infections, volume depletion, rare DKA"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Jardiance (empagliflozin)",
+          "co": "BI · Lilly",
+          "modality": "Small molecule",
+          "moa": "SGLT2",
+          "phase": "Approved",
+          "note": "Peer SGLT2"
+        },
+        {
+          "name": "Dapagliflozin generics",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "SGLT2",
+          "phase": "Post-LOE",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "vyndaqel": {
+      "id": "vyndaqel",
+      "brand": "Vyndaqel family",
+      "inn": "tafamidis",
+      "co": "Pfizer",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule TTR stabiliser (oral)",
+      "moa": "Stabilises transthyretin tetramer → slows amyloidogenesis",
+      "target": "TTR",
+      "summary": "ATTR-CM franchise under attack from next stabilisers and silencers.",
+      "indications": [
+        {
+          "name": "ATTR cardiomyopathy / polyneuropathy (labels vary)",
+          "line": "1L",
+          "eligiblePct": "Wild-type + hereditary ATTR-CM diagnosed population (growing with awareness)",
+          "efficacy": "ATTR-ACT: reduced mortality and CV hospitalisations",
+          "sideEffects": "UTI, diarrhoea, flatulence; generally well tolerated"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Attruby (acoramidis)",
+          "co": "BridgeBio",
+          "modality": "Small molecule",
+          "moa": "TTR stabiliser",
+          "phase": "Approved/Ph3",
+          "note": "Next stabiliser"
+        },
+        {
+          "name": "Amvuttra (vutrisiran)",
+          "co": "Alnylam",
+          "modality": "siRNA",
+          "moa": "TTR knockdown",
+          "phase": "Approved/expanding",
+          "note": "Silencer class"
+        },
+        {
+          "name": "Wainua (eplontersen)",
+          "co": "Ionis · AZ",
+          "modality": "ASO",
+          "moa": "TTR knockdown",
+          "phase": "Approved",
+          "note": "ASO silencer"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "NTLA-2001 / gene editing",
+          "co": "Intellia",
+          "modality": "In vivo CRISPR",
+          "moa": "TTR knockout",
+          "phase": "Ph1/2–3 path",
+          "note": "One-and-done thesis"
+        }
+      ]
+    },
+    "jardiance": {
+      "id": "jardiance",
+      "brand": "Jardiance",
+      "inn": "empagliflozin",
+      "co": "Boehringer Ingelheim · Lilly",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule oral SGLT2 inhibitor",
+      "moa": "SGLT2 inhibition with proven CV death benefit",
+      "target": "SGLT2",
+      "summary": "Peer to Farxiga in HF/CKD/T2D; LOE pressure same class.",
+      "indications": [
+        {
+          "name": "T2D, HFrEF/HFpEF, CKD",
+          "line": "1L add-on",
+          "eligiblePct": "Broad overlapping with dapagliflozin",
+          "efficacy": "EMPA-REG, EMPEROR, EMPA-KIDNEY",
+          "sideEffects": "Genital infections, volume depletion, rare DKA"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Farxiga",
+          "co": "AZ",
+          "modality": "Small molecule",
+          "moa": "SGLT2",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "Empagliflozin generics",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "SGLT2",
+          "phase": "Post-LOE",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "repatha": {
+      "id": "repatha",
+      "brand": "Repatha",
+      "inn": "evolocumab",
+      "co": "Amgen",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Monoclonal antibody (SC)",
+      "moa": "PCSK9 inhibition → increased LDL-receptor recycling → lower LDL-C",
+      "target": "PCSK9",
+      "summary": "PCSK9 mAb for hypercholesterolaemia; oral/siRNA challengers emerging.",
+      "indications": [
+        {
+          "name": "HeFH / ASCVD needing further LDL-C lowering",
+          "line": "2L+ after statin",
+          "eligiblePct": "~High-risk ASCVD not at LDL goal on max statin ± ezetimibe",
+          "efficacy": "FOURIER: MACE reduction",
+          "sideEffects": "Injection-site reactions, nasopharyngitis; very low LDL generally well tolerated"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Praluent (alirocumab)",
+          "co": "Sanofi · Regeneron",
+          "modality": "mAb",
+          "moa": "PCSK9",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "Leqvio (inclisiran)",
+          "co": "Novartis",
+          "modality": "siRNA",
+          "moa": "PCSK9 knockdown",
+          "phase": "Approved",
+          "note": "Twice-yearly dosing"
+        },
+        {
+          "name": "Oral PCSK9 / ANGPTL3",
+          "co": "Various",
+          "modality": "SM / mAb",
+          "moa": "PCSK9 / ANGPTL3",
+          "phase": "Ph2/3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "xarelto_opsumit": {
+      "id": "xarelto_opsumit",
+      "brand": "Xarelto (US) · Opsumit",
+      "inn": "rivaroxaban · macitentan",
+      "co": "J&J / others",
+      "role": "incumbent",
+      "area": "Cardiovascular & renal",
+      "modality": "Oral FXa inhibitor · oral ERA",
+      "moa": "Factor Xa inhibition · endothelin-receptor antagonism (PAH)",
+      "target": "Factor Xa · ETRA",
+      "summary": "Combined cardio-renal other bucket in Vi26 cliff set.",
+      "indications": [
+        {
+          "name": "AF/VTE/PAD (Xarelto); PAH (Opsumit)",
+          "line": "1L / specialty",
+          "eligiblePct": "Indication-specific",
+          "efficacy": "ROCKET-AF etc.; SERAPHIN for macitentan",
+          "sideEffects": "Bleeding (Xarelto); hepatotoxicity/teratogenicity (ERA class)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Eliquis / DOAC generics",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "Factor Xa",
+          "phase": "Approved/generics",
+          "note": ""
+        },
+        {
+          "name": "Newer PAH agents",
+          "co": "Various",
+          "modality": "ERA / prostacyclin / sGC",
+          "moa": "PAH pathways",
+          "phase": "Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "attruby": {
+      "id": "attruby",
+      "brand": "Attruby (acoramidis)",
+      "inn": "acoramidis",
+      "co": "BridgeBio",
+      "role": "challenger",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule oral",
+      "moa": "TTR stabiliser (next-gen)",
+      "target": "TTR",
+      "summary": "Challenges tafamidis on stabilisation potency",
+      "indications": [
+        {
+          "name": "ATTR-CM",
+          "line": "1L",
+          "eligiblePct": "Diagnosed ATTR-CM",
+          "efficacy": "ATTRibute-CM: stabiliser endpoints vs placebo",
+          "sideEffects": "Generally well tolerated; GI events"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Vyndaqel / Eliquis / Farxiga / Jardiance",
+          "co": "Pfizer / BMS·Pfizer / AZ / BI·Lilly",
+          "modality": "Various",
+          "moa": "TTR / FXa / SGLT2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "amvuttra": {
+      "id": "amvuttra",
+      "brand": "Amvuttra (vutrisiran)",
+      "inn": "vutrisiran",
+      "co": "Alnylam",
+      "role": "challenger",
+      "area": "Cardiovascular & renal",
+      "modality": "GalNAc-siRNA (SC)",
+      "moa": "Hepatic TTR mRNA knockdown",
+      "target": "TTR mRNA",
+      "summary": "Silencer expanding in ATTR",
+      "indications": [
+        {
+          "name": "ATTR-PN / ATTR-CM expansion",
+          "line": "1L–2L",
+          "eligiblePct": "Hereditary ATTR-PN; CM programmes",
+          "efficacy": "HELIOS: TTR knockdown and clinical endpoints",
+          "sideEffects": "Injection-site, LFTs, vitamin A decrease"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Vyndaqel / Eliquis / Farxiga / Jardiance",
+          "co": "Pfizer / BMS·Pfizer / AZ / BI·Lilly",
+          "modality": "Various",
+          "moa": "TTR / FXa / SGLT2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "wainua": {
+      "id": "wainua",
+      "brand": "Wainua (eplontersen)",
+      "inn": "eplontersen",
+      "co": "Ionis · AstraZeneca",
+      "role": "challenger",
+      "area": "Cardiovascular & renal",
+      "modality": "Antisense oligonucleotide",
+      "moa": "TTR mRNA degradation",
+      "target": "TTR mRNA",
+      "summary": "ASO competitor to siRNA",
+      "indications": [
+        {
+          "name": "ATTR polyneuropathy",
+          "line": "1L",
+          "eligiblePct": "hATTR-PN",
+          "efficacy": "NEURO-TTRansform",
+          "sideEffects": "Injection-site, thrombocytopenia monitor, vitamin A"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Vyndaqel / Eliquis / Farxiga / Jardiance",
+          "co": "Pfizer / BMS·Pfizer / AZ / BI·Lilly",
+          "modality": "Various",
+          "moa": "TTR / FXa / SGLT2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "asundexian": {
+      "id": "asundexian",
+      "brand": "Asundexian",
+      "inn": "asundexian",
+      "co": "Bayer",
+      "role": "challenger",
+      "area": "Cardiovascular & renal",
+      "modality": "Small molecule",
+      "moa": "Factor XIa inhibition",
+      "target": "FXIa",
+      "summary": "Ph3 setbacks — FXI class risk case",
+      "indications": [
+        {
+          "name": "Stroke / AF (Ph3)",
+          "line": "investigational",
+          "eligiblePct": "AF / secondary stroke prevention populations",
+          "efficacy": "OCEANIC programme — major efficacy setbacks reported",
+          "sideEffects": "Bleeding theoretically lower than FXa; programme-dependent"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Vyndaqel / Eliquis / Farxiga / Jardiance",
+          "co": "Pfizer / BMS·Pfizer / AZ / BI·Lilly",
+          "modality": "Various",
+          "moa": "TTR / FXa / SGLT2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "axa_sglt2_generics": {
+      "id": "axa_sglt2_generics",
+      "brand": "Apixaban, dapagliflozin and empagliflozin generics",
+      "inn": "multiple",
+      "co": "Various",
+      "role": "challenger",
+      "area": "Cardiovascular & renal",
+      "modality": "Small-molecule generics",
+      "moa": "Factor Xa / SGLT2",
+      "target": "FXa / SGLT2",
+      "summary": "Value shifts to generics when successors fail",
+      "indications": [
+        {
+          "name": "ATTR or anticoagulation / SGLT2 settings (see label)",
+          "line": "1L–2L",
+          "eligiblePct": "Population depends on asset class",
+          "efficacy": "See registrational programmes",
+          "sideEffects": "Class-specific AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Vyndaqel / Eliquis / Farxiga / Jardiance",
+          "co": "Pfizer / BMS·Pfizer / AZ / BI·Lilly",
+          "modality": "Various",
+          "moa": "TTR / FXa / SGLT2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "dupixent": {
+      "id": "dupixent",
+      "brand": "Dupixent",
+      "inn": "dupilumab",
+      "co": "Sanofi · Regeneron",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody (SC)",
+      "moa": "IL-4Rα blockade → dual IL-4/IL-13 pathway inhibition (type 2 inflammation)",
+      "target": "IL-4Rα",
+      "summary": "Type-2 franchise across AD, asthma, COPD, CRSwNP; LOE later decade — oral peptides & OX40 axis attacking.",
+      "indications": [
+        {
+          "name": "Atopic dermatitis",
+          "line": "1L systemic biologic",
+          "eligiblePct": "Moderate–severe AD failing topicals — large adult/adolescent pool",
+          "efficacy": "SOLO/CHRONOS: EASI-75 / IGA gains",
+          "sideEffects": "Conjunctivitis, injection-site, eosinophilia, oral herpes"
+        },
+        {
+          "name": "Asthma / COPD / CRSwNP / EoE (labels)",
+          "line": "add-on",
+          "eligiblePct": "Type-2 high phenotypes",
+          "efficacy": "QUEST, BOREAS/NOTUS etc.",
+          "sideEffects": "Class type-2 biologic AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Amlitelimab",
+          "co": "Sanofi",
+          "modality": "mAb",
+          "moa": "OX40L",
+          "phase": "Ph3",
+          "note": "Internal successor path"
+        },
+        {
+          "name": "Rocatinlimab",
+          "co": "Amgen · Kyowa",
+          "modality": "mAb",
+          "moa": "OX40",
+          "phase": "Ph3",
+          "note": "OX40 competitor"
+        },
+        {
+          "name": "Ebglyss (lebrikizumab) · Nemluvio (nemolizumab)",
+          "co": "Lilly / Galderma",
+          "modality": "mAb",
+          "moa": "IL-13 · IL-31R",
+          "phase": "Approved",
+          "note": "AD share split"
+        },
+        {
+          "name": "Icotrokinra",
+          "co": "J&J",
+          "modality": "Oral peptide",
+          "moa": "IL-23",
+          "phase": "Ph3",
+          "note": "Oral convenience threat in plaque psoriasis; AD crossover watch"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "cosentyx": {
+      "id": "cosentyx",
+      "brand": "Cosentyx",
+      "inn": "secukinumab",
+      "co": "Novartis",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody (SC)",
+      "moa": "IL-17A neutralisation",
+      "target": "IL-17A",
+      "summary": "Psoriasis / PsA / AS IL-17 leader under pressure from IL-17A/F and oral IL-23.",
+      "indications": [
+        {
+          "name": "Plaque psoriasis, PsA, axSpA",
+          "line": "1L biologic",
+          "eligiblePct": "Moderate–severe plaque psoriasis ~ candidates for systemic Rx",
+          "efficacy": "FIXTURE/ERASURE: PASI90/100 rates",
+          "sideEffects": "Candida infections, neutropenia, IBD caution, injection-site"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Bimzelx (bimekizumab)",
+          "co": "UCB",
+          "modality": "mAb",
+          "moa": "IL-17A and IL-17F",
+          "phase": "Approved",
+          "note": "Dual IL-17"
+        },
+        {
+          "name": "Icotrokinra",
+          "co": "J&J",
+          "modality": "Oral peptide",
+          "moa": "IL-23",
+          "phase": "Ph3",
+          "note": "Oral switch threat"
+        },
+        {
+          "name": "Tremfya / Skyrizi",
+          "co": "J&J / AbbVie",
+          "modality": "mAb",
+          "moa": "IL-23",
+          "phase": "Approved",
+          "note": "IL-23 class"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "tremfya": {
+      "id": "tremfya",
+      "brand": "Tremfya",
+      "inn": "guselkumab",
+      "co": "Johnson & Johnson",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody (SC)",
+      "moa": "IL-23 p19 inhibition",
+      "target": "IL-23 (p19)",
+      "summary": "IL-23 psoriasis/PsA franchise; oral icotrokinra is J&J's own disruption risk/opportunity.",
+      "indications": [
+        {
+          "name": "Plaque psoriasis, PsA",
+          "line": "1L biologic",
+          "eligiblePct": "Moderate–severe psoriasis systemic candidates",
+          "efficacy": "VOYAGE: durable PASI90",
+          "sideEffects": "Infections, injection-site, headache"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Icotrokinra",
+          "co": "J&J",
+          "modality": "Oral peptide",
+          "moa": "IL-23",
+          "phase": "Ph3",
+          "note": "Internal oral"
+        },
+        {
+          "name": "Skyrizi (risankizumab)",
+          "co": "AbbVie",
+          "modality": "mAb",
+          "moa": "IL-23",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "Bimzelx",
+          "co": "UCB",
+          "modality": "mAb",
+          "moa": "IL-17A/F",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "taltz": {
+      "id": "taltz",
+      "brand": "Taltz",
+      "inn": "ixekizumab",
+      "co": "Eli Lilly",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody",
+      "moa": "IL-17A neutralisation",
+      "target": "IL-17A",
+      "summary": "IL-17 peer to Cosentyx.",
+      "indications": [
+        {
+          "name": "Psoriasis, PsA, axSpA",
+          "line": "1L biologic",
+          "eligiblePct": "Similar to other IL-17s",
+          "efficacy": "UNCOVER: high PASI100 rates",
+          "sideEffects": "Candida, injection-site, IBD caution"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Bimzelx",
+          "co": "UCB",
+          "modality": "mAb",
+          "moa": "IL-17A/F",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "Cosentyx",
+          "co": "Novartis",
+          "modality": "mAb",
+          "moa": "IL-17A",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "benlysta": {
+      "id": "benlysta",
+      "brand": "Benlysta",
+      "inn": "belimumab",
+      "co": "GSK",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody",
+      "moa": "BLyS/BAFF inhibition → reduces B-cell survival",
+      "target": "BLyS (BAFF)",
+      "summary": "SLE / lupus nephritis biologic; early LOE window 2027–28 among immunology set.",
+      "indications": [
+        {
+          "name": "SLE / lupus nephritis",
+          "line": "add-on",
+          "eligiblePct": "Autoantibody-positive SLE; LN subset",
+          "efficacy": "BLISS / BLISS-LN",
+          "sideEffects": "Infections, infusion reactions, psychiatric warnings (monitor)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Saphnelo (anifrolumab)",
+          "co": "AZ",
+          "modality": "mAb",
+          "moa": "Type I IFNAR",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "CAR-T / bispecifics in SLE",
+          "co": "Various",
+          "modality": "Cellular / engagers",
+          "moa": "CD19 etc.",
+          "phase": "Ph1/2–3",
+          "note": "Reset thesis"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "otezla_enbrel": {
+      "id": "otezla_enbrel",
+      "brand": "Otezla · Enbrel",
+      "inn": "apremilast · etanercept",
+      "co": "Amgen / others",
+      "role": "incumbent",
+      "area": "Immunology & dermatology",
+      "modality": "Oral PDE4 inhibitor · TNFR fusion protein",
+      "moa": "PDE4 → ↑cAMP anti-inflammatory; TNF neutralisation",
+      "target": "PDE4 · TNF",
+      "summary": "Older oral/TNF layer still in cliff math.",
+      "indications": [
+        {
+          "name": "Psoriasis/PsA (Otezla); RA/PsA/AS (Enbrel)",
+          "line": "1L–2L",
+          "eligiblePct": "Milder systemic / TNF-eligible",
+          "efficacy": "ESTEEM; historic TNF trials",
+          "sideEffects": "Diarrhoea/nausea (Otezla); infections/HF (TNF)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "IL-17 / IL-23 biologics and orals",
+          "co": "Various",
+          "modality": "mAb / peptide",
+          "moa": "IL-17/IL-23",
+          "phase": "Approved/Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "icotrokinra": {
+      "id": "icotrokinra",
+      "brand": "Icotyde (icotrokinra)",
+      "inn": "icotrokinra",
+      "co": "J&J",
+      "role": "challenger",
+      "area": "Immunology & dermatology",
+      "modality": "Oral macrocyclic peptide",
+      "moa": "IL-23 pathway inhibition (oral)",
+      "target": "IL-23",
+      "summary": "Injectable→oral discontinuity in psoriasis",
+      "indications": [
+        {
+          "name": "Plaque psoriasis",
+          "line": "1L–2L biologic/oral",
+          "eligiblePct": "Moderate–severe disease candidates",
+          "efficacy": "Registrational skin clearance / itch endpoints",
+          "sideEffects": "Class-specific infections and injection/oral AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Dupixent / Cosentyx / Tremfya",
+          "co": "Sanofi·Regeneron / Novartis / J&J",
+          "modality": "mAb",
+          "moa": "IL-4Rα / IL-17 / IL-23",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "bimzelx": {
+      "id": "bimzelx",
+      "brand": "Bimzelx (bimekizumab)",
+      "inn": "bimekizumab",
+      "co": "UCB",
+      "role": "challenger",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody",
+      "moa": "Dual IL-17A and IL-17F blockade",
+      "target": "IL-17A/F",
+      "summary": "Higher skin clearance vs IL-17A alone",
+      "indications": [
+        {
+          "name": "Psoriasis / PsA / axSpA",
+          "line": "1L–2L biologic/oral",
+          "eligiblePct": "Moderate–severe disease candidates",
+          "efficacy": "Registrational skin clearance / itch endpoints",
+          "sideEffects": "Class-specific infections and injection/oral AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Dupixent / Cosentyx / Tremfya",
+          "co": "Sanofi·Regeneron / Novartis / J&J",
+          "modality": "mAb",
+          "moa": "IL-4Rα / IL-17 / IL-23",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "amlitelimab": {
+      "id": "amlitelimab",
+      "brand": "Amlitelimab",
+      "inn": "amlitelimab",
+      "co": "Sanofi",
+      "role": "challenger",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody",
+      "moa": "OX40L blockade — upstream type-2 / T-cell costimulation",
+      "target": "OX40L",
+      "summary": "Sanofi Dupixent successor path",
+      "indications": [
+        {
+          "name": "Atopic dermatitis (Ph3)",
+          "line": "1L–2L biologic/oral",
+          "eligiblePct": "Moderate–severe disease candidates",
+          "efficacy": "Registrational skin clearance / itch endpoints",
+          "sideEffects": "Class-specific infections and injection/oral AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Dupixent / Cosentyx / Tremfya",
+          "co": "Sanofi·Regeneron / Novartis / J&J",
+          "modality": "mAb",
+          "moa": "IL-4Rα / IL-17 / IL-23",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "rocatinlimab": {
+      "id": "rocatinlimab",
+      "brand": "Rocatinlimab",
+      "inn": "rocatinlimab",
+      "co": "Amgen · Kyowa Kirin",
+      "role": "challenger",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibody",
+      "moa": "OX40 receptor blockade",
+      "target": "OX40",
+      "summary": "Competes with amlitelimab on OX40 axis",
+      "indications": [
+        {
+          "name": "Atopic dermatitis (Ph3)",
+          "line": "1L–2L biologic/oral",
+          "eligiblePct": "Moderate–severe disease candidates",
+          "efficacy": "Registrational skin clearance / itch endpoints",
+          "sideEffects": "Class-specific infections and injection/oral AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Dupixent / Cosentyx / Tremfya",
+          "co": "Sanofi·Regeneron / Novartis / J&J",
+          "modality": "mAb",
+          "moa": "IL-4Rα / IL-17 / IL-23",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "ebglyss_nemluvio": {
+      "id": "ebglyss_nemluvio",
+      "brand": "Ebglyss · Nemluvio",
+      "inn": "lebrikizumab · nemolizumab",
+      "co": "Lilly · Galderma",
+      "role": "challenger",
+      "area": "Immunology & dermatology",
+      "modality": "Monoclonal antibodies",
+      "moa": "IL-13 blockade · IL-31 receptor blockade",
+      "target": "IL-13 · IL-31R",
+      "summary": "AD share challengers to Dupixent",
+      "indications": [
+        {
+          "name": "Atopic dermatitis",
+          "line": "1L–2L biologic/oral",
+          "eligiblePct": "Moderate–severe disease candidates",
+          "efficacy": "Registrational skin clearance / itch endpoints",
+          "sideEffects": "Class-specific infections and injection/oral AEs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Dupixent / Cosentyx / Tremfya",
+          "co": "Sanofi·Regeneron / Novartis / J&J",
+          "modality": "mAb",
+          "moa": "IL-4Rα / IL-17 / IL-23",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "ozempic": {
+      "id": "ozempic",
+      "brand": "Ozempic",
+      "inn": "semaglutide",
+      "co": "Novo Nordisk",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "GLP-1 receptor agonist peptide (SC weekly)",
+      "moa": "GLP-1R agonism → glucose-dependent insulin, ↓glucagon, delayed gastric emptying, satiety",
+      "target": "GLP-1 receptor",
+      "summary": "T2D franchise; same molecule family LOE 2031–32 with Wegovy/Rybelsus.",
+      "indications": [
+        {
+          "name": "Type 2 diabetes",
+          "line": "1L–2L injectable",
+          "eligiblePct": "Large T2D population; CV-risk enriched preferred",
+          "efficacy": "SUSTAIN: HbA1c and weight; CVOT benefit",
+          "sideEffects": "Nausea, vomiting, diarrhoea, gallbladder, rare pancreatitis; boxed thyroid C-cell (rodent)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Mounjaro (tirzepatide)",
+          "co": "Lilly",
+          "modality": "Peptide",
+          "moa": "GIP + GLP-1",
+          "phase": "Approved",
+          "note": "Dual agonist share shift"
+        },
+        {
+          "name": "Orforglipron",
+          "co": "Lilly",
+          "modality": "Oral small molecule",
+          "moa": "GLP-1R",
+          "phase": "Ph3",
+          "note": "Oral non-peptide"
+        },
+        {
+          "name": "Retatrutide",
+          "co": "Lilly",
+          "modality": "Peptide",
+          "moa": "GLP-1/GIP/glucagon",
+          "phase": "Ph3",
+          "note": "Triple agonist"
+        },
+        {
+          "name": "Semaglutide generics",
+          "co": "Various",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Post-2031",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "MariTide",
+          "co": "Amgen",
+          "modality": "mAb peptide conjugate",
+          "moa": "GLP-1 agonist + GIP antagonist",
+          "phase": "Ph2",
+          "note": ""
+        }
+      ]
+    },
+    "wegovy": {
+      "id": "wegovy",
+      "brand": "Wegovy",
+      "inn": "semaglutide",
+      "co": "Novo Nordisk",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "GLP-1 RA peptide (SC weekly, obesity dose)",
+      "moa": "Same GLP-1R agonism at higher obesity titration",
+      "target": "GLP-1 receptor",
+      "summary": "Obesity brand; LOE coupled to semaglutide family 2031–32.",
+      "indications": [
+        {
+          "name": "Chronic weight management",
+          "line": "1L anti-obesity injectable",
+          "eligiblePct": "BMI≥30 or ≥27 with comorbidity",
+          "efficacy": "STEP: ~15% mean weight loss",
+          "sideEffects": "GI AEs leading cause of discontinuation; gallbladder"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Zepbound (tirzepatide)",
+          "co": "Lilly",
+          "modality": "Peptide",
+          "moa": "GIP+GLP-1",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "Orforglipron / retatrutide / MariTide",
+          "co": "Lilly / Amgen",
+          "modality": "Oral SM / peptide / conjugate",
+          "moa": "GLP-1±GIP",
+          "phase": "Ph2/3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "trulicity": {
+      "id": "trulicity",
+      "brand": "Trulicity",
+      "inn": "dulaglutide",
+      "co": "Eli Lilly",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "GLP-1 RA peptide (SC weekly)",
+      "moa": "GLP-1R agonism",
+      "target": "GLP-1 receptor",
+      "summary": "Lilly GLP-1 being superseded by own tirzepatide franchise.",
+      "indications": [
+        {
+          "name": "Type 2 diabetes",
+          "line": "1L–2L",
+          "eligiblePct": "T2D injectable GLP-1 eligible",
+          "efficacy": "AWARD / REWIND CVOT",
+          "sideEffects": "GI AEs class effect"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Mounjaro",
+          "co": "Lilly",
+          "modality": "Peptide",
+          "moa": "GIP+GLP-1",
+          "phase": "Approved",
+          "note": "Internal replacement"
+        },
+        {
+          "name": "Ozempic",
+          "co": "Novo",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "rybelsus": {
+      "id": "rybelsus",
+      "brand": "Rybelsus",
+      "inn": "semaglutide (oral)",
+      "co": "Novo Nordisk",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "Oral peptide with SNAC absorption enhancer",
+      "moa": "GLP-1R agonism via oral semaglutide",
+      "target": "GLP-1 receptor",
+      "summary": "Oral peptide bridge until small-molecule orals (orforglipron) scale.",
+      "indications": [
+        {
+          "name": "Type 2 diabetes",
+          "line": "1L oral",
+          "eligiblePct": "Patients preferring oral vs injectable",
+          "efficacy": "PIONEER programme",
+          "sideEffects": "GI AEs; fasting administration constraints"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Orforglipron",
+          "co": "Lilly",
+          "modality": "Oral small molecule",
+          "moa": "GLP-1R",
+          "phase": "Ph3",
+          "note": "True small-molecule oral"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "januvia": {
+      "id": "januvia",
+      "brand": "Januvia/Janumet",
+      "inn": "sitagliptin (±metformin)",
+      "co": "MSD",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "Small-molecule DPP-4 inhibitor",
+      "moa": "DPP-4 inhibition → prolongs endogenous incretins",
+      "target": "DPP-4",
+      "summary": "Legacy oral T2D; largely superseded by SGLT2/GLP-1 on outcomes.",
+      "indications": [
+        {
+          "name": "Type 2 diabetes",
+          "line": "2L oral",
+          "eligiblePct": "Broad T2D oral add-on (shrinking share)",
+          "efficacy": "HbA1c lowering ~0.6–0.8%",
+          "sideEffects": "Generally well tolerated; rare joint pain / pancreatitis signals"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "SGLT2 / GLP-1 / dual agonists",
+          "co": "Various",
+          "modality": "Various",
+          "moa": "SGLT2 / GLP-1",
+          "phase": "Approved",
+          "note": "Guideline preference"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "toujeo": {
+      "id": "toujeo",
+      "brand": "Toujeo",
+      "inn": "insulin glargine U300",
+      "co": "Sanofi",
+      "role": "incumbent",
+      "area": "Diabetes & obesity",
+      "modality": "Long-acting insulin analogue",
+      "moa": "Basal insulin receptor activation",
+      "target": "Insulin receptor",
+      "summary": "Basal insulin — incremental LOE/biosimilar pressure.",
+      "indications": [
+        {
+          "name": "Diabetes requiring basal insulin",
+          "line": "1L basal",
+          "eligiblePct": "T1D and insulin-treated T2D",
+          "efficacy": "Glycaemic control vs glargine U100",
+          "sideEffects": "Hypoglycaemia, weight gain"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Biosimilar glargine / weekly insulins",
+          "co": "Various",
+          "modality": "Insulin",
+          "moa": "IR",
+          "phase": "Approved/Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "orforglipron": {
+      "id": "orforglipron",
+      "brand": "Foundayo (orforglipron)",
+      "inn": "orforglipron",
+      "co": "Eli Lilly",
+      "role": "challenger",
+      "area": "Diabetes & obesity",
+      "modality": "Oral small-molecule GLP-1 agonist",
+      "moa": "Non-peptide GLP-1R agonism",
+      "target": "GLP-1R",
+      "summary": "Injectable→oral discontinuity",
+      "indications": [
+        {
+          "name": "Obesity and/or T2D (programme-specific)",
+          "line": "1L",
+          "eligiblePct": "BMI/T2D eligible populations",
+          "efficacy": "SURMOUNT / SURPASS / obesity Ph3 weight-loss endpoints",
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ozempic / Wegovy",
+          "co": "Novo Nordisk",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": "Incumbent family"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "mounjaro_zepbound": {
+      "id": "mounjaro_zepbound",
+      "brand": "Mounjaro · Zepbound",
+      "inn": "tirzepatide",
+      "co": "Eli Lilly",
+      "role": "challenger",
+      "area": "Diabetes & obesity",
+      "modality": "Dual GIP/GLP-1 peptide (SC)",
+      "moa": "GIP + GLP-1 receptor agonism",
+      "target": "GIPR + GLP-1R",
+      "summary": "Share shift from semaglutide",
+      "indications": [
+        {
+          "name": "Obesity and/or T2D (programme-specific)",
+          "line": "1L",
+          "eligiblePct": "BMI/T2D eligible populations",
+          "efficacy": "SURMOUNT / SURPASS / obesity Ph3 weight-loss endpoints",
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ozempic / Wegovy",
+          "co": "Novo Nordisk",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": "Incumbent family"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "retatrutide": {
+      "id": "retatrutide",
+      "brand": "Retatrutide",
+      "inn": "retatrutide",
+      "co": "Eli Lilly",
+      "role": "challenger",
+      "area": "Diabetes & obesity",
+      "modality": "Triple agonist peptide",
+      "moa": "GLP-1 + GIP + glucagon receptor agonism",
+      "target": "GLP-1R/GIPR/GCGR",
+      "summary": "Next obesity efficacy step-up",
+      "indications": [
+        {
+          "name": "Obesity and/or T2D (programme-specific)",
+          "line": "1L",
+          "eligiblePct": "BMI/T2D eligible populations",
+          "efficacy": "SURMOUNT / SURPASS / obesity Ph3 weight-loss endpoints",
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ozempic / Wegovy",
+          "co": "Novo Nordisk",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": "Incumbent family"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "maritide": {
+      "id": "maritide",
+      "brand": "MariTide",
+      "inn": "maridebart cafraglutide",
+      "co": "Amgen",
+      "role": "challenger",
+      "area": "Diabetes & obesity",
+      "modality": "Antibody-peptide conjugate",
+      "moa": "GLP-1 agonism + GIP antagonism",
+      "target": "GLP-1R / GIPR",
+      "summary": "Monthly dosing thesis",
+      "indications": [
+        {
+          "name": "Obesity and/or T2D (programme-specific)",
+          "line": "1L",
+          "eligiblePct": "BMI/T2D eligible populations",
+          "efficacy": "SURMOUNT / SURPASS / obesity Ph3 weight-loss endpoints",
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ozempic / Wegovy",
+          "co": "Novo Nordisk",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": "Incumbent family"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "sema_generics": {
+      "id": "sema_generics",
+      "brand": "Semaglutide generics",
+      "inn": "semaglutide",
+      "co": "Various",
+      "role": "challenger",
+      "area": "Diabetes & obesity",
+      "modality": "Peptide generics",
+      "moa": "GLP-1R agonism",
+      "target": "GLP-1R",
+      "summary": "Post-2031 cliff realisation",
+      "indications": [
+        {
+          "name": "Obesity and/or T2D (programme-specific)",
+          "line": "1L",
+          "eligiblePct": "BMI/T2D eligible populations",
+          "efficacy": "SURMOUNT / SURPASS / obesity Ph3 weight-loss endpoints",
+          "sideEffects": "GI AEs dominant; class thyroid warning for GLP-1"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ozempic / Wegovy",
+          "co": "Novo Nordisk",
+          "modality": "Peptide",
+          "moa": "GLP-1R",
+          "phase": "Approved",
+          "note": "Incumbent family"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "ocrevus": {
+      "id": "ocrevus",
+      "brand": "Ocrevus (+Zunovo)",
+      "inn": "ocrelizumab",
+      "co": "Roche",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Humanised anti-CD20 mAb (IV; Zunovo SC)",
+      "moa": "CD20+ B-cell depletion",
+      "target": "CD20",
+      "summary": "MS B-cell franchise; BTK orals and biosimilars approaching.",
+      "indications": [
+        {
+          "name": "RMS and PPMS",
+          "line": "1L high-efficacy",
+          "eligiblePct": "RMS majority of MS; PPMS unique label historically",
+          "efficacy": "OPERA/ORATORIO: relapse and disability endpoints",
+          "sideEffects": "Infusion reactions, infections (incl. UTI), rare malignancies signal monitor"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Fenebrutinib",
+          "co": "Roche",
+          "modality": "Small molecule",
+          "moa": "Non-covalent BTK",
+          "phase": "Ph3",
+          "note": "Internal oral"
+        },
+        {
+          "name": "Tolebrutinib (Cenrifki)",
+          "co": "Sanofi",
+          "modality": "Small molecule",
+          "moa": "Covalent BTK",
+          "phase": "Ph3",
+          "note": ""
+        },
+        {
+          "name": "Kesimpta (ofatumumab)",
+          "co": "Novartis",
+          "modality": "mAb",
+          "moa": "CD20",
+          "phase": "Approved",
+          "note": "SC monthly CD20"
+        },
+        {
+          "name": "Ocrelizumab biosimilars",
+          "co": "Various",
+          "modality": "mAb biosimilar",
+          "moa": "CD20",
+          "phase": "Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "kesimpta": {
+      "id": "kesimpta",
+      "brand": "Kesimpta",
+      "inn": "ofatumumab",
+      "co": "Novartis",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Fully human anti-CD20 mAb (SC monthly)",
+      "moa": "CD20 B-cell depletion",
+      "target": "CD20",
+      "summary": "SC CD20 competitor to Ocrevus.",
+      "indications": [
+        {
+          "name": "RMS",
+          "line": "1L high-efficacy",
+          "eligiblePct": "Relapsing MS",
+          "efficacy": "ASCLEPIOS",
+          "sideEffects": "Injection reactions, infections"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus",
+          "co": "Roche",
+          "modality": "mAb",
+          "moa": "CD20",
+          "phase": "Approved",
+          "note": ""
+        },
+        {
+          "name": "BTK inhibitors",
+          "co": "Roche / Sanofi",
+          "modality": "Small molecule",
+          "moa": "BTK",
+          "phase": "Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "invega": {
+      "id": "invega",
+      "brand": "Invega Sustenna/Trinza",
+      "inn": "paliperidone palmitate",
+      "co": "Johnson & Johnson",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Long-acting injectable atypical antipsychotic",
+      "moa": "D2 and 5-HT2A antagonism (paliperidone)",
+      "target": "D2 / 5-HT2A",
+      "summary": "LAI schizophrenia franchise; muscarinic (Cobenfy) is mechanistic discontinuity.",
+      "indications": [
+        {
+          "name": "Schizophrenia / schizoaffective",
+          "line": "maintenance LAI",
+          "eligiblePct": "Patients needing adherence support",
+          "efficacy": "LAI relapse prevention trials",
+          "sideEffects": "EPS, hyperprolactinaemia, metabolic, QT"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Cobenfy (xanomeline–trospium)",
+          "co": "BMS · Karuna",
+          "modality": "Oral muscarinic",
+          "moa": "M1/M4 agonist",
+          "phase": "Approved",
+          "note": "Non-D2 mechanism"
+        },
+        {
+          "name": "Other LAIs / orals",
+          "co": "Various",
+          "modality": "Atypical AP",
+          "moa": "D2±",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "vraylar": {
+      "id": "vraylar",
+      "brand": "Vraylar",
+      "inn": "cariprazine",
+      "co": "AbbVie",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral atypical antipsychotic",
+      "moa": "Partial agonist at D3/D2; 5-HT2B antagonist",
+      "target": "D3/D2",
+      "summary": "Schizophrenia/bipolar/MDD adjunct oral.",
+      "indications": [
+        {
+          "name": "Schizophrenia, bipolar I, MDD adjunct",
+          "line": "1L–2L",
+          "eligiblePct": "Broad psychiatry labels",
+          "efficacy": "Registrational PANSS/YMRS/MADRS",
+          "sideEffects": "Akathisia, EPS, metabolic lesser than some atypicals"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Cobenfy",
+          "co": "BMS",
+          "modality": "Muscarinic",
+          "moa": "M1/M4",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "mavenclad": {
+      "id": "mavenclad",
+      "brand": "Mavenclad",
+      "inn": "cladribine",
+      "co": "Merck KGaA",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral purine analogue (immune reconstitution)",
+      "moa": "Lymphocyte depletion (B and T)",
+      "target": "Lymphocytes",
+      "summary": "Short-course oral MS; generic risk.",
+      "indications": [
+        {
+          "name": "RMS",
+          "line": "1L–2L high-efficacy oral",
+          "eligiblePct": "Selected RMS",
+          "efficacy": "CLARITY",
+          "sideEffects": "Lymphopenia, infections, malignancy warning, teratogenicity"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Cladribine generics",
+          "co": "Various",
+          "modality": "Small molecule",
+          "moa": "Lymphocytes",
+          "phase": "Post-LOE",
+          "note": ""
+        },
+        {
+          "name": "CD20 / BTK",
+          "co": "Various",
+          "modality": "mAb / SM",
+          "moa": "CD20 / BTK",
+          "phase": "Approved/Ph3",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "trintellix": {
+      "id": "trintellix",
+      "brand": "Trintellix",
+      "inn": "vortioxetine",
+      "co": "Lundbeck · Takeda",
+      "role": "incumbent",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral multimodal antidepressant",
+      "moa": "SERT inhibition + 5-HT receptor modulation",
+      "target": "SERT / 5-HT receptors",
+      "summary": "MDD brand with modest cliff weight.",
+      "indications": [
+        {
+          "name": "Major depressive disorder",
+          "line": "1L–2L",
+          "eligiblePct": "MDD adults",
+          "efficacy": "MADRS response/remission trials",
+          "sideEffects": "Nausea, sexual dysfunction lower than some SSRIs"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Other antidepressants / neuromodulators",
+          "co": "Various",
+          "modality": "Various",
+          "moa": "Monoamine / other",
+          "phase": "Approved",
+          "note": ""
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "fenebrutinib": {
+      "id": "fenebrutinib",
+      "brand": "Fenebrutinib",
+      "inn": "fenebrutinib",
+      "co": "Roche",
+      "role": "challenger",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral non-covalent BTK inhibitor",
+      "moa": "BTK inhibition in B cells and microglia",
+      "target": "BTK",
+      "summary": "Roche oral behind Ocrevus",
+      "indications": [
+        {
+          "name": "MS or schizophrenia (asset-specific)",
+          "line": "1L–2L",
+          "eligiblePct": "Label-dependent",
+          "efficacy": "Ph3 disability/relapse or PANSS endpoints",
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus / Invega / Kesimpta",
+          "co": "Roche / J&J / Novartis",
+          "modality": "Various",
+          "moa": "CD20 / D2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "tolebrutinib": {
+      "id": "tolebrutinib",
+      "brand": "Cenrifki (tolebrutinib)",
+      "inn": "tolebrutinib",
+      "co": "Sanofi",
+      "role": "challenger",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral covalent BTK inhibitor",
+      "moa": "BTK inhibition",
+      "target": "BTK",
+      "summary": "Sanofi MS oral bet",
+      "indications": [
+        {
+          "name": "MS or schizophrenia (asset-specific)",
+          "line": "1L–2L",
+          "eligiblePct": "Label-dependent",
+          "efficacy": "Ph3 disability/relapse or PANSS endpoints",
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus / Invega / Kesimpta",
+          "co": "Roche / J&J / Novartis",
+          "modality": "Various",
+          "moa": "CD20 / D2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "ocrelizumab_bs": {
+      "id": "ocrelizumab_bs",
+      "brand": "Ocrelizumab biosimilars",
+      "inn": "ocrelizumab",
+      "co": "Various",
+      "role": "challenger",
+      "area": "Neuroscience & psychiatry",
+      "modality": "mAb biosimilar",
+      "moa": "CD20 depletion",
+      "target": "CD20",
+      "summary": "Post-LOE price erosion",
+      "indications": [
+        {
+          "name": "MS or schizophrenia (asset-specific)",
+          "line": "1L–2L",
+          "eligiblePct": "Label-dependent",
+          "efficacy": "Ph3 disability/relapse or PANSS endpoints",
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus / Invega / Kesimpta",
+          "co": "Roche / J&J / Novartis",
+          "modality": "Various",
+          "moa": "CD20 / D2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "cobenfy": {
+      "id": "cobenfy",
+      "brand": "Cobenfy",
+      "inn": "xanomeline + trospium",
+      "co": "BMS · Karuna",
+      "role": "challenger",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Oral muscarinic agonist combo",
+      "moa": "M1/M4 agonism with peripheral blockade",
+      "target": "M1/M4",
+      "summary": "Non-dopaminergic schizophrenia",
+      "indications": [
+        {
+          "name": "MS or schizophrenia (asset-specific)",
+          "line": "1L–2L",
+          "eligiblePct": "Label-dependent",
+          "efficacy": "Ph3 disability/relapse or PANSS endpoints",
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus / Invega / Kesimpta",
+          "co": "Roche / J&J / Novartis",
+          "modality": "Various",
+          "moa": "CD20 / D2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "cladribine_generics": {
+      "id": "cladribine_generics",
+      "brand": "Cladribine generics",
+      "inn": "cladribine",
+      "co": "Various",
+      "role": "challenger",
+      "area": "Neuroscience & psychiatry",
+      "modality": "Small-molecule generics",
+      "moa": "Lymphocyte depletion",
+      "target": "Lymphocytes",
+      "summary": "Generic erosion",
+      "indications": [
+        {
+          "name": "MS or schizophrenia (asset-specific)",
+          "line": "1L–2L",
+          "eligiblePct": "Label-dependent",
+          "efficacy": "Ph3 disability/relapse or PANSS endpoints",
+          "sideEffects": "Class AEs (BTK: infections; muscarinic: GI/cholinergic)"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Ocrevus / Invega / Kesimpta",
+          "co": "Roche / J&J / Novartis",
+          "modality": "Various",
+          "moa": "CD20 / D2",
+          "phase": "Approved",
+          "note": "Incumbents"
+        }
+      ],
+      "competitorsPh2": []
+    },
+    "leqembi": {
+      "id": "leqembi",
+      "brand": "Leqembi (lecanemab)",
+      "inn": "lecanemab",
+      "co": "Eisai · Biogen",
+      "role": "incumbent",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "Monoclonal antibody (IV; SC in development)",
+      "moa": "Selective binding to soluble Aβ protofibrils → plaque reduction",
+      "target": "Aβ protofibrils",
+      "summary": "First widely adopted disease-modifying anti-amyloid in early AD; ARIA risk management defines access.",
+      "indications": [
+        {
+          "name": "Early Alzheimer's disease (MCI / mild dementia, amyloid+)",
+          "line": "DMT 1L (early)",
+          "eligiblePct": "Amyloid-PET/CSF confirmed early AD — minority of dementia but growing diagnosed pool",
+          "efficacy": "CLARITY-AD: slowed clinical decline (~27% on CDR-SB) with plaque clearance",
+          "sideEffects": "ARIA-E/H, infusion reactions; MRI monitoring required"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Kisunla (donanemab)",
+          "co": "Eli Lilly",
+          "modality": "Monoclonal antibody",
+          "moa": "Anti-pyroglutamate Aβ",
+          "phase": "Approved / Ph3 expansion",
+          "note": "Finite-course dosing thesis vs continuous Leqembi"
+        },
+        {
+          "name": "Trontinemab",
+          "co": "Roche",
+          "modality": "Brainshuttle mAb",
+          "moa": "Anti-Aβ · TfR1 shuttle",
+          "phase": "Ph3",
+          "note": "CNS delivery differentiation"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Anti-tau / TREM2 programmes",
+          "co": "Various",
+          "modality": "mAb / ASO / small molecule",
+          "moa": "Tau or microglial modulation",
+          "phase": "Ph1/2",
+          "note": "Non-amyloid axes"
+        }
+      ]
+    },
+    "kisunla": {
+      "id": "kisunla",
+      "brand": "Kisunla (donanemab)",
+      "inn": "donanemab",
+      "co": "Eli Lilly",
+      "role": "incumbent",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "Monoclonal antibody (IV)",
+      "moa": "Targets pyroglutamate-modified Aβ in plaques → clearance with stop-dosing potential",
+      "target": "Pyroglutamate Aβ (N3pG)",
+      "summary": "Lilly anti-amyloid franchise; timed dosing after plaque clearance is the commercial differentiator vs Leqembi.",
+      "indications": [
+        {
+          "name": "Early Alzheimer's disease (amyloid-confirmed)",
+          "line": "DMT 1L (early)",
+          "eligiblePct": "Amyloid+ early AD; tau staging influences benefit magnitude",
+          "efficacy": "TRAILBLAZER-ALZ 2: slowed decline; greater effect in low/medium tau",
+          "sideEffects": "ARIA-E/H, infusion reactions; MRI monitoring"
+        }
+      ],
+      "competitorsPh3": [
+        {
+          "name": "Leqembi (lecanemab)",
+          "co": "Eisai · Biogen",
+          "modality": "Monoclonal antibody",
+          "moa": "Anti-Aβ protofibril",
+          "phase": "Approved",
+          "note": "Incumbent competitor in same early-AD pool"
+        },
+        {
+          "name": "Remternetug",
+          "co": "Eli Lilly",
+          "modality": "Monoclonal antibody",
+          "moa": "Anti-Aβ (next-gen)",
+          "phase": "Ph3",
+          "note": "Internal follow-on"
+        }
+      ],
+      "competitorsPh2": [
+        {
+          "name": "Anti-tau ASOs / mAbs",
+          "co": "Various",
+          "modality": "ASO / mAb",
+          "moa": "Tau lowering",
+          "phase": "Ph1/2",
+          "note": "Combination thesis with anti-amyloid"
+        }
+      ]
+    },
+    "ad_symptomatic": {
+      "id": "ad_symptomatic",
+      "brand": "Donepezil / rivastigmine / galantamine / memantine",
+      "inn": "donepezil · rivastigmine · galantamine · memantine",
+      "co": "various (generics)",
+      "role": "incumbent",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "Small-molecule oral (AChEI / NMDA antagonist)",
+      "moa": "Cholinesterase inhibition and/or NMDA receptor antagonism — symptomatic only",
+      "target": "AChE · BuChE · NMDA receptor",
+      "summary": "Legacy symptomatic SoC; already generic. Remains background therapy under DMT use.",
+      "indications": [
+        {
+          "name": "Mild–severe Alzheimer's (symptomatic)",
+          "line": "symptomatic SoC",
+          "eligiblePct": "Broad dementia diagnosis without biomarker requirement",
+          "efficacy": "Modest cognitive stabilisation; no disease modification",
+          "sideEffects": "GI (AChEI), bradycardia, dizziness; memantine generally better tolerated"
+        }
+      ],
+      "competitorsPh3": [],
+      "competitorsPh2": []
+    },
+    "trontinemab": {
+      "id": "trontinemab",
+      "brand": "Trontinemab (Brainshuttle)",
+      "inn": "trontinemab",
+      "co": "Roche",
+      "role": "challenger",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "Bispecific / Brainshuttle mAb",
+      "moa": "Anti-Aβ with TfR1-mediated blood–brain barrier transport",
+      "target": "Aβ · TfR1",
+      "summary": "Roche attempt to solve CNS exposure for anti-amyloid with transferrin-receptor shuttle.",
+      "indications": [
+        {
+          "name": "Early Alzheimer's disease (dev.)",
+          "line": "DMT investigational",
+          "eligiblePct": "Amyloid+ early AD in registrational programme",
+          "efficacy": "Early data support deep plaque clearance thesis; confirmatory Ph3 ongoing",
+          "sideEffects": "ARIA class risk + shuttle-related considerations"
+        }
+      ],
+      "competitorsPh3": [],
+      "competitorsPh2": []
+    },
+    "remternetug": {
+      "id": "remternetug",
+      "brand": "Remternetug",
+      "inn": "remternetug",
+      "co": "Eli Lilly",
+      "role": "challenger",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "Monoclonal antibody",
+      "moa": "Next-generation anti-Aβ from Lilly franchise",
+      "target": "Aβ",
+      "summary": "Follow-on anti-amyloid behind Kisunla.",
+      "indications": [
+        {
+          "name": "Early Alzheimer's disease (dev.)",
+          "line": "DMT investigational",
+          "eligiblePct": "Amyloid+ early AD",
+          "efficacy": "Registrational programme in progress",
+          "sideEffects": "ARIA class risk expected"
+        }
+      ],
+      "competitorsPh3": [],
+      "competitorsPh2": []
+    },
+    "anti_tau_class": {
+      "id": "anti_tau_class",
+      "brand": "Anti-tau mAbs / ASOs",
+      "inn": "various",
+      "co": "various (Eisai, Biogen, Roche…)",
+      "role": "challenger",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "mAb / ASO",
+      "moa": "Extracellular tau neutralisation or tau mRNA silencing",
+      "target": "Tau (MAPT)",
+      "summary": "Non-amyloid disease-modifying axis; earlier than anti-Aβ incumbents.",
+      "indications": [
+        {
+          "name": "Alzheimer's / tauopathies (dev.)",
+          "line": "DMT investigational",
+          "eligiblePct": "Tau-biomarker selected AD / PSP / other tauopathies",
+          "efficacy": "Mixed Ph2 signals to date; combination with anti-Aβ is the strategic thesis",
+          "sideEffects": "Programme-specific; injection-site / CNS class effects for ASOs"
+        }
+      ],
+      "competitorsPh3": [],
+      "competitorsPh2": []
+    },
+    "trem2_class": {
+      "id": "trem2_class",
+      "brand": "TREM2 / microglia modulators",
+      "inn": "various",
+      "co": "various",
+      "role": "challenger",
+      "area": "Alzheimer & neurodegeneration",
+      "modality": "mAb / small molecule",
+      "moa": "Modulate microglial TREM2 signalling / innate immune state",
+      "target": "TREM2 · microglial pathways",
+      "summary": "Innate-immune approach to neurodegeneration; Ph1–2.",
+      "indications": [
+        {
+          "name": "Alzheimer's disease (dev.)",
+          "line": "DMT investigational",
+          "eligiblePct": "Genetically / imaging-enriched AD cohorts",
+          "efficacy": "Early translational; no confirmatory efficacy yet",
+          "sideEffects": "Immune-modulation risks — programme-specific"
+        }
+      ],
+      "competitorsPh3": [],
+      "competitorsPh2": []
+    }
+  },
+  "nameToId": {
+    "Keytruda (+Qlex)": "keytruda",
+    "Darzalex (+Faspro)": "darzalex",
+    "Opdivo (+Qvantig)": "opdivo",
+    "Tagrisso": "tagrisso",
+    "Imfinzi": "imfinzi",
+    "Verzenio · Kisqali": "verzenio_kisqali",
+    "Ivonescimab": "ivonescimab",
+    "Sac-TMT": "sac_tmt",
+    "Pumitamig (BNT327)": "pumitamig",
+    "Carvykti · Tecvayli": "carvykti_tecvayli",
+    "Keytruda Qlex": "keytruda_qlex",
+    "Eliquis (alliance)": "eliquis",
+    "Farxiga/Forxiga": "farxiga",
+    "Vyndaqel family": "vyndaqel",
+    "Jardiance": "jardiance",
+    "Repatha": "repatha",
+    "Xarelto (US) · Opsumit": "xarelto_opsumit",
+    "Attruby (acoramidis)": "attruby",
+    "Amvuttra (vutrisiran)": "amvuttra",
+    "Wainua (eplontersen)": "wainua",
+    "Asundexian": "asundexian",
+    "Apixaban, dapagliflozin and empagliflozin generics": "axa_sglt2_generics",
+    "Dupixent": "dupixent",
+    "Cosentyx": "cosentyx",
+    "Tremfya": "tremfya",
+    "Taltz": "taltz",
+    "Benlysta": "benlysta",
+    "Otezla · Enbrel": "otezla_enbrel",
+    "Icotyde (icotrokinra)": "icotrokinra",
+    "Bimzelx (bimekizumab)": "bimzelx",
+    "Amlitelimab": "amlitelimab",
+    "Rocatinlimab": "rocatinlimab",
+    "Ebglyss · Nemluvio": "ebglyss_nemluvio",
+    "Ozempic": "ozempic",
+    "Wegovy": "wegovy",
+    "Trulicity": "trulicity",
+    "Rybelsus": "rybelsus",
+    "Januvia/Janumet": "januvia",
+    "Toujeo": "toujeo",
+    "Foundayo (orforglipron)": "orforglipron",
+    "Mounjaro · Zepbound": "mounjaro_zepbound",
+    "Retatrutide": "retatrutide",
+    "MariTide": "maritide",
+    "Semaglutide generics": "sema_generics",
+    "Ocrevus (+Zunovo)": "ocrevus",
+    "Kesimpta": "kesimpta",
+    "Invega Sustenna/Trinza": "invega",
+    "Vraylar": "vraylar",
+    "Mavenclad": "mavenclad",
+    "Trintellix": "trintellix",
+    "Fenebrutinib": "fenebrutinib",
+    "Cenrifki (tolebrutinib)": "tolebrutinib",
+    "Ocrelizumab biosimilars": "ocrelizumab_bs",
+    "Cobenfy": "cobenfy",
+    "Cladribine generics": "cladribine_generics",
+    "Leqembi (lecanemab)": "leqembi",
+    "Kisunla (donanemab)": "kisunla",
+    "Donepezil / rivastigmine / galantamine / memantine": "ad_symptomatic",
+    "Trontinemab (Brainshuttle)": "trontinemab",
+    "Remternetug": "remternetug",
+    "Anti-tau mAbs / ASOs": "anti_tau_class",
+    "TREM2 / microglia modulators": "trem2_class"
+  }
+}

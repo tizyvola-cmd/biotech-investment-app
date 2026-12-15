@@ -1,0 +1,487 @@
+{
+  "patentNumbers": [
+    "US12448488",
+    "WO2021245547",
+    "WO2019197651",
+    "WO2024052684",
+    "US11559581",
+    "WO2018178060",
+    "WO2026162816",
+    "WO2026104860",
+    "WO2023212632",
+    "CA3211038",
+    "WO2022238696",
+    "WO2026052942",
+    "WO2025088346",
+    "WO2024028785",
+    "CA3241721",
+    "CA3238273",
+    "WO2025176818"
+  ],
+  "paperHrefs": [
+    "https://doi.org/10.1039/d5sc06664f",
+    "https://doi.org/10.1039/d5cc05824d",
+    "https://doi.org/10.1039/d5na00675a",
+    "https://doi.org/10.1038/s41467-024-53569-8",
+    "https://doi.org/10.1021/acsptsci.4c00419",
+    "https://doi.org/10.1007/s13346-024-01556-3"
+  ],
+  "unis": [
+    {
+      "id": "cardiff",
+      "name": "Cardiff University",
+      "country": "uk",
+      "place": "Cardiff",
+      "inventors": []
+    },
+    {
+      "id": "crick",
+      "name": "Francis Crick Institute",
+      "country": "uk",
+      "place": "London",
+      "inventors": []
+    },
+    {
+      "id": "imperial",
+      "name": "Imperial College London",
+      "country": "uk",
+      "place": "London",
+      "inventors": [
+        {
+          "id": "tate",
+          "name": "Edward W. Tate",
+          "patentNumbers": [
+            "WO2024052684"
+          ]
+        },
+        {
+          "id": "bell",
+          "name": "Andrew Bell",
+          "patentNumbers": [
+            "WO2024052684"
+          ]
+        },
+        {
+          "id": "shattock",
+          "name": "Robin Shattock",
+          "patentNumbers": [
+            "WO2026052942",
+            "WO2025088346"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "icr",
+      "name": "Institute of Cancer Research",
+      "country": "uk",
+      "place": "London",
+      "inventors": []
+    },
+    {
+      "id": "iit",
+      "name": "Istituto Italiano di Tecnologia",
+      "country": "it",
+      "place": "Genova",
+      "inventors": []
+    },
+    {
+      "id": "kcl",
+      "name": "King's College London",
+      "country": "uk",
+      "place": "London",
+      "inventors": []
+    },
+    {
+      "id": "newcastle",
+      "name": "Newcastle University",
+      "country": "uk",
+      "place": "Newcastle",
+      "inventors": []
+    },
+    {
+      "id": "qmul",
+      "name": "Queen Mary University of London",
+      "country": "uk",
+      "place": "London",
+      "inventors": [
+        {
+          "id": "livingston",
+          "name": "Andrew G. Livingston",
+          "patentNumbers": [
+            "WO2025176818"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sapienza",
+      "name": "Sapienza Università di Roma",
+      "country": "it",
+      "place": "Roma",
+      "inventors": [
+        {
+          "id": "caracciolo",
+          "name": "Giulio Caracciolo",
+          "patentNumbers": [
+            "WO2024028785"
+          ]
+        },
+        {
+          "id": "pozzi",
+          "name": "Daniela Pozzi",
+          "patentNumbers": [
+            "WO2024028785"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laquila",
+      "name": "Università degli Studi dell’Aquila",
+      "country": "it",
+      "place": "L’Aquila",
+      "inventors": [
+        {
+          "id": "giansanti",
+          "name": "Francesco Giansanti",
+          "patentNumbers": [
+            "WO2019197651"
+          ]
+        },
+        {
+          "id": "ippoliti",
+          "name": "Rodolfo Ippoliti",
+          "patentNumbers": [
+            "WO2019197651"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "milano",
+      "name": "Università degli Studi di Milano",
+      "country": "it",
+      "place": "Milano",
+      "inventors": []
+    },
+    {
+      "id": "padova",
+      "name": "Università degli Studi di Padova",
+      "country": "it",
+      "place": "Padova",
+      "inventors": [
+        {
+          "id": "pasut",
+          "name": "Gianfranco Pasut",
+          "patentNumbers": [
+            "US12448488",
+            "WO2021245547"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bologna",
+      "name": "Università di Bologna",
+      "country": "it",
+      "place": "Bologna",
+      "inventors": []
+    },
+    {
+      "id": "firenze",
+      "name": "Università di Firenze",
+      "country": "it",
+      "place": "Firenze",
+      "inventors": []
+    },
+    {
+      "id": "genova",
+      "name": "Università di Genova",
+      "country": "it",
+      "place": "Genova",
+      "inventors": []
+    },
+    {
+      "id": "parma",
+      "name": "Università di Parma",
+      "country": "it",
+      "place": "Parma",
+      "inventors": []
+    },
+    {
+      "id": "pavia",
+      "name": "Università di Pavia",
+      "country": "it",
+      "place": "Pavia",
+      "inventors": []
+    },
+    {
+      "id": "pisa",
+      "name": "Università di Pisa",
+      "country": "it",
+      "place": "Pisa",
+      "inventors": []
+    },
+    {
+      "id": "siena",
+      "name": "Università di Siena",
+      "country": "it",
+      "place": "Siena",
+      "inventors": [
+        {
+          "id": "taddei",
+          "name": "Maurizio Taddei",
+          "patentNumbers": [
+            "WO2018178060"
+          ]
+        },
+        {
+          "id": "petricci",
+          "name": "Elena Petricci",
+          "patentNumbers": [
+            "WO2018178060"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "torino",
+      "name": "Università di Torino",
+      "country": "it",
+      "place": "Torino",
+      "inventors": [
+        {
+          "id": "arpicco",
+          "name": "Silvia Arpicco",
+          "patentNumbers": [
+            "CA3241721"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verona",
+      "name": "Università di Verona",
+      "country": "it",
+      "place": "Verona",
+      "inventors": []
+    },
+    {
+      "id": "federico2",
+      "name": "Università Federico II",
+      "country": "it",
+      "place": "Napoli",
+      "inventors": []
+    },
+    {
+      "id": "chieti",
+      "name": "Università G. d’Annunzio Chieti–Pescara",
+      "country": "it",
+      "place": "Chieti",
+      "inventors": [
+        {
+          "id": "celia",
+          "name": "Christian Celia",
+          "patentNumbers": [
+            "WO2021245547"
+          ]
+        },
+        {
+          "id": "cilurzo",
+          "name": "Felisa Cilurzo",
+          "patentNumbers": [
+            "WO2021245547"
+          ]
+        },
+        {
+          "id": "sala",
+          "name": "Gianluca Sala",
+          "patentNumbers": [
+            "WO2019197651"
+          ]
+        },
+        {
+          "id": "capone",
+          "name": "Emily Capone",
+          "patentNumbers": [
+            "WO2019197651"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "catanzaro",
+      "name": "Università Magna Graecia di Catanzaro",
+      "country": "it",
+      "place": "Catanzaro",
+      "inventors": [
+        {
+          "id": "paolino",
+          "name": "Donatella Paolino",
+          "patentNumbers": [
+            "WO2021245547"
+          ]
+        },
+        {
+          "id": "fresta",
+          "name": "Massimo Fresta",
+          "patentNumbers": [
+            "WO2021245547"
+          ]
+        },
+        {
+          "id": "cosco",
+          "name": "Donato Cosco",
+          "patentNumbers": [
+            "WO2021245547"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sanraffaele",
+      "name": "Università Vita-Salute San Raffaele",
+      "country": "it",
+      "place": "Milano",
+      "inventors": []
+    },
+    {
+      "id": "ucl",
+      "name": "University College London",
+      "country": "uk",
+      "place": "London",
+      "inventors": [
+        {
+          "id": "battaglia",
+          "name": "Giuseppe Battaglia",
+          "patentNumbers": [
+            "CA3238273"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "birmingham",
+      "name": "University of Birmingham",
+      "country": "uk",
+      "place": "Birmingham",
+      "inventors": []
+    },
+    {
+      "id": "bristol",
+      "name": "University of Bristol",
+      "country": "uk",
+      "place": "Bristol",
+      "inventors": []
+    },
+    {
+      "id": "cambridge",
+      "name": "University of Cambridge",
+      "country": "uk",
+      "place": "Cambridge",
+      "inventors": [
+        {
+          "id": "bernardes",
+          "name": "Gonçalo Bernardes",
+          "patentNumbers": [
+            "WO2026162816"
+          ]
+        },
+        {
+          "id": "spring",
+          "name": "David R. Spring",
+          "patentNumbers": [
+            "WO2026104860"
+          ]
+        },
+        {
+          "id": "tzelepis",
+          "name": "Konstantinos Tzelepis",
+          "patentNumbers": [
+            "WO2023212632"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dundee",
+      "name": "University of Dundee",
+      "country": "uk",
+      "place": "Dundee",
+      "inventors": []
+    },
+    {
+      "id": "edinburgh",
+      "name": "University of Edinburgh",
+      "country": "uk",
+      "place": "Edinburgh",
+      "inventors": [
+        {
+          "id": "bradley",
+          "name": "Mark Bradley",
+          "patentNumbers": [
+            "WO2022238696"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glasgow",
+      "name": "University of Glasgow",
+      "country": "uk",
+      "place": "Glasgow",
+      "inventors": []
+    },
+    {
+      "id": "liverpool",
+      "name": "University of Liverpool",
+      "country": "uk",
+      "place": "Liverpool",
+      "inventors": []
+    },
+    {
+      "id": "manchester",
+      "name": "University of Manchester",
+      "country": "uk",
+      "place": "Manchester",
+      "inventors": []
+    },
+    {
+      "id": "nottingham",
+      "name": "University of Nottingham",
+      "country": "uk",
+      "place": "Nottingham",
+      "inventors": []
+    },
+    {
+      "id": "oxford",
+      "name": "University of Oxford",
+      "country": "uk",
+      "place": "Oxford",
+      "inventors": [
+        {
+          "id": "davis",
+          "name": "Benjamin G. Davis",
+          "patentNumbers": [
+            "US11559581"
+          ]
+        },
+        {
+          "id": "wood",
+          "name": "Matthew Wood",
+          "patentNumbers": [
+            "CA3211038"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "southampton",
+      "name": "University of Southampton",
+      "country": "uk",
+      "place": "Southampton",
+      "inventors": []
+    }
+  ]
+}

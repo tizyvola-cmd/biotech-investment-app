@@ -84,3 +84,54 @@ def test_saturday_weekly_full_window():
     assert not sched.should_run_saturday_weekly_full(
         sat_morning, at=at, last_date=sat_morning.date(), window_end=end
     )
+
+
+def test_first_monday_of_month():
+    # 2026-06-01 is Monday → first Monday is June 1
+    assert sched.first_monday_of_month(dt.date(2026, 6, 15)) == dt.date(2026, 6, 1)
+    # 2026-11-01 is Sunday → first Monday is Nov 2
+    assert sched.first_monday_of_month(dt.date(2026, 11, 10)) == dt.date(2026, 11, 2)
+    # 2026-12-01 is Tuesday → first Monday is Dec 7
+    assert sched.first_monday_of_month(dt.date(2026, 12, 1)) == dt.date(2026, 12, 7)
+
+
+def test_should_run_traction_path_monthly():
+    at = dt.time(7, 35)
+    # Before first Monday of Nov 2026 (Nov 2)
+    assert not sched.should_run_traction_path_monthly(
+        _rome(2026, 11, 1, 12, 0), last_month=None, at=at
+    )
+    # First Monday before at
+    assert not sched.should_run_traction_path_monthly(
+        _rome(2026, 11, 2, 7, 20), last_month=None, at=at
+    )
+    # First Monday at/after
+    assert sched.should_run_traction_path_monthly(
+        _rome(2026, 11, 2, 7, 35), last_month=None, at=at
+    )
+    # Catch-up later in month
+    assert sched.should_run_traction_path_monthly(
+        _rome(2026, 11, 10, 9, 0), last_month=None, at=at
+    )
+    # Already ran this month
+    assert not sched.should_run_traction_path_monthly(
+        _rome(2026, 11, 10, 9, 0), last_month="2026-11", at=at
+    )
+
+
+def test_should_run_vc_traction_daily_at_1000():
+    at = dt.time(10, 0)
+    fri = _rome(2026, 11, 13, 10, 5)
+    assert sched.should_run_vc_traction_daily(fri, last_date=None, at=at)
+    assert sched.should_run_vc_traction_daily(
+        _rome(2026, 11, 13, 15, 0), last_date=None, at=at
+    )
+    assert not sched.should_run_vc_traction_daily(
+        _rome(2026, 11, 13, 9, 50), last_date=None, at=at
+    )
+    assert not sched.should_run_vc_traction_daily(
+        fri, last_date=fri.date(), at=at
+    )
+    assert not sched.should_run_vc_traction_daily(
+        _rome(2026, 11, 14, 10, 5), last_date=None, at=at
+    )  # Saturday

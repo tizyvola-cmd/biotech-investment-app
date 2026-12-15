@@ -315,9 +315,17 @@ const TREATMENT_MODALITY_KEYWORDS: Record<
   ],
 };
 
+/**
+ * Title/head cues for a cellular product (CAR-T, NK, TIL…).
+ * Used to demote incidental antibody/inhibitor keywords from claim enumerations.
+ */
+export const CELL_PRODUCT_TITLE_RE =
+  /\b(?:nk\s*cells?|car[\s-]?t\b|tils?\b|cell\s*therap|engineered\s+(?:t|nk)\s*cells?|enhanced\s+nk)\b/i;
+
 /** Text → treatment modality ids (incl. Digital Health when ``app`` / AI health cues). */
 export function modalitiesFromTextHeuristic(blob: string): StartupModalityId[] {
-  const text = String(blob || "").toLowerCase();
+  const raw = String(blob || "");
+  const text = raw.toLowerCase();
   if (!text.trim()) return [];
   const hits: StartupModalityId[] = [];
   for (const id of STARTUP_TREATMENT_MODALITY_ORDER) {
@@ -335,7 +343,22 @@ export function modalitiesFromTextHeuristic(blob: string): StartupModalityId[] {
   }
   // Bispecific antibody / BiTE beats bare antibody as primary when both fire.
   if (hits.includes("bispecific") && hits.includes("antibody")) {
-    return ["bispecific", ...hits.filter((id) => id !== "bispecific" && id !== "antibody"), "antibody"];
+    return [
+      "bispecific",
+      ...hits.filter((id) => id !== "bispecific" && id !== "antibody"),
+      "antibody",
+    ];
+  }
+  // Title-led NK / CAR-T / TIL products: drop claim-list antibody + inhibitor noise.
+  // Example: "Enhanced nk cells…" whose claim dump lists “antibody that inactivates C/EBP”.
+  const head = raw.slice(0, 220);
+  if (hits.includes("cell_therapy") && CELL_PRODUCT_TITLE_RE.test(head)) {
+    return hits.filter(
+      (id) => id === "cell_therapy" || id === "gene_therapy" || id === "digital_health",
+    );
+  }
+  if (hits.includes("cell_therapy") && hits.includes("antibody")) {
+    return hits.filter((id) => id !== "antibody");
   }
   return hits;
 }
@@ -994,6 +1017,24 @@ export function modalitiesWithPlatformFallback(
   if (treatment.length) return [...new Set(treatment)];
   if (normalized.includes("platform") || area === STARTUP_PLATFORM_SLICE) return ["platform"];
   return [];
+}
+
+/**
+ * Patents/papers indication-table modalities: prefer treatment heuristic over
+ * composition-of-matter ids (protein → antibody legacy map).
+ */
+export function deskTreatmentModalitiesFromActivity(
+  activityText: string,
+  compositionIds: readonly string[],
+  area: StartupAreaId | typeof STARTUP_PLATFORM_SLICE | null,
+): string[] {
+  const treatment = modalitiesFromTextHeuristic(activityText).filter(
+    (id) => id !== "digital_health",
+  );
+  if (treatment.length) {
+    return modalitiesWithPlatformFallback(treatment, area);
+  }
+  return modalitiesWithPlatformFallback(compositionIds, area);
 }
 
 /**

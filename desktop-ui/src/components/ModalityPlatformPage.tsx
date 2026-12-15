@@ -40,7 +40,7 @@ import {
   classifyAreaFromText,
   emptyActivityCounts,
   indicationAreaBucket,
-  modalitiesWithPlatformFallback,
+  deskTreatmentModalitiesFromActivity,
   withDigitalHealthModality,
   isPlatformTechnologyText,
   incorporatedWithinDays,
@@ -1486,7 +1486,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: withDigitalHealthModality(
-            modalitiesWithPlatformFallback(
+            deskTreatmentModalitiesFromActivity(
+              patentText,
               modalitiesOfPatent(patent),
               patentAreaBucket,
             ),
@@ -1537,7 +1538,8 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
           city: person.university.place,
           meta: person.university.name,
           modalities: withDigitalHealthModality(
-            modalitiesWithPlatformFallback(
+            deskTreatmentModalitiesFromActivity(
+              paperText,
               modalitiesOfPaper(paper),
               paperAreaBucket,
             ),

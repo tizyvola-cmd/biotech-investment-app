@@ -435,11 +435,19 @@ export function modalitiesOfText(blob: string): PlatformModalityId[] {
   return hits;
 }
 
+/**
+ * Cellular product titles (NK / CAR-T / TIL). CoM axis has no cell-therapy bucket —
+ * do not tag these as protein just because a claim lists an antibody option.
+ */
+const CELL_PRODUCT_TITLE_RE =
+  /\b(?:nk\s*cells?|car[\s-]?t\b|tils?\b|cell\s*therap|engineered\s+(?:t|nk)\s*cells?|enhanced\s+nk)\b/i;
+
 export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[] {
   const stored = (patent.modalities || []).filter((id): id is PlatformModalityId =>
     (PLATFORM_MODALITY_ORDER as readonly string[]).includes(id),
   );
   if (stored.length) return stored;
+  const titleHead = [patent.title, patent.short?.en || ""].join("\n");
   const fromText = modalitiesOfText(
     [
       patent.title,
@@ -450,6 +458,10 @@ export function modalitiesOfPatent(patent: PlatformPatent): PlatformModalityId[]
       patent.note?.en || "",
     ].join("\n"),
   );
+  // Title is the product; claim dumps often enumerate antibody/inhibitor options.
+  if (CELL_PRODUCT_TITLE_RE.test(titleHead)) {
+    return fromText.filter((id) => id !== "protein");
+  }
   if (fromText.length) return fromText;
   const defaults = new Set<PlatformModalityId>();
   for (const family of patent.families || []) {

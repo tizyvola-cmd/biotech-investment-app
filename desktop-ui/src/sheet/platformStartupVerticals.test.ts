@@ -4,6 +4,8 @@ import {
   classifyStartupActivityKind,
   classifyStartupArea,
   classifyStartupVerticalDecision,
+  deskTreatmentModalitiesFromActivity,
+  modalitiesFromTextHeuristic,
   modalitiesWithPlatformFallback,
   normalizeStartupDeskCountry,
   normalizeStartupModalityId,
@@ -16,7 +18,9 @@ import {
 import {
   companyIndicationForTable,
   isClinicalStageCompany,
+  modalitiesOfPatent,
   type PlatformCompany,
+  type PlatformPatent,
 } from "./modalityPlatformPatentScreen";
 
 function company(partial: Partial<PlatformCompany> & { name: string }): PlatformCompany {
@@ -350,5 +354,34 @@ describe("Rubedo lead product area + clinical chrome", () => {
     expect(isClinicalStageCompany(row)).toBe(true);
     expect(startupVisibleOnTab(row)).toBe(true);
     expect(startupDisplayCountry(row)).toBe("us");
+  });
+});
+
+describe("NK / cell-product vs incidental antibody-in-claim", () => {
+  const claimDump =
+    "5) The method according to claim 3 or 4 wherein the pharmacological inhibitor is at least one molecule and/or compound and/or active ingredient capable of inactivating the transcriptional factor C/EBP and a mixture thereof and/or at least one antibody that inactivates the transcriptional factor C/EBP.";
+
+  it("prefers cell_therapy over antibody when title is Enhanced NK cells", () => {
+    const blob = `Enhanced nk cells for cancer immunotherapy\n${claimDump}`;
+    expect(modalitiesFromTextHeuristic(blob)).toEqual(["cell_therapy"]);
+    expect(normalizeStartupModalityId("protein")).toBe("antibody");
+    expect(
+      deskTreatmentModalitiesFromActivity(blob, ["protein"], null),
+    ).toEqual(["cell_therapy"]);
+  });
+
+  it("does not tag CoM protein from antibody claim noise on an NK title", () => {
+    const patent = {
+      number: "WO2026104968",
+      year: 2026,
+      title: "Enhanced nk cells for cancer immunotherapy",
+      short: { en: "Enhanced NK cells", it: "NK potenziate" },
+      href: "#",
+      families: [],
+      technology: { en: claimDump, it: claimDump },
+      indication: { en: claimDump.slice(0, 120), it: "" },
+      valueProposition: { en: claimDump, it: claimDump },
+    } as PlatformPatent;
+    expect(modalitiesOfPatent(patent)).not.toContain("protein");
   });
 });

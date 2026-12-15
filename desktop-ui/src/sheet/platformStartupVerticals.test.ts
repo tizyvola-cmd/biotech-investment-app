@@ -19,6 +19,7 @@ import {
   companyIndicationForTable,
   isClinicalStageCompany,
   modalitiesOfPatent,
+  modalitiesOfText,
   type PlatformCompany,
   type PlatformPatent,
 } from "./modalityPlatformPatentScreen";
@@ -354,6 +355,27 @@ describe("Rubedo lead product area + clinical chrome", () => {
     expect(isClinicalStageCompany(row)).toBe(true);
     expect(startupVisibleOnTab(row)).toBe(true);
     expect(startupDisplayCountry(row)).toBe("us");
+  });
+});
+
+describe("ADC vs antibody / small-molecule payload noise", () => {
+  const endometrialTitle =
+    "The clinical landscape of antibody-drug conjugates in endometrial cancer";
+  const endometrialAbs =
+    "Antibody-drug conjugates consist of a high-affinity antibody linked to a cytotoxic payload through a stable linker. We also briefly comment on resistance mechanisms and different payloads in antibody-drug conjugate therapy for endometrial cancer.";
+
+  it("classifies endometrial ADC clinical landscape as ADC only", () => {
+    const blob = `${endometrialTitle}\n${endometrialAbs}`;
+    expect(modalitiesFromTextHeuristic(blob)).toEqual(["adc"]);
+    expect(deskTreatmentModalitiesFromActivity(blob, ["protein", "small_mol"], null)).toEqual([
+      "adc",
+    ]);
+    expect(normalizeStartupModalityId("antibody-drug conjugate")).toBe("adc");
+  });
+
+  it("does not dual-tag CoM protein+small_mol for ADC conjugate prose", () => {
+    const blob = `${endometrialTitle}\n${endometrialAbs}`;
+    expect(modalitiesOfText(blob)).toEqual(["protein"]);
   });
 });
 

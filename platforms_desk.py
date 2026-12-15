@@ -1877,6 +1877,10 @@ def enrich_paper_by_href(href: str, *, persist: bool = True) -> dict[str, Any]:
         hit["publishedDate"] = meta.get("publishedDate") or hit.get("publishedDate")
         hit["citations"] = meta.get("citations", hit.get("citations"))
         hit["impactFactor"] = meta.get("impactFactor", hit.get("impactFactor"))
+        if meta.get("publicationTypes"):
+            hit["publicationTypes"] = list(meta["publicationTypes"])
+        if meta.get("isReview") is True:
+            hit["isReview"] = True
 
     if persist:
         save_desk(desk)

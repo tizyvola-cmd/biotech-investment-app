@@ -349,6 +349,17 @@ export function modalitiesFromTextHeuristic(blob: string): StartupModalityId[] {
       "antibody",
     ];
   }
+  // ADC is its own product class — do not also tag bare antibody (carrier) or
+  // small_mol (payload / warhead / cytotoxic language inside an ADC abstract).
+  // Example: "The clinical landscape of antibody-drug conjugates…".
+  if (hits.includes("adc")) {
+    return [
+      "adc",
+      ...hits.filter(
+        (id) => id !== "adc" && id !== "antibody" && id !== "small_mol",
+      ),
+    ];
+  }
   // Title-led NK / CAR-T / TIL products: drop claim-list antibody + inhibitor noise.
   // Example: "Enhanced nk cells…" whose claim dump lists “antibody that inactivates C/EBP”.
   const head = raw.slice(0, 220);

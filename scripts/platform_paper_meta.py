@@ -215,6 +215,17 @@ def pubmed_meta(pmid: str) -> dict[str, Any]:
     j = re.search(r"<Title>(.*?)</Title>", xml)
     if j:
         journal = _strip_html(j.group(1))
+    # PubMed PublicationTypeList — e.g. Journal Article, Review, Systematic Review.
+    publication_types: list[str] = []
+    for raw_type in re.findall(
+        r"<PublicationType(?:\s[^>]*)?>(.*?)</PublicationType>",
+        xml,
+        flags=re.S | re.I,
+    ):
+        label = _strip_html(raw_type)
+        if label and label not in publication_types:
+            publication_types.append(label)
+    is_review = any(re.search(r"\breview\b", t, flags=re.I) for t in publication_types)
     return {
         "pmid": pmid,
         "abstract": abstract,
@@ -224,6 +235,8 @@ def pubmed_meta(pmid: str) -> dict[str, Any]:
         "year": year,
         "publishedDate": published,
         "venue": journal,
+        "publicationTypes": publication_types,
+        "isReview": is_review,
     }
 
 
@@ -294,6 +307,9 @@ def openalex_meta(doi: str) -> dict[str, Any]:
     year = data.get("publication_year")
     published = str(data.get("publication_date") or "").strip()
     cites = data.get("cited_by_count")
+    oa_type = str(data.get("type") or "").strip().lower()
+    is_review = oa_type in {"review", "systematic-review"} or "review" in oa_type
+    publication_types = [oa_type] if oa_type else []
     return {
         "abstract": abstract,
         "authors": authors,
@@ -304,6 +320,8 @@ def openalex_meta(doi: str) -> dict[str, Any]:
         "publishedDate": published,
         "citations": int(cites) if cites is not None else None,
         "openalexId": data.get("id"),
+        "publicationTypes": publication_types,
+        "isReview": is_review,
     }
 
 
@@ -338,10 +356,15 @@ def fetch_paper_meta(doi_or_href: str) -> dict[str, Any]:
         if (not out.get("venue") or str(out.get("venue", "")).startswith("10.")) and pm.get("venue"):
             out["venue"] = pm["venue"]
         out["pmid"] = pmid
-    if _is_stub_abstract(str(out.get("abstract") or "")) and doi:
+        # PubMed PublicationType is authoritative for Review tagging on the desk.
+        if pm.get("publicationTypes"):
+            out["publicationTypes"] = list(pm["publicationTypes"])
+        if pm.get("isReview"):
+            out["isReview"] = True
+    if (_is_stub_abstract(str(out.get("abstract") or "")) or not out.get("publicationTypes")) and doi:
         time.sleep(0.05)
         oa = openalex_meta(doi)
-        if oa.get("abstract"):
+        if oa.get("abstract") and _is_stub_abstract(str(out.get("abstract") or "")):
             out["abstract"] = oa["abstract"]
         if oa.get("citations") is not None and out.get("citations") is None:
             out["citations"] = oa["citations"]
@@ -357,12 +380,22 @@ def fetch_paper_meta(doi_or_href: str) -> dict[str, Any]:
             out["year"] = oa["year"]
         if oa.get("openalexId"):
             out["openalexId"] = oa["openalexId"]
+        if not out.get("publicationTypes") and oa.get("publicationTypes"):
+            out["publicationTypes"] = list(oa["publicationTypes"])
+        if oa.get("isReview"):
+            out["isReview"] = True
     if out.get("venue"):
         iff = impact_factor_for_venue(str(out["venue"]))
         if iff is not None:
             out["impactFactor"] = iff
     if _is_stub_abstract(str(out.get("abstract") or "")):
         out["abstract"] = ""
+    if "isReview" not in out:
+        out["isReview"] = any(
+            re.search(r"\breview\b", str(t), flags=re.I) for t in (out.get("publicationTypes") or [])
+        )
+    else:
+        out["isReview"] = bool(out.get("isReview"))
     return out
 
 
@@ -404,4 +437,12 @@ def merge_paper_meta(paper: dict[str, Any], meta: dict[str, Any]) -> dict[str, A
         out["correspondingAuthor"] = last.get("name") if isinstance(last, dict) else str(last)
     if meta.get("pmid"):
         out["pmid"] = meta["pmid"]
+    if meta.get("publicationTypes"):
+        out["publicationTypes"] = list(meta["publicationTypes"])
+    if "isReview" in meta:
+        out["isReview"] = bool(meta.get("isReview"))
+    elif meta.get("publicationTypes"):
+        out["isReview"] = any(
+            re.search(r"\breview\b", str(t), flags=re.I) for t in (meta.get("publicationTypes") or [])
+        )
     return out

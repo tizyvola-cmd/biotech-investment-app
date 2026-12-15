@@ -196,6 +196,8 @@ def main() -> None:
                 corresponding_name = str((authorship.get("author") or {}).get("display_name") or "")
                 if corresponding_name:
                     break
+            oa_type = str(work.get("type") or "").strip().lower()
+            is_review = oa_type in {"review", "systematic-review"} or "review" in oa_type
             row = {
                 "year": year or work.get("publication_year"),
                 "title": title[:240],
@@ -212,6 +214,8 @@ def main() -> None:
                 "impactFactor": None,
                 "university": (first or last or {}).get("institution") or "",
                 "country": (first or last or {}).get("country") or "",
+                "publicationTypes": [oa_type] if oa_type else [],
+                "isReview": is_review,
             }
             if therapeutics_only:
                 row["activityKind"] = "therapeutics"

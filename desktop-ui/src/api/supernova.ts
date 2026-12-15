@@ -5133,6 +5133,8 @@ export function fetchPlatformsPaperMeta(href: string): Promise<{
     citations?: number | null;
     impactFactor?: number | null;
     note?: { en?: string; it?: string };
+    publicationTypes?: string[];
+    isReview?: boolean;
   };
 }> {
   const q = encodeURIComponent(href);

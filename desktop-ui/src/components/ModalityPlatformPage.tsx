@@ -71,6 +71,7 @@ import {
   paperByHref,
   paperAuthorChips,
   paperFromHitLike,
+  paperIsReview,
   patentAuthorChips,
   findDeskPatent,
   patentByNumber,
@@ -189,13 +190,15 @@ function mergePatentReport(into: IndicationDeskItem, extra: IndicationDeskItem) 
 function indicationMatchesQuery(item: IndicationDeskItem, qNorm: string): boolean {
   if (!qNorm) return true;
   const sourceBits =
-    item.source === "paper"
-      ? ["paper", "articolo"]
-      : item.source === "patent"
-        ? ["patent", "brevetto"]
-        : item.source === "company"
-          ? ["company", "societa", "società", "startup"]
-          : [];
+    item.source === "review"
+      ? ["review", "rassegna", "paper", "articolo"]
+      : item.source === "paper"
+        ? ["paper", "articolo"]
+        : item.source === "patent"
+          ? ["patent", "brevetto"]
+          : item.source === "company"
+            ? ["company", "societa", "società", "startup"]
+            : [];
   const modalityBits = item.modalities.flatMap((id) => {
     if (!(STARTUP_MODALITY_ORDER as readonly string[]).includes(id)) return [id];
     const mid = id as StartupModalityId;
@@ -534,6 +537,10 @@ function paperNeedsLiveEnrich(paper: PlatformPaper): boolean {
   if (paper.citations == null) return true;
   if (!paper.venue || String(paper.venue).startsWith("10.")) return true;
   if (!paper.publishedDate) return true;
+  // Pull PubMed PublicationType once so SOURCE can show Review.
+  if (paper.isReview == null && !(paper.publicationTypes && paper.publicationTypes.length)) {
+    return true;
+  }
   return false;
 }
 
@@ -647,6 +654,12 @@ function PaperCard({
           publishedDate: res.paper.publishedDate || paper.publishedDate,
           citations: res.paper.citations ?? paper.citations ?? null,
           impactFactor: res.paper.impactFactor ?? paper.impactFactor ?? null,
+          publicationTypes: res.paper.publicationTypes || paper.publicationTypes,
+          isReview:
+            res.paper.isReview === true ||
+            paper.isReview === true ||
+            paperIsReview(res.paper) ||
+            paperIsReview(paper),
           note: {
             en: res.paper.note?.en || paper.note?.en || "",
             it: res.paper.note?.it || paper.note?.it || "",
@@ -1546,7 +1559,7 @@ export function ModalityPlatformPage({ it = false }: { it?: boolean }) {
             paperText,
           ),
           technologies: technologiesOfActivity(undefined, paperText),
-          source: "paper",
+          source: paperIsReview(paper) ? "review" : "paper",
           year: pubYear,
           citations: paper.citations ?? null,
           indication: indicationLabelForTable(

@@ -62,8 +62,8 @@ export type IndicationDeskItem = {
   modalities: string[];
   /** Delivery-family technologies (conjugate, linker, payload, carrier, barrier, half_life). */
   technologies: string[];
-  /** Initial evidence that put the row on the desk. */
-  source?: "patent" | "paper" | "company";
+  /** Initial evidence that put the row on the desk. Review = PubMed publication type. */
+  source?: "patent" | "paper" | "company" | "review";
   /** Publication / filing year of the source patent or paper. */
   year?: number | null;
   /** Authors/inventors shown in the table (click → researcher deep dive). */
@@ -159,6 +159,26 @@ type BarPick =
   | { axis: "area"; id: StartupAreaPieId }
   | { axis: "none"; id: "none" };
 
+/**
+ * Specificity order for the modality-first pie (one slice per row).
+ * More specific product classes beat carrier/payload generics (ADC ≫ antibody / small_mol).
+ */
+const PRIMARY_MODALITY_PRIORITY: readonly Exclude<StartupModalityId, "platform" | "digital_health">[] =
+  [
+    "adc",
+    "bispecific",
+    "protac",
+    "degrader",
+    "radioligand",
+    "cell_therapy",
+    "gene_therapy",
+    "rna",
+    "vaccine",
+    "peptide",
+    "antibody",
+    "small_mol",
+  ];
+
 /** Exclusive modality bucket for the modality-first pie (one slice per row). */
 function primaryModalityOf(item: IndicationDeskItem): StartupModalityPieId {
   const drugHits = STARTUP_TREATMENT_MODALITY_ORDER.filter(
@@ -168,8 +188,7 @@ function primaryModalityOf(item: IndicationDeskItem): StartupModalityPieId {
   if (!drugHits.length && item.modalities.includes("digital_health")) {
     return "digital_health";
   }
-  for (const id of STARTUP_TREATMENT_MODALITY_ORDER) {
-    if (id === "digital_health") continue;
+  for (const id of PRIMARY_MODALITY_PRIORITY) {
     if (item.modalities.includes(id)) return id;
   }
   if (item.modalities.includes("digital_health")) return "digital_health";
@@ -708,6 +727,7 @@ function drillAreaLabel(pick: BarPick, lang: "en" | "it"): string {
 }
 
 function sourceLabel(source: IndicationDeskItem["source"], it: boolean): string {
+  if (source === "review") return it ? "Review" : "Review";
   if (source === "paper") return it ? "Paper" : "Paper";
   if (source === "patent") return it ? "Brevetto" : "Patent";
   if (source === "company") return it ? "Società" : "Company";
@@ -1291,13 +1311,15 @@ function IndicationTable({
                     <td className="px-3 py-2">
                       <span
                         className={`inline-block rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${
-                          row.source === "paper"
-                            ? "bg-violet-100 text-violet-900"
-                            : row.source === "patent"
-                              ? "bg-sky-100 text-sky-900"
-                              : row.source === "company"
-                                ? "bg-amber-100 text-amber-900"
-                                : "bg-slate-100 text-slate-700"
+                          row.source === "review"
+                            ? "bg-fuchsia-100 text-fuchsia-900"
+                            : row.source === "paper"
+                              ? "bg-violet-100 text-violet-900"
+                              : row.source === "patent"
+                                ? "bg-sky-100 text-sky-900"
+                                : row.source === "company"
+                                  ? "bg-amber-100 text-amber-900"
+                                  : "bg-slate-100 text-slate-700"
                         }`}
                       >
                         {sourceLabel(row.source, it)}

@@ -46,6 +46,7 @@ l'API può essere raggiunta da altri processi sulla macchina.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -107,6 +108,8 @@ _TOKEN_EXEMPT_PATHS = frozenset({
     # JobSearch VC desk — CV upload / run / generate (personal tool; no admin token).
     "/api/jobsearch/cv",
     "/api/jobsearch/profile/build",
+    "/api/jobsearch/profile/brief",
+    "/api/jobsearch/brief",
     "/api/jobsearch/run",
     "/api/jobsearch/generate",
 })
@@ -1005,13 +1008,43 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
             raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     @application.post("/api/jobsearch/profile/build")
-    def jobsearch_profile_build(
+    async def jobsearch_profile_build(
         no_cache: int = Query(0, ge=0, le=1),
     ) -> dict[str, Any]:
         import jobsearch_bridge as _js
 
         try:
-            return _json_safe(_js.build_profile(use_cache=not bool(no_cache)))
+            # Thread so long Gemini/CV work does not starve /api/health (false «API offline»).
+            return _json_safe(
+                await asyncio.to_thread(_js.build_profile, use_cache=not bool(no_cache))
+            )
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.get("/api/jobsearch/brief")
+    def jobsearch_brief_get() -> dict[str, Any]:
+        import jobsearch_bridge as _js
+
+        try:
+            return _json_safe(_js.get_brief())
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    @application.post("/api/jobsearch/profile/brief")
+    async def jobsearch_profile_brief(
+        no_cache: int = Query(0, ge=0, le=1),
+    ) -> dict[str, Any]:
+        """Senior-recruiter brief: strongest roles + ATS keywords from the CV ledger."""
+        import jobsearch_bridge as _js
+
+        try:
+            return _json_safe(
+                await asyncio.to_thread(_js.build_brief, use_cache=not bool(no_cache))
+            )
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:
@@ -1019,7 +1052,7 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
 
     @application.post("/api/jobsearch/run")
     async def jobsearch_run(request: Request) -> dict[str, Any]:
-        """Search ATS watchlist (+ optional Indeed). LinkedIn stays off unless opted in."""
+        """ATS watchlist + Indeed (default on) + optional LinkedIn. Gemini is not a job board."""
         import jobsearch_bridge as _js
 
         try:
@@ -1027,15 +1060,27 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         except Exception:
             body = {}
         days = int(body.get("days") or 21)
+        # Indeed + Gemini web default ON unless explicitly false
+        indeed = True if "indeed" not in body else bool(body.get("indeed"))
+        gemini_web = True if "gemini_web" not in body else bool(body.get("gemini_web"))
+        web_discovery = (
+            True if "web_discovery" not in body else bool(body.get("web_discovery"))
+        )
+        linkedin = bool(body.get("linkedin"))
+        linkedin_posts = bool(body.get("linkedin_posts"))
         try:
-            return _json_safe(
-                _js.run_search(
-                    days=days,
-                    include_indeed=bool(body.get("indeed")),
-                    include_linkedin=bool(body.get("linkedin")),
-                    include_linkedin_posts=bool(body.get("linkedin_posts")),
-                )
+            # Must not block the event loop: a multi-minute search otherwise makes
+            # /api/health time out and the top bar flips to a false «API offline».
+            result = await asyncio.to_thread(
+                _js.run_search,
+                days=days,
+                include_indeed=indeed,
+                include_linkedin=linkedin,
+                include_linkedin_posts=linkedin_posts,
+                include_gemini_web=gemini_web,
+                include_web_discovery=web_discovery,
             )
+            return _json_safe(result)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except ValueError as exc:
@@ -1061,11 +1106,15 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"invalid JSON: {exc}") from exc
         try:
+            excl = body.get("excluded")
+            if excl is None and body.get("dismiss") is True:
+                excl = True
             return _json_safe(
                 _js.patch_match(
                     job_id,
                     status=body.get("status"),
                     notes=body.get("notes"),
+                    excluded=None if excl is None else bool(excl),
                 )
             )
         except KeyError as exc:
@@ -1084,13 +1133,13 @@ def build_app(cfg: SupernovaConfig | None = None) -> FastAPI:
         top = body.get("top")
         job_id = body.get("job_id") or body.get("job")
         try:
-            return _json_safe(
-                _js.generate(
-                    top=int(top) if top is not None else None,
-                    job_id=int(job_id) if job_id is not None else None,
-                    skip_pagecheck=bool(body.get("skip_pagecheck", True)),
-                )
+            result = await asyncio.to_thread(
+                _js.generate,
+                top=int(top) if top is not None else None,
+                job_id=int(job_id) if job_id is not None else None,
+                skip_pagecheck=bool(body.get("skip_pagecheck", True)),
             )
+            return _json_safe(result)
         except FileNotFoundError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except Exception as exc:

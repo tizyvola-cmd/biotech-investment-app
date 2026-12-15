@@ -118,6 +118,27 @@ def status() -> dict[str, Any]:
         matches_n = int(list_matches(limit=500).get("count") or 0)
     except Exception:
         matches_n = 0
+    brief_meta: dict[str, Any] | None = None
+    brief_path = outputs / "recruiter_brief.json"
+    if brief_path.is_file():
+        try:
+            bdoc = json.loads(brief_path.read_text(encoding="utf-8"))
+            roles = bdoc.get("roles") or []
+            brief_meta = {
+                "built_at": bdoc.get("built_at"),
+                "source": bdoc.get("source"),
+                "roles_count": len(roles) if isinstance(roles, list) else 0,
+                "summary": bdoc.get("summary") or "",
+            }
+        except (OSError, json.JSONDecodeError):
+            brief_meta = {"error": "unreadable recruiter_brief.json"}
+    last_refresh: dict[str, Any] | None = None
+    stamp = outputs / "last_morning_refresh.json"
+    if stamp.is_file():
+        try:
+            last_refresh = json.loads(stamp.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            last_refresh = {"error": "unreadable last_morning_refresh.json"}
     return {
         "ok": True,
         "root": str(root),
@@ -132,10 +153,19 @@ def status() -> dict[str, Any]:
             ),
         },
         "profile": profile_meta,
+        "brief": brief_meta,
+        "last_morning_refresh": last_refresh,
         "matches_count": matches_n,
         "tracker_xlsx": (outputs / "tracker.xlsx").is_file(),
         "report_html": (outputs / "report.html").is_file(),
-        "linkedin_default_off": True,
+        "linkedin_default_off": False,
+        "indeed_default_on": True,
+        "gemini_web_default_on": True,
+        "web_discovery_default_on": True,
+        "sources_note": (
+            "ATS + LinkedIn guest API + web discovery + Indeed + Gemini web on by default. "
+            "Recruiter brief drives LinkedIn/Indeed queries."
+        ),
         "python": str(_jobsearch_python(root)),
     }
 
@@ -204,35 +234,95 @@ def build_profile(*, use_cache: bool = True) -> dict[str, Any]:
     }
 
 
+def get_brief() -> dict[str, Any]:
+    root = resolve_jobsearch_root()
+    if root is None:
+        raise FileNotFoundError("jobsearch root not found")
+    path = root / "outputs" / "recruiter_brief.json"
+    if not path.is_file():
+        return {"ok": True, "brief": None, "path": str(path)}
+    try:
+        brief = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"unreadable recruiter_brief.json: {exc}") from exc
+    return {"ok": True, "brief": brief, "path": str(path)}
+
+
+def build_brief(*, use_cache: bool = True) -> dict[str, Any]:
+    root = resolve_jobsearch_root()
+    if root is None:
+        raise FileNotFoundError("jobsearch root not found")
+    args = ["profile", "brief"]
+    if not use_cache:
+        args.append("--no-cache")
+    out = _run_cli(root, args, timeout=300)
+    if not out["ok"]:
+        raise RuntimeError(
+            (out.get("stderr") or out.get("stdout") or "recruiter brief failed").strip()
+        )
+    loaded = get_brief()
+    return {
+        "ok": True,
+        "brief": loaded.get("brief"),
+        "path": loaded.get("path"),
+        "cli": {"stdout": out.get("stdout"), "stderr": out.get("stderr")},
+    }
+
+
 def run_search(
     *,
     days: int = 21,
-    include_indeed: bool = False,
-    include_linkedin: bool = False,
+    include_indeed: bool = True,
+    include_linkedin: bool = True,
     include_linkedin_posts: bool = False,
+    include_gemini_web: bool = True,
+    include_web_discovery: bool = True,
+    linkedin_deep: bool = False,
 ) -> dict[str, Any]:
     root = resolve_jobsearch_root()
     if root is None:
         raise FileNotFoundError("jobsearch root not found")
     if days < 1:
         raise ValueError("days must be >= 1")
+    # Ensure recruiter brief exists so Indeed/LinkedIn use CV-driven queries.
+    brief_path = root / "outputs" / "recruiter_brief.json"
+    if not brief_path.is_file() and (root / "outputs" / "profile.json").is_file():
+        try:
+            build_brief(use_cache=True)
+        except Exception:
+            pass
     args = ["run", f"--days={days}"]
     if include_indeed:
         args.append("--indeed")
+    else:
+        args.append("--no-indeed")
     if include_linkedin:
         args.append("--linkedin")
     if include_linkedin_posts:
         args.append("--linkedin-posts")
-    out = _run_cli(root, args, timeout=900)
+    if include_gemini_web:
+        args.append("--gemini-web")
+    else:
+        args.append("--no-gemini-web")
+    if include_web_discovery:
+        args.append("--web-discovery")
+    else:
+        args.append("--no-web-discovery")
+    if linkedin_deep:
+        args.append("--linkedin-deep")
+    # Deep morning crawl can take several minutes (many guest pages + delay).
+    out = _run_cli(root, args, timeout=1500 if linkedin_deep else 900)
     if not out["ok"]:
         raise RuntimeError(
             (out.get("stderr") or out.get("stdout") or "jobsearch run failed").strip()
         )
     listed = list_matches(limit=15)
+    brief = get_brief().get("brief")
     return {
         "ok": True,
         "jobs_scored": listed.get("count", 0),
         "top": (listed.get("matches") or [])[:15],
+        "brief": brief,
         "tracker": str(root / "outputs" / "tracker.xlsx"),
         "cli": {"stdout": out.get("stdout"), "stderr": out.get("stderr")},
     }
@@ -249,21 +339,56 @@ def list_matches(*, limit: int = 200, min_score: float | None = None) -> dict[st
     con = sqlite3.connect(str(db))
     con.row_factory = sqlite3.Row
     try:
+        cols = {row[1] for row in con.execute("PRAGMA table_info(jobs)").fetchall()}
+        extra = ""
+        if "matched_role" in cols:
+            extra += ", matched_role"
+        if "cover_keywords" in cols:
+            extra += ", cover_keywords"
+        if "cv_keywords" in cols:
+            extra += ", cv_keywords"
+        if "role_summary" in cols:
+            extra += ", role_summary"
+        if "candidate_profile_summary" in cols:
+            extra += ", candidate_profile_summary"
+        if "profile_fit_summary" in cols:
+            extra += ", profile_fit_summary"
+        if "life_sciences" in cols:
+            extra += ", life_sciences"
+        if "office_days" in cols:
+            extra += ", office_days"
         rows = con.execute(
-            """
+            f"""
             SELECT id, score, title, company, location, posted_at, workplace,
                    milan_compat, salary, source, url, why_strong, main_gap,
                    missing_must_haves, status, notes, role_family, excluded
+                   {extra}
             FROM jobs
             ORDER BY score DESC
             """
         ).fetchall()
         for r in rows:
-            if r["excluded"]:
+            # Default list = active vacancies only (hide user-eliminated).
+            status_l = str(r["status"] or "").lower()
+            if bool(r["excluded"]) or status_l in {"dismissed", "delisted"}:
                 continue
             sc = float(r["score"] or 0)
             if min_score is not None and sc < min_score:
                 continue
+            keys = r.keys()
+            cover = r["cover_keywords"] if "cover_keywords" in keys else ""
+            cvk = r["cv_keywords"] if "cv_keywords" in keys else ""
+            matched = r["matched_role"] if "matched_role" in keys else None
+            role_sum = r["role_summary"] if "role_summary" in keys else ""
+            cand = (
+                r["candidate_profile_summary"]
+                if "candidate_profile_summary" in keys
+                else ""
+            )
+            fit_sum = r["profile_fit_summary"] if "profile_fit_summary" in keys else ""
+            # Trust DB flag only — never infer from profile_fit (injects CV brief LS wording).
+            ls_flag = bool(r["life_sciences"]) if "life_sciences" in keys else False
+            office = r["office_days"] if "office_days" in keys else None
             out.append(
                 {
                     "id": r["id"],
@@ -273,6 +398,7 @@ def list_matches(*, limit: int = 200, min_score: float | None = None) -> dict[st
                     "location": r["location"] or "",
                     "posted_at": r["posted_at"],
                     "workplace": r["workplace"],
+                    "office_days": office or "",
                     "milan_compat": r["milan_compat"] or "unclear",
                     "salary": r["salary"] or "not stated",
                     "source": r["source"] or "",
@@ -283,6 +409,17 @@ def list_matches(*, limit: int = 200, min_score: float | None = None) -> dict[st
                     "status": r["status"] or "new",
                     "notes": r["notes"] or "",
                     "role_family": r["role_family"],
+                    "matched_role": matched or "",
+                    "cover_keywords": [
+                        x.strip() for x in str(cover or "").split(",") if x.strip()
+                    ],
+                    "cv_keywords": [
+                        x.strip() for x in str(cvk or "").split(",") if x.strip()
+                    ],
+                    "role_summary": role_sum or "",
+                    "candidate_profile_summary": cand or "",
+                    "profile_fit_summary": fit_sum or "",
+                    "life_sciences": ls_flag,
                 }
             )
             if len(out) >= limit:
@@ -292,7 +429,13 @@ def list_matches(*, limit: int = 200, min_score: float | None = None) -> dict[st
     return {"ok": True, "matches": out, "count": len(out)}
 
 
-def patch_match(job_id: int, *, status: str | None = None, notes: str | None = None) -> dict[str, Any]:
+def patch_match(
+    job_id: int,
+    *,
+    status: str | None = None,
+    notes: str | None = None,
+    excluded: bool | None = None,
+) -> dict[str, Any]:
     root = resolve_jobsearch_root()
     if root is None:
         raise FileNotFoundError("jobsearch root not found")
@@ -301,18 +444,47 @@ def patch_match(job_id: int, *, status: str | None = None, notes: str | None = N
         raise KeyError(f"job id {job_id} not found")
     con = sqlite3.connect(str(db))
     try:
-        cur = con.execute("SELECT id, status, notes FROM jobs WHERE id = ?", (job_id,))
+        cur = con.execute(
+            "SELECT id, status, notes, excluded, exclude_reason FROM jobs WHERE id = ?",
+            (job_id,),
+        )
         row = cur.fetchone()
         if not row:
             raise KeyError(f"job id {job_id} not found")
         new_status = status if status is not None else row[1]
         new_notes = notes if notes is not None else row[2]
+        new_excluded = bool(row[3]) if excluded is None else bool(excluded)
+        new_reason = row[4]
+        if excluded is True or (isinstance(new_status, str) and new_status.lower() in {"dismissed", "delisted"}):
+            new_excluded = True
+            new_status = "dismissed"
+            new_reason = "user_dismissed"
+        elif excluded is False and (row[1] or "").lower() in {"dismissed", "delisted"}:
+            new_status = "new" if status is None else new_status
+            new_reason = None
         con.execute(
-            "UPDATE jobs SET status = ?, notes = ?, updated_at = ? WHERE id = ?",
-            (new_status, new_notes, datetime.utcnow().isoformat(), job_id),
+            """
+            UPDATE jobs
+            SET status = ?, notes = ?, excluded = ?, exclude_reason = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (
+                new_status,
+                new_notes,
+                1 if new_excluded else 0,
+                new_reason,
+                datetime.utcnow().isoformat(),
+                job_id,
+            ),
         )
         con.commit()
-        return {"ok": True, "id": job_id, "status": new_status, "notes": new_notes}
+        return {
+            "ok": True,
+            "id": job_id,
+            "status": new_status,
+            "notes": new_notes,
+            "excluded": new_excluded,
+        }
     finally:
         con.close()
 

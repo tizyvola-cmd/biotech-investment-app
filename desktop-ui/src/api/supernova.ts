@@ -5577,6 +5577,24 @@ export function fetchSearchInterestLeaders(
 
 /* ── JobSearch (VC desk) ─────────────────────────────────────────────────── */
 
+export type JobSearchRoleBrief = {
+  title: string;
+  family?: string;
+  fit_rank?: number;
+  fit_score?: number;
+  why_fit?: string;
+  ats_keywords?: string[];
+  search_queries?: string[];
+};
+
+export type JobSearchBrief = {
+  summary?: string;
+  roles?: JobSearchRoleBrief[];
+  source?: string;
+  model?: string;
+  built_at?: string;
+};
+
 export type JobSearchStatus = {
   ok: boolean;
   error?: string;
@@ -5592,10 +5610,27 @@ export type JobSearchStatus = {
     facts_count?: number;
     error?: string;
   } | null;
+  brief?: {
+    built_at?: string | null;
+    source?: string;
+    roles_count?: number;
+    summary?: string;
+    error?: string;
+  } | null;
+  last_morning_refresh?: {
+    ok?: boolean;
+    finished_at?: string;
+    jobs_scored?: number;
+    error?: string;
+  } | null;
   matches_count?: number;
   tracker_xlsx?: boolean;
   report_html?: boolean;
   linkedin_default_off?: boolean;
+  indeed_default_on?: boolean;
+  gemini_web_default_on?: boolean;
+  web_discovery_default_on?: boolean;
+  sources_note?: string;
 };
 
 export type JobSearchMatch = {
@@ -5616,6 +5651,14 @@ export type JobSearchMatch = {
   status: string;
   notes?: string;
   role_family?: string | null;
+  matched_role?: string;
+  cover_keywords?: string[];
+  cv_keywords?: string[];
+  role_summary?: string;
+  candidate_profile_summary?: string;
+  profile_fit_summary?: string;
+  life_sciences?: boolean;
+  office_days?: string;
 };
 
 export function fetchJobSearchStatus(): Promise<JobSearchStatus> {
@@ -5664,16 +5707,40 @@ export function jobSearchBuildProfile(noCache = false): Promise<{
   );
 }
 
+export function fetchJobSearchBrief(): Promise<{
+  ok: boolean;
+  brief: JobSearchBrief | null;
+  path?: string;
+}> {
+  return api("/api/jobsearch/brief", undefined, { timeoutMs: 15_000 });
+}
+
+export function jobSearchBuildBrief(noCache = false): Promise<{
+  ok: boolean;
+  brief?: JobSearchBrief | null;
+  path?: string;
+}> {
+  return api(
+    "/api/jobsearch/profile/brief" + (noCache ? "?no_cache=1" : ""),
+    { method: "POST" },
+    { timeoutMs: 180_000 },
+  );
+}
+
 export function jobSearchRun(body: {
   days?: number;
   indeed?: boolean;
   linkedin?: boolean;
   linkedin_posts?: boolean;
-}): Promise<{ ok: boolean; jobs_scored?: number; top?: unknown[] }> {
+  gemini_web?: boolean;
+  web_discovery?: boolean;
+}): Promise<{ ok: boolean; jobs_scored?: number; top?: unknown[]; brief?: JobSearchBrief | null }> {
+  // Keep under typical reverse-proxy idle limits (~100s) so the UI does not
+  // sit forever on «Searching…» after the gateway drops the response.
   return api(
     "/api/jobsearch/run",
     { method: "POST", body: JSON.stringify(body) },
-    { timeoutMs: 900_000 },
+    { timeoutMs: 90_000 },
   );
 }
 
@@ -5691,8 +5758,8 @@ export function jobSearchGenerate(body: {
 
 export function jobSearchPatchMatch(
   jobId: number,
-  body: { status?: string; notes?: string },
-): Promise<{ ok: boolean; id?: number; status?: string }> {
+  body: { status?: string; notes?: string; excluded?: boolean; dismiss?: boolean },
+): Promise<{ ok: boolean; id?: number; status?: string; excluded?: boolean }> {
   return api(
     `/api/jobsearch/matches/${jobId}`,
     { method: "PATCH", body: JSON.stringify(body) },
